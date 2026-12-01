@@ -1,0 +1,185 @@
+/* =====================================================================
+   BSCinfos — idiomas da interface.
+   A fonte dos textos é o português do Brasil (pt-BR). Para traduzir um texto,
+   o código só precisa que ele apareça no dicionário abaixo (chave = texto em pt-BR).
+   Nomes das telas (META, BRAWLER, MAPS, TEAMS, BATTLELOG) são iguais em todos os idiomas.
+   ===================================================================== */
+(function (w, d) {
+  'use strict';
+
+  var LANGS = [
+    ['pt-BR', 'Português (Brasil)'], ['pt-PT', 'Português (Portugal)'],
+    ['en-US', 'English (United States)'], ['en-GB', 'English (United Kingdom)'],
+    ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['ja', '日本語']
+  ];
+  var KEY = 'bsc_lang';
+
+  // Cada linha: texto pt-BR -> [pt-PT, en-US, en-GB, es, fr, de, ja]
+  var ROWS = {
+    // ---- menu lateral ----
+    'USUÁRIO': ['UTILIZADOR', 'USER', 'USER', 'USUARIO', 'UTILISATEUR', 'BENUTZER', 'ユーザー'],
+    'Sair': ['Sair', 'Log out', 'Log out', 'Salir', 'Déconnexion', 'Abmelden', 'ログアウト'],
+    'MENU': ['MENU', 'MENU', 'MENU', 'MENÚ', 'MENU', 'MENÜ', 'メニュー'],
+    'DRAFT': ['DRAFT', 'DRAFT', 'DRAFT', 'DRAFT', 'DRAFT', 'DRAFT', 'ドラフト'],
+    'AO VIVO': ['EM DIRETO', 'LIVE', 'LIVE', 'EN VIVO', 'EN DIRECT', 'LIVE', 'ライブ'],
+    'FOUND': ['FOUND', 'FOUND', 'FOUND', 'FOUND', 'FOUND', 'FOUND', 'FOUND'],
+    'BUILDS': ['BUILDS', 'BUILDS', 'BUILDS', 'BUILDS', 'BUILDS', 'BUILDS', 'ビルド'],
+    'REGIÕES': ['REGIÕES', 'REGIONS', 'REGIONS', 'REGIONES', 'RÉGIONS', 'REGIONEN', 'リージョン'],
+    'DADOS': ['DADOS', 'DATA', 'DATA', 'DATOS', 'DONNÉES', 'DATEN', 'データ'],
+    'Criar time': ['Criar equipa', 'Create team', 'Create team', 'Crear equipo', 'Créer une équipe', 'Team erstellen', 'チームを作成'],
+    'Nenhum time cadastrado neste navegador.': ['Nenhuma equipa registada neste navegador.', 'No team registered in this browser.', 'No team registered in this browser.', 'Ningún equipo registrado en este navegador.', 'Aucune équipe enregistrée dans ce navigateur.', 'Kein Team in diesem Browser registriert.', 'このブラウザに登録されたチームはありません。'],
+    'ESTILO DA INTERFACE': ['ESTILO DA INTERFACE', 'INTERFACE STYLE', 'INTERFACE STYLE', 'ESTILO DE INTERFAZ', 'STYLE D’INTERFACE', 'OBERFLÄCHENSTIL', 'インターフェース'],
+    'PC': ['PC', 'PC', 'PC', 'PC', 'PC', 'PC', 'PC'],
+    'TABLET': ['TABLET', 'TABLET', 'TABLET', 'TABLET', 'TABLETTE', 'TABLET', 'タブレット'],
+    'CELULAR': ['TELEMÓVEL', 'PHONE', 'MOBILE', 'MÓVIL', 'MOBILE', 'HANDY', 'スマホ'],
+    'IDIOMA': ['IDIOMA', 'LANGUAGE', 'LANGUAGE', 'IDIOMA', 'LANGUE', 'SPRACHE', '言語'],
+    // ---- filtros ----
+    'FILTROS': ['FILTROS', 'FILTERS', 'FILTERS', 'FILTROS', 'FILTRES', 'FILTER', 'フィルター'],
+    'Filtros': ['Filtros', 'Filters', 'Filters', 'Filtros', 'Filtres', 'Filter', 'フィルター'],
+    'Data (específica)': ['Data (específica)', 'Date (specific)', 'Date (specific)', 'Fecha (específica)', 'Date (précise)', 'Datum (bestimmt)', '日付（指定）'],
+    'Data (de um dia até outro)': ['Data (de um dia até outro)', 'Date (from one day to another)', 'Date (from one day to another)', 'Fecha (de un día a otro)', 'Date (d’un jour à un autre)', 'Datum (von Tag bis Tag)', '日付（期間）'],
+    'De': ['De', 'From', 'From', 'Desde', 'Du', 'Von', '開始'],
+    'Até': ['Até', 'To', 'To', 'Hasta', 'Au', 'Bis', '終了'],
+    'Região': ['Região', 'Region', 'Region', 'Región', 'Région', 'Region', 'リージョン'],
+    'Time': ['Equipa', 'Team', 'Team', 'Equipo', 'Équipe', 'Team', 'チーム'],
+    'Player': ['Jogador', 'Player', 'Player', 'Jugador', 'Joueur', 'Spieler', 'プレイヤー'],
+    'Modo': ['Modo', 'Mode', 'Mode', 'Modo', 'Mode', 'Modus', 'モード'],
+    'Mapa': ['Mapa', 'Map', 'Map', 'Mapa', 'Carte', 'Karte', 'マップ'],
+    'Game (partida inteira)': ['Game (partida inteira)', 'Game (whole match)', 'Game (whole match)', 'Game (partida completa)', 'Game (match entier)', 'Game (ganzes Match)', 'ゲーム（試合全体）'],
+    'Set (sets do filtro)': ['Set (sets do filtro)', 'Set (sets matching the filters)', 'Set (sets matching the filters)', 'Set (sets del filtro)', 'Set (sets du filtre)', 'Set (Sets des Filters)', 'セット（フィルター該当）'],
+    'Tipo': ['Tipo', 'Type', 'Type', 'Tipo', 'Type', 'Typ', 'タイプ'],
+    'Amostra mínima de picks': ['Amostra mínima de picks', 'Minimum pick sample', 'Minimum pick sample', 'Muestra mínima de picks', 'Échantillon minimal de picks', 'Mindestanzahl Picks', '最小ピック数'],
+    'LIMPAR FILTROS': ['LIMPAR FILTROS', 'CLEAR FILTERS', 'CLEAR FILTERS', 'LIMPIAR FILTROS', 'EFFACER LES FILTRES', 'FILTER ZURÜCKSETZEN', 'フィルターをクリア'],
+    'Todos': ['Todos', 'All', 'All', 'Todos', 'Tous', 'Alle', 'すべて'],
+    'Todas': ['Todas', 'All', 'All', 'Todas', 'Toutes', 'Alle', 'すべて'],
+    'Digite o nick ou a tag': ['Escreva o nick ou a tag', 'Type nickname or tag', 'Type nickname or tag', 'Escribe el nick o la etiqueta', 'Saisir le pseudo ou le tag', 'Nick oder Tag eingeben', 'ニックネームまたはタグ'],
+    'Fechar': ['Fechar', 'Close', 'Close', 'Cerrar', 'Fermer', 'Schließen', '閉じる'],
+    'Refine os filtros para listar': ['Refine os filtros para listar', 'Narrow the filters to list', 'Narrow the filters to list', 'Refina los filtros para listar', 'Affinez les filtres pour lister', 'Filter eingrenzen, um zu listen', 'フィルターを絞り込んでください'],
+    'filtro ativo': ['filtro ativo', 'active filter', 'active filter', 'filtro activo', 'filtre actif', 'aktiver Filter', '件のフィルター'],
+    'filtros ativos': ['filtros ativos', 'active filters', 'active filters', 'filtros activos', 'filtres actifs', 'aktive Filter', '件のフィルター'],
+    // ---- index ----
+    'Próxima leitura de dados em': ['Próxima leitura de dados em', 'Next data read in', 'Next data read in', 'Próxima lectura de datos en', 'Prochaine lecture des données dans', 'Nächster Datenabruf in', '次のデータ取得まで'],
+    'aguardando a execução do bot': ['a aguardar a execução do bot', 'waiting for the bot to run', 'waiting for the bot to run', 'esperando la ejecución del bot', 'en attente de l’exécution du bot', 'warte auf den Bot-Lauf', 'ボットの実行待ち'],
+    'Última leitura': ['Última leitura', 'Last read', 'Last read', 'Última lectura', 'Dernière lecture', 'Letzter Abruf', '最終取得'],
+    'Notas de atualização do sistema': ['Notas de atualização do sistema', 'System update notes', 'System update notes', 'Notas de actualización del sistema', 'Notes de mise à jour du système', 'Update-Hinweise des Systems', 'システム更新情報'],
+    'Ainda não há notas de atualização publicadas.': ['Ainda não há notas de atualização publicadas.', 'No update notes published yet.', 'No update notes published yet.', 'Aún no hay notas de actualización publicadas.', 'Aucune note de mise à jour publiée.', 'Noch keine Update-Hinweise veröffentlicht.', 'まだ更新情報はありません。'],
+    'Nova nota': ['Nova nota', 'New note', 'New note', 'Nueva nota', 'Nouvelle note', 'Neue Notiz', '新しいノート'],
+    // ---- draft ----
+    'Que tipo de draft?': ['Que tipo de draft?', 'What kind of draft?', 'What kind of draft?', '¿Qué tipo de draft?', 'Quel type de draft ?', 'Welche Art von Draft?', 'どのドラフトですか？'],
+    'Escolha o contexto da partida.': ['Escolha o contexto da partida.', 'Choose the match context.', 'Choose the match context.', 'Elige el contexto de la partida.', 'Choisissez le contexte du match.', 'Wähle den Match-Kontext.', '試合の種類を選んでください。'],
+    'Torneio': ['Torneio', 'Tournament', 'Tournament', 'Torneo', 'Tournoi', 'Turnier', 'トーナメント'],
+    'Scrim': ['Scrim', 'Scrim', 'Scrim', 'Scrim', 'Scrim', 'Scrim', 'スクリム'],
+    'treino livre': ['treino livre', 'free practice', 'free practice', 'práctica libre', 'entraînement libre', 'freies Training', 'フリー練習'],
+    'MD3, MD5 ou MD7': ['MD3, MD5 ou MD7', 'Bo3, Bo5 or Bo7', 'Bo3, Bo5 or Bo7', 'Bo3, Bo5 o Bo7', 'Bo3, Bo5 ou Bo7', 'Bo3, Bo5 oder Bo7', 'Bo3・Bo5・Bo7'],
+    'Formato da série': ['Formato da série', 'Series format', 'Series format', 'Formato de la serie', 'Format de la série', 'Serienformat', 'シリーズ形式'],
+    'Quantos games para fechar a série?': ['Quantos games para fechar a série?', 'How many games to close the series?', 'How many games to close the series?', '¿Cuántos games para cerrar la serie?', 'Combien de games pour conclure la série ?', 'Wie viele Games bis zum Seriensieg?', 'シリーズ形式を選択'],
+    'vence com': ['vence com', 'win with', 'win with', 'gana con', 'victoire à', 'Sieg bei', '勝利に必要'],
+    'Região dos dados': ['Região dos dados', 'Data region', 'Data region', 'Región de los datos', 'Région des données', 'Datenregion', 'データのリージョン'],
+    'As estatísticas e sugestões usarão esta região.': ['As estatísticas e sugestões usarão esta região.', 'Statistics and suggestions will use this region.', 'Statistics and suggestions will use this region.', 'Las estadísticas y sugerencias usarán esta región.', 'Les statistiques et suggestions utiliseront cette région.', 'Statistiken und Vorschläge nutzen diese Region.', '統計と提案はこのリージョンを使用します。'],
+    'Voltar': ['Voltar', 'Back', 'Back', 'Volver', 'Retour', 'Zurück', '戻る'],
+    'Cancelar': ['Cancelar', 'Cancel', 'Cancel', 'Cancelar', 'Annuler', 'Abbrechen', 'キャンセル'],
+    'quem venceu?': ['quem venceu?', 'who won?', 'who won?', '¿quién ganó?', 'qui a gagné ?', 'wer hat gewonnen?', '勝者は？'],
+    'O placar e os dados de bans e picks deste game serão salvos.': ['O resultado e os dados de bans e picks deste game serão guardados.', 'The score and this game’s bans and picks will be saved.', 'The score and this game’s bans and picks will be saved.', 'El marcador y los bans y picks de este game se guardarán.', 'Le score ainsi que les bans et picks de ce game seront enregistrés.', 'Ergebnis sowie Bans und Picks dieses Games werden gespeichert.', 'スコアとこのゲームのBAN・ピックを保存します。'],
+    'Azul venceu': ['Azul venceu', 'Blue won', 'Blue won', 'Ganó Azul', 'Bleu gagne', 'Blau gewinnt', 'ブルーの勝ち'],
+    'Vermelho venceu': ['Vermelho venceu', 'Red won', 'Red won', 'Ganó Rojo', 'Rouge gagne', 'Rot gewinnt', 'レッドの勝ち'],
+    'Salvar sem resultado': ['Guardar sem resultado', 'Save without result', 'Save without result', 'Guardar sin resultado', 'Enregistrer sans résultat', 'Ohne Ergebnis speichern', '結果なしで保存'],
+    'Série em andamento': ['Série em andamento', 'Series in progress', 'Series in progress', 'Serie en curso', 'Série en cours', 'Serie läuft', 'シリーズ進行中'],
+    'Continuar': ['Continuar', 'Continue', 'Continue', 'Continuar', 'Continuer', 'Weiter', '続ける'],
+    'Nova série': ['Nova série', 'New series', 'New series', 'Nueva serie', 'Nouvelle série', 'Neue Serie', '新しいシリーズ'],
+    'Série finalizada': ['Série finalizada', 'Series finished', 'Series finished', 'Serie finalizada', 'Série terminée', 'Serie beendet', 'シリーズ終了'],
+    'Baixar dados da série': ['Descarregar dados da série', 'Download series data', 'Download series data', 'Descargar datos de la serie', 'Télécharger les données de la série', 'Seriendaten herunterladen', 'シリーズデータを保存'],
+    'Próximo game': ['Próximo game', 'Next game', 'Next game', 'Siguiente game', 'Game suivant', 'Nächstes Game', '次のゲーム'],
+    'Melhores picks neste mapa': ['Melhores picks neste mapa', 'Best picks on this map', 'Best picks on this map', 'Mejores picks en este mapa', 'Meilleurs picks sur cette carte', 'Beste Picks auf dieser Karte', 'このマップのベストピック'],
+    'First pick': ['First pick', 'First pick', 'First pick', 'First pick', 'First pick', 'First Pick', 'ファーストピック'],
+    'Last pick': ['Last pick', 'Last pick', 'Last pick', 'Last pick', 'Last pick', 'Last Pick', 'ラストピック'],
+    'Top 15': ['Top 15', 'Top 15', 'Top 15', 'Top 15', 'Top 15', 'Top 15', 'トップ15'],
+    'Sem dados para este mapa e região.': ['Sem dados para este mapa e região.', 'No data for this map and region.', 'No data for this map and region.', 'Sin datos para este mapa y región.', 'Pas de données pour cette carte et région.', 'Keine Daten für diese Karte und Region.', 'このマップとリージョンのデータはありません。'],
+    'Estimativa a partir de winrate, pick rate e confrontos diretos.': ['Estimativa a partir de winrate, pick rate e confrontos diretos.', 'Estimated from win rate, pick rate and direct matchups.', 'Estimated from win rate, pick rate and direct matchups.', 'Estimación a partir de winrate, pick rate y enfrentamientos directos.', 'Estimation d’après le winrate, le pick rate et les confrontations.', 'Schätzung aus Winrate, Pickrate und direkten Duellen.', '勝率・ピック率・直接対決からの推定です。'],
+    'Placar': ['Placar', 'Score', 'Score', 'Marcador', 'Score', 'Stand', 'スコア'],
+    // ---- builds ----
+    'BUILDS DO MATCHERINO': ['BUILDS DO MATCHERINO', 'MATCHERINO BUILDS', 'MATCHERINO BUILDS', 'BUILDS DE MATCHERINO', 'BUILDS MATCHERINO', 'MATCHERINO-BUILDS', 'MATCHERINOビルド'],
+    'Torneios Ouro e Prata': ['Torneios Ouro e Prata', 'Gold and Silver tournaments', 'Gold and Silver tournaments', 'Torneos Oro y Plata', 'Tournois Or et Argent', 'Gold- und Silber-Turniere', 'ゴールド＆シルバー大会'],
+    'Ouro': ['Ouro', 'Gold', 'Gold', 'Oro', 'Or', 'Gold', 'ゴールド'],
+    'Prata': ['Prata', 'Silver', 'Silver', 'Plata', 'Argent', 'Silber', 'シルバー'],
+    'Salvar build': ['Guardar build', 'Save build', 'Save build', 'Guardar build', 'Enregistrer la build', 'Build speichern', 'ビルドを保存'],
+    'Exportar JSON': ['Exportar JSON', 'Export JSON', 'Export JSON', 'Exportar JSON', 'Exporter JSON', 'JSON exportieren', 'JSONを書き出す'],
+    'Importar JSON': ['Importar JSON', 'Import JSON', 'Import JSON', 'Importar JSON', 'Importer JSON', 'JSON importieren', 'JSONを読み込む'],
+    'Nenhuma build registrada.': ['Nenhuma build registada.', 'No builds recorded.', 'No builds recorded.', 'Ninguna build registrada.', 'Aucune build enregistrée.', 'Keine Builds erfasst.', 'ビルドはまだありません。'],
+    'Somente administradores podem registrar builds.': ['Só administradores podem registar builds.', 'Only administrators can record builds.', 'Only administrators can record builds.', 'Solo los administradores pueden registrar builds.', 'Seuls les administrateurs peuvent enregistrer des builds.', 'Nur Administratoren können Builds erfassen.', '管理者のみビルドを登録できます。'],
+    'Excluir': ['Eliminar', 'Delete', 'Delete', 'Eliminar', 'Supprimer', 'Löschen', '削除']
+  };
+
+  var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
+  var listeners = [];
+
+  function current() {
+    try { var s = localStorage.getItem(KEY); if (s && LANGS.some(function (l) { return l[0] === s; })) return s; } catch (e) {}
+    return 'pt-BR';
+  }
+  function t(pt) {
+    var lang = current();
+    if (lang === 'pt-BR') return pt;
+    var row = ROWS[pt];
+    return row && row[IDX[lang]] ? row[IDX[lang]] : pt;
+  }
+  function locale() { return current(); }
+
+  // Traduz nós de texto cujo conteúdo (sem espaços) é uma chave do dicionário.
+  function walk(root) {
+    if (!root) return;
+    var tw = d.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = tw.nextNode())) {
+      var p = n.parentNode && n.parentNode.nodeName;
+      if (p === 'SCRIPT' || p === 'STYLE' || p === 'OPTION' && false) continue;
+      var src = n._bscSrc;
+      if (!src) {
+        var trimmed = n.nodeValue.trim();
+        if (!trimmed || !ROWS[trimmed]) continue;
+        src = n._bscSrc = trimmed;
+      }
+      var lead = (n.nodeValue.match(/^\s*/) || [''])[0], trail = (n.nodeValue.match(/\s*$/) || [''])[0];
+      var out = lead + t(src) + trail;
+      if (n.nodeValue !== out) n.nodeValue = out;
+    }
+    if (root.querySelectorAll) {
+      root.querySelectorAll('[data-i18n-ph]').forEach(function (e) { e.setAttribute('placeholder', t(e.getAttribute('data-i18n-ph'))); });
+      root.querySelectorAll('[data-i18n-title]').forEach(function (e) { var v = t(e.getAttribute('data-i18n-title')); e.setAttribute('title', v); e.setAttribute('aria-label', v); });
+    }
+  }
+
+  function set(code) {
+    if (!LANGS.some(function (l) { return l[0] === code; })) return;
+    try { localStorage.setItem(KEY, code); } catch (e) {}
+    d.documentElement.setAttribute('lang', code);
+    walk(d.body);
+    listeners.forEach(function (fn) { try { fn(code); } catch (e) {} });
+    d.dispatchEvent(new CustomEvent('bsc:langchange', { detail: code }));
+  }
+
+  function buildSelector() {
+    var wrap = d.createElement('div');
+    wrap.className = 'side-nav-section side-lang-section';
+    var title = d.createElement('div');
+    title.className = 'side-nav-section-title';
+    title.textContent = 'IDIOMA';
+    var sel = d.createElement('select');
+    sel.className = 'bsc-lang-select';
+    sel.setAttribute('aria-label', 'Language');
+    LANGS.forEach(function (l) {
+      var o = d.createElement('option'); o.value = l[0]; o.textContent = l[1]; sel.appendChild(o);
+    });
+    sel.value = current();
+    sel.addEventListener('change', function () { set(sel.value); });
+    wrap.appendChild(title); wrap.appendChild(sel);
+    return wrap;
+  }
+
+  d.documentElement.setAttribute('lang', current());
+
+  w.BSC_I18N = {
+    langs: LANGS, current: current, set: set, t: t, locale: locale,
+    apply: walk, buildSelector: buildSelector,
+    onChange: function (fn) { listeners.push(fn); }
+  };
+})(window, document);

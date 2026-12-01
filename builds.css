@@ -1,0 +1,37 @@
+/* Builds do Matcherino (torneios Ouro e Prata) */
+.builds-page{width:min(1100px,calc(100% - 40px));margin:auto;padding:55px 0 90px}
+.builds-header{text-align:center;margin-bottom:26px}
+.builds-header h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px);font-weight:800}
+.builds-header p{margin:0;color:var(--texto-secundario,#a0a0b0);font-size:14px}
+.builds-tabs{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
+.builds-tab{padding:9px 18px;border-radius:9px;cursor:pointer;background:#12141c;color:#cfd3e2;border:1px solid #232636;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.04em}
+.builds-tab:hover{border-color:#0076fe}
+.builds-tab.is-on{background:#0076fe;border-color:#0076fe;color:#fff}
+.builds-form{background:#12141c;border:1px solid #232636;border-radius:14px;padding:20px;margin-bottom:26px}
+.bf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.bf-grid label{display:grid;gap:6px;color:#8d93a8;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bf-grid input,.bf-grid select{height:42px;box-sizing:border-box;padding:0 11px;background:#0a0b10;color:#f2f4fa;border:1px solid #232636;border-radius:9px;font-family:inherit;font-weight:600;font-size:13px;color-scheme:dark;min-width:0}
+.bf-grid input:focus,.bf-grid select:focus{outline:0;border-color:#0076fe}
+.bf-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.bf-actions button,.bf-import{padding:11px 18px;border-radius:9px;cursor:pointer;background:transparent;color:#f2f4fa;border:1px solid #232636;font-family:inherit;font-weight:800;font-size:12px}
+.bf-actions button:hover,.bf-import:hover{border-color:#0076fe}
+.bf-actions .bf-primary{background:#0076fe;border-color:#0076fe;color:#fff}
+.bf-help{margin:14px 0 0;color:#8d93a8;font-size:12px;line-height:1.5}
+.bf-help code{background:#0a0b10;padding:1px 5px;border-radius:4px}
+.bf-lock{text-align:center;color:#8d93a8;font-size:13px;margin-bottom:22px}
+.builds-group{margin-bottom:26px}
+.builds-group h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:15px}
+.tier-pill{padding:3px 10px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#10121a}
+.tier-ouro{background:#f5c542}.tier-prata{background:#c4cad6}
+.builds-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.build-card{position:relative;background:#12141c;border:1px solid #232636;border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center}
+.build-card img.bb{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#0a0b10}
+.build-card .bn{font-weight:800;font-size:15px}
+.build-card .bm{color:#8d93a8;font-size:11px;margin-top:2px}
+.build-items{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;font-size:11px;color:#cfd3e2;font-weight:700}
+.build-items span{display:inline-flex;align-items:center;gap:6px;background:#0a0b10;border:1px solid #232636;border-radius:7px;padding:3px 8px}
+.build-items img{width:20px;height:20px;object-fit:contain}
+.build-del{position:absolute;top:8px;right:10px;border:0;background:transparent;color:#6b7188;cursor:pointer;font-size:16px}
+.build-del:hover{color:#ff7070}
+.builds-empty{text-align:center;padding:46px 20px;color:#8d93a8;border:1px dashed #30303a;border-radius:12px}
+@media(max-width:600px){.builds-page{width:calc(100% - 24px);padding-top:35px}}
