@@ -1,7 +1,0 @@
-# Dados em texto puro e segredos: NUNCA commitar
-historico_bruto.csv
-historico_bruto.csv.tmp
-usuarios_senhas.json
-SEGREDOS_NAO_COMMITAR.txt
-*.key
-__pycache__/
