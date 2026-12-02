@@ -1,0 +1,43 @@
+/* =====================================================================
+   BSCinfos — estilos dos componentes novos
+   (filtros laterais, idioma, contagem regressiva do bot, correções de rodapé)
+   ===================================================================== */
+:root {
+  --bsc-blue: #0076fe;
+  --bsc-bg: #0a0b10;
+  --bsc-card: #12141c;
+  --bsc-line: #232636;
+  --bsc-text: #f2f4fa;
+  --bsc-muted: #8d93a8;
+}
+
+/* ---------- idioma no menu lateral ---------- */
+.side-lang-section { padding-top: 6px; }
+.bsc-lang-select {
+  width: 100%; box-sizing: border-box; margin-top: 8px;
+  background: var(--bsc-card); color: var(--bsc-text);
+  border: 1px solid var(--bsc-line); border-radius: 9px; padding: 9px 10px; font-family:inherit;font-weight:700;font-size:12px; color-scheme: dark;
+}
+.bsc-lang-select:focus-visible { outline: none; border-color: var(--bsc-blue); }
+
+/* ---------- contagem regressiva do bot (index) ---------- */
+.bsc-countdown {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px;
+  margin: 0 0 18px; padding: 14px 18px; border-radius: 12px;
+  background: var(--bsc-card); border: 1px solid var(--bsc-line);
+}
+.bsc-countdown .bsc-cd-label { color: var(--bsc-muted); font-size: 13px; font-weight: 700; }
+.bsc-countdown .bsc-cd-time { color: var(--bsc-blue); font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bsc-countdown .bsc-cd-sub { flex-basis: 100%; color: var(--bsc-muted); font-size: 11px; font-weight: 600; }
+.bsc-countdown.is-late .bsc-cd-time { color: #f5a623; font-size: 16px; }
+
+
+/* ---------- META no celular/tablet estreito: 1 coluna por mapa (antes eram 3 colunas espremidas) ---------- */
+@media (max-width: 1000px) {
+  .mapa-content { grid-template-columns: 1fr !important; }
+}
+
+/* painel de filtros do app.js: fica acima do rodapé fixo e do menu lateral */
+#bsc-filter-toggle { z-index: 99970 !important; }
+#bsc-filter-overlay { z-index: 99985 !important; }
+#bsc-filter-drawer { z-index: 99990 !important; }

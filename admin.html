@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<script src="users.js"></script><script src="auth.js"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>BSCinfos — Administração</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="platform.css">
+<script src="platform.js" defer></script>
+<link rel="stylesheet" href="brand.css?v=20261101-blue">
+<link rel="stylesheet" href="bsc-extras.css?v=20261125">
+    <link rel="stylesheet" href="bsc-theme.css?v=20261201">
+<script src="bsc-i18n.js?v=20261125"></script>
+    <script src="bsc-footer.js?v=20261201"></script>
+</head>
+<body>
+<script src="brand.js?v=20261101-blue"></script>
+<main class="main-container"><section class="adm-page">
+  <header class="adm-head">
+    <h1>ADMINISTRAÇÃO <span class="accent">DE LOGINS</span></h1>
+    <p>Crie, redefina e remova usuários sem usar o terminal. As senhas ficam protegidas: o site guarda só o hash e a chave dos dados embrulhada.</p>
+  </header>
+
+  <p id="adm-bloqueio" class="adm-aviso" hidden>Esta página é só para o administrador.</p>
+
+  <div id="adm-app" hidden>
+    <div class="adm-card">
+      <h2>Usuários <span id="adm-pendente" class="adm-badge" hidden>alterações não publicadas</span></h2>
+      <div class="adm-tabela-wrap"><table class="adm-tabela"><thead><tr><th>Usuário</th><th class="adm-acoes-col">Ações</th></tr></thead><tbody id="adm-lista"></tbody></table></div>
+    </div>
+
+    <div class="adm-card">
+      <h2 id="adm-form-titulo">Novo usuário ou redefinir senha</h2>
+      <div class="adm-form">
+        <label>Nome de usuário<input id="adm-nome" autocomplete="off" maxlength="40" placeholder="exatamente como a pessoa vai digitar"></label>
+        <label>Senha<span class="adm-senha-linha"><input id="adm-senha" type="text" autocomplete="off" maxlength="80" placeholder="mínimo 10 caracteres"><button type="button" id="adm-gerar" class="adm-btn">Gerar</button></span></label>
+        <div id="adm-forca" class="adm-forca" aria-live="polite"></div>
+        <div class="adm-linha"><button type="button" id="adm-salvar" class="adm-btn adm-primario">Salvar usuário</button><button type="button" id="adm-limpar" class="adm-btn">Limpar</button></div>
+        <p class="adm-dica">Se o nome já existir, a senha é redefinida. Anote a senha e envie à pessoa por um canal privado: depois de salva ela não pode mais ser lida.</p>
+      </div>
+    </div>
+
+    <div class="adm-card">
+      <h2>Publicar</h2>
+      <p class="adm-dica">As mudanças só valem para todos depois de publicadas no <code>users.js</code> do repositório. Escolha uma das duas formas:</p>
+      <div class="adm-form">
+        <div class="adm-linha adm-repo">
+          <label>Dono<input id="adm-owner" autocomplete="off"></label>
+          <label>Repositório<input id="adm-repo" autocomplete="off"></label>
+          <label>Branch<input id="adm-branch" value="main" autocomplete="off"></label>
+        </div>
+        <label>Token do GitHub (fica só nesta aba, nunca é salvo)<input id="adm-token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
+        <div class="adm-linha">
+          <button type="button" id="adm-publicar" class="adm-btn adm-primario">Publicar no GitHub</button>
+          <button type="button" id="adm-baixar" class="adm-btn">Baixar users.js</button>
+          <button type="button" id="adm-bot" class="adm-btn">Executar o bot agora</button>
+        </div>
+        <p id="adm-status" class="adm-status" role="status" aria-live="polite"></p>
+        <details class="adm-ajuda"><summary>Como criar o token (1 minuto)</summary>
+          <ol>
+            <li>GitHub &gt; foto do perfil &gt; <b>Settings</b> &gt; <b>Developer settings</b> &gt; <b>Personal access tokens</b> &gt; <b>Fine-grained tokens</b> &gt; <b>Generate new token</b>.</li>
+            <li>Em <b>Repository access</b> escolha <b>Only select repositories</b> e marque só este repositório.</li>
+            <li>Em <b>Permissions &gt; Repository permissions</b>: <b>Contents: Read and write</b> e <b>Actions: Read and write</b> (esta é só para o botão do bot).</li>
+            <li>Defina uma validade curta (ex.: 7 dias), gere e cole o token acima. Não o envie a ninguém.</li>
+          </ol>
+          <p>Sem token, use <b>Baixar users.js</b> e envie o arquivo pelo site do GitHub: repositório &gt; <b>Add file &gt; Upload files</b> &gt; arraste o <code>users.js</code> &gt; Commit.</p>
+        </details>
+      </div>
+    </div>
+
+    <div class="adm-card adm-notas">
+      <h2>Importante</h2>
+      <ul>
+        <li>Remover um usuário impede novos logins dele, mas quem já tem a chave dos dados no navegador continua com ela até a sessão acabar. Para trocar a chave de verdade, siga o guia de manutenção.</li>
+        <li>Use senhas únicas e longas. O hash fica público: senha curta pode ser descoberta por tentativa e erro.</li>
+      </ul>
+    </div>
+  </div>
+</section></main>
+<script src="admin.js?v=20261201"></script>
+</body>
+</html>

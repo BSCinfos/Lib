@@ -1,0 +1,111 @@
+/* Painéis de análise (números reais calculados dos dados filtrados) no topo de META, BRAWLER, MAPS, TEAMS e BATTLELOG.
+   Respeita todos os filtros do painel lateral porque recebe as mesmas linhas que as tabelas. */
+(function (w, d) {
+  'use strict';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var norm = function (s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  var MODO = { bounty: 'Bounty', brawlball: 'Brawl Ball', gemgrab: 'Gem Grab', hotzone: 'Hot Zone', heist: 'Heist', knockout: 'Knockout' };
+  var desconhecido = function (id, nome) { return /^OPONENTE_|^UNK/i.test(id || '') || /^unknow\b/i.test(nome || ''); };
+  var pct = function (a, b) { return b ? (a / b * 100) : 0; };
+  var fmt = function (n) { return Number(n).toLocaleString(w.BSC_I18N ? w.BSC_I18N.locale() : 'pt-BR'); };
+
+  function calc(rows, raw) {
+    var r = { sets: 0, times: new Set(), players: new Set(), brawl: {}, mapas: {}, modos: {}, tm: {}, tourn: 0 };
+    var vistoMapa = {}, vistoTime = {};
+    rows.forEach(function (x) {
+      var id = x.id_partida;
+      var b = String(x.pick || '').trim().toUpperCase();
+      var win = parseInt(x.win, 10) === 1 ? 1 : 0;
+      if (b) { var o = r.brawl[b] || (r.brawl[b] = { p: 0, w: 0 }); o.p++; o.w += win; }
+      if (x.player_tag) r.players.add(x.player_tag);
+      if (x.id_time && !desconhecido(x.id_time, x.nome_time)) {
+        r.times.add(x.id_time);
+        var k = id + '|' + x.id_time;
+        if (!vistoTime[k]) {
+          vistoTime[k] = 1;
+          var t = r.tm[x.id_time] || (r.tm[x.id_time] = { nome: x.nome_time || x.id_time, s: 0, w: 0 });
+          t.nome = x.nome_time || t.nome; t.s++; t.w += win;
+        }
+      }
+      if (!vistoMapa[id]) {
+        vistoMapa[id] = 1; r.sets++;
+        if (x.mapa) { var m = r.mapas[x.mapa] || (r.mapas[x.mapa] = { n: 0, modo: x.modo }); m.n++; }
+        if (x.modo) r.modos[x.modo] = (r.modos[x.modo] || 0) + 1;
+      }
+    });
+    var vistoRaw = {};
+    (raw || []).forEach(function (x) { if (!vistoRaw[x.id_partida]) { vistoRaw[x.id_partida] = 1; r.rawSets = (r.rawSets || 0) + 1; if (x.tipo === 'tournament') r.tourn++; } });
+    return r;
+  }
+  function ordenar(obj, campo, desc) {
+    return Object.keys(obj).map(function (k) { var o = obj[k]; return { k: k, o: o }; }).sort(function (a, b) { return desc === false ? a.o[campo] - b.o[campo] : b.o[campo] - a.o[campo]; });
+  }
+  function topBrawlers(r, minimo) {
+    var lista = ordenar(r.brawl, 'p');
+    var wr = lista.filter(function (x) { return x.o.p >= minimo; }).sort(function (a, b) { return pct(b.o.w, b.o.p) - pct(a.o.w, a.o.p); });
+    if (!wr.length) wr = lista.filter(function (x) { return x.o.p >= 3; }).sort(function (a, b) { return pct(b.o.w, b.o.p) - pct(a.o.w, a.o.p); });
+    return { pick: lista, wr: wr };
+  }
+
+  function kpi(rotulo, valor, sub) {
+    return '<div class="ins-kpi"><span class="ins-k-l">' + esc(rotulo) + '</span><strong class="ins-k-v">' + valor + '</strong>' + (sub ? '<span class="ins-k-s">' + sub + '</span>' : '') + '</div>';
+  }
+  function brawlerImg(nome) { return '<img class="ins-img" src="brawlers/' + norm(nome) + '.png" alt="" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">'; }
+  function lista(titulo, itens) {
+    if (!itens.length) return '<section class="ins-list"><h4>' + esc(titulo) + '</h4><p class="ins-vazio">Sem dados no filtro atual.</p></section>';
+    return '<section class="ins-list"><h4>' + esc(titulo) + '</h4><ol>' + itens.map(function (i) {
+      return '<li>' + i.img + '<span class="ins-nome">' + esc(i.nome) + '</span><span class="ins-val">' + i.val + '</span></li>';
+    }).join('') + '</ol></section>';
+  }
+
+  var render = {
+    'tela-meta': function (r) {
+      var tb = topBrawlers(r, 10), mp = ordenar(r.mapas, 'n')[0], md = Object.keys(r.modos).sort(function (a, b) { return r.modos[b] - r.modos[a]; })[0];
+      var pk = tb.pick[0], wr = tb.wr[0];
+      return '<div class="ins-kpis">' +
+        kpi('Partidas', fmt(r.sets)) + kpi('Times', fmt(r.times.size)) + kpi('Players', fmt(r.players.size)) + kpi('Brawlers usados', fmt(Object.keys(r.brawl).length)) +
+        kpi('Mais pickado', pk ? esc(pk.k) : '—', pk ? fmt(pk.o.p) + ' picks' : '') +
+        kpi('Maior win rate', wr ? esc(wr.k) : '—', wr ? pct(wr.o.w, wr.o.p).toFixed(1) + '% · ' + wr.o.p + ' picks' : '') +
+        kpi('Mapa mais jogado', mp ? esc(mp.k) : '—', mp ? mp.o.n + ' partidas' : '') +
+        kpi('Modo mais jogado', md ? esc(MODO[norm(md)] || md) : '—', md ? r.modos[md] + ' partidas' : '') + '</div>';
+    },
+    'tela-brawlers': function (r) {
+      var tb = topBrawlers(r, 10);
+      return '<div class="ins-cols">' +
+        lista('Top 5 picks', tb.pick.slice(0, 5).map(function (x) { return { img: brawlerImg(x.k), nome: x.k, val: fmt(x.o.p) + ' picks' }; })) +
+        lista('Top 5 win rate (mín. 10 picks)', tb.wr.slice(0, 5).map(function (x) { return { img: brawlerImg(x.k), nome: x.k, val: pct(x.o.w, x.o.p).toFixed(1) + '%' }; })) + '</div>';
+    },
+    'tela-mapas': function (r) {
+      var mp = ordenar(r.mapas, 'n').slice(0, 5);
+      var md = Object.keys(r.modos).sort(function (a, b) { return r.modos[b] - r.modos[a]; }).slice(0, 5);
+      return '<div class="ins-cols">' +
+        lista('Mapas mais jogados', mp.map(function (x) { return { img: '<img class="ins-img ins-map" data-map="' + esc(x.k) + '" src="element/maps/' + norm(x.k) + '.png" alt="" onerror="this.style.visibility=\'hidden\'">', nome: x.k, val: x.o.n + ' partidas' }; })) +
+        lista('Modos mais jogados', md.map(function (m) { return { img: '<img class="ins-img" src="element/modes/' + norm(m) + '.png" alt="" onerror="this.style.visibility=\'hidden\'">', nome: MODO[norm(m)] || m, val: r.modos[m] + ' partidas' }; })) + '</div>';
+    },
+    'tela-times': function (r) {
+      var ativos = ordenar(r.tm, 's').slice(0, 5);
+      var wr = Object.keys(r.tm).map(function (k) { return { k: k, o: r.tm[k] }; }).filter(function (x) { return x.o.s >= 5; }).sort(function (a, b) { return pct(b.o.w, b.o.s) - pct(a.o.w, a.o.s); }).slice(0, 5);
+      var logo = function (id) { return '<img class="ins-img" src="element/teams/' + esc(String(id).toLowerCase()) + '.png" alt="" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">'; };
+      return '<div class="ins-cols">' +
+        lista('Times mais ativos', ativos.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: x.o.s + ' sets' }; })) +
+        lista('Maior win rate (mín. 5 sets)', wr.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: pct(x.o.w, x.o.s).toFixed(1) + '%' }; })) + '</div>';
+    },
+    'tela-scrims': function (r) {
+      var n = r.rawSets || 0;
+      return '<div class="ins-kpis">' + kpi('Sets jogados', fmt(n)) + kpi('Times', fmt(r.times.size)) + kpi('Players', fmt(r.players.size)) +
+        kpi('Mapas diferentes', fmt(Object.keys(r.mapas).length)) + kpi('Em torneio', pct(r.tourn, n).toFixed(0) + '%', r.tourn + ' sets') + '</div>';
+    }
+  };
+
+  function atualizar(rows, raw) {
+    var r = calc(rows || [], raw || rows || []);
+    Object.keys(render).forEach(function (id) {
+      var tela = d.getElementById(id); if (!tela) return;
+      var box = tela.querySelector(':scope > .bsc-insights');
+      if (!box) { box = d.createElement('div'); box.className = 'bsc-insights'; tela.insertBefore(box, tela.firstChild); }
+      box.innerHTML = render[id](r);
+    });
+    if (w.BSC_ASSETS) w.BSC_ASSETS.decorar(d.body);
+  }
+  w.BSC_INSIGHTS = { atualizar: atualizar };
+})(window, document);

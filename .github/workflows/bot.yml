@@ -1,0 +1,113 @@
+name: Bot Minerador do Brawl Stars
+
+on:
+  schedule:
+    # O GitHub atrasa e às vezes pula execuções agendadas. Por isso o agendamento acorda a cada 5 minutos
+    # e a etapa "Hora de ler?" só deixa o bot rodar quando chegou a próxima leitura (status_bot.json).
+    # Resultado: leitura a cada 15 min (alternando as 2 keys), com atraso máximo de ~5 min em vez de 15+.
+    - cron: '*/5 * * * *'
+  workflow_dispatch:   # também pode ser iniciado à mão (Actions > Run workflow) ou pelo botão da página admin.html
+
+# Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
+concurrency:
+  group: bscinfos-bot-minerador
+  cancel-in-progress: false
+
+jobs:
+  minerar_e_atualizar:
+    # O IP fixo é garantido pelo proxy da RoyaleAPI (45.79.218.79), usado dentro do gerador.py.
+    # As DUAS chaves precisam estar cadastradas com esse IP em https://developer.brawlstars.com
+    runs-on: ubuntu-latest
+    env:
+      TZ: 'America/Sao_Paulo'
+      BRAWL_STARS_API_KEY_1: ${{ secrets.BRAWL_STARS_API_KEY_1 }}
+      BRAWL_STARS_API_KEY_2: ${{ secrets.BRAWL_STARS_API_KEY_2 }}
+      BRAWL_STARS_API_KEY: ${{ secrets.BRAWL_STARS_API_KEY }}   # opcional (antiga); vale como chave 1
+      DATA_KEY: ${{ secrets.DATA_KEY }}                        # chave que protege historico_bruto.enc
+      INTERVALO_LEITURA_MIN: '15'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Baixando os arquivos do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalando o Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Instalando as bibliotecas
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pandas requests cryptography
+
+      - name: Sincronizar e Configurar Git
+        shell: bash
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git pull --rebase origin main
+
+      - name: Hora de ler?
+        id: gate
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, time
+          from datetime import datetime, timezone
+          run = True
+          if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and os.path.exists("status_bot.json"):
+              try:
+                  prox = datetime.fromisoformat(json.load(open("status_bot.json"))["proxima_leitura"].replace("Z", "+00:00"))
+                  falta = prox.timestamp() - time.time()
+                  if falta > 60:
+                      print(f"Ainda faltam {int(falta)}s para a próxima leitura; nada a fazer agora.")
+                      run = False
+              except Exception as e:
+                  print("status_bot.json ilegível, executando por segurança:", e)
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"run={'true' if run else 'false'}\n")
+          PY
+
+      - name: Validar chaves e proteção
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        run: |
+          if [ -z "$BRAWL_STARS_API_KEY_1" ] && [ -z "$BRAWL_STARS_API_KEY" ]; then
+            echo "ERRO: configure o Secret BRAWL_STARS_API_KEY_1 (e BRAWL_STARS_API_KEY_2) no repositório."
+            exit 1
+          fi
+          if [ -z "$BRAWL_STARS_API_KEY_2" ]; then
+            echo "AVISO: BRAWL_STARS_API_KEY_2 não configurada — o bot usará só a chave 1."
+          fi
+          if [ -z "$DATA_KEY" ]; then
+            echo "ERRO: configure o Secret DATA_KEY (python proteger_dados.py chave)."
+            exit 1
+          fi
+          echo "Secrets configurados."
+
+      - name: Abrindo o histórico protegido
+        if: steps.gate.outputs.run == 'true'
+        run: python proteger_dados.py descriptografar
+
+      - name: Rodando o Gerador (Bot)
+        if: steps.gate.outputs.run == 'true'
+        run: python -u gerador.py
+
+      - name: Protegendo o histórico novamente
+        if: steps.gate.outputs.run == 'true'
+        run: python proteger_dados.py criptografar
+
+      - name: Salvando as alterações no GitHub
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        run: |
+          # historico_bruto.csv (texto puro) NUNCA é commitado: está no .gitignore.
+          git add historico_bruto.enc rosters.json status_bot.json api/
+
+          if ! git diff --cached --quiet; then
+            git commit -m "🤖 Atualização Automática de Partidas e Rosters"
+            git push origin main
+          else
+            echo "Sem mudanças para atualizar"
+          fi
