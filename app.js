@@ -1806,7 +1806,7 @@ function resumoVisualScrim(scrim) {
     var metric=function(item,kind){
         if(!item)return '<span class="scrim-stat-empty">—</span>';
         var wr=item.picks?item.wins/item.picks*100:0;
-        return '<span class="scrim-stat-brawler"><img src="'+pin(item.name)+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/'+formatImg(item.name)+'.png\'"><span><b>'+item.name+'</b><small>'+
+        return '<span class="scrim-stat-brawler"><img class="bsc-pin-image" data-brawler="'+item.name+'" src="'+pin(item.name)+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/'+formatImg(item.name)+'.png\'"><span><b>'+item.name+'</b><small>'+
           (kind==='wr'?(wr.toFixed(1)+'% WR · '+item.wins+'/'+item.picks+' W'):item.picks+' picks')+
           '</small></span></span>';
     };
