@@ -413,13 +413,16 @@
       return times.get(id);
     };
 
-    const registrarSinergia = (a, b, venceu) => {
+    const registrarSinergia = (time, a, b, venceu) => {
+      if (!time) return;
       const nomes = [a, b].map((x) => String(x || "").toUpperCase()).sort();
       if (!nomes[0] || nomes[0] === nomes[1]) return;
-      const chave = nomes.join(" + ");
+      const chave = String(time.id) + "|||" + nomes.join(" + ");
       if (!sinergias.has(chave))
         sinergias.set(chave, {
           nome: chave,
+          teamId: time.id,
+          teamName: time.nome,
           brawlers: nomes,
           games: 0,
           wins: 0,
@@ -474,10 +477,10 @@
           cb = game.compB || [];
         for (let i = 0; i < ca.length; i++)
           for (let j = i + 1; j < ca.length; j++)
-            registrarSinergia(ca[i], ca[j], venceuA);
+            registrarSinergia(a, ca[i], ca[j], venceuA);
         for (let i = 0; i < cb.length; i++)
           for (let j = i + 1; j < cb.length; j++)
-            registrarSinergia(cb[i], cb[j], venceuB);
+            registrarSinergia(b, cb[i], cb[j], venceuB);
         registrarComp(a, ca, venceuA);
         registrarComp(b, cb, venceuB);
       });
@@ -508,31 +511,45 @@
 
   function brawlerPinUrlSafe(nome) {
     try {
-      if (window.BSC_BRAWLER_CLASS && typeof window.BSC_BRAWLER_CLASS.pin === 'function') {
-        var pin = window.BSC_BRAWLER_CLASS.pin(nome);
-        if (pin) return pin;
-      }
       if (window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function') {
         var assetPin = window.BSC_ASSETS.pin(nome);
         if (assetPin) return assetPin;
+      }
+      if (window.BSC_BRAWLER_CLASS && typeof window.BSC_BRAWLER_CLASS.pin === 'function') {
+        var classPin = window.BSC_BRAWLER_CLASS.pin(nome);
+        if (classPin) return classPin;
       }
       var info = window.BSC_ASSETS && window.BSC_ASSETS.brawler ? window.BSC_ASSETS.brawler(nome) : null;
       if (info && info.pin) return info.pin;
       if (info && info.id) return 'https://cdn.brawlify.com/brawlers/emoji/' + info.id + '.png';
     } catch (_) {}
-    return 'brawlers/' + formatImgSafe(nome) + '.png';
+    return 'brawlers/default.png';
   }
 
   function criarTabelaSinergias(lista) {
     if (!lista.length)
-      return `<div class="mapas-empty">Sem sinergias suficientes.</div>`;
-    return `<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>SINERGIA</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody> ${lista .map( (s) => `<tr><td style="text-align:left;font-weight:900;"><div class="mapas-synergy-cell">${s.brawlers .map( (b) => `<span class="mapas-brawler-pill"><img class="bsc-pin-image" data-brawler="${escapeHtml(b)}" src="${escapeHtml(brawlerPinUrlSafe(b))}" loading="lazy" onerror="this.onerror=null;this.src='brawlers/${escapeHtml( formatImgSafe(b) )}.png'">${escapeHtml(b)}</span>` ) .join( "" )}</div></td><td class="winrate-cell">${s.winRate.toFixed( 1 )}%</td><td>${s.wins}</td><td>${s.losses}</td><td>${ s.games }</td></tr>` ) .join("")} </tbody></table></div>`;
+      return '<div class="mapas-empty">Sem sinergias suficientes.</div>';
+    return '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIME / SINERGIA</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody>' +
+      lista.map(function(s){
+        var logo='<div class="mapas-team-cell"><img src="'+escapeHtml(teamLogoUrlSafe(s.teamId))+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/teams/unknow.png&quot;"><span>'+escapeHtml(s.teamName||s.teamId)+'</span></div>';
+        var pins='<div class="mapas-synergy-cell">'+s.brawlers.map(function(b){
+          return '<span class="mapas-brawler-pill"><img class="bsc-pin-image" data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerPinUrlSafe(b))+'" loading="lazy" alt="PIN '+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
+        }).join('')+'</div>';
+        return '<tr><td style="text-align:left;font-weight:900;"><div class="mapas-synergy-team">'+logo+pins+'</div></td><td class="winrate-cell">'+s.winRate.toFixed(1)+'%</td><td>'+s.wins+'</td><td>'+s.losses+'</td><td>'+s.games+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
   }
 
   function criarTabelaComps(lista) {
     if (!lista.length)
-      return `<div class="mapas-empty">Sem comps suficientes.</div>`;
-    return `<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIME</th><th>COMP</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody> ${lista .map( (c) => `<tr><td style="text-align:left;font-weight:900;">${escapeHtml( c.teamName )}</td><td style="text-align:left;">${c.comp .map( (b) => `<span class="mapas-brawler-pill"><img class="bsc-pin-image" data-brawler="${escapeHtml(b)}" src="${escapeHtml(brawlerPinUrlSafe(b))}" loading="lazy" onerror="this.onerror=null;this.src='brawlers/${escapeHtml( formatImgSafe(b) )}.png'">${escapeHtml(b)}</span>` ) .join("")}</td><td class="winrate-cell">${c.winRate.toFixed( 1 )}%</td><td>${c.wins}</td><td>${c.losses}</td><td>${ c.games }</td></tr>` ) .join("")} </tbody></table></div>`;
+      return '<div class="mapas-empty">Sem comps suficientes.</div>';
+    return '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIME</th><th>COMP</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody>' +
+      lista.map(function(c){
+        var logo='<div class="mapas-team-cell"><img src="'+escapeHtml(teamLogoUrlSafe(c.teamId))+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/teams/unknow.png&quot;"><span>'+escapeHtml(c.teamName||c.teamId)+'</span></div>';
+        var pins=c.comp.map(function(b){
+          return '<span class="mapas-brawler-pill"><img class="bsc-pin-image" data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerPinUrlSafe(b))+'" loading="lazy" alt="PIN '+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
+        }).join('');
+        return '<tr><td style="text-align:left;">'+logo+'</td><td style="text-align:left;">'+pins+'</td><td class="winrate-cell">'+c.winRate.toFixed(1)+'%</td><td>'+c.wins+'</td><td>'+c.losses+'</td><td>'+c.games+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
   }
 
   function teamLogoUrlSafe(id) {
