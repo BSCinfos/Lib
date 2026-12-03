@@ -747,7 +747,7 @@
     load:loadData,
     renderClass:renderClassPage,
     renderBrawler:renderBrawlerExtras,
-    pin:function(name){var b=catalog[norm(name)];return pinUrl(b);},
+    pin:function(name){var b=catalog[norm(name)];return b?pinUrl(b):'';},
     portrait:function(name){var b=catalog[norm(name)];return portraitUrl(b);},
     classOf:function(name){return classOf(name);},
     classIcon:function(name){return classIconUrl(name);}
