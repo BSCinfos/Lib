@@ -222,7 +222,12 @@
   // As páginas regionais têm escopo fixo. Nunca usar o filtro global de região
   // para ampliar ou trocar a região da página atual.
   function pageRegion() {
-    return String(w.REGIAO_ATUAL || 'SA').trim().toUpperCase();
+    var page = String(w.REGIAO_ATUAL || 'SA').trim().toUpperCase();
+    var filters = w.FILTROS_AVANCADOS || {};
+    var selected = String(filters.regiao || '').trim().toUpperCase();
+    // ALL pode ser refinado pelo filtro regional; páginas regionais não
+    // podem ser ampliadas para outra região pelo filtro.
+    return page === 'ALL' ? (selected || 'ALL') : page;
   }
   function teamRegionsIndex() {
     var index={}, rosters=w.ROSTERS_AUTOMATICOS||{};
@@ -615,7 +620,7 @@
   function injectCss() {
     if (d.getElementById('bscbc-css')) return;
     var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-regionfix1';
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-regionfilter1';
     d.head.appendChild(link);
   }
   function wrapDataRefresh() {
