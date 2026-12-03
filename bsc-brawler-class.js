@@ -202,8 +202,10 @@
         item.appendChild(badge);
       }
       var icon = classIconUrl(className(b));
-      badge.innerHTML = (icon ? '<img src="' + esc(icon) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+      var badgeHtml = (icon ? '<img src="' + esc(icon) + '" alt="" loading="lazy" onerror="this.style.display=\\'none\\'">' : '') +
         '<span>' + esc(className(b)) + '</span>';
+      // Atualiza apenas quando o conteúdo realmente muda.
+      if (badge.innerHTML !== badgeHtml) badge.innerHTML = badgeHtml;
     });
   }
 
@@ -470,7 +472,9 @@
         }).observe(panel, {childList:true,subtree:true});
       }
       var side = d.getElementById('lista-brawlers-sidebar');
-      if (side) new MutationObserver(decorateSidebar).observe(side, {childList:true,subtree:true});
+      if (side) // Os itens Brawler são filhos diretos da lista. Evita observar os descendentes,
+      // pois os selos internos também são atualizados por decorateSidebar().
+      new MutationObserver(decorateSidebar).observe(side, {childList:true});
       renderClassPage();
     });
   }
