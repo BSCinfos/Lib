@@ -9,7 +9,7 @@
   const hasValue = value => Array.isArray(value) ? value.length > 0 : !!String(value == null ? '' : value).trim();
   const shortValue = (value, fallback = '') => {
     const text = clean(value).trim();
-    return text && text.length <= 110 && text.split(/\\s+/).length <= 14 ? text : fallback;
+    return text && text.length <= 110 && text.split(/\s+/).length <= 14 ? text : fallback;
   };
 
   function installStyles() {
