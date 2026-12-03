@@ -506,10 +506,27 @@
     return `<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIME</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody> ${lista .map( (t) => `<tr><td style="text-align:left;"><div class="mapas-team-cell"><img src="${escapeHtml( teamLogoUrlSafe(t.id) )}" onerror="this.onerror=null;this.src='${escapeHtml( teamLogoFallbackSafe(t.id) )}'"><span>${escapeHtml( t.nome )}</span></div></td><td class="winrate-cell">${t.winRate.toFixed( 1 )}%</td><td>${t.wins}</td><td>${t.losses}</td><td>${ t.games }</td></tr>` ) .join("")} </tbody></table></div>`;
   }
 
+  function brawlerPinUrlSafe(nome) {
+    try {
+      if (window.BSC_BRAWLER_CLASS && typeof window.BSC_BRAWLER_CLASS.pin === 'function') {
+        var pin = window.BSC_BRAWLER_CLASS.pin(nome);
+        if (pin) return pin;
+      }
+      if (window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function') {
+        var assetPin = window.BSC_ASSETS.pin(nome);
+        if (assetPin) return assetPin;
+      }
+      var info = window.BSC_ASSETS && window.BSC_ASSETS.brawler ? window.BSC_ASSETS.brawler(nome) : null;
+      if (info && info.pin) return info.pin;
+      if (info && info.id) return 'https://cdn.brawlify.com/brawlers/emoji/' + info.id + '.png';
+    } catch (_) {}
+    return 'brawlers/' + formatImgSafe(nome) + '.png';
+  }
+
   function criarTabelaSinergias(lista) {
     if (!lista.length)
       return `<div class="mapas-empty">Sem sinergias suficientes.</div>`;
-    return `<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>SINERGIA</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody> ${lista .map( (s) => `<tr><td style="text-align:left;font-weight:900;"><div class="mapas-synergy-cell">${s.brawlers .map( (b) => `<span class="mapas-brawler-pill"><img src="brawlers/pins/${escapeHtml( formatImgSafe(b) )}.png" onerror="this.onerror=null;this.src='brawlers/${escapeHtml( formatImgSafe(b) )}.png'">${escapeHtml(b)}</span>` ) .join( "" )}</div></td><td class="winrate-cell">${s.winRate.toFixed( 1 )}%</td><td>${s.wins}</td><td>${s.losses}</td><td>${ s.games }</td></tr>` ) .join("")} </tbody></table></div>`;
+    return `<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>SINERGIA</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody> ${lista .map( (s) => `<tr><td style="text-align:left;font-weight:900;"><div class="mapas-synergy-cell">${s.brawlers .map( (b) => `<span class="mapas-brawler-pill"><img src="${escapeHtml(brawlerPinUrlSafe(b))}" loading="lazy" onerror="this.onerror=null;this.src='brawlers/${escapeHtml( formatImgSafe(b) )}.png'">${escapeHtml(b)}</span>` ) .join( "" )}</div></td><td class="winrate-cell">${s.winRate.toFixed( 1 )}%</td><td>${s.wins}</td><td>${s.losses}</td><td>${ s.games }</td></tr>` ) .join("")} </tbody></table></div>`;
   }
 
   function criarTabelaComps(lista) {
