@@ -243,6 +243,62 @@
             ["geral.html", "ALL", "ALL", "element/geral.png"]
         ];
 
+        function openClassScreen() {
+            const main = document.querySelector(".main-container");
+            let section = document.getElementById("tela-class");
+            if (!section) {
+                section = document.createElement("section");
+                section.id = "tela-class";
+                section.className = "tela-secao tela-oculta";
+                section.innerHTML = '<div id="bsc-class-view"><div class="bscbc-loading">Carregando classes...</div></div>';
+                const brawlers = document.getElementById("tela-brawlers");
+                if (brawlers && brawlers.parentNode) brawlers.parentNode.insertBefore(section, brawlers.nextSibling);
+                else if (main) main.appendChild(section);
+            }
+
+            document.querySelectorAll(".tela-secao").forEach(function (screen) {
+                screen.classList.remove("tela-ativa");
+                screen.classList.add("tela-oculta");
+            });
+            section.classList.remove("tela-oculta");
+            section.classList.add("tela-ativa");
+
+            const pageMenu = document.getElementById("sa-menu-btn");
+            if (pageMenu) pageMenu.textContent = String(window.REGIAO_ATUAL || region || "SA").toUpperCase() + " ▼ (CLASS)";
+
+            const box = document.getElementById("bsc-class-view");
+            if (box) box.innerHTML = '<div class="bscbc-loading">Carregando estatísticas das classes...</div>';
+
+            function renderWhenReady() {
+                const api = window.BSC_BRAWLER_CLASS;
+                if (!api) {
+                    if (box) box.innerHTML = '<p class="bscbc-muted">Não foi possível iniciar a análise de classes. Atualize a página e tente novamente.</p>';
+                    return;
+                }
+                Promise.resolve(api.load()).then(function () {
+                    api.renderClass();
+                }).catch(function (error) {
+                    console.error("[BSC CLASS] Falha ao abrir a tela:", error);
+                    if (box) box.innerHTML = '<p class="bscbc-muted">Não foi possível carregar os dados das classes. Verifique sua conexão e tente novamente.</p>';
+                });
+            }
+
+            if (window.BSC_BRAWLER_CLASS) {
+                renderWhenReady();
+            } else {
+                const previous = document.querySelector("script[data-bsc-brawler-class]");
+                if (previous) previous.remove();
+                const script = document.createElement("script");
+                script.src = "bsc-brawler-class.js?v=20261203-classfix1";
+                script.dataset.bscBrawlerClass = "1";
+                script.onload = renderWhenReady;
+                script.onerror = function () {
+                    if (box) box.innerHTML = '<p class="bscbc-muted">Falha ao carregar o módulo CLASS.</p>';
+                };
+                document.head.appendChild(script);
+            }
+        }
+
         function appendRegionSections(parent, activeRegion) {
             if (!activeRegion) return;
             const section = document.createElement("div");
@@ -256,8 +312,13 @@
                     a.textContent = label;
                     a.addEventListener("click", function (event) {
                         event.preventDefault();
-                        if (typeof window.mudarTela === "function") window.mudarTela(value);
-                        else if (typeof mudarTela === "function") mudarTela(value);
+                        if (value === "class") {
+                            openClassScreen();
+                        } else if (typeof window.mudarTela === "function") {
+                            window.mudarTela(value);
+                        } else if (typeof mudarTela === "function") {
+                            mudarTela(value);
+                        }
                         closeMenu();
                     });
                     section.appendChild(a);
