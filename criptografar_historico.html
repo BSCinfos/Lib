@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Atualizar histórico protegido | BSCinfos</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: #eef4ff; background: #080d18; }
+    main { width: min(760px, 100%); background: #111b2d; border: 1px solid #263650; border-radius: 18px; padding: 28px; box-shadow: 0 18px 60px #0008; }
+    h1 { margin: 0 0 8px; font-size: clamp(22px, 4vw, 30px); }
+    p { color: #b6c4da; line-height: 1.55; }
+    .tag { display: inline-block; margin-bottom: 14px; padding: 5px 9px; border: 1px solid #315a8a; border-radius: 99px; color: #8fc2ff; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+    .panel { margin: 18px 0; padding: 16px; background: #0b1423; border: 1px solid #263650; border-radius: 12px; }
+    label { display: block; margin-bottom: 9px; font-weight: 700; }
+    input[type=file] { width: 100%; padding: 12px; border: 1px dashed #466187; border-radius: 10px; color: #dce8f8; background: #101d31; }
+    button { margin-top: 16px; width: 100%; padding: 13px 18px; border: 0; border-radius: 10px; color: #07111e; background: #54a5ff; font-size: 15px; font-weight: 800; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    #status { min-height: 52px; margin-top: 16px; padding: 13px 14px; border-radius: 10px; background: #0b1423; border: 1px solid #263650; color: #c7d6e9; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #status.ok { border-color: #277a5c; color: #a5f0c8; }
+    #status.err { border-color: #9b4545; color: #ffb9b9; }
+    .small { font-size: 13px; color: #8fa3bf; }
+    ul { padding-left: 20px; color: #b6c4da; line-height: 1.55; }
+    code { color: #c4dcff; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="tag">BSCINFOS · FERRAMENTA LOCAL NO NAVEGADOR</span>
+    <h1>Criptografar novo histórico</h1>
+    <p>Selecione o <code>historico_bruto.csv</code> atualizado para gerar um <code>historico_bruto.enc</code> compatível com o leitor atual do site.</p>
+
+    <div class="panel">
+      <strong>Antes de começar</strong>
+      <ul>
+        <li>Entre no BSCinfos com sua conta normal, nesta mesma aba. Não use o teste grátis.</li>
+        <li>Abra esta ferramenta pela mesma origem do site: <code>https://bscinfos.github.io/Lib/criptografar_historico.html</code>.</li>
+        <li>O CSV é processado somente na memória do navegador. O arquivo e a chave não são enviados por esta ferramenta.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <label for="csv">Arquivo CSV atualizado</label>
+      <input id="csv" type="file" accept=".csv,text/csv">
+      <p class="small" id="fileInfo">Nenhum arquivo selecionado.</p>
+      <button id="encrypt" type="button" disabled>Criptografar e baixar historico_bruto.enc</button>
+      <div id="status" role="status" aria-live="polite">Verificando a sessão...</div>
+    </div>
+
+    <p class="small">Formato produzido: cabeçalho <code>BSC1</code> + IV de 12 bytes + AES-256-GCM, igual ao formato esperado pelo <code>bsc-dados.js</code>.</p>
+  </main>
+
+  <script src="auth.js?v=20261202"></script>
+  <script>
+  (function () {
+    'use strict';
+    var fileInput = document.getElementById('csv');
+    var fileInfo = document.getElementById('fileInfo');
+    var button = document.getElementById('encrypt');
+    var status = document.getElementById('status');
+    var selectedFile = null;
+
+    function setStatus(message, kind) {
+      status.textContent = message;
+      status.className = kind || '';
+    }
+    function fromBase64(value) {
+      var binary = atob(value);
+      var out = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+      return out;
+    }
+    function toHex(buffer) {
+      return Array.prototype.map.call(new Uint8Array(buffer), function (b) {
+        return ('0' + b.toString(16)).slice(-2);
+      }).join('');
+    }
+    function getSessionKey() {
+      if (!window.BSC_DATA_KEY || !window.BSC_USER) throw new Error('O módulo de autenticação não foi carregado. Atualize a página.');
+      if (window.BSC_IS_TRIAL && window.BSC_IS_TRIAL()) throw new Error('O teste grátis não pode ser usado para atualizar o histórico. Entre com sua conta normal.');
+      var username = window.BSC_USER();
+      var encoded = window.BSC_DATA_KEY();
+      if (!username || !encoded) throw new Error('Sessão sem chave de dados. Entre novamente no BSCinfos nesta mesma aba.');
+      var raw = fromBase64(encoded);
+      if (raw.length !== 32) throw new Error('A chave da sessão tem tamanho inválido. Entre novamente.');
+      return raw;
+    }
+    function validateCsvHeader(buffer) {
+      var sample = new TextDecoder('utf-8').decode(buffer.slice(0, Math.min(buffer.byteLength, 8192)));
+      var header = sample.split(/\r?\n/, 1)[0].replace(/^\uFEFF/, '');
+      var names = header.split(',').map(function (x) { return x.trim().replace(/^"|"$/g, ''); });
+      if (names.indexOf('id_partida') === -1 || names.indexOf('regiao') === -1 || names.indexOf('data_adicao') === -1) {
+        throw new Error('O arquivo selecionado não parece ser o historico_bruto.csv esperado. Cabeçalhos obrigatórios: id_partida, regiao e data_adicao.');
+      }
+    }
+    function downloadBytes(bytes) {
+      var blob = new Blob([bytes], { type: 'application/octet-stream' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'historico_bruto.enc';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    }
+
+    try {
+      var keyAvailable = !!(window.BSC_DATA_KEY && window.BSC_DATA_KEY());
+      if (window.BSC_IS_TRIAL && window.BSC_IS_TRIAL()) {
+        setStatus('Sessão de teste detectada. Saia do teste e entre com uma conta normal para continuar.', 'err');
+      } else if (keyAvailable && window.BSC_USER && window.BSC_USER()) {
+        setStatus('Sessão autenticada detectada. Selecione o CSV para continuar.', 'ok');
+      } else {
+        setStatus('Não encontrei uma sessão autenticada. Entre no BSCinfos nesta mesma aba e abra esta página novamente.', 'err');
+      }
+    } catch (e) {
+      setStatus(e.message || 'Não foi possível verificar a sessão.', 'err');
+    }
+
+    fileInput.addEventListener('change', function () {
+      selectedFile = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+      if (!selectedFile) {
+        fileInfo.textContent = 'Nenhum arquivo selecionado.';
+        button.disabled = true;
+        return;
+      }
+      fileInfo.textContent = selectedFile.name + ' · ' + (selectedFile.size / 1024 / 1024).toFixed(2) + ' MiB';
+      button.disabled = false;
+      setStatus('Arquivo selecionado. Clique em “Criptografar” para gerar o .enc.', '');
+    });
+
+    button.addEventListener('click', async function () {
+      if (!selectedFile) return;
+      button.disabled = true;
+      fileInput.disabled = true;
+      try {
+        if (!window.crypto || !window.crypto.subtle || !window.isSecureContext) {
+          throw new Error('A criptografia segura do navegador exige uma página HTTPS em um navegador compatível.');
+        }
+        var rawKey = getSessionKey();
+        var source = await selectedFile.arrayBuffer();
+        validateCsvHeader(source);
+        setStatus('Criptografando no navegador e verificando o arquivo...', '');
+
+        var key = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        var encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, source);
+
+        var output = new Uint8Array(16 + encrypted.byteLength);
+        output.set([0x42, 0x53, 0x43, 0x31], 0); // BSC1
+        output.set(iv, 4);
+        output.set(new Uint8Array(encrypted), 16);
+
+        // Verifica a autenticação AES-GCM e compara o SHA-256 antes de liberar o download.
+        var decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: output.slice(4, 16), tagLength: 128 }, key, output.slice(16));
+        var originalHash = await crypto.subtle.digest('SHA-256', source);
+        var verifiedHash = await crypto.subtle.digest('SHA-256', decrypted);
+        if (toHex(originalHash) !== toHex(verifiedHash)) throw new Error('A verificação do conteúdo falhou. Nenhum arquivo foi baixado.');
+
+        downloadBytes(output);
+        setStatus('Concluído e verificado. O arquivo historico_bruto.enc foi baixado. Substitua o arquivo de mesmo nome na raiz do repositório GitHub.\nSHA-256 do CSV: ' + toHex(originalHash), 'ok');
+      } catch (e) {
+        setStatus('Não foi possível gerar o .enc: ' + (e && e.message ? e.message : String(e)), 'err');
+      } finally {
+        fileInput.disabled = false;
+        button.disabled = !selectedFile;
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
