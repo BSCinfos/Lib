@@ -64,16 +64,24 @@
   function buildClassIconIds(payload) {
     entries(payload).forEach(function (pair) {
       var key = pair[0], row = pair[1] || {};
-      var cls = norm(row.Name || key);
-      var id = Number(row.id);
-      if (cls && Number.isFinite(id) && id > 0) classIds[cls] = id;
+      // O CSV class_archetypes traz Name/FrameLabel; os assets do BSInfo CDN
+      // usam os IDs 90000000–90000006 correspondentes a esses arquétipos.
+      var candidates = [row.Name, row.FrameLabel, key].filter(Boolean);
+      candidates.forEach(function (candidate) {
+        var cls = norm(candidate);
+        var id = Number(row.id) || CLASS_IDS[cls];
+        if (cls && Number.isFinite(id) && id > 0) classIds[cls] = id;
+      });
     });
     Object.keys(CLASS_IDS).forEach(function (key) {
       if (!classIds[key]) classIds[key] = CLASS_IDS[key];
     });
   }
   function classIconUrl(cls) {
-    var id = classIds[norm(cls)] || CLASS_IDS[norm(cls)];
+    var key = norm(cls);
+    var aliases = {damagedealer:'damagedealer',damage:'damagedealer'};
+    key = aliases[key] || key;
+    var id = classIds[key] || CLASS_IDS[key];
     return id ? BSINFO_CLASS_CDN + id + '.png' : '';
   }
   function pinUrl(b) {
@@ -607,7 +615,7 @@
   function injectCss() {
     if (d.getElementById('bscbc-css')) return;
     var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-redesign1';
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-regionfix1';
     d.head.appendChild(link);
   }
   function wrapDataRefresh() {
