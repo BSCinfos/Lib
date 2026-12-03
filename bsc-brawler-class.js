@@ -291,8 +291,8 @@
   }
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
-    var regionIndex=teamRegionsIndex(), bStats = {}, teamStats = {}, mapStats = {}, modeStats = {}, byMatch = {};
-    var seenTeam = {}, seenMap = {}, seenMode = {};
+    var regionIndex=teamRegionsIndex(), bStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {};
+    var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {};
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
       if (!name) return;
@@ -302,8 +302,8 @@
       var matchId = String(r.id_partida || ''), teamId = String(r.id_time || '');
       var inScope=isRowInScope(r,regionIndex);
 
-      // Keep all sides in the per-match index so regional counters can compare
-      // the selected region's team against its actual opponent.
+      // Both sides stay in this index so counters compare the selected team's
+      // own region with the opposing team's class composition.
       if (matchId && teamId) {
         if (!byMatch[matchId]) byMatch[matchId] = {teams:{}};
         var side = byMatch[matchId].teams[teamId] || (byMatch[matchId].teams[teamId] = {classes:{},win:win,inScope:false});
@@ -316,6 +316,11 @@
       var bs = bStats[name] || (bStats[name] = {p:0,w:0,cls:cls});
       bs.p++; if (win) bs.w++;
       if (teamId && !isUnknownTeam(teamId, r.nome_time)) {
+        var totalKey=matchId+'|'+teamId;
+        var total=teamTotals[teamId] || (teamTotals[teamId]={id:teamId,name:r.nome_time||teamId,n:0});
+        total.name=r.nome_time||total.name;
+        if(!seenTeamTotal[totalKey]){seenTeamTotal[totalKey]=1;total.n++;}
+
         var teamKey = cls + '|' + teamId;
         var teamSeenKey = matchId + '|' + teamKey;
         var ts = teamStats[teamKey] || (teamStats[teamKey] = {id:teamId,name:r.nome_time || teamId,cls:cls,n:0});
@@ -346,7 +351,7 @@
         });
       });
     });
-    return {bStats:bStats,teamStats:teamStats,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups};
+    return {bStats:bStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups};
   }
   function brawlerUsage(stats, name) {
     var x = stats.bStats[name];
@@ -501,8 +506,10 @@
       '</nav><div class="bscbc-class-grid">';
     names.forEach(function (cls) {
       var top = rankBest(stats, cls).slice(0,5);
-      var teams = Object.keys(stats.teamStats).map(function(k){return stats.teamStats[k];})
-        .filter(function(t){return t.cls===cls && !isUnknownTeam(t.id,t.name);})
+      var teams = Object.keys(stats.teamTotals || {}).map(function(id){
+        var total=stats.teamTotals[id], usage=stats.teamStats[cls+'|'+id];
+        return {id:total.id,name:total.name,n:usage?usage.n:0};
+      }).filter(function(t){return !isUnknownTeam(t.id,t.name);})
         .sort(function(a,b){return b.n-a.n || a.name.localeCompare(b.name);});
       var maps = Object.keys(stats.mapStats).filter(function(k){return k.indexOf(cls+'|')===0;})
         .map(function(k){return {name:k.slice(cls.length+1),n:stats.mapStats[k]};}).sort(function(a,b){return b.n-a.n;});
