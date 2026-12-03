@@ -456,14 +456,16 @@
     var b = catalog[norm(name)], panel = d.getElementById('painel-info-brawler');
     if (!b || !panel) return;
     var key = norm(name);
+    var existing = panel.querySelector('.bscbc-details');
+    // The panel observer also sees the detail block being appended. Return before
+    // moving the already-constructed profile wrapper, otherwise abilities vanish.
+    if (existing && existing.dataset.brawler === key && !force && panel.querySelector('.bscbc-brawler-top-layout')) return;
     var oldLayout = panel.querySelector('.bscbc-brawler-top-layout');
     if (oldLayout) {
       var oldProfile = oldLayout.querySelector('.brawler-profile-header');
       if (oldProfile) panel.insertBefore(oldProfile, panel.firstChild);
       oldLayout.remove();
     }
-    var existing = panel.querySelector('.bscbc-details');
-    if (existing && existing.dataset.brawler === key && !force) return;
     if (existing) existing.remove();
 
     var info = getStats(b), s = info.stats, cls = className(b);
