@@ -1297,6 +1297,7 @@ function renderizarSidebarTimes() {
     // A lista de TEAMS deve refletir os mesmos filtros usados nas estatísticas.
     // dadosFiltrados já contém apenas as linhas da região e do período selecionados.
     const linhasAtivas = Array.isArray(dadosFiltrados) ? dadosFiltrados : [];
+    const mapaTimesAtivos = mapaRegioesDosTimes();
     const idsAtivos = new Set(linhasAtivas.map(r => String(r.id_time || '').toUpperCase()).filter(Boolean));
     let timesRegiao = {};
 
@@ -1308,7 +1309,7 @@ function renderizarSidebarTimes() {
                     const id = String(t.id_time || '').toUpperCase();
                     const existeNaRegiao = linhasAtivas.some(row =>
                         String(row.id_time || '').toUpperCase() === id &&
-                        (!row.regiao || String(row.regiao).toUpperCase().split(/[\\/|,;\\s]+/).includes(String(r).toUpperCase()))
+                        regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(String(r).toUpperCase())
                     );
                     if (idsAtivos.has(id) && existeNaRegiao &&
                         !timesRegiao[tier].some(e => String(e.id_time).toUpperCase() === id && (e.regiao || e._regiao) === (t.regiao || r))) {
@@ -1324,7 +1325,7 @@ function renderizarSidebarTimes() {
                 const id = String(t.id_time || '').toUpperCase();
                 return idsAtivos.has(id) && linhasAtivas.some(row =>
                     String(row.id_time || '').toUpperCase() === id &&
-                    (!row.regiao || String(row.regiao).toUpperCase().split(/[\\/|,;\\s]+/).includes(_REGIAO))
+                    regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(_REGIAO)
                 );
             });
             if (lista.length) timesRegiao[tier] = lista.map(t => Object.assign({}, t, {_regiao: _REGIAO}));
