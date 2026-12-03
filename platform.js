@@ -247,7 +247,7 @@
             if (!activeRegion) return;
             const section = document.createElement("div");
             section.className = "side-nav-section side-current-region region-context region-" + activeRegion;
-            [["meta", "META"], ["brawlers", "BRAWLER"], ["mapas", "MAPS"], ["times", "TEAMS"], ["scrims", "BATTLELOG"]]
+            [["meta", "META"], ["brawlers", "BRAWLER"], ["class", "CLASS"], ["mapas", "MAPS"], ["times", "TEAMS"], ["scrims", "BATTLELOG"]]
                 .forEach(([value, label]) => {
                     const a = document.createElement("a");
                     a.href = "#";
