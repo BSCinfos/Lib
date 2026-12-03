@@ -12,9 +12,10 @@ from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
 
 BASE = "https://matcherino.com"
-LIST_URL = BASE + "/supercell/events"
+LIST_URL = BASE + "/supercell?gameId=122"
 OUT = Path("api/matcherino_public.json")
 TIMEOUT = 20
 HEADERS = {
@@ -28,10 +29,20 @@ DATE_RE = re.compile(r"Date\s*[:：]?\s*([^|\n]+)", re.I)
 
 
 def get_soup(url):
-    response = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
-    response.raise_for_status()
-    return BeautifulSoup(response.text, "html.parser")
-
+    # A listagem é montada por JavaScript; requests sozinho recebe só o HTML inicial.
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(user_agent=HEADERS['User-Agent'], locale='en-US')
+        try:
+            page.goto(url, wait_until='domcontentloaded', timeout=60000)
+            try:
+                page.wait_for_selector("a[href*='/supercell/tournaments/']", timeout=30000)
+            except Exception:
+                page.mouse.wheel(0, 1800)
+                page.wait_for_timeout(8000)
+            return BeautifulSoup(page.content(), 'html.parser')
+        finally:
+            browser.close()
 
 def visible_text(node):
     if not node:
@@ -141,7 +152,7 @@ def main():
     soup = get_soup(LIST_URL)
     cards = find_cards(soup)
     if not cards:
-        raise RuntimeError("A página pública não apresentou cartões de torneios; arquivo anterior preservado.")
+        raise RuntimeError("O navegador abriu a listagem pública, mas não encontrou links de torneios; JSON anterior preservado.")
 
     imported = 0
     for card in cards:
