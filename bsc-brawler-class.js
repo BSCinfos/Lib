@@ -376,15 +376,18 @@
     }).slice(0, 3).map(function (b) { return b.name; });
   }
   function teamLogo(t) {
-    return '<img class="bscbc-team-logo" src="element/teams/' + esc(String(t.id || '').toLowerCase()) + '.png" alt="" loading="lazy">';
+    var id=esc(String(t.id || '').toLowerCase());
+    return "<img class=\"bscbc-team-logo\" src=\"element/teams/"+id+".png\" alt=\"\" loading=\"lazy\" onerror=\"this.onerror=null;this.src='element/teams/unknow.png'\">";
   }
   function mapMini(x) {
-    return '<div class="bscbc-map-mini"><img src="element/maps/' + esc(norm(x.name)) + '.png" alt="" loading="lazy"><span>' +
-      esc(x.name) + '</span><small>' + x.n + ' partidas</small></div>';
+    var mapName=esc(x.name), mapFile=esc(norm(x.name));
+    return "<div class=\"bscbc-map-mini\"><img data-map=\""+mapName+"\" src=\"element/maps/"+mapFile+".png\" alt=\"\" loading=\"lazy\" onerror=\"this.onerror=null;this.style.visibility='hidden'\"><span>"+
+      mapName+"</span><small>"+x.n+" partidas</small></div>";
   }
   function modeMini(x) {
-    return '<span class="bscbc-mode-chip"><img src="element/modes/' + esc(norm(x.name)) + '.png" alt="" loading="lazy">' +
-      '<span>' + esc(x.name) + '</span><b>' + x.n + '</b></span>';
+    var modeName=esc(x.name), modeFile=esc(norm(x.name));
+    return "<span class=\"bscbc-mode-chip\"><img data-mode=\""+modeName+"\" src=\"element/modes/"+modeFile+".png\" alt=\"\" loading=\"lazy\" onerror=\"this.onerror=null;this.style.visibility='hidden'\">"+
+      "<span>"+modeName+"</span><b>"+x.n+"</b></span>";
   }
   function classExamples(stats, cls, countered) {
     var entries = Object.keys(stats.classMatchups).map(function (key) {
