@@ -269,7 +269,7 @@
   function rowRegions(row,index) {
     var tag=String(row&&row.player_tag||'').trim().toUpperCase();
     var byTag=index&&index.__porTag&&index.__porTag[tag];
-    if(byTag&&byTag.size)return Array.from(byTag);
+    if(byTag)return byTag.size===1?Array.from(byTag):[];
     var id=String(row&&row.id_time||'').trim().toUpperCase();
     if(!id||/^UNK|^OPONENTE_/i.test(id))return [];
     var byTeam=index&&index[id];
@@ -678,7 +678,7 @@
   function injectCss() {
     if (d.getElementById('bscbc-css')) return;
     var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-final1';
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-featurefix3';
     d.head.appendChild(link);
   }
   function wrapDataRefresh() {
