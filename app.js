@@ -505,10 +505,43 @@ function atualizarContadorFiltros(){
     if(el)el.textContent=n;
     const info=document.getElementById('bsc-filter-active');if(info)info.textContent=n?`${n} filtro(s) ativo(s)`:'Nenhum filtro adicional ativo';
 }
+function mapaRegioesDosTimes(){
+    const mapa={};
+    const fonte=CONFIGURACAO_MANUAL_TIMES||ROSTERS_AUTOMATICOS||{};
+    Object.keys(fonte).forEach(reg=>{
+        const tiers=fonte[reg]||{};
+        Object.keys(tiers).forEach(tier=>{
+            (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(time=>{
+                const id=String(time&&time.id_time||'').trim().toUpperCase();
+                if(!id)return;
+                if(!mapa[id])mapa[id]=new Set();
+                mapa[id].add(String(reg).toUpperCase());
+            });
+        });
+    });
+    return mapa;
+}
+function regioesDaLinhaHistorico(row,mapaTimes){
+    const explicita=String(row&&row.regiao||'').toUpperCase()
+        .split(/[\\/|,;\\s]+/).map(x=>x.trim()).filter(x=>/^[A-Z]{2,5}$/.test(x));
+    if(explicita.length)return explicita;
+    const id=String(row&&row.id_time||'').trim().toUpperCase();
+    const regs=mapaTimes[id];
+    return regs&&regs.size===1?Array.from(regs):[];
+}
+function partidaNoEscopoRegional(rows,regiao,mapaTimes){
+    if(!regiao||regiao==='ALL')return true;
+    return (rows||[]).some(row=>regioesDaLinhaHistorico(row,mapaTimes).includes(regiao));
+}
 function obterIdsPartidasFiltradas(){
     const porId=new Map();
     (dadosBrutos||[]).forEach(r=>{if(!porId.has(r.id_partida))porId.set(r.id_partida,[]);porId.get(r.id_partida).push(r);});
     const f=FILTROS_AVANCADOS, idsSet=new Set();
+    const mapaTimes=mapaRegioesDosTimes();
+    const regiaoPagina=String(_REGIAO||'SA').toUpperCase();
+    // Em páginas regionais, a região da página é obrigatória. Em ALL, o
+    // filtro de região pode restringir o conjunto; sem ele, todas entram.
+    const regiaoObrigatoria=regiaoPagina==='ALL'?(String(f.regiao||'').toUpperCase()):regiaoPagina;
     if(f.set){porId.forEach((rows,id)=>{if(chaveSetFiltro(rows)===f.set)idsSet.add(id);});}
     const tipo=document.getElementById('select-tipo')?.value||'todos';
     const ids=new Set();
@@ -518,7 +551,8 @@ function obterIdsPartidasFiltradas(){
       if(f.data&&date!==f.data)return;
       if(f.inicio&&(!date||date<f.inicio))return;
       if(f.fim&&(!date||date>f.fim))return;
-      if(f.regiao&& !rows.some(r=>String(r.regiao||'').toUpperCase()===f.regiao))return;
+      if(regiaoObrigatoria && !partidaNoEscopoRegional(rows,regiaoObrigatoria,mapaTimes))return;
+      if(regiaoPagina!=='ALL' && f.regiao && String(f.regiao).toUpperCase()!==regiaoPagina)return;
       if(f.time&&!tem('nome_time',f.time))return;
       if(f.player&&!tem('player_name',f.player))return;
       if(f.modo&&!tem('modo',f.modo))return;
