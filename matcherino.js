@@ -33,7 +33,7 @@
       .matcherino-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:14px}
       .matcherino-detail-section{padding:13px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:rgba(255,255,255,.025);min-width:0}
       .matcherino-detail-section h4{font-size:11px;color:#c99bff;text-transform:uppercase;margin:0 0 9px}
-      .matcherino-detail-section p,.matcherino-detail-section li{font-size:11px;line-height:1.55;color:var(--texto,#ddd);white-space:pre-wrap;overflow-wrap:anywhere}
+      .matcherino-detail-section p,.matcherino-detail-section li{font-size:11px;line-height:1.55;color:var(--texto,#ddd);white-space:normal;overflow-wrap:anywhere;max-height:260px;overflow:auto}
       .matcherino-detail-section ul{padding-left:17px;margin:0}
       .matcherino-detail-back{border:1px solid var(--borda-destaque,#555);border-radius:7px;padding:8px 11px;background:transparent;color:inherit;font-weight:800;cursor:pointer}
     `;
@@ -65,7 +65,8 @@
       ['Premiação', event.prize_pool],
       ['Equipe organizadora', event.staff],
       ['Regras', event.rules],
-      ['Outras informações públicas', event.details_text]
+      ['Inscrições', event.registration],
+      ['Check-in', event.check_in]
     ];
     const sections = fields.filter(([, value]) => hasValue(value));
     detail.innerHTML = `
@@ -106,7 +107,7 @@
             <h3>${esc(event.title || 'Torneio Matcherino')}</h3>
             <div class="matcherino-public-meta"><span>${esc(event.status || 'Status indisponível')}</span><span>·</span><span>${esc(event.region || 'Região indisponível')}</span></div>
             <div class="matcherino-public-meta"><span>${esc(event.date || 'Data indisponível')}</span>${event.format ? '<span>·</span><span>' + esc(event.format) + '</span>' : ''}</div>
-            <span class="matcherino-public-meta">VER DADOS NO BSCINFOS →</span>
+            <span class="matcherino-public-meta">VER DETALHES NO BSCINFOS →</span>
           </button>`).join('') : '<div class="matcherino-public-empty">Nenhum torneio armazenado para esta região.</div>'}
       </div>
       <div id="matcherino-public-detail"></div>
