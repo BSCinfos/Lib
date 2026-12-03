@@ -1036,7 +1036,7 @@ function renderizarMeta() {
     const montarCardMapa = (modeKeyReal, mapaConfig, infoPartidas) => {
         let mapaKeyReal = modeKeyReal && sMap[modeKeyReal] ? Object.keys(sMap[modeKeyReal]).find(m => normalizarChave(m) === normalizarChave(mapaConfig)) : null;
         let brawlers = mapaKeyReal ? sMap[modeKeyReal][mapaKeyReal] : null;
-        let valid = brawlers ? Object.entries(brawlers).filter(x => x[1].picks >= samplePicks).sort((a,b) => b[1].picks - a[1].picks) : [];
+        let valid = brawlers ? Object.entries(brawlers).filter(x => x[1].picks >= samplePicks).sort((a,b) => b[1].picks - a[1].picks).slice(0, 20) : [];
         let bNMap = (modeKeyReal && mapaKeyReal && bMap[modeKeyReal] && bMap[modeKeyReal][mapaKeyReal]) ? bMap[modeKeyReal][mapaKeyReal] : {};
         let tJM = (modeKeyReal && mapaKeyReal && jBMap[modeKeyReal] && jBMap[modeKeyReal][mapaKeyReal]) ? jBMap[modeKeyReal][mapaKeyReal].size : 0, tBM = tJM > 0;
         // PR% = picks do brawler / soma dos picks de TODOS os brawlers desta mesma tabela (mesmo modo+mapa, respeitando os filtros ativos)
@@ -1116,7 +1116,21 @@ function renderizarMeta() {
                 return montarCardMapa(real, mapa, `${total} partidas · ${t.amistoso} amistosas · ${t.torneio} torneio · ${t.matcherino} matcherino`);
             }).join('')
             : `<p style="grid-column:1/-1; text-align:center; color:var(--texto-secundario); font-size:12px; font-weight:bold; padding:25px 0;">Sem partidas neste modo no filtro atual.</p>`;
-        html += `<div class="modo-card" onclick="toggleModoMeta('${cleanMode}')"><img src="element/modes/${cleanMode}.png" style="width:40px; margin-right:15px;" onerror="fallbackImagem(this,'element/modes/default.png')">${nome}</div><div id="modo-content-${cleanMode}" class="modo-section" style="display:none; padding:15px;"><div class="mapa-content" style="display:grid; grid-template-columns:repeat(3, minmax(300px, 1fr)); gap:15px; align-items:start;">${conteudoMapa}</div></div>`;
+
+        const somaModo = {};
+        top3.forEach(mapa => {
+            Object.entries((sMap[real] && sMap[real][mapa]) || {}).forEach(([b, st]) => {
+                const atual = somaModo[b] || (somaModo[b] = {picks:0,wins:0});
+                atual.picks += st.picks;
+                atual.wins += st.wins;
+            });
+        });
+        const totalPicksTop3 = Object.values(somaModo).reduce((acc, x) => acc + x.picks, 0);
+        const resumoModo = Object.entries(somaModo).sort((a,b) => b[1].picks-a[1].picks).slice(0,20);
+        const resumoModoHtml = resumoModo.length
+            ? `<section class="meta-mode-summary"><h3>GERAL DO MODO · SOMA DOS 3 MAPAS MAIS JOGADOS</h3><div class="meta-mode-summary-table"><table class="excel-table"><thead><tr><th>BRAWLER</th><th>P</th><th>PR%</th><th>W</th><th>WR%</th></tr></thead><tbody>${resumoModo.map(([b,st]) => `<tr><td><img src="brawlers/${formatImg(b)}.png" alt="" onerror="this.style.display='none'"> ${b}</td><td>${st.picks}</td><td>${(totalPicksTop3 ? st.picks/totalPicksTop3*100 : 0).toFixed(1)}%</td><td>${st.wins}</td><td>${(st.wins/st.picks*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div></section>`
+            : '';
+        html += `<div class="modo-card" onclick="toggleModoMeta('${cleanMode}')"><img src="element/modes/${cleanMode}.png" style="width:40px; margin-right:15px;" onerror="fallbackImagem(this,'element/modes/default.png')">${nome}</div><div id="modo-content-${cleanMode}" class="modo-section" style="display:none; padding:15px;"><div class="mapa-content" style="display:grid; grid-template-columns:repeat(3, minmax(300px, 1fr)); gap:15px; align-items:start;">${conteudoMapa}</div>${resumoModoHtml}</div>`;
     });
 
     let bAllVal = Object.entries(sAll).filter(x => x[1].picks >= samplePicks).sort((a,b) => b[1].picks - a[1].picks);
@@ -1156,7 +1170,7 @@ function renderizarSidebarBrawlers() {
         sidebar.innerHTML = '';
         listaBrawlers.forEach(b => {
             let div = document.createElement('div'); div.className = 'sidebar-item';
-            div.innerHTML = `<img src="brawlers/${formatImg(b)}.png" style="width:24px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')"> <span>${b}</span>`;
+            div.innerHTML = `<img src="${(window.BSC_BRAWLER_CLASS && window.BSC_BRAWLER_CLASS.pin ? window.BSC_BRAWLER_CLASS.pin(b) : 'brawlers/'+formatImg(b)+'.png')}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"> <span>${b}</span>`;
             div.onclick = () => {
                 document.querySelectorAll('#lista-brawlers-sidebar .sidebar-item').forEach(i => i.classList.remove('active'));
                 div.classList.add('active'); brawlerSelecionado = b; renderizarDetalhesBrawler(b);
@@ -1312,7 +1326,7 @@ function renderizarDetalhesTime(time) {
                 <p style="font-size:11px; color:var(--texto-secundario); font-weight:bold; margin-top:5px;">PARTIDAS COLETADAS: <span style="color:#fff">${partidasDoTime.length}</span> | ÚLTIMA ATUALIZAÇÃO: <span style="color:#fff">${dataFormatadaUltimo}</span></p>
             </div>
         </div>
-        <div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque); margin-bottom:30px;"><h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">TOP 10 BRAWLERS DA EQUIPE</h3><div style="display:flex; flex-wrap:wrap; gap:10px;">${top10Time.length > 0 ? top10Time.map(([b, qtd]) => `<div style="background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave); display:flex; align-items:center; gap:10px;"><img src="brawlers/${formatImg(b)}.png" style="width:24px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')"><span style="font-weight:bold; font-size:13px;">${b}</span><span style="color:var(--texto-secundario); font-size:12px; font-weight:bold;">(${qtd})</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:13px;">Sem dados suficientes no filtro.</span>'}</div></div>
+        <div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque); margin-bottom:30px;"><h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">TOP 10 BRAWLERS DA EQUIPE</h3><div style="display:flex; flex-wrap:wrap; gap:10px;">${top10Time.length > 0 ? top10Time.map(([b, qtd]) => `<div style="background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave); display:flex; align-items:center; gap:10px;"><img src="${(window.BSC_BRAWLER_CLASS && window.BSC_BRAWLER_CLASS.pin ? window.BSC_BRAWLER_CLASS.pin(b) : 'brawlers/'+formatImg(b)+'.png')}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-weight:bold; font-size:13px;">${b}</span><span style="color:var(--texto-secundario); font-size:12px; font-weight:bold;">(${qtd})</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:13px;">Sem dados suficientes no filtro.</span>'}</div></div>
         <h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">JOGADORES (ROSTER OFICIAL)</h3><div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px;">
     `;
 
@@ -2197,6 +2211,7 @@ function renderizarDetalhesMapa(modo, mapa) {
     });
 
     let statsBrawlers = {};
+    let statsClasses = {};
     let statsComps = {};
     let statsSinergias = {};
     let statsTimes = {};
@@ -2217,6 +2232,13 @@ function renderizarDetalhesMapa(modo, mapa) {
                 if(!statsBrawlers[b]) statsBrawlers[b] = { picks: 0, wins: 0 };
                 statsBrawlers[b].picks++;
                 if(win) statsBrawlers[b].wins++;
+                const classeBrawler = window.BSC_BRAWLER_CLASS && window.BSC_BRAWLER_CLASS.classOf
+                    ? window.BSC_BRAWLER_CLASS.classOf(b) : (window.BSC_ASSETS && window.BSC_ASSETS.brawler(b) ? window.BSC_ASSETS.brawler(b).cls : '');
+                if (classeBrawler) {
+                    if(!statsClasses[classeBrawler]) statsClasses[classeBrawler] = {picks:0,wins:0};
+                    statsClasses[classeBrawler].picks++;
+                    if(win) statsClasses[classeBrawler].wins++;
+                }
             });
 
             // --- Composições (3 Juntos) ---
@@ -2284,6 +2306,17 @@ function renderizarDetalhesMapa(modo, mapa) {
                 <div style="margin-top:10px; font-size:12px; color:#888;">Total de Partidas no Filtro: ${totalTimesJogaram / 2}</div>
             </div>
         </div>
+
+        <section class="map-class-ranking">
+            <h3>CLASSES MAIS UTILIZADAS NESTE MAPA</h3>
+            <div class="map-class-ranking-grid">
+                ${Object.entries(statsClasses).map(([classe, st]) => ({
+                    classe, ...st, pr: Object.values(statsClasses).reduce((n,x)=>n+x.picks,0) ? st.picks/Object.values(statsClasses).reduce((n,x)=>n+x.picks,0)*100 : 0,
+                    wr: st.picks ? st.wins/st.picks*100 : 0,
+                    icon: window.BSC_BRAWLER_CLASS && window.BSC_BRAWLER_CLASS.classIcon ? window.BSC_BRAWLER_CLASS.classIcon(classe) : ''
+                })).sort((a,b)=>b.picks-a.picks).map(x => `<article class="map-class-ranking-item">${x.icon ? `<img src="${x.icon}" alt="">` : ''}<strong>${x.classe}</strong><span>P ${x.picks}</span><span>PR ${x.pr.toFixed(1)}%</span><span>W ${x.wins}</span><b>WR ${x.wr.toFixed(1)}%</b></article>`).join('')}
+            </div>
+        </section>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
             
