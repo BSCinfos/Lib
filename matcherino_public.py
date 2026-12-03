@@ -155,10 +155,12 @@ def import_event(card, session):
     title_node = soup.find("h1")
     title = title_node.get_text(" ", strip=True) if title_node else card["title"]
     card_text = card.get("card_text", "")
-    # A classificação Gold continua sendo validada antes de armazenar o evento.
-    gold_evidence = (card_text + " " + text[:5000] + " " + title).lower()
-    if not re.search(r"\bgold\b|gold edition|gold event", gold_evidence):
+    # Aceita torneios Gold e Silver identificados publicamente no cartão ou na página.
+    tier_evidence = (card_text + " " + text[:5000] + " " + title).lower()
+    tier_match = re.search(r"\b(gold|silver)\b", tier_evidence)
+    if not tier_match:
         return None
+    tier = tier_match.group(1)
 
     status = ""
     for candidate in ("In Progress", "Live", "Finalized", "Cancelled", "Upcoming", "Registration Open"):
@@ -178,7 +180,7 @@ def import_event(card, session):
     return {
         "id": card["id"],
         "title": title or card["title"],
-        "tier": "gold",
+        "tier": tier,
         "status": status or "Status não identificado",
         "region": region or "Região não identificada",
         "region_code": normalize_region(region),
@@ -237,19 +239,19 @@ def main():
         except requests.RequestException as exc:
             print(f"[AVISO] Torneio {card['id']}: {exc}")
     if not known:
-        raise RuntimeError("Nenhum torneio Gold público foi identificado; arquivo anterior preservado.")
+        raise RuntimeError("Nenhum torneio Gold ou Silver público foi identificado; arquivo anterior preservado.")
 
     result = {
         "version": 1,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source": LIST_URL,
-        "coverage_note": "Arquivo acumulativo dos torneios Gold que aparecem no diretório público consultado. Não representa um arquivo histórico completo.",
+        "coverage_note": "Arquivo acumulativo dos torneios Gold e Silver que aparecem no diretório público consultado. Não representa um arquivo histórico completo.",
         "events": sorted(known.values(), key=lambda x: (x.get("date", ""), x.get("title", "").lower()), reverse=True),
     }
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tmp.replace(OUT)
-    print(f"[OK] {imported} eventos Gold vistos nesta execução; {len(known)} preservados no histórico acumulado.")
+    print(f"[OK] {imported} eventos Gold/Silver vistos nesta execução; {len(known)} preservados no histórico acumulado.")
 
 
 if __name__ == "__main__":
