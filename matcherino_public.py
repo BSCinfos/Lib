@@ -176,12 +176,11 @@ def import_event(card, session):
     title_node = soup.find("h1")
     title = title_node.get_text(" ", strip=True) if title_node else card["title"]
     card_text = card.get("card_text", "")
-    # Aceita torneios Gold e Silver identificados publicamente no cartão ou na página.
-    tier_evidence = (card_text + " " + text[:5000] + " " + title).lower()
+    # O diretório consultado já é o catálogo público de torneios Supercell.
+    # O nível pode existir apenas no cartão ou não ser exposto no HTML da página.
+    tier_evidence = (card.get("tier", "") + " " + card_text + " " + text[:5000] + " " + title).lower()
     tier_match = re.search(r"\b(gold|silver)\b", tier_evidence)
-    if not tier_match:
-        return None
-    tier = tier_match.group(1)
+    tier = tier_match.group(1) if tier_match else "Não identificado"
 
     status = ""
     for candidate in ("In Progress", "Live", "Finalized", "Cancelled", "Upcoming", "Registration Open"):
