@@ -110,24 +110,28 @@ def extract_field(text, pattern):
 
 
 
+SECTION_LABELS = (
+    "About", "Overview", "Rules", "Rulebook", "Registration", "Check In",
+    "Bans", "Matches", "Results", "Participants", "Staff", "Prize Pool",
+    "Teams", "Bracket", "Schedule", "Format", "Date", "Region",
+)
+
+
 def extract_sections(soup):
+    """Extrai blocos de texto por rótulos conhecidos, sem guardar a página inteira."""
+    text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True)).strip()
+    positions = []
+    for label in SECTION_LABELS:
+        match = re.search(r"(?<![A-Za-z])" + re.escape(label) + r"(?![A-Za-z])", text, re.I)
+        if match:
+            positions.append((match.start(), match.end(), label.lower()))
+    positions.sort()
     sections = {}
-    for heading in soup.find_all(re.compile(r"^h[1-6]$")):
-        label = re.sub(r"\s+", " ", heading.get_text(" ", strip=True)).strip()
-        if not label or len(label) > 70:
-            continue
-        parts = []
-        level = int(heading.name[1])
-        for sibling in heading.next_siblings:
-            if getattr(sibling, "name", None) and re.fullmatch(r"h[1-6]", sibling.name):
-                if int(sibling.name[1]) <= level:
-                    break
-            value = sibling.get_text(" ", strip=True) if getattr(sibling, "get_text", None) else str(sibling).strip()
-            if value:
-                parts.append(value)
-        value = re.sub(r"\s+", " ", " ".join(parts)).strip()
-        if value:
-            sections[label.lower()] = value[:12000]
+    for index, (start, end, label) in enumerate(positions):
+        stop = positions[index + 1][0] if index + 1 < len(positions) else min(len(text), end + 5000)
+        value = text[end:stop].strip(" :—–-|·")
+        if value and label not in sections:
+            sections[label] = value[:5000]
     return sections
 
 
@@ -161,17 +165,16 @@ def import_event(card, session):
         if re.search(r"\b" + re.escape(candidate) + r"\b", text, re.I):
             status = candidate
             break
-    region = extract_field(text, REGION_RE)
-    fmt = extract_field(text, FORMAT_RE)
-    date = extract_field(text, DATE_RE)
-    # Evita gravar o restante da página em campos curtos quando o site não
-    # separa os metadados com delimitadores legíveis.
-    if region and len(region) > 90:
-        region = ""
-    if fmt and len(fmt) > 90:
-        fmt = ""
-    if date and len(date) > 90:
-        date = ""
+    region = section_value(sections, "region")
+    fmt = section_value(sections, "format")
+    date = section_value(sections, "date")
+    # Alguns templates não publicam estes metadados. Nunca preencher com
+    # o texto integral da página.
+    for name, value in (("region", region), ("format", fmt), ("date", date)):
+        if value and (len(value) > 100 or len(value.split()) > 12):
+            if name == "region": region = ""
+            elif name == "format": fmt = ""
+            else: date = ""
     return {
         "id": card["id"],
         "title": title or card["title"],
@@ -181,16 +184,17 @@ def import_event(card, session):
         "region_code": normalize_region(region),
         "format": fmt,
         "date": date,
-        "description": section_value(sections, "about", "overview", "description"),
-        "rules": section_value(sections, "rules", "rulebook"),
-        "participants": section_value(sections, "participants", "participant list"),
-        "teams": section_value(sections, "teams", "team list"),
-        "matches": section_value(sections, "matches", "results"),
-        "bracket": section_value(sections, "bracket", "tournament bracket"),
-        "picks_bans": section_value(sections, "bans", "pick and ban", "draft"),
-        "prize_pool": section_value(sections, "prize pool", "prizes", "payouts"),
-        "staff": section_value(sections, "staff", "organizers"),
-        "details_text": text[:30000],
+        "description": section_value(sections, "about", "overview")[:1800],
+        "rules": section_value(sections, "rules", "rulebook")[:2200],
+        "registration": section_value(sections, "registration")[:1200],
+        "check_in": section_value(sections, "check in")[:1000],
+        "participants": section_value(sections, "participants")[:1800],
+        "teams": section_value(sections, "teams")[:1800],
+        "matches": section_value(sections, "matches", "results")[:2200],
+        "bracket": section_value(sections, "bracket")[:1800],
+        "picks_bans": section_value(sections, "bans")[:1400],
+        "prize_pool": section_value(sections, "prize pool")[:1000],
+        "staff": section_value(sections, "staff")[:1000],
         "url": url,
         "source": "public_page",
         "last_seen": datetime.now(timezone.utc).isoformat(),
@@ -222,8 +226,11 @@ def main():
             previous = known.get(event["id"], {})
             # Preserva campos já coletados se a página pública temporariamente omitir algum.
             for key in ("region", "region_code", "format", "date", "status"):
+                invalid_previous = previous.get(key)
+                if isinstance(invalid_previous, str) and (len(invalid_previous) > 120 or len(invalid_previous.split()) > 15):
+                    invalid_previous = ""
                 if event.get(key) in ("", "Região não identificada", "Status não identificado"):
-                    event[key] = previous.get(key, event[key])
+                    event[key] = invalid_previous or event[key]
             known[event["id"]] = {**previous, **event}
             imported += 1
             time.sleep(0.25)
