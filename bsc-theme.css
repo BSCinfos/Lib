@@ -305,7 +305,7 @@ body.has-side-navigation.side-nav-open .bsc-social-footer { padding-left: calc(v
 }
 .scrim-stat-mode img{width:19px;height:19px;object-fit:contain;flex:0 0 19px}
 .scrim-stat-mode b{font-size:10px;color:#dbeaff}
-.scrim-stat-mode small{display:none}
+.scrim-stat-mode small{display:inline;color:#9bb0ca;font-size:8px;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scrim-stat-brawler{min-width:0;display:flex;align-items:center;gap:7px}
 .scrim-stat-brawler>img{width:34px;height:34px;object-fit:contain;flex:0 0 34px;border-radius:7px;background:rgba(255,255,255,.045)}
 .scrim-stat-brawler>span{min-width:0;display:flex;flex-direction:column;gap:3px}
