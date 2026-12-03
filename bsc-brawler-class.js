@@ -9,7 +9,7 @@
   w.__BSC_BRAWLER_CLASS__ = true;
 
   var API = 'https://api.brawlapi.com';
-  var BSINFO_CLASS_CDN = 'https://cdn.jsdelivr.net/gh/lot-xq/BSInfo-CDN@main/class/';
+  var BSINFO_CLASS_CDN = 'https://cdn.bsinfox.com/class/';
   // IDs do csv_logic/class_archetypes.csv: o ID da linha é 90,000,000 + índice.
   var CLASS_IDS = {
     tank: 90000000,
@@ -185,10 +185,21 @@
     return '<div class="bscbc-mini"><img src="' + esc(image) + '" alt="PIN de ' + esc(name) + '" loading="lazy" onerror="this.src=\'brawlers/default.png\'">' +
       '<span>' + esc(name) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
   }
+  function classIconMarkup(cls, extraClass) {
+    var key=norm(cls), aliases={damage:'damagedealer'};
+    key=aliases[key]||key;
+    var id=classIds[key]||CLASS_IDS[key];
+    var url=classIconUrl(cls);
+    if(!url)return '';
+    var fallback=id?'https://raw.githubusercontent.com/lot-xq/BSInfo-CDN/main/class/'+id+'.png':'';
+    var errorCode=fallback
+      ? "this.onerror=null;this.src='"+fallback+"'"
+      : "this.style.display='none'";
+    return '<img class="'+(extraClass||'')+'" src="'+esc(url)+'" alt="" loading="lazy" onerror="'+errorCode+'">';
+  }
   function classBadgeHtml(cls, extraClass) {
-    var url = classIconUrl(cls);
     return '<span class="bscbc-class-badge ' + (extraClass || '') + '">' +
-      (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+      classIconMarkup(cls) +
       '<span>' + esc(cls) + '</span></span>';
   }
 
@@ -505,7 +516,7 @@
         return '<div class="bscbc-team-row">'+teamLogo(t)+'<span>'+esc(t.name)+'</span><b>'+t.n+'</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       html += '<article class="bscbc-class-card'+(norm(cls)===norm(activeName)?' is-active':'')+'" id="bsc-class-'+norm(cls)+'" data-class-panel="'+esc(norm(cls))+'">' +
-        '<header><span class="bscbc-class-icon">'+(icon?'<img src="'+esc(icon)+'" alt="" loading="lazy">':'')+'</span>' +
+        '<header><span class="bscbc-class-icon">'+classIconMarkup(cls,'bscbc-class-card-icon')+'</span>' +
         '<div><h3>'+esc(cls)+'</h3><small>Classificação competitiva · mínimo de 5 picks</small></div>' +
         '<span class="bscbc-class-total">'+(classes[cls]||[]).length+' Brawlers</span></header>' +
         '<section class="bscbc-class-block"><h4>TOP 5 MELHORES DA CLASSE</h4><div class="bscbc-minirow">' +
