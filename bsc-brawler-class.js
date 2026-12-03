@@ -230,17 +230,24 @@
     return page === 'ALL' ? (selected || 'ALL') : page;
   }
   function teamRegionsIndex() {
-    var index={};
+    var index={__porTag:{}};
     [w.CONFIGURACAO_MANUAL_TIMES,w.ROSTERS_AUTOMATICOS].forEach(function(rosters){
       if(!rosters||typeof rosters!=='object')return;
       Object.keys(rosters).forEach(function(reg){
-        var code=String(reg).toUpperCase(), tiers=rosters[reg]||{};
+        var code=String(reg).toUpperCase(),tiers=rosters[reg]||{};
         Object.keys(tiers).forEach(function(tier){
           (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
             var id=String(team&&team.id_time||'').trim().toUpperCase();
             if(!id)return;
+            var region=String(team.regiao||code).toUpperCase();
             if(!index[id])index[id]=new Set();
-            index[id].add(String(team.regiao||code).toUpperCase());
+            index[id].add(region);
+            (Array.isArray(team.jogadores)?team.jogadores:[]).forEach(function(player){
+              var tag=String(player&&player.tag||'').trim().toUpperCase();
+              if(!tag)return;
+              if(!index.__porTag[tag])index.__porTag[tag]=new Set();
+              index.__porTag[tag].add(region);
+            });
           });
         });
       });
@@ -248,22 +255,23 @@
     return index;
   }
   function rowRegions(row,index) {
-    var explicit=String(row&&row.regiao||'').toUpperCase()
-      .split(/[\\/|,;\\s]+/).map(function(x){return x.trim();})
-      .filter(function(x){return /^[A-Z]{2,5}$/.test(x);});
-    if(explicit.length)return explicit;
+    var tag=String(row&&row.player_tag||'').trim().toUpperCase();
+    var byTag=index&&index.__porTag&&index.__porTag[tag];
+    if(byTag&&byTag.size)return Array.from(byTag);
     var id=String(row&&row.id_time||'').trim().toUpperCase();
-    var known=index[id];
-    // IDs que aparecem em mais de uma região sem uma região explícita não
-    // podem ser classificados com segurança: ficam fora das páginas regionais.
-    return known&&known.size===1?Array.from(known):[];
+    if(!id||/^UNK|^OPONENTE_/i.test(id))return [];
+    var byTeam=index&&index[id];
+    return byTeam&&byTeam.size?Array.from(byTeam):[];
+  }
+  function isRowInScope(row,index) {
+    var region=pageRegion();
+    return region==='ALL'||rowRegions(row,index).indexOf(region)>=0;
   }
   function rowsForPageRegion(rows) {
-    var region=pageRegion();
-    rows=Array.isArray(rows)?rows:[];
-    if(region==='ALL')return rows;
-    var index=teamRegionsIndex();
-    return rows.filter(function(row){return rowRegions(row,index).indexOf(region)>=0;});
+    // Não descarta o lado adversário aqui: counters por classe dependem dos dois
+    // lados. aggregate() filtra os picks/times próprios da região e preserva o
+    // adversário apenas para medir os confrontos.
+    return Array.isArray(rows)?rows:[];
   }
   function currentRows() {
     var rows=w.dadosRawFiltradosAvancados || w.dadosFiltrados || [];
@@ -271,7 +279,7 @@
   }
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
-    var bStats = {}, teamStats = {}, mapStats = {}, modeStats = {}, byMatch = {};
+    var regionIndex=teamRegionsIndex(), bStats = {}, teamStats = {}, mapStats = {}, modeStats = {}, byMatch = {};
     var seenTeam = {}, seenMap = {}, seenMode = {};
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
@@ -279,9 +287,22 @@
       var b = catalog[norm(name)];
       if (!b) return;
       var cls = className(b), win = parseInt(r.win, 10) === 1;
+      var matchId = String(r.id_partida || ''), teamId = String(r.id_time || '');
+      var inScope=isRowInScope(r,regionIndex);
+
+      // Keep all sides in the per-match index so regional counters can compare
+      // the selected region's team against its actual opponent.
+      if (matchId && teamId) {
+        if (!byMatch[matchId]) byMatch[matchId] = {teams:{}};
+        var side = byMatch[matchId].teams[teamId] || (byMatch[matchId].teams[teamId] = {classes:{},win:win,inScope:false});
+        side.classes[cls] = 1;
+        side.win = win;
+        if(inScope)side.inScope=true;
+      }
+      if(!inScope)return;
+
       var bs = bStats[name] || (bStats[name] = {p:0,w:0,cls:cls});
       bs.p++; if (win) bs.w++;
-      var matchId = String(r.id_partida || ''), teamId = String(r.id_time || '');
       if (teamId && !isUnknownTeam(teamId, r.nome_time)) {
         var teamKey = cls + '|' + teamId;
         var teamSeenKey = matchId + '|' + teamKey;
@@ -294,18 +315,13 @@
       if (map && !seenMap[mapSeenKey]) { seenMap[mapSeenKey] = 1; mapStats[cls + '|' + map] = (mapStats[cls + '|' + map] || 0) + 1; }
       var modeSeenKey = matchId + '|' + cls + '|' + mode;
       if (mode && !seenMode[modeSeenKey]) { seenMode[modeSeenKey] = 1; modeStats[cls + '|' + mode] = (modeStats[cls + '|' + mode] || 0) + 1; }
-      if (matchId && teamId) {
-        if (!byMatch[matchId]) byMatch[matchId] = {teams:{}};
-        var side = byMatch[matchId].teams[teamId] || (byMatch[matchId].teams[teamId] = {classes:{},win:win});
-        side.classes[cls] = 1;
-        side.win = win;
-      }
     });
     var classMatchups = {};
     Object.keys(byMatch).forEach(function (id) {
       var sides = Object.keys(byMatch[id].teams).map(function (k) { return byMatch[id].teams[k]; });
       if (sides.length !== 2) return;
       sides.forEach(function (side, index) {
+        if(!side.inScope)return;
         var enemy = sides[1 - index];
         Object.keys(side.classes).forEach(function (ownClass) {
           Object.keys(enemy.classes).forEach(function (enemyClass) {
@@ -382,7 +398,7 @@
     });
     Object.keys(byId).forEach(function (id) {
       var game = byId[id];
-      var own = game.filter(function (r) { return norm(r.pick) === selected; });
+      var own = game.filter(function (r) { return norm(r.pick) === selected && isRowInScope(r,teamRegionsIndex()); });
       if (!own.length) return;
       own.forEach(function (me) {
         var ownTeam = String(me.id_time || ''), win = parseInt(me.win,10) === 1;
