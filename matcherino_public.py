@@ -119,7 +119,7 @@ SECTION_LABELS = (
 
 def extract_sections(soup):
     """Extrai blocos de texto por rótulos conhecidos, sem guardar a página inteira."""
-    text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True)).strip()
+    text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True)).strip()
     positions = []
     for label in SECTION_LABELS:
         match = re.search(r"(?<![A-Za-z])" + re.escape(label) + r"(?![A-Za-z])", text, re.I)
