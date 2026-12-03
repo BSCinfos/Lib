@@ -945,7 +945,12 @@ function processarDadosGlobais() {
     };
 
     const idsPartidasAvancadas = obterIdsPartidasFiltradas();
-    let dadosRaw = dadosBrutos.filter(row => idsPartidasAvancadas.has(row.id_partida));
+    let dadosRaw = dadosBrutos.filter(row =>
+        idsPartidasAvancadas.has(row.id_partida) &&
+        (!regiaoObrigatoria || regioesDaLinhaHistorico(row,mapaTimes).includes(regiaoObrigatoria))
+    );
+    // Evita que, em uma partida entre regiões diferentes, as linhas do
+    // adversário contaminem TEAMS, CLASS, Rostermania e seus rankings.
     window.dadosRawFiltradosAvancados = dadosRaw;
     const idsPermitidos = new Set(dadosRaw.map(row => row.id_partida));
     dadosBansFiltrados = dadosBans.filter(row => idsPermitidos.has(row.id_partida) && filterFn(row));
