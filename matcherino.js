@@ -101,13 +101,13 @@
     const updated = window.__BSC_MATCHERINO_UPDATED || '';
     panel.innerHTML = `
       <div class="matcherino-public-head">
-        <div><h2>MATCHERINO · GOLD EVENTS</h2><small>Consulta interna do catálogo · ${esc(REGION)}</small></div>
+        <div><h2>MATCHERINO · GOLD + SILVER EVENTS</h2><small>Consulta interna do catálogo · ${esc(REGION)}</small></div>
         <small>${updated ? 'Dados atualizados: ' + esc(new Date(updated).toLocaleString('pt-BR')) : 'Catálogo armazenado'}</small>
       </div>
       <div class="matcherino-public-grid">
         ${visible.length ? visible.map(event => `
           <button type="button" class="matcherino-public-card" data-event-id="${esc(event.id)}">
-            <span class="matcherino-public-pill">MATCHERINO GOLD</span>
+            <span class="matcherino-public-pill">MATCHERINO ${esc(String(event.tier || "gold").toUpperCase())}</span>
             <h3>${esc(event.title || 'Torneio Matcherino')}</h3>
             <div class="matcherino-public-meta"><span>${esc(shortValue(event.status, 'Status indisponível'))}</span><span>·</span><span>${esc(shortValue(event.region, 'Região não identificada'))}</span></div>
             <div class="matcherino-public-meta"><span>${esc(shortValue(event.date, 'Data não identificada'))}</span>${shortValue(event.format) ? '<span>·</span><span>' + esc(shortValue(event.format)) + '</span>' : ''}</div>
