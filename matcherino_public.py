@@ -36,7 +36,7 @@ def get_soup(url):
         try:
             page.goto(url, wait_until='domcontentloaded', timeout=60000)
             try:
-                page.wait_for_selector("a[href*='/supercell/tournaments/']", timeout=30000)
+                page.wait_for_selector("a[href*='/tournaments/']", timeout=30000)
             except Exception:
                 page.mouse.wheel(0, 1800)
                 page.wait_for_timeout(8000)
@@ -48,7 +48,7 @@ def visible_text(node):
     if not node:
         return ""
     bits = [node.get_text(" ", strip=True)]
-    bits.extend((x.get("alt") or "") + " " + (x.get("title") or "") for x in node.find_all(["img", "svg"]))
+    bits.extend(" ".join(v for v in (x.get("alt") or "", x.get("title") or "", x.get("src") or "", " ".join(x.get("class", [])) if isinstance(x.get("class"), list) else (x.get("class") or "", x.get("data-tier") or "") if v) for x in node.find_all(["img", "svg"]))
     return re.sub(r"\s+", " ", " ".join(bits)).strip()
 
 
@@ -102,7 +102,7 @@ def extract_field(text, pattern):
 
 
 def import_event(card, session):
-    url = f"{BASE}/supercell/tournaments/{card['id']}"
+    url = f"{BASE}/tournaments/{card['id']}"
     response = session.get(url, headers=HEADERS, timeout=TIMEOUT)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
