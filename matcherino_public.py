@@ -57,7 +57,7 @@ def visible_text(node):
             element.get("data-tier") or "",
         ]
         bits.append(" ".join(value for value in attrs if value))
-    return re.sub(r"\\s+", " ", " ".join(bits)).strip()
+    return re.sub(r"\s+", " ", " ".join(bits)).strip()
 
 
 def find_cards(soup):
@@ -113,7 +113,7 @@ def extract_field(text, pattern):
 def extract_sections(soup):
     sections = {}
     for heading in soup.find_all(re.compile(r"^h[1-6]$")):
-        label = re.sub(r"\\s+", " ", heading.get_text(" ", strip=True)).strip()
+        label = re.sub(r"\s+", " ", heading.get_text(" ", strip=True)).strip()
         if not label or len(label) > 70:
             continue
         parts = []
@@ -125,7 +125,7 @@ def extract_sections(soup):
             value = sibling.get_text(" ", strip=True) if getattr(sibling, "get_text", None) else str(sibling).strip()
             if value:
                 parts.append(value)
-        value = re.sub(r"\\s+", " ", " ".join(parts)).strip()
+        value = re.sub(r"\s+", " ", " ".join(parts)).strip()
         if value:
             sections[label.lower()] = value[:12000]
     return sections
@@ -146,7 +146,7 @@ def import_event(card, session):
     soup = BeautifulSoup(response.text, "html.parser")
     for node in soup(["script", "style", "noscript"]):
         node.decompose()
-    text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True)).strip()
+    text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True)).strip()
     sections = extract_sections(soup)
     title_node = soup.find("h1")
     title = title_node.get_text(" ", strip=True) if title_node else card["title"]
