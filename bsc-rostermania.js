@@ -17,16 +17,17 @@
   }
   function regioesPorTime(){
     var mapa={};
-    var rosters=w.ROSTERS_AUTOMATICOS||{};
-    Object.keys(rosters).forEach(function(reg){
-      var codigo=String(reg).toUpperCase();
-      var tiers=rosters[reg]||{};
-      Object.keys(tiers).forEach(function(tier){
-        (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
-          var id=String(team&&team.id_time||'').trim().toUpperCase();
-          if(!id)return;
-          if(!mapa[id])mapa[id]=new Set();
-          mapa[id].add(codigo);
+    [w.CONFIGURACAO_MANUAL_TIMES,w.ROSTERS_AUTOMATICOS].forEach(function(rosters){
+      if(!rosters||typeof rosters!=='object')return;
+      Object.keys(rosters).forEach(function(reg){
+        var codigo=String(reg).toUpperCase(),tiers=rosters[reg]||{};
+        Object.keys(tiers).forEach(function(tier){
+          (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
+            var id=String(team&&team.id_time||'').trim().toUpperCase();
+            if(!id)return;
+            if(!mapa[id])mapa[id]=new Set();
+            mapa[id].add(String(team.regiao||codigo).toUpperCase());
+          });
         });
       });
     });
@@ -88,7 +89,7 @@
   }
   function carregarModuloClasses(){
     if(d.querySelector('script[data-bsc-brawler-class]'))return;
-    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203-regionfilter1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
+    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203-datarestore1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
   }
   w.BSC_ROSTER={atualizar:atualizar};
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){montarBotao();carregarModuloClasses();});
