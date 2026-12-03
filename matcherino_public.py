@@ -69,12 +69,27 @@ def find_cards(soup):
         tournament_id = match.group(1)
         node = anchor
         best_text = visible_text(anchor)
+        tier_bits = []
+        # Alguns cartões mostram o nível apenas em classes, atributos ou imagens.
+        for element in [anchor, *anchor.find_all(True)]:
+            for attr in ("aria-label", "title", "alt", "data-tier", "data-level", "class"):
+                value = element.get(attr)
+                if isinstance(value, list):
+                    value = " ".join(value)
+                if value:
+                    tier_bits.append(str(value))
         # Sobe poucos níveis e guarda o menor bloco ancestral que contenha texto útil.
         for _ in range(5):
             if not node.parent:
                 break
             node = node.parent
             candidate = visible_text(node)
+            for attr in ("aria-label", "title", "data-tier", "data-level", "class"):
+                value = node.get(attr)
+                if isinstance(value, list):
+                    value = " ".join(value)
+                if value:
+                    tier_bits.append(str(value))
             if len(candidate) > len(best_text):
                 best_text = candidate
             if len(candidate) > 1800:
@@ -86,7 +101,13 @@ def find_cards(soup):
                 break
         if not title:
             title = anchor.get_text(" ", strip=True) or best_text[:140]
-        found[tournament_id] = {"id": tournament_id, "title": title, "card_text": best_text}
+        tier_match = re.search(r"\\b(gold|silver)\\b", " ".join(tier_bits + [best_text]), re.I)
+        found[tournament_id] = {
+            "id": tournament_id,
+            "title": title,
+            "card_text": best_text,
+            "tier": tier_match.group(1).lower() if tier_match else "",
+        }
     return list(found.values())
 
 
@@ -239,19 +260,19 @@ def main():
         except requests.RequestException as exc:
             print(f"[AVISO] Torneio {card['id']}: {exc}")
     if not known:
-        raise RuntimeError("Nenhum torneio Gold ou Silver público foi identificado; arquivo anterior preservado.")
+        raise RuntimeError("Nenhum torneio foi importado do diretório público; confira se a listagem contém links e se as páginas estão acessíveis. O JSON anterior foi preservado.")
 
     result = {
         "version": 1,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source": LIST_URL,
-        "coverage_note": "Arquivo acumulativo dos torneios Gold e Silver que aparecem no diretório público consultado. Não representa um arquivo histórico completo.",
+        "coverage_note": "Arquivo acumulativo dos torneios públicos do diretório Supercell consultado. Gold e Silver são identificados quando o nível está exposto publicamente; outros ficam como Não identificado. Não representa um arquivo histórico completo.",
         "events": sorted(known.values(), key=lambda x: (x.get("date", ""), x.get("title", "").lower()), reverse=True),
     }
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tmp.replace(OUT)
-    print(f"[OK] {imported} eventos Gold/Silver vistos nesta execução; {len(known)} preservados no histórico acumulado.")
+    print(f"[OK] {imported} eventos públicos vistos nesta execução; {len(known)} preservados no histórico acumulado.")
 
 
 if __name__ == "__main__":
