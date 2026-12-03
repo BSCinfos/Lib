@@ -575,13 +575,11 @@ function regioesDaLinhaHistorico(row,mapaTimes){
     // A tag de player identifica exatamente a região do jogador conforme
     // MAPEAMENTO_PLAYERS no gerador.py, inclusive quando um ID se repete.
     // A tag is definitive only when it resolves to exactly one region.
-    // A mesma tag pode aparecer em rosters de equipes de regiões diferentes
-    // (transferências/histórico). Só usamos a tag quando ela aponta para uma
-    // única região; se for ambígua, tentamos resolver pelo ID do time da linha.
-    if(porTag && porTag.size===1)return Array.from(porTag);
+    if(porTag)return porTag.size===1?Array.from(porTag):[];
     const id=String(row&&row.id_time||'').trim().toUpperCase();
     if(!id || /^UNK|^OPONENTE_/i.test(id))return [];
     const regs=mapaTimes&&mapaTimes[id];
+    // IDs repetidos entre regiões não são fallback seguro sem uma tag mapeada.
     return regs&&regs.size===1?Array.from(regs):[];
 }
 function partidaNoEscopoRegional(rows,regiao,mapaTimes){
