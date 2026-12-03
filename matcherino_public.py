@@ -109,16 +109,49 @@ def extract_field(text, pattern):
     return match.group(1).strip() if match else ""
 
 
+
+def extract_sections(soup):
+    sections = {}
+    for heading in soup.find_all(re.compile(r"^h[1-6]$")):
+        label = re.sub(r"\\s+", " ", heading.get_text(" ", strip=True)).strip()
+        if not label or len(label) > 70:
+            continue
+        parts = []
+        level = int(heading.name[1])
+        for sibling in heading.next_siblings:
+            if getattr(sibling, "name", None) and re.fullmatch(r"h[1-6]", sibling.name):
+                if int(sibling.name[1]) <= level:
+                    break
+            value = sibling.get_text(" ", strip=True) if getattr(sibling, "get_text", None) else str(sibling).strip()
+            if value:
+                parts.append(value)
+        value = re.sub(r"\\s+", " ", " ".join(parts)).strip()
+        if value:
+            sections[label.lower()] = value[:12000]
+    return sections
+
+
+def section_value(sections, *labels):
+    for label in labels:
+        value = sections.get(label.lower())
+        if value:
+            return value
+    return ""
+
+
 def import_event(card, session):
     url = f"{BASE}/tournaments/{card['id']}"
     response = session.get(url, headers=HEADERS, timeout=TIMEOUT)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
-    text = visible_text(soup)
+    for node in soup(["script", "style", "noscript"]):
+        node.decompose()
+    text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True)).strip()
+    sections = extract_sections(soup)
     title_node = soup.find("h1")
     title = title_node.get_text(" ", strip=True) if title_node else card["title"]
     card_text = card.get("card_text", "")
-    # Gold é identificado somente por texto/atributos públicos visíveis no cartão ou página.
+    # A classificação Gold continua sendo validada antes de armazenar o evento.
     gold_evidence = (card_text + " " + text[:5000] + " " + title).lower()
     if not re.search(r"\bgold\b|gold edition|gold event", gold_evidence):
         return None
@@ -131,6 +164,14 @@ def import_event(card, session):
     region = extract_field(text, REGION_RE)
     fmt = extract_field(text, FORMAT_RE)
     date = extract_field(text, DATE_RE)
+    # Evita gravar o restante da página em campos curtos quando o site não
+    # separa os metadados com delimitadores legíveis.
+    if region and len(region) > 90:
+        region = ""
+    if fmt and len(fmt) > 90:
+        fmt = ""
+    if date and len(date) > 90:
+        date = ""
     return {
         "id": card["id"],
         "title": title or card["title"],
@@ -140,6 +181,16 @@ def import_event(card, session):
         "region_code": normalize_region(region),
         "format": fmt,
         "date": date,
+        "description": section_value(sections, "about", "overview", "description"),
+        "rules": section_value(sections, "rules", "rulebook"),
+        "participants": section_value(sections, "participants", "participant list"),
+        "teams": section_value(sections, "teams", "team list"),
+        "matches": section_value(sections, "matches", "results"),
+        "bracket": section_value(sections, "bracket", "tournament bracket"),
+        "picks_bans": section_value(sections, "bans", "pick and ban", "draft"),
+        "prize_pool": section_value(sections, "prize pool", "prizes", "payouts"),
+        "staff": section_value(sections, "staff", "organizers"),
+        "details_text": text[:30000],
         "url": url,
         "source": "public_page",
         "last_seen": datetime.now(timezone.utc).isoformat(),
