@@ -479,26 +479,60 @@ function chaveSetFiltro(rows){
 }
 function atualizarOpcoesFiltrosAvancados(){
     const rows=dadosBrutos||[];
-    const defs=[['time','bsc-f-team','nome_time'],['player','bsc-f-player','player_name'],['modo','bsc-f-mode','modo'],['mapa','bsc-f-map','mapa']];
+    const defs=[['time','bsc-f-team','nome_time'],['player','bsc-f-player','player_name'],['mapa','bsc-f-map','mapa']];
     defs.forEach(([key,id,field])=>{
       const el=document.getElementById(id); if(!el)return;
       const atual=FILTROS_AVANCADOS[key], vals=[...new Set(rows.map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-      el.innerHTML=`<option value="">${({time:'Todos os times',player:'Todos os players',modo:'Todos os modos',mapa:'Todos os mapas'})[key]}</option>`+vals.map(v=>`<option value="${String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}">${String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
+      const labels={time:'Todos os times',player:'Todos os players',mapa:'Todos os mapas'};
+      el.innerHTML='<option value="">'+labels[key]+'</option>'+vals.map(v=>'<option value="'+String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
       if(vals.includes(atual))el.value=atual;else FILTROS_AVANCADOS[key]='';
     });
+
+    // Somente os seis modos principais, mais a opção ALL MODES.
+    // O value mantém a grafia original encontrada no histórico para comparar
+    // o mesmo texto armazenado na coluna "modo".
+    const modosPrincipais=[
+      {key:'brawlball',label:'BrawlBall'},
+      {key:'gemgrab',label:'GemGrab'},
+      {key:'hotzone',label:'HotZone'},
+      {key:'heist',label:'Heist'},
+      {key:'bounty',label:'Bounty'},
+      {key:'knockout',label:'Knockout'}
+    ];
+    const normalizarModo=valor=>String(valor||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    const modoEl=document.getElementById('bsc-f-mode');
+    if(modoEl){
+      const atual=FILTROS_AVANCADOS.modo;
+      const opcoes=modosPrincipais.map(m=>{
+        const encontrado=rows.find(r=>normalizarModo(r.modo)===m.key);
+        return {value:encontrado?String(encontrado.modo).trim():m.label,label:m.label};
+      });
+      modoEl.innerHTML='<option value="">ALL MODES</option>'+opcoes.map(m=>
+        '<option value="'+m.value.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+m.label+'</option>'
+      ).join('');
+      const selecionado=opcoes.find(m=>m.value===atual);
+      if(selecionado)modoEl.value=selecionado.value;
+      else FILTROS_AVANCADOS.modo='';
+    }
+
     const porId=new Map(); rows.forEach(r=>{if(!porId.has(r.id_partida))porId.set(r.id_partida,[]);porId.get(r.id_partida).push(r);});
     const games=[...porId.entries()].map(([id,rs])=>({id,rs})).sort((a,b)=>dataISOdaLinha(b.rs[0]).localeCompare(dataISOdaLinha(a.rs[0]))).slice(0,500);
     const gameEl=document.getElementById('bsc-f-game'), setEl=document.getElementById('bsc-f-set');
     const setMap=new Map(); games.forEach(g=>{const k=chaveSetFiltro(g.rs);if(!setMap.has(k))setMap.set(k,[]);setMap.get(k).push(g.id);});
-    const gameLabel=g=>{const r=g.rs[0]||{};return `${dataISOdaLinha(r)||'Sem data'} · ${r.modo||'?'} / ${r.mapa||'?'} · ${r.nome_time||r.id_time||'?'} · ${String(g.id).slice(0,24)}`;};
-    gameEl.innerHTML='<option value="">Todas as partidas</option>'+games.map(g=>`<option value="${String(g.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${gameLabel(g).replace(/</g,'&lt;')}</option>`).join('');
+    const gameLabel=g=>{const r=g.rs[0]||{};return (dataISOdaLinha(r)||'Sem data')+' · '+(r.modo||'?')+' / '+(r.mapa||'?')+' · '+(r.nome_time||r.id_time||'?')+' · '+String(g.id).slice(0,24);};
+    gameEl.innerHTML='<option value="">Todas as partidas</option>'+games.map(g=>'<option value="'+String(g.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+gameLabel(g).replace(/</g,'&lt;')+'</option>').join('');
     if(games.some(g=>g.id===FILTROS_AVANCADOS.game))gameEl.value=FILTROS_AVANCADOS.game;else FILTROS_AVANCADOS.game='';
     const sets=[...setMap.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-    setEl.innerHTML='<option value="">Todos os sets</option>'+sets.map(([k,ids],i)=>`<option value="${i}">${(games.find(g=>ids.includes(g.id))?.rs[0]?.modo||'Modo')+' · '+(games.find(g=>ids.includes(g.id))?.rs[0]?.mapa||'Mapa')+' · '+ids.length+' game(s)'}</option>`).join('');
+    setEl.innerHTML='<option value="">Todos os sets</option>'+sets.map(([k,ids],i)=>{
+      const primeiro=games.find(g=>ids.includes(g.id));
+      const r=primeiro&&primeiro.rs[0]||{};
+      return '<option value="'+i+'">'+(r.modo||'Modo')+' · '+(r.mapa||'Mapa')+' · '+ids.length+' game(s)</option>';
+    }).join('');
     const setIndex=sets.findIndex(([k])=>k===FILTROS_AVANCADOS.set);
     if(setIndex>=0)setEl.value=String(setIndex);else if(FILTROS_AVANCADOS.set)FILTROS_AVANCADOS.set='';
     setEl.onchange=()=>{const n=Number(setEl.value);FILTROS_AVANCADOS.set=setEl.value===''?'':(sets[n]?.[0]||'');processarDadosGlobais();};
 }
+
 function atualizarContadorFiltros(){
     if (window.BSC_I18N) window.BSC_I18N.apply(document.getElementById('bsc-filter-drawer'));
     const tipoAtivo=(document.getElementById('select-tipo')?.value||'todos')!=='todos'; const n=Object.values(FILTROS_AVANCADOS).filter(Boolean).length+(tipoAtivo?1:0), el=document.getElementById('bsc-filter-count');
