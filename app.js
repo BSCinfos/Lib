@@ -1077,19 +1077,32 @@ function renderizarMeta() {
     let html = ``;
 
     // TOP 3 mapas mais jogados de cada modo (contagem de id_partida) — amistosas + torneio + matcherino.
-    // GERAL: exibe somente os 5 modos principais mais utilizados.
-    // Deathmatch e BrawlBallV2 são modos auxiliares/eventos e não entram nesta lista.
     const ORDEM_MODOS = ['Brawl Ball', 'Gem Grab', 'Hot Zone', 'Heist', 'Bounty', 'Knockout'];
     const modosDados = Object.keys(sMap);
-    const listaModos = ORDEM_MODOS.map(nome => {
-        const real = modosDados.find(m => normalizarChave(m) === normalizarChave(nome)) || null;
-        const partidas = real && pMap[real]
-            ? Object.values(pMap[real]).reduce((total, quantidade) => total + quantidade, 0)
-            : 0;
-        return { nome, real, partidas };
-    }).filter(item => item.real && item.partidas > 0)
-      .sort((a, b) => b.partidas - a.partidas || ORDEM_MODOS.indexOf(a.nome) - ORDEM_MODOS.indexOf(b.nome))
-      .slice(0, 5);
+    let listaModos = [];
+
+    if (_REGIAO === 'ALL') {
+        // GERAL: somente os 5 modos principais mais utilizados.
+        // Deathmatch e BrawlBallV2 ficam fora desta lista.
+        listaModos = ORDEM_MODOS.map(nome => {
+            const real = modosDados.find(m => normalizarChave(m) === normalizarChave(nome)) || null;
+            const partidas = real && pMap[real]
+                ? Object.values(pMap[real]).reduce((total, quantidade) => total + quantidade, 0)
+                : 0;
+            return { nome, real, partidas };
+        }).filter(item => item.real && item.partidas > 0)
+          .sort((a, b) => b.partidas - a.partidas || ORDEM_MODOS.indexOf(a.nome) - ORDEM_MODOS.indexOf(b.nome))
+          .slice(0, 5);
+    } else {
+        // Nas regiões, preserva todos os modos encontrados, como antes.
+        const modosUsados = new Set();
+        listaModos = ORDEM_MODOS.map(nome => {
+            const real = modosDados.find(m => normalizarChave(m) === normalizarChave(nome)) || null;
+            if (real) modosUsados.add(real);
+            return { nome, real };
+        });
+        modosDados.filter(m => !modosUsados.has(m)).forEach(m => listaModos.push({ nome: m, real: m }));
+    }
 
     listaModos.forEach(({ nome, real }) => {
         const cleanMode = formatImg(nome);
