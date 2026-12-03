@@ -639,11 +639,19 @@ function obterIdsPartidasFiltradas(){
     return ids;
 }
 
-document.addEventListener("DOMContentLoaded", async () => { 
+document.addEventListener("DOMContentLoaded", () => {
     criarPainelFiltrosAvancados();
-    await carregarRostersAutomaticos();
+
+    // O histórico não deve ficar bloqueado pela rede de rosters.
+    // Inicia as duas leituras em paralelo e reprocessa os dados quando
+    // os rosters terminarem, caso o histórico já tenha sido carregado.
+    const rostersProntos = carregarRostersAutomaticos().then(() => {
+        atualizarRostersAtuais();
+        if (dadosBrutos.length > 0) processarDadosGlobais();
+    });
+
     atualizarRostersAtuais();
-    carregarCSV(); 
+    carregarCSV();
 });
 
 // ==========================================
