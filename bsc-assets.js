@@ -5,7 +5,7 @@
 (function (w, d) {
   'use strict';
   var API = { brawlers: 'https://api.brawlapi.com/v1/brawlers', maps: 'https://api.brawlapi.com/v1/maps', modes: 'https://api.brawlapi.com/v1/gamemodes' };
-  var LS = 'bsc_assets_v3', TTL = 24 * 3600 * 1000;
+  var LS = 'bsc_assets_v4', TTL = 24 * 3600 * 1000;
   var norm = function (s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); };
   var B = {}, M = {}, G = {}, ready = false, timer = null;
 
@@ -15,8 +15,8 @@
       B[norm(b.name)] = {
         name: b.name,
         id: b.id || null,
-        img: b.imageUrl || b.imageUrl2 || '',
-        pin: b.imageUrl3 || (b.id ? 'https://cdn.brawlify.com/brawlers/emoji/' + b.id + '.png' : ''),
+        img: assetUrl(b.imageUrl || b.imageUrl2 || ''),
+        pin: assetUrl(b.imageUrl3 || (b.id ? 'https://cdn.brawlify.com/brawlers/emoji/' + b.id + '.png' : '')),
         rarity: (b.rarity && b.rarity.name) || '',
         color: (b.rarity && b.rarity.color) || '#5b6b8f',
         cls: (b.class && b.class.name) || ''
@@ -26,17 +26,24 @@
   function ingestMaps(list) {
     (list || []).forEach(function (m) {
       if (!m || !m.name || !m.imageUrl) return;
-      M[norm(m.name)] = { name: m.name, img: m.imageUrl, mode: (m.gameMode && m.gameMode.name) || '' };
+      M[norm(m.name)] = { name: m.name, img: assetUrl(m.imageUrl), mode: (m.gameMode && m.gameMode.name) || '' };
       if (m.gameMode && m.gameMode.name && m.gameMode.imageUrl) {
-        G[norm(m.gameMode.name)] = {name:m.gameMode.name,img:m.gameMode.imageUrl,id:m.gameMode.id};
+        G[norm(m.gameMode.name)] = {name:m.gameMode.name,img:assetUrl(m.gameMode.imageUrl),id:m.gameMode.id};
       }
     });
   }
   function lista(j) { return Array.isArray(j) ? j : (j && j.list) || []; }
+  function assetUrl(url) {
+    var value=String(url||'').trim();
+    if(!value)return '';
+    if(value.indexOf('//')===0)return 'https:'+value;
+    if(value.charAt(0)==='/')return 'https://cdn.brawlify.com'+value;
+    return value;
+  }
   function ingestModes(list) {
     (list || []).forEach(function (m) {
       if (!m || !m.name) return;
-      G[norm(m.name)] = {name:m.name,img:m.imageUrl || '',id:m.id || m.scId || null};
+      G[norm(m.name)] = {name:m.name,img:assetUrl(m.imageUrl || ''),id:m.id || m.scId || m.scid || null};
     });
   }
 
@@ -50,7 +57,11 @@
 
   function brawler(nome) { return B[norm(nome)] || null; }
   function mapa(nome) { return M[norm(nome)] || null; }
-  function pin(nome) { var x=B[norm(nome)]; return x && x.pin ? x.pin : (x && x.id ? 'https://cdn.brawlify.com/brawlers/emoji/' + x.id + '.png' : 'brawlers/' + norm(nome) + '.png'); }
+  function pin(nome) {
+    var x=B[norm(nome)];
+    if(!x)return '';
+    return x.pin || (x.id ? 'https://cdn.brawlify.com/brawlers/emoji/' + x.id + '.png' : '');
+  }
   function modo(nome) { return G[norm(nome)] || null; }
   function modoUrl(nome) { var x=modo(nome); return x && x.img ? x.img : 'element/modes/' + norm(nome) + '.png'; }
 
@@ -112,6 +123,20 @@
   d.addEventListener('error', function (e) {
     var t = e.target;
     if (!t || t.tagName !== 'IMG') return;
+    if (t.classList && t.classList.contains('bsc-pin-image')) {
+      var pinName=t.getAttribute('data-brawler') || (t.alt||'').replace(/^PIN\\s+/i,'');
+      if(!t.dataset.pinFail){
+        t.dataset.pinFail='1';e.stopPropagation();
+        t.src='brawlers/'+norm(pinName)+'.png';
+        return;
+      }
+      if(!t.dataset.pinDefault){
+        t.dataset.pinDefault='1';e.stopPropagation();
+        t.src='brawlers/default.png';
+        return;
+      }
+      t.style.visibility='hidden';return;
+    }
     if (t.dataset.local && !t.dataset.bfFail) { t.dataset.bfFail = '1'; e.stopPropagation(); t.src = t.dataset.local; return; }
     var nome = t.getAttribute('data-map');
     if (nome && !t.dataset.mfFail) {
