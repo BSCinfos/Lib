@@ -1,35 +1,51 @@
-/* BSCinfos — Brawlers e classes */
+/* BSCinfos — BRAWLERS + CLASS */
 #tela-class{width:100%}
 .bscbc-loading,.bscbc-muted{color:var(--texto-secundario,#9ca3af);font-size:12px}
 .bscbc-intro{margin:8px 0 20px;padding:18px;background:var(--bg-cards,#181820);border:1px solid var(--borda-destaque,#30303b);border-radius:10px}
 .bscbc-intro h2{margin:0 0 7px;font-size:21px;font-weight:900;color:var(--accent-purple,#b65cff)}
-.bscbc-intro p{margin:0;color:var(--texto-secundario,#999);font-size:12px}
+.bscbc-intro p{margin:0;color:var(--texto-secundario,#999);font-size:12px;line-height:1.5}
 .bscbc-class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 .bscbc-class-card,.bscbc-card{background:var(--bg-cards,#181820);border:1px solid var(--borda-destaque,#30303b);border-radius:10px;padding:15px;margin:12px 0}
 .bscbc-class-card header,.bscbc-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .bscbc-class-card header h3{margin:0;font-size:17px}
-.bscbc-class-card header small,.bscbc-heading small{color:var(--texto-secundario,#999);font-size:10px}
-.bscbc-class-icon{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:9px;background:rgba(0,118,254,.14);border:1px solid rgba(0,118,254,.4);font-size:18px;flex-shrink:0}
+.bscbc-class-card header small,.bscbc-heading>small{color:var(--texto-secundario,#999);font-size:10px}
+.bscbc-class-icon{display:inline-flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:9px;background:rgba(0,118,254,.12);border:1px solid rgba(0,118,254,.35);flex-shrink:0}
+.bscbc-class-icon img{width:30px;height:30px;object-fit:contain}
+.bscbc-class-badge{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;font-size:11px;font-weight:800;color:#b7d2ff;white-space:nowrap}
+.bscbc-class-badge img{width:21px;height:21px;object-fit:contain}
+.bscbc-title-class{display:inline-flex;vertical-align:middle;align-items:center;margin-left:9px}
+.bscbc-title-class .bscbc-class-badge{font-size:10px}
+.bscbc-title-class .bscbc-class-badge img{width:19px;height:19px}
 .bscbc-class-card h4,.bscbc-card h3{margin:14px 0 8px;font-size:11px;letter-spacing:.04em;color:var(--accent-purple,#bd75ff);font-weight:900}
 .bscbc-class-card p{font-size:11px;line-height:1.6;color:var(--texto-secundario,#aaa);margin:4px 0 10px}
 .bscbc-minirow{display:flex;flex-wrap:wrap;gap:7px}
 .bscbc-mini{display:flex;align-items:center;gap:6px;padding:5px 7px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:7px;font-size:10px;font-weight:800}
-.bscbc-mini img{width:27px;height:27px;object-fit:contain}
-.bscbc-mini small{color:var(--texto-secundario,#999);font-size:9px}
+.bscbc-mini img{width:31px;height:31px;object-fit:contain}
+.bscbc-mini small{color:var(--texto-secundario,#999);font-size:9px;font-weight:700}
 .bscbc-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .bscbc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin:12px 0}
 .bscbc-stat{padding:10px;background:var(--bg-paineis,#101117);border:1px solid var(--borda-suave,#292936);border-radius:8px;display:flex;flex-direction:column;gap:5px}
 .bscbc-stat small{color:var(--texto-secundario,#999);font-size:10px;font-weight:800}
 .bscbc-stat strong{font-size:15px;color:#fff}
+.bscbc-stat-note{margin:-4px 0 10px;color:var(--texto-secundario,#8e9aae);font-size:10px}
 .bscbc-ability{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)}
 .bscbc-ability img{width:42px;height:42px;object-fit:contain;flex-shrink:0}
 .bscbc-ability strong{font-size:12px}
 .bscbc-ability p{font-size:11px;line-height:1.45;color:var(--texto-secundario,#aaa);margin:4px 0}
-.bscbc-sidebar-class{display:block;margin-left:auto;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#9ebcff;opacity:.9}
+.bscbc-sidebar-class{display:inline-flex;align-items:center;gap:4px;margin-left:auto;max-width:132px;overflow:hidden;white-space:nowrap;font-size:9px;color:#b7d2ff;opacity:.95}
+.bscbc-sidebar-class img{width:17px!important;height:17px!important;object-fit:contain;flex-shrink:0}
+.bscbc-pin-small{width:30px!important;height:30px!important;object-fit:contain!important;border-radius:6px}
+.bscbc-profile-pin{width:64px!important;height:64px!important;object-fit:contain!important;border-radius:8px}
 .bscbc-details{margin-top:22px;padding-top:15px;border-top:1px solid var(--borda-destaque,#333)}
 .bscbc-heading{justify-content:space-between;flex-wrap:wrap}
 .bscbc-heading>div{display:flex;align-items:center;gap:9px}
-@media(max-width:600px){.bscbc-class-grid{grid-template-columns:1fr}.bscbc-mini{font-size:9px}}
-
-.bscbc-title-class{display:inline-flex;vertical-align:middle;align-items:center;gap:6px;margin-left:10px;font-size:11px;color:#a9caff}
-.bscbc-title-class .bscbc-class-icon{width:25px;height:25px;font-size:14px}
+.bscbc-matchup{padding:8px 0 12px;border-top:1px solid rgba(255,255,255,.06)}
+.bscbc-matchup>div:first-child{display:flex;flex-direction:column;gap:3px;margin-bottom:7px}
+.bscbc-matchup strong{font-size:11px;color:#e7ecf5}
+.bscbc-matchup small{font-size:9px;color:var(--texto-secundario,#9299a8)}
+/* O resumo PICK/W/WR fica na mesma linha do nome do Brawler. */
+.brawler-profile-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brawler-profile-header>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.brawler-profile-header h2{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0!important}
+.brawler-profile-header p{margin:0!important;line-height:1.5}
+@media(max-width:650px){.bscbc-class-grid{grid-template-columns:1fr}.bscbc-mini{font-size:9px}.brawler-profile-header>div{align-items:flex-start;flex-direction:column;gap:5px}}

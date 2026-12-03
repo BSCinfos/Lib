@@ -1,4 +1,4 @@
-/* ROSTERMANIA — respeita rigorosamente a região selecionada. */
+/* ROSTERMANIA — respeita a região atualmente selecionada nos filtros. */
 (function (w, d) {
   'use strict';
   var COR_REGIAO = { SA:'#22c55e', NA:'#ef4444', EMEA:'#f5c542', EA:'#a855f7', CN:'#000000', SEA:'#38bdf8' };
@@ -6,18 +6,22 @@
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var desconhecido=function(id,nome){return /^OPONENTE_|^UNK/i.test(id||'')||/^unknow\b/i.test(nome||'');};
   function regiaoAtiva(){
+    var filtros=w.FILTROS_AVANCADOS;
+    if(filtros && filtros.regiao) return String(filtros.regiao).toUpperCase();
     try{
-      if(w.BSC_FILTROS&&typeof w.BSC_FILTROS.regiaoEfetiva==='function')return String(w.BSC_FILTROS.regiaoEfetiva()||'').toUpperCase();
+      if(w.BSC_FILTROS&&typeof w.BSC_FILTROS.regiaoEfetiva==='function'){
+        var atual=w.BSC_FILTROS.regiaoEfetiva();if(atual)return String(atual).toUpperCase();
+      }
     }catch(e){}
     return String(w.REGIAO_ATUAL||'SA').toUpperCase();
   }
   function montarTimes(rows){
     var regAtiva=regiaoAtiva(), times={};
     (rows||[]).forEach(function(r){
-      var reg=String(r.regiao||'').split('/').map(function(x){return x.trim().toUpperCase();}).filter(Boolean);
-      if(regAtiva!=='ALL' && reg.indexOf(regAtiva)<0)return;
+      var regs=String(r.regiao||'').split('/').map(function(x){return x.trim().toUpperCase();}).filter(Boolean);
+      if(regAtiva!=='ALL' && regs.indexOf(regAtiva)<0)return;
       var id=r.id_time;if(!id||desconhecido(id,r.nome_time))return;
-      var regKey=regAtiva==='ALL'?(reg[0]||'SA'):regAtiva;
+      var regKey=regAtiva==='ALL'?(regs[0]||'SA'):regAtiva;
       var key=regKey+'::'+id;
       var t=times[key]||(times[key]={id:id,nome:r.nome_time||id,reg:regKey,sets:new Set(),jog:{}});
       t.nome=r.nome_time||t.nome;t.sets.add(r.id_partida);
@@ -52,10 +56,9 @@
     tela.insertBefore(view,tela.firstChild);tela.insertBefore(barra,tela.firstChild);
     d.getElementById('rm-toggle').addEventListener('click',function(){alternar(!aberto);});
   }
-  /* Carrega o módulo de Brawlers/Classes sem exigir alteração dos HTMLs regionais. */
   function carregarModuloClasses(){
     if(d.querySelector('script[data-bsc-brawler-class]'))return;
-    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261202';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
+    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
   }
   w.BSC_ROSTER={atualizar:atualizar};
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){montarBotao();carregarModuloClasses();});

@@ -1,120 +1,167 @@
-/* BSCinfos — BRAWLERS + CLASS
-   Dados-base: catálogo BrawlAPI do repositório + CSVs públicos do jogo via BrawlAPI.
-   Estatísticas de uso/counters: histórico filtrado que o app.js já disponibiliza.
+/* BSCinfos — BRAWLERS + CLASS (dados oficiais do jogo via APIs comunitárias)
+   Catálogo: BrawlAPI; atributos: csv_logic/characters + csv_logic/skills;
+   ícones de classe: BSInfo CDN usando IDs de class_archetypes.csv.
+   O histórico de picks/wins/counters é calculado com os dados filtrados pelo app.js.
 */
 (function (w, d) {
   'use strict';
   if (w.__BSC_BRAWLER_CLASS__) return;
   w.__BSC_BRAWLER_CLASS__ = true;
 
-  var API = 'https://api.brawlapi.com/game/';
-  var CLASS_ICON = {
-    'damage dealer': '⚔', 'tank': '🛡', 'assassin': '⚡',
-    'support': '✚', 'controller': '◎', 'marksman': '🎯',
-    'artillery': '☄'
+  var API = 'https://api.brawlapi.com';
+  var BSINFO_CLASS_CDN = 'https://cdn.bsinfox.com/class/';
+  // IDs do csv_logic/class_archetypes.csv: o ID da linha é 90,000,000 + índice.
+  var CLASS_IDS = {
+    tank: 90000000,
+    assassin: 90000001,
+    support: 90000002,
+    controller: 90000003,
+    damagedealer: 90000004,
+    marksman: 90000005,
+    artillery: 90000006
   };
-  var catalog = {}, classes = {}, chars = {}, skills = {}, ready = false;
+  var catalog = {}, classes = {}, chars = {}, skills = {}, classIds = {}, ready = false;
   var dataPromise = null;
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
   };
-  var norm = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
-  var arr = function (v) { return Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []); };
+  var norm = function (v) { return String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9]/g, ''); };
   var className = function (b) { return (b && b.class && b.class.name) || 'Unclassified'; };
-  var iconFor = function (c) { return CLASS_ICON[String(c || '').toLowerCase()] || '✦'; };
-  var localAsset = function (name) { return 'brawlers/' + norm(name) + '.png'; };
   var fmt = function (v) {
-    if (v == null || v === '') return '—';
-    if (typeof v === 'number') return Number(v).toLocaleString('pt-BR');
-    return String(v);
+    var n = Number(v);
+    if (v == null || v === '' || !Number.isFinite(n)) return '—';
+    return n.toLocaleString('pt-BR', {maximumFractionDigits: 2});
   };
-  function normalizeRows(j) { return Array.isArray(j) ? j : (j && j.list ? j.list : Object.values(j || {})); }
-
   function loadJson(url) {
     return fetch(url, {cache:'force-cache'}).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status + ' em ' + url);
       return r.json();
     });
   }
-  function loadData() {
-    if (dataPromise) return dataPromise;
-    dataPromise = Promise.all([
-      loadJson('brawlapi_brawlers.json').catch(function () { return loadJson('https://api.brawlapi.com/v1/brawlers'); }),
-      loadJson(API + 'csv_logic/characters').catch(function () { return {}; }),
-      loadJson(API + 'csv_logic/skills').catch(function () { return {}; }),
-      loadJson(API + 'csv_logic/class_archetypes').catch(function () { return {}; })
-    ]).then(function (res) {
-      normalizeRows(res[0]).forEach(function (b) {
-        if (!b || !b.name) return;
-        catalog[norm(b.name)] = b;
-        var c = className(b);
-        if (!classes[c]) classes[c] = [];
-        classes[c].push(b);
-      });
-      chars = res[1] || {};
-      skills = res[2] || {};
-      // A classe do catálogo BrawlAPI é a fonte primária; o CSV de arquétipos
-      // é mantido para correspondências complementares quando disponível.
-      ready = true;
-      return true;
-    }).catch(function (e) {
-      console.warn('[BSC CLASS] Não foi possível carregar os dados do jogo:', e);
-      ready = true;
-      return false;
-    });
-    return dataPromise;
+  function unwrap(payload) {
+    if (!payload) return {};
+    if (payload.data != null) return payload.data;
+    if (payload.list) return payload.list;
+    return payload;
   }
-
-  function rowForCharacter(b) {
-    var keys = Object.keys(chars || {});
-    var wanted = [b.name, b.hash, b.path, b.fankit].filter(Boolean).map(norm);
-    for (var i = 0;i<keys.length;i++) {
-      var row = chars[keys[i]];
+  function entries(payload) {
+    var data = unwrap(payload);
+    if (Array.isArray(data)) return data.map(function (x, i) { return [String(i), x]; });
+    return Object.keys(data || {}).map(function (k) { return [k, data[k]]; });
+  }
+  function ingestBrawlers(payload) {
+    entries(payload).forEach(function (pair) {
+      var b = pair[1];
+      if (!b || !b.name) return;
+      catalog[norm(b.name)] = b;
+      var cls = className(b);
+      if (!classes[cls]) classes[cls] = [];
+      classes[cls].push(b);
+    });
+  }
+  function buildClassIconIds(payload) {
+    entries(payload).forEach(function (pair) {
+      var key = pair[0], row = pair[1] || {};
+      var cls = norm(row.Name || key);
+      var id = Number(row.id);
+      if (cls && Number.isFinite(id) && id > 0) classIds[cls] = id;
+    });
+    Object.keys(CLASS_IDS).forEach(function (key) {
+      if (!classIds[key]) classIds[key] = CLASS_IDS[key];
+    });
+  }
+  function classIconUrl(cls) {
+    var id = classIds[norm(cls)] || CLASS_IDS[norm(cls)];
+    return id ? BSINFO_CLASS_CDN + id + '.png' : '';
+  }
+  function pinUrl(b) {
+    if (b && b.imageUrl3) return b.imageUrl3;
+    if (b && b.id) return 'https://cdn.brawlify.com/brawlers/emoji/' + b.id + '.png';
+    return 'brawlers/default.png';
+  }
+  function portraitUrl(b) {
+    return pinUrl(b);
+  }
+  function findCharacter(b) {
+    var list = entries(chars);
+    var id = Number(b && b.id);
+    if (id) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i][1] && Number(list[i][1].id) === id) return list[i][1];
+      }
+    }
+    var wanted = [b && b.name, b && b.hash, b && b.path, b && b.fankit].filter(Boolean).map(norm);
+    for (var j = 0; j < list.length; j++) {
+      var key = list[j][0], row = list[j][1];
       if (!row) continue;
-      var candidates = [keys[i], row.Name, row.name, row.FileName, row.DefaultSkin].filter(Boolean).map(norm);
+      // ItemName é o campo de ligação do CSV ao slug/nome público do Brawler.
+      var candidates = [key, row.Name, row.ItemName, row.name, row.FileName, row.DefaultSkin].filter(Boolean).map(norm);
       if (wanted.some(function (x) { return candidates.indexOf(x) >= 0; })) return row;
     }
     return null;
   }
-  function skillFor(id) {
-    if (!id) return null;
-    var values = Object.values(skills || {});
-    for (var i=0;i<values.length;i++) {
-      var x = values[i];
-      if (x && (String(x.id) === String(id) || String(x.Name || '') === String(id))) return x;
+  function findSkill(skillName) {
+    if (!skillName) return null;
+    var data = unwrap(skills);
+    if (data && !Array.isArray(data) && data[skillName]) return data[skillName];
+    var list = entries(skills);
+    for (var i = 0; i < list.length; i++) {
+      var row = list[i][1];
+      if (row && (String(list[i][0]) === String(skillName) || String(row.Name || '') === String(skillName))) return row;
     }
     return null;
   }
-  function statValue(row, names) {
+  function firstValue(row, names) {
     if (!row) return null;
-    for (var i=0;i<names.length;i++) if (row[names[i]] != null && row[names[i]] !== '') return row[names[i]];
+    for (var i = 0; i < names.length; i++) {
+      var value = row[names[i]];
+      if (value !== null && value !== undefined && value !== '') return value;
+    }
     return null;
   }
   function getStats(b) {
-    var row = rowForCharacter(b);
-    var weapon = row && skillFor(row.WeaponSkill);
-    var stats = {
-      hp: statValue(row, ['Hitpoints','Health','HP']),
-      damage: statValue(row, ['AutoAttackDamage','Damage','DamagePerAttack']),
-      range: statValue(row, ['AutoAttackRange','AttackRange','Range']),
-      reload: statValue(weapon, ['RechargeTime','ReloadTime','ReloadTimeMs']) ||
-              statValue(row, ['AutoAttackSpeedMs']),
-      speed: statValue(row, ['Speed','MovementSpeed'])
+    var row = findCharacter(b);
+    var weapon = row ? findSkill(row.WeaponSkill) : null;
+    var damage = firstValue(row, ['AutoAttackDamage']);
+    var bullets = Number(firstValue(row, ['AutoAttackBulletsPerShot'])) || 1;
+    // O CSV separa dano por projétil e quantidade de projéteis; exibimos o dano total do disparo.
+    if (damage != null && bullets > 1) damage = Number(damage) * bullets;
+    if (damage == null) damage = firstValue(weapon, ['Damage']);
+    var range = firstValue(row, ['AutoAttackRange']);
+    if (range == null) range = firstValue(weapon, ['CastingRange', 'RangeVisual', 'MaxCastingRange']);
+    var reload = firstValue(weapon, ['RechargeTime']);
+    if (reload == null) reload = firstValue(row, ['ReloadTime', 'RechargeTime']);
+    var movement = firstValue(row, ['Speed']);
+    if (movement == null) movement = firstValue(weapon, ['MovementSpeed']);
+    return {
+      row: row,
+      weapon: weapon,
+      stats: {
+        hp: firstValue(row, ['Hitpoints']),
+        damage: damage,
+        damageBullets: bullets,
+        range: range,
+        reload: reload,
+        speed: movement
+      }
     };
-    return {row:row, weapon:weapon, stats:stats};
   }
-  function statLabel(k, v) {
-    if (v == null || v === '') return 'Não disponível';
-    var n = Number(v);
-    if (!Number.isNaN(n) && k === 'speed') return fmt(n) + ' (unidade do arquivo do jogo)';
-    if (!Number.isNaN(n) && k === 'range') return fmt(n) + ' (unidade do arquivo do jogo)';
-    if (!Number.isNaN(n) && k === 'reload' && n > 10) return (n/1000).toFixed(2).replace('.', ',') + ' s';
-    return fmt(v);
+  function statLabel(key, value) {
+    if (value == null || value === '') return 'Não disponível';
+    var n = Number(value);
+    if (!Number.isFinite(n)) return esc(value);
+    if (key === 'reload') {
+      // RechargeTime costuma vir em milissegundos quando é maior que 100.
+      var seconds = n > 100 ? n / 1000 : n;
+      return fmt(seconds) + ' s';
+    }
+    if (key === 'range') return fmt(n) + ' tiles';
+    return fmt(n);
   }
   function renderAbility(title, list) {
-    var items = (list || []).filter(function (x) { return x && x.name; });
+    var items = (Array.isArray(list) ? list : []).filter(function (x) { return x && x.name; });
     return '<section class="bscbc-card"><h3>' + title + '</h3>' +
       (items.length ? items.map(function (x) {
         return '<div class="bscbc-ability"><img src="' + esc(x.imageUrl || '') + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
@@ -123,25 +170,40 @@
   }
   function brawlerCard(name, sub) {
     var b = catalog[norm(name)];
-    var image = b ? (b.imageUrl2 || b.imageUrl || localAsset(name)) : localAsset(name);
-    return '<div class="bscbc-mini"><img src="' + esc(image) + '" alt="" loading="lazy" onerror="this.src=\'' + esc(localAsset(name)) + '\'">' +
+    var image = pinUrl(b);
+    return '<div class="bscbc-mini"><img src="' + esc(image) + '" alt="PIN de ' + esc(name) + '" loading="lazy" onerror="this.src=\'brawlers/default.png\'">' +
       '<span>' + esc(name) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
   }
-  function classOf(name) { var b = catalog[norm(name)]; return b ? className(b) : 'Unclassified'; }
+  function classBadgeHtml(cls, extraClass) {
+    var url = classIconUrl(cls);
+    return '<span class="bscbc-class-badge ' + (extraClass || '') + '">' +
+      (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+      '<span>' + esc(cls) + '</span></span>';
+  }
 
-  function addClassBadgeToSidebar() {
+  function decorateSidebar() {
     var list = d.getElementById('lista-brawlers-sidebar');
     if (!list) return;
     Array.prototype.forEach.call(list.querySelectorAll('.sidebar-item'), function (item) {
-      if (item.querySelector('.bscbc-sidebar-class')) return;
       var span = item.querySelector('span');
       if (!span) return;
       var b = catalog[norm(span.textContent)];
       if (!b) return;
-      var badge = d.createElement('small');
-      badge.className = 'bscbc-sidebar-class';
-      badge.textContent = iconFor(className(b)) + ' ' + className(b);
-      item.appendChild(badge);
+      var avatar = item.querySelector('img');
+      if (avatar) {
+        avatar.src = portraitUrl(b);
+        avatar.alt = 'PIN de ' + b.name;
+        avatar.classList.add('bscbc-pin-small');
+      }
+      var badge = item.querySelector('.bscbc-sidebar-class');
+      if (!badge) {
+        badge = d.createElement('span');
+        badge.className = 'bscbc-sidebar-class';
+        item.appendChild(badge);
+      }
+      var icon = classIconUrl(className(b));
+      badge.innerHTML = (icon ? '<img src="' + esc(icon) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+        '<span>' + esc(className(b)) + '</span>';
     });
   }
 
@@ -149,180 +211,291 @@
     return w.dadosRawFiltradosAvancados || w.dadosFiltrados || [];
   }
   function aggregate(rows) {
-    var bStats = {}, teamStats = {}, mapStats = {}, modeStats = {}, classVs = {};
-    var matchSeen = {};
+    rows = Array.isArray(rows) ? rows : [];
+    var bStats = {}, teamStats = {}, mapStats = {}, modeStats = {}, byMatch = {};
+    var seenTeam = {}, seenMap = {}, seenMode = {};
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
       if (!name) return;
       var b = catalog[norm(name)];
       if (!b) return;
-      var cls = className(b), win = parseInt(r.win,10) === 1;
+      var cls = className(b), win = parseInt(r.win, 10) === 1;
       var bs = bStats[name] || (bStats[name] = {p:0,w:0,cls:cls});
       bs.p++; if (win) bs.w++;
-      if (r.id_time) {
-        var tk = cls + '|' + r.id_time;
-        var ts = teamStats[tk] || (teamStats[tk] = {name:r.nome_time || r.id_time,cls:cls,p:0});
-        ts.p++;
+      var matchId = String(r.id_partida || ''), teamId = String(r.id_time || '');
+      if (teamId) {
+        var teamKey = cls + '|' + teamId;
+        var teamSeenKey = matchId + '|' + teamKey;
+        var ts = teamStats[teamKey] || (teamStats[teamKey] = {name:r.nome_time || teamId,cls:cls,n:0});
+        ts.name = r.nome_time || ts.name;
+        if (!seenTeam[teamSeenKey]) { seenTeam[teamSeenKey] = 1; ts.n++; }
       }
-      var mk = String(r.id_partida || '') + '|' + String(r.mapa || '');
-      if (r.mapa && !matchSeen[mk]) { matchSeen[mk]=1; mapStats[cls+'|'+r.mapa]=(mapStats[cls+'|'+r.mapa]||0)+1; }
-      if (r.modo) modeStats[cls+'|'+r.modo]=(modeStats[cls+'|'+r.modo]||0)+1;
-      var id = String(r.id_partida || '');
-      if (id) {
-        var key = id + '|' + cls;
-        if (!classVs[key]) classVs[key] = {cls:cls, opposing:{}, wins:0, total:0};
-        classVs[key].total++; if (win) classVs[key].wins++;
+      var map = String(r.mapa || ''), mode = String(r.modo || '');
+      var mapSeenKey = matchId + '|' + cls + '|' + map;
+      if (map && !seenMap[mapSeenKey]) { seenMap[mapSeenKey] = 1; mapStats[cls + '|' + map] = (mapStats[cls + '|' + map] || 0) + 1; }
+      var modeSeenKey = matchId + '|' + cls + '|' + mode;
+      if (mode && !seenMode[modeSeenKey]) { seenMode[modeSeenKey] = 1; modeStats[cls + '|' + mode] = (modeStats[cls + '|' + mode] || 0) + 1; }
+      if (matchId && teamId) {
+        if (!byMatch[matchId]) byMatch[matchId] = {teams:{}};
+        var side = byMatch[matchId].teams[teamId] || (byMatch[matchId].teams[teamId] = {classes:{},win:win});
+        side.classes[cls] = 1;
+        side.win = win;
       }
     });
-    // Confrontos entre classes: usa o resultado por time quando existe.
-    var byMatch = {};
-    rows.forEach(function (r) {
-      var id=String(r.id_partida||''), name=String(r.pick||'').trim(), b=catalog[norm(name)];
-      if (!id || !b) return;
-      var c=className(b), t=String(r.id_time||'');
-      if (!byMatch[id]) byMatch[id]={teams:{}};
-      var side=byMatch[id].teams[t] || (byMatch[id].teams[t]={classes:{},win:parseInt(r.win,10)===1});
-      side.classes[c]=(side.classes[c]||0)+1;
-    });
-    var classMatchups={};
-    Object.keys(byMatch).forEach(function(id){
-      var sides=Object.values(byMatch[id].teams); if(sides.length!==2)return;
-      sides.forEach(function(a,i){
-        var enemy=sides[1-i];
-        Object.keys(a.classes).forEach(function(c){
-          Object.keys(enemy.classes).forEach(function(ec){
-            if(c===ec)return;
-            var k=c+'|'+ec, v=classMatchups[k]||(classMatchups[k]={wins:0,total:0});
-            v.total++; if(a.win)v.wins++;
+    var classMatchups = {};
+    Object.keys(byMatch).forEach(function (id) {
+      var sides = Object.keys(byMatch[id].teams).map(function (k) { return byMatch[id].teams[k]; });
+      if (sides.length !== 2) return;
+      sides.forEach(function (side, index) {
+        var enemy = sides[1 - index];
+        Object.keys(side.classes).forEach(function (ownClass) {
+          Object.keys(enemy.classes).forEach(function (enemyClass) {
+            if (ownClass === enemyClass) return;
+            var key = ownClass + '|' + enemyClass;
+            var value = classMatchups[key] || (classMatchups[key] = {wins:0,total:0});
+            value.total++;
+            if (side.win) value.wins++;
           });
         });
       });
     });
     return {bStats:bStats,teamStats:teamStats,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups};
   }
-  function rankBrawlers(stats, cls, desc) {
-    return Object.keys(stats.bStats).filter(function(n){return stats.bStats[n].cls===cls;})
-      .sort(function(a,b){return desc ? stats.bStats[b].p-stats.bStats[a].p : stats.bStats[a].p-stats.bStats[b].p;});
+  function brawlerUsage(stats, name) {
+    var x = stats.bStats[name];
+    return x ? x.p : 0;
   }
-  function classExamples(stats, cls, against) {
-    var entries=Object.keys(stats.classMatchups).map(function(k){var p=k.split('|');return {a:p[0],b:p[1],v:stats.classMatchups[k]};})
-      .filter(function(x){return against ? x.b===cls : x.a===cls;})
-      .sort(function(x,y){
-        var ax=x.v.total ? x.v.wins/x.v.total : 0, ay=y.v.total ? y.v.wins/y.v.total : 0;
-        return against ? ay-ax : ay-ax;
-      });
-    var target=entries[0]; if(!target)return '<p class="bscbc-muted">Amostra insuficiente.</p>';
-    var sourceClass=against?target.a:target.b;
-    var examples=rankBrawlers(stats,sourceClass,true).slice(0,3);
-    return '<p><strong>'+(against?'É counterada por':'Tem vantagem contra')+' '+esc(sourceClass)+'</strong></p><div class="bscbc-minirow">'+
-      examples.map(function(n){return brawlerCard(n, (stats.bStats[n].p||0)+' picks');}).join('')+'</div>';
+  function rankBest(stats, cls) {
+    return Object.keys(stats.bStats).filter(function (n) {
+      var x = stats.bStats[n]; return x.cls === cls && x.p >= 5;
+    }).sort(function (a, b) {
+      var x = stats.bStats[a], y = stats.bStats[b];
+      var wx = x.w / x.p, wy = y.w / y.p;
+      return wy - wx || y.p - x.p;
+    });
+  }
+  function rankExamplesByClass(cls, stats) {
+    return (classes[cls] || []).slice().sort(function (a, b) {
+      return brawlerUsage(stats, b.name) - brawlerUsage(stats, a.name) || a.name.localeCompare(b.name);
+    }).slice(0, 3).map(function (b) { return b.name; });
+  }
+  function classExamples(stats, cls, countered) {
+    var entries = Object.keys(stats.classMatchups).map(function (key) {
+      var pair = key.split('|'), v = stats.classMatchups[key];
+      return {a:pair[0],b:pair[1],v:v,wr:v.total ? v.wins / v.total : 0};
+    }).filter(function (x) {
+      return countered ? x.b === cls && x.v.total >= 2 : x.a === cls && x.v.total >= 2;
+    }).sort(function (x, y) { return y.wr - x.wr || y.v.total - x.v.total; });
+    var target = entries[0];
+    if (!target) return '<p class="bscbc-muted">Amostra insuficiente para definir um confronto entre classes.</p>';
+    var otherClass = countered ? target.a : target.b;
+    var examples = rankExamplesByClass(otherClass, stats);
+    return '<div class="bscbc-matchup"><div><strong>' + (countered ? 'É counterada por ' : 'Countera ') + esc(otherClass) + '</strong>' +
+      '<small>' + (target.wr * 100).toFixed(1) + '% de vitórias · ' + target.v.total + ' confrontos</small></div>' +
+      '<div class="bscbc-minirow">' + examples.map(function (n) { return brawlerCard(n, brawlerUsage(stats,n) ? brawlerUsage(stats,n) + ' picks' : 'Exemplo'); }).join('') + '</div></div>';
   }
   function classSection(stats) {
-    var names=Object.keys(classes).sort();
-    var html='<div class="bscbc-class-grid">';
-    names.forEach(function(cls){
-      var top=rankBrawlers(stats,cls,true).slice(0,5);
-      var teams=Object.keys(stats.teamStats).map(function(k){return stats.teamStats[k];}).filter(function(t){return t.cls===cls;})
-        .sort(function(a,b){return b.p-a.p;});
-      var maps=Object.keys(stats.mapStats).filter(function(k){return k.indexOf(cls+'|')===0;})
-        .map(function(k){return {n:k.split('|').slice(1).join('|'),v:stats.mapStats[k]};}).sort(function(a,b){return b.v-a.v;});
-      var modes=Object.keys(stats.modeStats).filter(function(k){return k.indexOf(cls+'|')===0;})
-        .map(function(k){return {n:k.split('|').slice(1).join('|'),v:stats.modeStats[k]};}).sort(function(a,b){return b.v-a.v;});
-      html+='<article class="bscbc-class-card"><header><span class="bscbc-class-icon">'+iconFor(cls)+'</span><div><h3>'+esc(cls)+'</h3><small>'+top.length+' Brawlers com dados no filtro</small></div></header>'+
-        '<h4>Top 5 Brawlers</h4><div class="bscbc-minirow">'+(top.length?top.map(function(n){return brawlerCard(n,stats.bStats[n].p+' picks');}).join(''):'<p class="bscbc-muted">Sem partidas no filtro.</p>')+'</div>'+
-        '<h4>Times que mais usam</h4><p>'+ (teams.slice(0,3).map(function(t){return esc(t.name)+' ('+t.p+')';}).join(' · ')||'Sem dados')+'</p>'+
-        '<h4>Times que menos usam</h4><p>'+ (teams.slice(-3).reverse().map(function(t){return esc(t.name)+' ('+t.p+')';}).join(' · ')||'Sem dados')+'</p>'+
-        '<div class="bscbc-two"><div><h4>Mapas mais usados</h4><p>'+maps.slice(0,3).map(function(x){return esc(x.n)+' ('+x.v+')';}).join('<br>')+'</p></div><div><h4>Mapas menos usados</h4><p>'+maps.slice(-3).reverse().map(function(x){return esc(x.n)+' ('+x.v+')';}).join('<br>')+'</p></div></div>'+
-        '<h4>Modos por uso</h4><p>'+ (modes.map(function(x,i){return (i+1)+'. '+esc(x.n)+' ('+x.v+')';}).join(' · ')||'Sem dados')+'</p>'+
-        '<h4>Matchups entre classes</h4>'+classExamples(stats,cls,false)+classExamples(stats,cls,true)+'</article>';
+    var names = Object.keys(classes).sort();
+    var html = '<div class="bscbc-class-grid">';
+    names.forEach(function (cls) {
+      var top = rankBest(stats, cls).slice(0, 5);
+      var teams = Object.keys(stats.teamStats).map(function (k) { return stats.teamStats[k]; }).filter(function (t) { return t.cls === cls; })
+        .sort(function (a,b) { return b.n - a.n || a.name.localeCompare(b.name); });
+      var maps = Object.keys(stats.mapStats).filter(function (k) { return k.indexOf(cls + '|') === 0; })
+        .map(function (k) { return {name:k.slice(cls.length + 1),n:stats.mapStats[k]}; }).sort(function (a,b) { return b.n - a.n; });
+      var modes = Object.keys(stats.modeStats).filter(function (k) { return k.indexOf(cls + '|') === 0; })
+        .map(function (k) { return {name:k.slice(cls.length + 1),n:stats.modeStats[k]}; }).sort(function (a,b) { return b.n - a.n; });
+      var icon = classIconUrl(cls);
+      html += '<article class="bscbc-class-card"><header><span class="bscbc-class-icon">' +
+        (icon ? '<img src="' + esc(icon) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+        '</span><div><h3>' + esc(cls) + '</h3><small>Top por win rate · mínimo de 5 picks</small></div></header>' +
+        '<h4>TOP 5 MELHORES DA CLASSE</h4><div class="bscbc-minirow">' +
+        (top.length ? top.slice(0,5).map(function (n) {
+          var x = stats.bStats[n];
+          return brawlerCard(n, (x.w / x.p * 100).toFixed(1) + '% WR · ' + x.p + ' picks');
+        }).join('') : '<p class="bscbc-muted">Sem amostra suficiente no filtro atual.</p>') + '</div>' +
+        '<div class="bscbc-two"><div><h4>TIMES QUE MAIS USAM</h4><p>' +
+        (teams.slice(0,3).map(function (t) { return esc(t.name) + ' (' + t.n + ' partidas)'; }).join('<br>') || 'Sem dados') + '</p></div>' +
+        '<div><h4>TIMES QUE MENOS USAM</h4><p>' +
+        (teams.slice(-3).reverse().map(function (t) { return esc(t.name) + ' (' + t.n + ' partidas)'; }).join('<br>') || 'Sem dados') + '</p></div></div>' +
+        '<div class="bscbc-two"><div><h4>TOP 3 MAPAS MAIS USADOS</h4><p>' +
+        (maps.slice(0,3).map(function (x) { return esc(x.name) + ' (' + x.n + ')'; }).join('<br>') || 'Sem dados') + '</p></div>' +
+        '<div><h4>TOP 3 MAPAS MENOS USADOS</h4><p>' +
+        (maps.slice(-3).reverse().map(function (x) { return esc(x.name) + ' (' + x.n + ')'; }).join('<br>') || 'Sem dados') + '</p></div></div>' +
+        '<h4>MODOS ORDENADOS POR USO</h4><p>' +
+        (modes.map(function (x,i) { return (i+1) + '. ' + esc(x.name) + ' (' + x.n + ')'; }).join(' · ') || 'Sem dados') + '</p>' +
+        '<h4>CLASSES: MATCHUPS</h4>' + classExamples(stats, cls, false) + classExamples(stats, cls, true) + '</article>';
     });
-    return html+'</div>';
+    return html + '</div>';
   }
   function renderClassPage() {
-    var box=d.getElementById('bsc-class-view'); if(!box)return;
-    var stats=aggregate(currentRows());
-    box.innerHTML='<div class="bscbc-intro"><h2>CLASS ANALYSIS</h2><p>Estatísticas calculadas com as partidas e filtros ativos. Resultados dependem do volume de partidas disponível.</p></div>'+classSection(stats);
+    var box = d.getElementById('bsc-class-view');
+    if (!box || !ready) return;
+    var stats = aggregate(currentRows());
+    box.innerHTML = '<div class="bscbc-intro"><h2>CLASS</h2><p>Top 5 por win rate (mínimo de 5 picks). Times, mapas, modos e counters são calculados pelas partidas que respeitam os filtros ativos.</p></div>' + classSection(stats);
   }
-  function renderBrawlerExtras(name) {
-    var b=catalog[norm(name)], panel=d.getElementById('painel-info-brawler');
-    if(!b||!panel)return;
-    var existing=panel.querySelector('.bscbc-details');
-    if(existing && existing.dataset.brawler===norm(name)) return;
-    if(existing)existing.remove();
-    var info=getStats(b), s=info.stats;
-    var statsHtml=[['HP',s.hp,'hp'],['Damage',s.damage,'damage'],['Attack Range',s.range,'range'],['Reload Speed',s.reload,'reload'],['Movement Speed',s.speed,'speed']]
-      .map(function(x){return '<div class="bscbc-stat"><small>'+x[0]+'</small><strong>'+statLabel(x[2],x[1])+'</strong></div>';}).join('');
-    var cls=className(b);
-    var all=aggregate(currentRows()), examples=classExamples(all,cls,false)+classExamples(all,cls,true);
-    var detail=d.createElement('div'); detail.className='bscbc-details';
-    detail.dataset.brawler=norm(name);
-    var profile=panel.querySelector('.brawler-profile-header');
-    if(profile){
-      var title=profile.querySelector('h2');
-      if(title && !title.querySelector('.bscbc-title-class')){
-        var badge=d.createElement('span');badge.className='bscbc-title-class';
-        badge.innerHTML='<span class="bscbc-class-icon">'+iconFor(cls)+'</span><small>'+esc(cls)+'</small>';
+  function renderBrawlerExtras(name, force) {
+    var b = catalog[norm(name)], panel = d.getElementById('painel-info-brawler');
+    if (!b || !panel) return;
+    var existing = panel.querySelector('.bscbc-details');
+    if (existing && existing.dataset.brawler === norm(name) && !force) return;
+    if (existing) existing.remove();
+    var info = getStats(b), s = info.stats, cls = className(b);
+    var image = panel.querySelector('.brawler-profile-header .brawler-large-avatar');
+    if (image) {
+      image.src = pinUrl(b);
+      image.alt = 'PIN de ' + b.name;
+      image.classList.add('bscbc-profile-pin');
+    }
+    var profile = panel.querySelector('.brawler-profile-header');
+    if (profile) {
+      var title = profile.querySelector('h2');
+      if (title && !title.querySelector('.bscbc-title-class')) {
+        var badge = d.createElement('span');
+        badge.className = 'bscbc-title-class';
+        badge.innerHTML = classBadgeHtml(cls);
         title.appendChild(badge);
       }
     }
-    detail.innerHTML='<div class="bscbc-heading"><div><span class="bscbc-class-icon">'+iconFor(cls)+'</span><strong>'+esc(cls)+'</strong></div><small>Dados do jogo · CSV BrawlAPI</small></div>'+
-      '<div class="bscbc-stats">'+statsHtml+'</div>'+
-      '<div class="bscbc-two">'+renderAbility('GADGETS',b.gadgets)+renderAbility('STAR POWERS',b.starPowers)+'</div>'+
-      '<section class="bscbc-card"><h3>CLASSES: MATCHUPS</h3>'+examples+'</section>'+
-      '<section class="bscbc-card"><h3>GEARS MAIS USADAS</h3><p class="bscbc-muted">Não há endpoint público estável identificado para consultar a frequência de uso por Brawler. Os dados de Gears não serão estimados.</p></section>';
+    var statsHtml = [
+      ['HP', s.hp, 'hp'],
+      ['Damage', s.damage, 'damage'],
+      ['Attack Range', s.range, 'range'],
+      ['Reload Speed', s.reload, 'reload'],
+      ['Movement Speed', s.speed, 'speed']
+    ].map(function (x) {
+      return '<div class="bscbc-stat"><small>' + x[0] + '</small><strong>' + statLabel(x[2], x[1]) + '</strong></div>';
+    }).join('');
+    var all = aggregate(currentRows());
+    var detail = d.createElement('div');
+    detail.className = 'bscbc-details';
+    detail.dataset.brawler = norm(name);
+    detail.innerHTML = '<div class="bscbc-heading"><div>' + classBadgeHtml(cls) + '</div><small>Dados do jogo · BrawlAPI / BSInfo CDN</small></div>' +
+      '<div class="bscbc-stats">' + statsHtml + '</div>' +
+      (s.damage != null && s.damageBullets > 1 ? '<p class="bscbc-stat-note">Damage exibido como dano total do disparo (' + s.damageBullets + ' projéteis).</p>' : '') +
+      '<div class="bscbc-two">' + renderAbility('GADGETS', b.gadgets) + renderAbility('STAR POWERS', b.starPowers) + '</div>' +
+      '<section class="bscbc-card"><h3>CLASSES: MATCHUPS</h3>' + classExamples(all, cls, false) + classExamples(all, cls, true) + '</section>';
     panel.appendChild(detail);
   }
+
   function addClassNavigation() {
-    var menu=d.getElementById('sa-menu-btn'), dropdown=menu&&menu.parentElement&&menu.parentElement.querySelector('.dropdown-content');
-    if(dropdown&&!dropdown.querySelector('[data-bsc-class-link]')){
-      var a=d.createElement('a');a.href='#';a.dataset.bscClassLink='1';a.textContent='Class';
-      a.addEventListener('click',function(e){e.preventDefault();w.mudarTela('class');});
-      dropdown.appendChild(a);
+    var menu = d.getElementById('sa-menu-btn');
+    var dropdown = menu && menu.parentElement && menu.parentElement.querySelector('.dropdown-content');
+    if (dropdown && !dropdown.querySelector('[data-bsc-class-link]')) {
+      var a = d.createElement('a');
+      a.href = '#'; a.dataset.bscClassLink = '1'; a.textContent = 'CLASS';
+      a.addEventListener('click', function (e) { e.preventDefault(); if (typeof w.mudarTela === 'function') w.mudarTela('class'); });
+      var brawlerLink = Array.prototype.find.call(dropdown.querySelectorAll('a'), function (link) {
+        return /mudarTela\(['"]brawlers['"]\)/i.test(link.getAttribute('onclick') || '') || /brawler/i.test(link.textContent || '');
+      });
+      if (brawlerLink && brawlerLink.nextSibling) dropdown.insertBefore(a, brawlerLink.nextSibling);
+      else if (brawlerLink) brawlerLink.insertAdjacentElement('afterend', a);
+      else dropdown.appendChild(a);
     }
-    if(!d.getElementById('tela-class')){
-      var main=d.querySelector('.main-container');
-      if(!main)return;
-      var section=d.createElement('section');section.id='tela-class';section.className='tela-secao tela-oculta';
-      section.innerHTML='<div id="bsc-class-view"><div class="bscbc-loading">Carregando dados de classes...</div></div>';
-      main.appendChild(section);
+    if (!d.getElementById('tela-class')) {
+      var section = d.createElement('section');
+      section.id = 'tela-class'; section.className = 'tela-secao tela-oculta';
+      section.innerHTML = '<div id="bsc-class-view"><div class="bscbc-loading">Carregando classes...</div></div>';
+      var brawlers = d.getElementById('tela-brawlers');
+      if (brawlers && brawlers.parentNode) brawlers.parentNode.insertBefore(section, brawlers.nextSibling);
+      else { var main = d.querySelector('.main-container'); if (main) main.appendChild(section); }
     }
-    var old=w.mudarTela;
-    if(typeof old==='function'&&!old.__bscClassWrapped){
-      var wrapped=function(tela){
-        if(tela==='class'){
-          d.querySelectorAll('.tela-secao').forEach(function(x){x.classList.remove('tela-ativa');x.classList.add('tela-oculta');});
-          var target=d.getElementById('tela-class');if(target){target.classList.remove('tela-oculta');target.classList.add('tela-ativa');}
-          if(menu)menu.textContent='ALL ▼ (CLASS)';
-          renderClassPage();return;
+    var old = w.mudarTela;
+    if (typeof old === 'function' && !old.__bscClassWrapped) {
+      var wrapped = function (tela) {
+        if (tela === 'class') {
+          d.querySelectorAll('.tela-secao').forEach(function (x) { x.classList.remove('tela-ativa'); x.classList.add('tela-oculta'); });
+          var target = d.getElementById('tela-class');
+          if (target) { target.classList.remove('tela-oculta'); target.classList.add('tela-ativa'); }
+          if (menu) menu.textContent = String(w.REGIAO_ATUAL || 'SA').toUpperCase() + ' ▼ (CLASS)';
+          renderClassPage();
+          return;
         }
-        return old.apply(this,arguments);
+        return old.apply(this, arguments);
       };
-      wrapped.__bscClassWrapped=true;w.mudarTela=wrapped;
+      wrapped.__bscClassWrapped = true;
+      w.mudarTela = wrapped;
     }
   }
+  function applyRegionFilterVisibility() {
+    var select = d.getElementById('bsc-f-region');
+    if (!select) return;
+    var group = select.closest ? select.closest('.bsc-filter-group') : select.parentElement;
+    if (!group) return;
+    var show = String(w.REGIAO_ATUAL || '').toUpperCase() === 'ALL';
+    group.style.display = show ? '' : 'none';
+    var divider = group.previousElementSibling;
+    if (divider && divider.classList && divider.classList.contains('bsc-filter-divider')) divider.style.display = show ? '' : 'none';
+  }
+  function watchRegionFilter() {
+    applyRegionFilterVisibility();
+    if (!d.body || typeof MutationObserver === 'undefined') return;
+    new MutationObserver(applyRegionFilterVisibility).observe(d.body, {childList:true,subtree:true});
+  }
   function injectCss() {
-    if(d.getElementById('bscbc-css'))return;
-    var link=d.createElement('link');link.id='bscbc-css';link.rel='stylesheet';link.href='bsc-brawler-class.css?v=20261202';d.head.appendChild(link);
+    if (d.getElementById('bscbc-css')) return;
+    var link = d.createElement('link');
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203';
+    d.head.appendChild(link);
+  }
+  function wrapDataRefresh() {
+    if (typeof w.processarDadosGlobais === 'function' && !w.processarDadosGlobais.__bscClassWrapped) {
+      var original = w.processarDadosGlobais;
+      var wrapped = function () {
+        var result = original.apply(this, arguments);
+        decorateSidebar();
+        var title = d.querySelector('#painel-info-brawler .brawler-profile-header h2');
+        if (title && title.firstChild) renderBrawlerExtras(title.firstChild.textContent.trim(), true);
+        renderClassPage();
+        return result;
+      };
+      wrapped.__bscClassWrapped = true;
+      w.processarDadosGlobais = wrapped;
+    }
   }
   function start() {
     injectCss();
-    loadData().then(function(){
-      addClassNavigation();addClassBadgeToSidebar();
-      if(w.brawlerSelecionado)renderBrawlerExtras(w.brawlerSelecionado);
-      var panel=d.getElementById('painel-info-brawler');
-      if(panel){
-        new MutationObserver(function(){
-          var h=panel.querySelector('.brawler-profile-header h2');
-          if(h&&h.textContent)renderBrawlerExtras(h.textContent.trim());
-        }).observe(panel,{childList:true,subtree:true});
+    watchRegionFilter();
+    loadData().then(function () {
+      addClassNavigation();
+      decorateSidebar();
+      wrapDataRefresh();
+      var panel = d.getElementById('painel-info-brawler');
+      if (panel) {
+        new MutationObserver(function () {
+          var title = panel.querySelector('.brawler-profile-header h2');
+          if (!title) return;
+          var name = title.firstChild && title.firstChild.nodeType === 3 ? title.firstChild.textContent.trim() : title.textContent.trim();
+          renderBrawlerExtras(name, false);
+        }).observe(panel, {childList:true,subtree:true});
       }
-      var side=d.getElementById('lista-brawlers-sidebar');
-      if(side)new MutationObserver(addClassBadgeToSidebar).observe(side,{childList:true,subtree:true});
-      var classView=d.getElementById('tela-class');
-      if(classView)new MutationObserver(function(){if(classView.classList.contains('tela-ativa'))renderClassPage();}).observe(classView,{attributes:true,attributeFilter:['class']});
-      d.addEventListener('bsc:filters-updated',function(){renderClassPage();});
+      var side = d.getElementById('lista-brawlers-sidebar');
+      if (side) new MutationObserver(decorateSidebar).observe(side, {childList:true,subtree:true});
+      renderClassPage();
     });
   }
-  w.BSC_BRAWLER_CLASS={load:loadData,renderClass:renderClassPage,renderBrawler:renderBrawlerExtras};
-  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start);else start();
-})(window,document);
+  function loadData() {
+    if (dataPromise) return dataPromise;
+    dataPromise = Promise.all([
+      loadJson(API + '/v1/brawlers').catch(function () { return loadJson('brawlapi_brawlers.json'); }),
+      loadJson(API + '/game/csv_logic/characters').catch(function () { return {}; }),
+      loadJson(API + '/game/csv_logic/skills').catch(function () { return {}; }),
+      loadJson(API + '/game/csv_logic/class_archetypes').catch(function () { return {}; })
+    ]).then(function (res) {
+      ingestBrawlers(res[0]);
+      chars = res[1] || {};
+      skills = res[2] || {};
+      buildClassIconIds(res[3] || {});
+      ready = true;
+      if (!Object.keys(catalog).length) throw new Error('Catálogo de Brawlers vazio.');
+      return true;
+    }).catch(function (e) {
+      console.warn('[BSC CLASS] Não foi possível carregar os dados:', e);
+      ready = true;
+      return false;
+    });
+    return dataPromise;
+  }
+  w.BSC_BRAWLER_CLASS = {load:loadData,renderClass:renderClassPage,renderBrawler:renderBrawlerExtras};
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
+})(window, document);
