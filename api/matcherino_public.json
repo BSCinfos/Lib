@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updated_at": "2026-12-03T22:15:05.324198+00:00",
+  "updated_at": "2026-12-03T22:16:30.954480+00:00",
   "source": "https://matcherino.com/supercell?gameId=122",
-  "coverage_note": "Arquivo acumulativo dos torneios públicos do diretório Supercell consultado. Gold e Silver são identificados quando o nível está exposto publicamente; outros ficam como Não identificado. Não representa um arquivo histórico completo.",
+  "coverage_note": "Arquivo acumulativo somente dos torneios Gold e Silver identificados explicitamente no diretório público consultado. Não representa um arquivo histórico completo.",
   "events": [
     {
       "id": "227825",
