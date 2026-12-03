@@ -141,7 +141,7 @@
 
     function selectKind(kind) {
       tabs.querySelectorAll('button').forEach(button => button.classList.toggle('active', button.dataset.kind === kind));
-      if (typeSelect) {
+      if (typeSelect && kind !== 'matcherino') {
         typeSelect.value = kind;
         typeSelect.dispatchEvent(new Event('change', { bubbles: true }));
       }
