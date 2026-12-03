@@ -102,7 +102,7 @@
       var md = Object.keys(r.modos).sort(function (a, b) { return r.modos[b] - r.modos[a]; }).slice(0, 5);
       return '<div class="ins-cols">' +
         lista('Mapas mais jogados', mp.map(function (x) { return { img: '<img class="ins-img ins-map" data-map="' + esc(x.k) + '" src="element/maps/' + norm(x.k) + '.png" alt="" onerror="this.style.visibility=\'hidden\'">', nome: x.k, val: x.o.n + ' partidas' }; })) +
-        lista('Modos mais jogados', md.map(function (m) { return { img: '<img class="ins-img" src="element/modes/' + norm(m) + '.png" alt="" onerror="this.style.visibility=\'hidden\'">', nome: MODO[norm(m)] || m, val: r.modos[m] + ' partidas' }; })) + '</div>';
+        lista('Modos mais jogados', md.map(function (m) { return { img: modoImg(m), nome: MODO[norm(m)] || m, val: r.modos[m] + ' partidas' }; })) + '</div>';
     },
     'tela-times': function (r) {
       var ativos = ordenar(r.tm, 's').slice(0, 5);
