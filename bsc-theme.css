@@ -324,3 +324,21 @@ body.has-side-navigation.side-nav-open .bsc-social-footer { padding-left: calc(v
   .scrim-card-scoreline .scrim-team-logo{width:32px!important;height:32px!important}
   .scrim-card-scoreline .scrim-team-info span{font-size:11px!important}
 }
+
+
+
+/* MAPS: show the team identity beside each team's synergy and comp. */
+.mapas-synergy-team{
+  display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:190px
+}
+.mapas-synergy-team .mapas-team-cell{
+  display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;font-weight:900
+}
+.mapas-synergy-team .mapas-team-cell img,
+.mapas-table .mapas-team-cell img{
+  width:27px;height:27px;object-fit:contain;flex:0 0 27px;border-radius:5px
+}
+.mapas-synergy-cell{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.mapas-brawler-pill{display:inline-flex;align-items:center;gap:5px}
+.mapas-brawler-pill img.bsc-pin-image{width:25px;height:25px;object-fit:contain;flex:0 0 25px}
+.mapas-table .mapas-team-cell span{min-width:0;white-space:normal;overflow-wrap:anywhere}
