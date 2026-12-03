@@ -180,7 +180,10 @@ def import_event(card, session):
     # O nível pode existir apenas no cartão ou não ser exposto no HTML da página.
     tier_evidence = (card.get("tier", "") + " " + card_text + " " + text[:5000] + " " + title).lower()
     tier_match = re.search(r"\b(gold|silver)\b", tier_evidence)
-    tier = tier_match.group(1) if tier_match else "Não identificado"
+    # Importa exclusivamente eventos com classificação Gold ou Silver explícita.
+    if not tier_match:
+        return None
+    tier = tier_match.group(1)
 
     status = ""
     for candidate in ("In Progress", "Live", "Finalized", "Cancelled", "Upcoming", "Registration Open"):
@@ -265,7 +268,7 @@ def main():
         "version": 1,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source": LIST_URL,
-        "coverage_note": "Arquivo acumulativo dos torneios públicos do diretório Supercell consultado. Gold e Silver são identificados quando o nível está exposto publicamente; outros ficam como Não identificado. Não representa um arquivo histórico completo.",
+        "coverage_note": "Arquivo acumulativo somente dos torneios Gold e Silver identificados explicitamente no diretório público consultado. Não representa um arquivo histórico completo.",
         "events": sorted(known.values(), key=lambda x: (x.get("date", ""), x.get("title", "").lower()), reverse=True),
     }
     tmp = OUT.with_suffix(".json.tmp")
