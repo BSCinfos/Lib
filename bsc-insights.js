@@ -143,15 +143,22 @@
         lista('Maior win rate (mín. 5 sets)', wr.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: pct(x.o.w, x.o.s).toFixed(1) + '%' }; })) + '</div>';
     },
     'tela-scrims': function (r) {
-      var stats=r.scrims||{sets:0,times:new Set(),players:new Set(),mapas:new Set(),tourn:0};
+      var stats=r.scrims||{sets:0,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
       var n=stats.sets||0;
+      var tb=topBrawlers(r,10), pk=tb.pick[0], wr=tb.wr[0];
+      var modos=Object.keys(stats.modos||{}).sort(function(a,b){return stats.modos[b]-stats.modos[a];});
+      var modosHtml=lista('Partidas por modo',modos.map(function(m){
+        return {img:modoImg(m),nome:MODO[norm(m)]||m,val:fmt(stats.modos[m])+' partidas'};
+      }));
       return '<div class="ins-kpis ins-scrims-kpis">' +
         kpi('Sets jogados',fmt(n)) +
         kpi('Times',fmt(stats.times.size)) +
         kpi('Players',fmt(stats.players.size)) +
         kpi('Mapas diferentes',fmt(stats.mapas.size)) +
         kpi('Em torneio',pct(stats.tourn,n).toFixed(0)+'%',fmt(stats.tourn)+' sets') +
-      '</div>';
+        kpi('Maior win rate',brawlerMetric(wr),wr?pct(wr.o.w,wr.o.p).toFixed(1)+'% · '+fmt(wr.o.p)+' picks':'Sem amostra suficiente') +
+        kpi('Brawler mais pickado',brawlerMetric(pk),pk?fmt(pk.o.p)+' picks':'Sem picks no filtro') +
+      '</div><div class="ins-cols ins-scrims-extra">'+modosHtml+'</div>';
     }
   };
 
