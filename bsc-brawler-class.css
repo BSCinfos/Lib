@@ -257,3 +257,35 @@
   .bscbc-brawler-abilities{grid-template-columns:1fr}
   .bscbc-brawler-identity .bscbc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* ===== Refinamento visual: métricas de classe e atributos do Brawler ===== */
+.bscbc-class-card header{align-items:center;gap:14px}
+.bscbc-class-card .bscbc-class-icon{width:54px;height:54px;border-radius:13px;background:linear-gradient(145deg,rgba(48,133,230,.22),rgba(20,47,82,.45));border:1px solid rgba(102,169,255,.4)}
+.bscbc-class-card .bscbc-class-icon img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 7px rgba(0,0,0,.3))}
+.bscbc-class-heading{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bscbc-class-heading h3{margin:0!important}
+.bscbc-class-heading>small{color:#9eb4d1!important;font-size:9px!important}
+.bscbc-class-kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+.bscbc-class-kpis>span{display:flex;align-items:baseline;gap:5px;padding:5px 8px;background:rgba(5,12,23,.48);border:1px solid rgba(122,167,223,.2);border-radius:7px}
+.bscbc-class-kpis b{font-size:12px;color:#fff}
+.bscbc-class-kpis small{font-size:8px;color:#8fb7e8;letter-spacing:.07em;font-weight:900}
+.bscbc-brawler-identity{gap:15px}
+.bscbc-brawler-identity .bscbc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0}
+.bscbc-brawler-identity .bscbc-stat{position:relative;display:flex;flex-direction:row;align-items:center;gap:9px;min-height:68px;padding:10px;background:linear-gradient(145deg,rgba(30,53,82,.72),rgba(8,17,30,.82));border:1px solid rgba(111,158,218,.22);border-radius:10px}
+.bscbc-stat-symbol{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:8px;background:rgba(69,145,235,.16);color:#8ec5ff;font-size:16px;font-weight:900}
+.bscbc-brawler-identity .bscbc-stat>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bscbc-brawler-identity .bscbc-stat small{font-size:8px;letter-spacing:.08em;color:#9cb3d2}
+.bscbc-brawler-identity .bscbc-stat strong{font-size:15px;line-height:1.1;color:#fff;overflow-wrap:anywhere}
+.bscbc-stat-note{padding:8px 10px;margin:0!important;background:rgba(74,139,220,.08);border-left:2px solid #559de9;border-radius:0 7px 7px 0;font-size:9px!important}
+@media(max-width:700px){
+ .bscbc-class-card header{align-items:flex-start}
+ .bscbc-class-card .bscbc-class-icon{width:44px;height:44px}
+ .bscbc-class-card .bscbc-class-icon img{width:34px;height:34px}
+ .bscbc-brawler-identity .bscbc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:390px){
+ .bscbc-brawler-identity .bscbc-stats{grid-template-columns:1fr 1fr}
+ .bscbc-brawler-identity .bscbc-stat{min-height:60px;padding:8px}
+ .bscbc-stat-symbol{width:26px;height:26px;flex-basis:26px;font-size:13px}
+}
