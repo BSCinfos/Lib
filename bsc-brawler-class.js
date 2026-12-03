@@ -55,7 +55,7 @@
   function ingestBrawlers(payload) {
     entries(payload).forEach(function (pair) {
       var b = pair[1];
-      if (!b || !b.name) return;
+      if (!b || !b.name || norm(b.name) === 'buzzlightyear') return;
       catalog[norm(b.name)] = b;
       var cls = className(b);
       if (!classes[cls]) classes[cls] = [];
@@ -209,6 +209,7 @@
     Array.prototype.forEach.call(list.querySelectorAll('.sidebar-item'), function (item) {
       var span = item.querySelector('span');
       if (!span) return;
+      if (norm(span.textContent) === 'buzzlightyear') { item.remove(); return; }
       var b = catalog[norm(span.textContent)];
       if (!b) return;
       var avatar = item.querySelector('img');
@@ -295,7 +296,7 @@
     var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {};
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
-      if (!name) return;
+      if (!name || norm(name) === 'buzzlightyear') return;
       var b = catalog[norm(name)];
       if (!b) return;
       var cls = className(b), win = parseInt(r.win, 10) === 1;
@@ -404,7 +405,7 @@
       (countered ? 'É counterada por ' : 'Countera ') + esc(otherClass) + '</strong><small>' +
       (target.wr * 100).toFixed(1) + '% de vitórias · ' + target.v.total + ' confrontos</small></div>' +
       '<div class="bscbc-example-row">' + examples.map(function (n) {
-        return brawlerCard(n, brawlerUsage(stats,n) ? brawlerUsage(stats,n) + ' picks' : 'Exemplo');
+        return brawlerCard(n, brawlerUsage(stats,n) ? brawlerUsage(stats,n) + ' picks' : 'Sem picks');
       }).join('') + '</div></div>';
   }
   function brawlerClassInsights(name, rows) {
@@ -494,7 +495,7 @@
     var examples = rankExamplesByClass(otherClass, stats);
     return '<div class="bscbc-matchup"><div><strong>' + (countered ? 'É counterada por ' : 'Countera ') + esc(otherClass) + '</strong>' +
       '<small>' + (target.wr * 100).toFixed(1) + '% de vitórias · ' + target.v.total + ' confrontos</small></div>' +
-      '<div class="bscbc-minirow">' + examples.map(function (n) { return brawlerCard(n, brawlerUsage(stats,n) ? brawlerUsage(stats,n) + ' picks' : 'Exemplo'); }).join('') + '</div></div>';
+      '<div class="bscbc-minirow">' + examples.map(function (n) { return brawlerCard(n, brawlerUsage(stats,n) ? brawlerUsage(stats,n) + ' picks' : 'Sem picks'); }).join('') + '</div></div>';
   }
   function classSection(stats) {
     var names = Object.keys(classes).sort();
@@ -519,6 +520,12 @@
       var modes = Object.keys(stats.modeStats).filter(function(k){return k.indexOf(cls+'|')===0;})
         .map(function(k){return {name:k.slice(cls.length+1),n:stats.modeStats[k]};}).sort(function(a,b){return b.n-a.n;});
       var icon = classIconUrl(cls);
+      var classPicks=0,classWins=0;
+      Object.keys(stats.bStats).forEach(function(n){
+        var bx=stats.bStats[n];
+        if(bx.cls===cls){classPicks+=bx.p;classWins+=bx.w;}
+      });
+      var classWR=classPicks?(classWins/classPicks*100):0;
       var teamsHtml = teams.length ? teams.slice(0,3).map(function(t){
         return '<div class="bscbc-team-row">'+teamLogo(t)+'<span>'+esc(t.name)+'</span><b>'+t.n+'</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
@@ -527,7 +534,9 @@
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       html += '<article class="bscbc-class-card'+(norm(cls)===norm(activeName)?' is-active':'')+'" id="bsc-class-'+norm(cls)+'" data-class-panel="'+esc(norm(cls))+'">' +
         '<header><span class="bscbc-class-icon">'+classIconMarkup(cls,'bscbc-class-card-icon')+'</span>' +
-        '<div><h3>'+esc(cls)+'</h3><small>Classificação competitiva · mínimo de 5 picks</small></div>' +
+        '<div class="bscbc-class-heading"><h3>'+esc(cls)+'</h3><small>Estatísticas da classe no filtro atual</small><div class="bscbc-class-kpis">' +
+        '<span><b>'+classPicks.toLocaleString('pt-BR')+'</b><small>PICKS</small></span>' +
+        '<span><b>'+(classPicks?classWR.toFixed(1)+'%':'—')+'</b><small>WIN RATE</small></span></div></div>' +
         '<span class="bscbc-class-total">'+(classes[cls]||[]).length+' Brawlers</span></header>' +
         '<section class="bscbc-class-block"><h4>TOP 5 MELHORES DA CLASSE</h4><div class="bscbc-minirow">' +
         (top.length ? top.map(function(n){var x=stats.bStats[n];return brawlerCard(n,(x.w/x.p*100).toFixed(1)+'% WR · '+x.p+' picks');}).join('') :
@@ -600,9 +609,9 @@
       }
     }
     var statsHtml = [
-      ['HP',s.hp,'hp'],['Damage',s.damage,'damage'],['Attack Range',s.range,'range'],
-      ['Reload Speed',s.reload,'reload'],['Movement Speed',s.speed,'speed']
-    ].map(function(x){return '<div class="bscbc-stat"><small>'+x[0]+'</small><strong>'+statLabel(x[2],x[1])+'</strong></div>';}).join('');
+      ['♥','VIDA',s.hp,'hp'],['✦','DANO',s.damage,'damage'],['◎','ALCANCE',s.range,'range'],
+      ['↻','RECARGA',s.reload,'reload'],['➜','MOVIMENTO',s.speed,'speed']
+    ].map(function(x){return '<div class="bscbc-stat"><span class="bscbc-stat-symbol">'+x[0]+'</span><div><small>'+x[1]+'</small><strong>'+statLabel(x[3],x[2])+'</strong></div></div>';}).join('');
     var layout = d.createElement('section');
     layout.className = 'bscbc-brawler-top-layout';
     var identity = d.createElement('div');
