@@ -9,7 +9,7 @@
   w.__BSC_BRAWLER_CLASS__ = true;
 
   var API = 'https://api.brawlapi.com';
-  var BSINFO_CLASS_CDN = 'https://cdn.bsinfox.com/class/';
+  var BSINFO_CLASS_CDN = 'https://cdn.jsdelivr.net/gh/lot-xq/BSInfo-CDN@main/class/';
   // IDs do csv_logic/class_archetypes.csv: o ID da linha é 90,000,000 + índice.
   var CLASS_IDS = {
     tank: 90000000,
@@ -22,6 +22,7 @@
   };
   var catalog = {}, classes = {}, chars = {}, skills = {}, classIds = {}, ready = false;
   var dataPromise = null;
+  var selectedClass = '';
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
@@ -389,7 +390,7 @@
   }
   function brawlerClassInsights(name, rows) {
     var selected = norm(name), matches = {}, byClass = {}, byMap = {};
-    var byId = {};
+    var byId = {}, regionIndex = teamRegionsIndex();
     (rows || []).forEach(function (r) {
       var id = String(r.id_partida || '');
       if (!id) return;
@@ -398,7 +399,7 @@
     });
     Object.keys(byId).forEach(function (id) {
       var game = byId[id];
-      var own = game.filter(function (r) { return norm(r.pick) === selected && isRowInScope(r,teamRegionsIndex()); });
+      var own = game.filter(function (r) { return norm(r.pick) === selected && isRowInScope(r,regionIndex); });
       if (!own.length) return;
       own.forEach(function (me) {
         var ownTeam = String(me.id_time || ''), win = parseInt(me.win,10) === 1;
@@ -478,8 +479,14 @@
   }
   function classSection(stats) {
     var names = Object.keys(classes).sort();
-    var html = '<nav class="bscbc-class-nav" aria-label="Ir para uma classe">' +
-      names.map(function(cls){return '<a href="#bsc-class-'+norm(cls)+'">'+classBadgeHtml(cls)+'</a>';}).join('') +
+    if(!names.length)return '<p class="bscbc-muted">Nenhuma classe disponível no catálogo.</p>';
+    if(!names.some(function(cls){return norm(cls)===selectedClass;}))selectedClass=norm(names[0]);
+    var activeName=names.filter(function(cls){return norm(cls)===selectedClass;})[0]||names[0];
+    var html = '<nav class="bscbc-class-nav" aria-label="Selecione uma classe">' +
+      names.map(function(cls){
+        var active=norm(cls)===norm(activeName);
+        return '<button type="button" class="bscbc-class-tab'+(active?' is-active':'')+'" data-class="'+esc(norm(cls))+'" aria-pressed="'+String(active)+'">'+classBadgeHtml(cls)+'</button>';
+      }).join('') +
       '</nav><div class="bscbc-class-grid">';
     names.forEach(function (cls) {
       var top = rankBest(stats, cls).slice(0,5);
@@ -497,7 +504,7 @@
       var leastHtml = teams.length ? teams.slice(-3).reverse().map(function(t){
         return '<div class="bscbc-team-row">'+teamLogo(t)+'<span>'+esc(t.name)+'</span><b>'+t.n+'</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
-      html += '<article class="bscbc-class-card" id="bsc-class-'+norm(cls)+'">' +
+      html += '<article class="bscbc-class-card'+(norm(cls)===norm(activeName)?' is-active':'')+'" id="bsc-class-'+norm(cls)+'" data-class-panel="'+esc(norm(cls))+'">' +
         '<header><span class="bscbc-class-icon">'+(icon?'<img src="'+esc(icon)+'" alt="" loading="lazy">':'')+'</span>' +
         '<div><h3>'+esc(cls)+'</h3><small>Classificação competitiva · mínimo de 5 picks</small></div>' +
         '<span class="bscbc-class-total">'+(classes[cls]||[]).length+' Brawlers</span></header>' +
@@ -521,7 +528,21 @@
     var box = d.getElementById('bsc-class-view');
     if (!box || !ready) return;
     var stats = aggregate(currentRows());
-    box.innerHTML = '<div class="bscbc-intro"><h2>CLASS</h2><p>Top 5 por win rate (mínimo de 5 picks). Times, mapas, modos e counters são calculados pelas partidas que respeitam os filtros ativos.</p></div>' + classSection(stats);
+    box.innerHTML = '<div class="bscbc-intro"><h2>CLASS ANALYSIS</h2><p>Selecione uma classe no menu superior para consultar os dados de uso, times, mapas, modos e matchups da região/filtros atuais.</p></div>' + classSection(stats);
+    if(!box.__bscClassTabsBound){
+      box.__bscClassTabsBound=true;
+      box.addEventListener('click',function(event){
+        var button=event.target.closest('.bscbc-class-tab');
+        if(!button||!box.contains(button))return;
+        selectedClass=button.getAttribute('data-class')||'';
+        box.querySelectorAll('.bscbc-class-tab').forEach(function(tab){
+          var active=tab===button;tab.classList.toggle('is-active',active);tab.setAttribute('aria-pressed',String(active));
+        });
+        box.querySelectorAll('.bscbc-class-card').forEach(function(card){
+          card.classList.toggle('is-active',card.getAttribute('data-class-panel')===selectedClass);
+        });
+      });
+    }
   }
   function renderBrawlerExtras(name, force) {
     var b = catalog[norm(name)], panel = d.getElementById('painel-info-brawler');
@@ -639,7 +660,7 @@
   function injectCss() {
     if (d.getElementById('bscbc-css')) return;
     var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-datarestore1';
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-classswitch1';
     d.head.appendChild(link);
   }
   function wrapDataRefresh() {
