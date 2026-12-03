@@ -97,7 +97,7 @@
   }
   function carregarModuloClasses(){
     if(d.querySelector('script[data-bsc-brawler-class]'))return;
-    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203-featurefix3';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
+    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203-featurefinal1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
   }
   w.BSC_ROSTER={atualizar:atualizar};
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){montarBotao();carregarModuloClasses();});
