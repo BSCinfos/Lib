@@ -101,7 +101,7 @@ def find_cards(soup):
                 break
         if not title:
             title = anchor.get_text(" ", strip=True) or best_text[:140]
-        tier_match = re.search(r"\\b(gold|silver)\\b", " ".join(tier_bits + [best_text]), re.I)
+        tier_match = re.search(r"\b(gold|silver)\b", " ".join(tier_bits + [best_text]), re.I)
         found[tournament_id] = {
             "id": tournament_id,
             "title": title,
