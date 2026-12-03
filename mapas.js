@@ -526,15 +526,19 @@
     return 'brawlers/default.png';
   }
 
-  // Ícone pequeno do brawler (não o pin/emoji ampliado).
+  // Usa o ícone/emoji oficial do brawler, sem aplicar o tratamento de foto.
   function brawlerIconUrlSafe(nome) {
     try {
-      var info = window.BSC_ASSETS && typeof window.BSC_ASSETS.brawler === 'function'
-        ? window.BSC_ASSETS.brawler(nome) : null;
-      if (info && info.img) return info.img;
-      if (info && info.id) return 'https://cdn.brawlify.com/brawlers/border/' + info.id + '.png';
+      if (window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function') {
+        var icon = window.BSC_ASSETS.pin(nome);
+        if (icon) return icon;
+      }
+      if (window.BSC_BRAWLER_CLASS && typeof window.BSC_BRAWLER_CLASS.pin === 'function') {
+        var classIcon = window.BSC_BRAWLER_CLASS.pin(nome);
+        if (classIcon) return classIcon;
+      }
     } catch (_) {}
-    return 'brawlers/' + formatImgSafe(nome) + '.png';
+    return 'brawlers/default.png';
   }
 
   function criarTabelaSinergias(lista) {
