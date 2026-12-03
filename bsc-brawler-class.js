@@ -458,8 +458,10 @@
   function start() {
     injectCss();
     watchRegionFilter();
+    // Cria a tela e instala a navegação antes das chamadas externas.
+    // Assim CLASS já abre enquanto os dados do catálogo ainda carregam.
+    addClassNavigation();
     loadData().then(function () {
-      addClassNavigation();
       decorateSidebar();
       wrapDataRefresh();
       var panel = d.getElementById('painel-info-brawler');
