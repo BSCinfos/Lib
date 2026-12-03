@@ -506,9 +506,10 @@ function atualizarContadorFiltros(){
     const info=document.getElementById('bsc-filter-active');if(info)info.textContent=n?`${n} filtro(s) ativo(s)`:'Nenhum filtro adicional ativo';
 }
 function mapaRegioesDosTimes(){
-    const mapa={};
-    // Combina o cadastro manual e os rosters automáticos. O uso de "||"
-    // aqui descartava os rosters sempre que CONFIGURACAO_MANUAL_TIMES existia.
+    const mapa={}, porTag={};
+    // gerador.py grava regiao por jogador no MAPEAMENTO_PLAYERS. A coluna
+    // "regiao" do histórico é reg_final (união das regiões dos seis jogadores),
+    // portanto a região da linha deve vir do ID/tag do time, nunca desse campo.
     [CONFIGURACAO_MANUAL_TIMES, ROSTERS_AUTOMATICOS].forEach(fonte=>{
         if(!fonte || typeof fonte!=='object')return;
         Object.keys(fonte).forEach(reg=>{
@@ -517,21 +518,33 @@ function mapaRegioesDosTimes(){
                 (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(time=>{
                     const id=String(time&&time.id_time||'').trim().toUpperCase();
                     if(!id)return;
+                    const codigo=String(time.regiao||reg).trim().toUpperCase();
                     if(!mapa[id])mapa[id]=new Set();
-                    mapa[id].add(String(time.regiao||reg).toUpperCase());
+                    if(codigo)mapa[id].add(codigo);
+                    const jogadores=Array.isArray(time.jogadores)?time.jogadores:[];
+                    jogadores.forEach(j=>{
+                        const tag=String(j&&j.tag||'').trim().toUpperCase();
+                        if(!tag)return;
+                        if(!porTag[tag])porTag[tag]=new Set();
+                        if(codigo)porTag[tag].add(codigo);
+                    });
                 });
             });
         });
     });
+    mapa.__porTag=porTag;
     return mapa;
 }
 function regioesDaLinhaHistorico(row,mapaTimes){
-    const explicita=String(row&&row.regiao||'').toUpperCase()
-        .split(/[\\/|,;\\s]+/).map(x=>x.trim()).filter(x=>/^[A-Z]{2,5}$/.test(x));
-    if(explicita.length)return explicita;
+    const tag=String(row&&row.player_tag||'').trim().toUpperCase();
+    const porTag=mapaTimes&&mapaTimes.__porTag&&mapaTimes.__porTag[tag];
+    // A tag de player identifica exatamente a região do jogador conforme
+    // MAPEAMENTO_PLAYERS no gerador.py, inclusive quando um ID se repete.
+    if(porTag&&porTag.size)return Array.from(porTag);
     const id=String(row&&row.id_time||'').trim().toUpperCase();
-    const regs=mapaTimes[id];
-    return regs&&regs.size===1?Array.from(regs):[];
+    if(!id || /^UNK|^OPONENTE_/i.test(id))return [];
+    const regs=mapaTimes&&mapaTimes[id];
+    return regs&&regs.size?Array.from(regs):[];
 }
 function partidaNoEscopoRegional(rows,regiao,mapaTimes){
     if(!regiao||regiao==='ALL')return true;
@@ -958,12 +971,11 @@ function processarDadosGlobais() {
         ? regiaoSelecionada
         : regiaoPagina;
     const idsPartidasAvancadas = obterIdsPartidasFiltradas();
-    let dadosRaw = dadosBrutos.filter(row =>
-        idsPartidasAvancadas.has(row.id_partida) &&
-        (!regiaoObrigatoria || regioesDaLinhaHistorico(row, mapaTimes).includes(regiaoObrigatoria))
-    );
-    // Evita que, em uma partida entre regiões diferentes, as linhas do
-    // adversário contaminem TEAMS, CLASS, Rostermania e seus rankings.
+    // A seleção regional é feita no nível da partida em obterIdsPartidasFiltradas().
+    // Aqui mantemos as seis linhas de cada partida válida: estruturarMD3 e os
+    // counters precisam dos dois lados. TEAMS/CLASS/Rostermania filtram cada
+    // linha pelo ID/tag do próprio time.
+    let dadosRaw = dadosBrutos.filter(row => idsPartidasAvancadas.has(row.id_partida));
     window.dadosRawFiltradosAvancados = dadosRaw;
     const idsPermitidos = new Set(dadosRaw.map(row => row.id_partida));
     dadosBansFiltrados = dadosBans.filter(row => idsPermitidos.has(row.id_partida) && filterFn(row));
@@ -1377,9 +1389,10 @@ function renderizarSidebarTimes() {
 
 function renderizarDetalhesTime(time) {
     const painel = document.getElementById('painel-info-time');
+    const mapaRegiaoTime = mapaRegioesDosTimes();
     let partidasDoTime = dadosFiltrados.filter(r =>
         String(r.id_time || '').toUpperCase() === String(time.id_time || '').toUpperCase() &&
-        (!time._regiao || !r.regiao || String(r.regiao).toUpperCase().split(/[\\/|,;\\s]+/).includes(String(time._regiao).toUpperCase()))
+        (!time._regiao || regioesDaLinhaHistorico(r,mapaRegiaoTime).includes(String(time._regiao).toUpperCase()))
     );
     let logoUrl = teamLogoUrl(time.id_time);
 
