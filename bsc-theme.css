@@ -253,3 +253,23 @@ body.has-side-navigation.side-nav-open .bsc-social-footer { padding-left: calc(v
 .mapa-content > div { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 .mapa-content .excel-table th, .mapa-content .excel-table td { padding-left: 4px !important; padding-right: 4px !important; }
 .mapa-content .excel-table { font-size: 12.5px; }
+
+
+
+/* META insights: keep all eight KPIs visible in one line on wide screens. */
+.ins-kpis{
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  gap:10px;
+  width:100%;
+}
+.ins-kpi{min-width:0;padding:12px 11px}
+.ins-k-l{font-size:9px;letter-spacing:.07em}
+.ins-k-v{min-width:0;overflow-wrap:anywhere;font-size:clamp(13px,1.05vw,17px)}
+.ins-k-s{font-size:9px}
+.ins-brawler-metric{display:flex;align-items:center;gap:7px;min-width:0}
+.ins-brawler-metric .ins-pin{width:30px;height:30px;flex:0 0 30px;object-fit:contain;border-radius:7px;background:rgba(255,255,255,.06)}
+.ins-brawler-metric span{overflow-wrap:anywhere}
+.ins-img.ins-pin{object-fit:contain}
+.ins-img.ins-mode{object-fit:contain}
+@media(max-width:1500px){.ins-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.ins-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
