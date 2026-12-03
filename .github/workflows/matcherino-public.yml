@@ -42,6 +42,8 @@ jobs:
           git add api/matcherino_public.json
           if ! git diff --cached --quiet; then
             git commit -m "🤖 Atualiza catálogo público Matcherino Gold"
+            # Integra commits publicados enquanto o importador estava rodando.
+            git pull --rebase origin main
             git push
           else
             echo "Nenhuma alteração no catálogo público."
