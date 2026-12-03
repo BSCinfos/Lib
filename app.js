@@ -1733,48 +1733,118 @@ function processarScrimesMD3(scrims) {
     renderizarListaScrims(scrims);
 }
 
+function resumoVisualScrim(scrim) {
+    var partidas=0, modos={}, brawlers={};
+    (scrim.sets||[]).forEach(function(set){
+        var linhas=[].concat(set.t0Full||[],set.t1Full||[]);
+        var regionApi=window.BSC_REGION;
+        var linhasEscopo=regionApi&&typeof regionApi.includesRow==='function'
+            ? linhas.filter(function(row){return regionApi.includesRow(row);})
+            : linhas;
+        if(!linhasEscopo.length)return;
+        partidas++;
+        var modo=set.modo||'Unknown';
+        modos[modo]=(modos[modo]||0)+1;
+        linhasEscopo.forEach(function(row){
+            var nome=String(row.pick||'').trim();
+            if(!nome)return;
+            var item=brawlers[nome]||(brawlers[nome]={name:nome,picks:0,wins:0});
+            item.picks++;
+            if(parseInt(row.win,10)===1)item.wins++;
+        });
+    });
+    var listaBrawlers=Object.keys(brawlers).map(function(k){return brawlers[k];});
+    var maisPickado=listaBrawlers.slice().sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);})[0]||null;
+    var candidatosWR=listaBrawlers.filter(function(x){return x.picks>=2;});
+    if(!candidatosWR.length)candidatosWR=listaBrawlers;
+    var maiorWR=candidatosWR.slice().sort(function(a,b){
+        var wrA=a.picks?a.wins/a.picks:0,wrB=b.picks?b.wins/b.picks:0;
+        return wrB-wrA||b.picks-a.picks||a.name.localeCompare(b.name);
+    })[0]||null;
+    var asset=window.BSC_ASSETS;
+    var pin=function(name){
+        try{
+            if(asset&&typeof asset.pin==='function')return asset.pin(name);
+            if(window.BSC_BRAWLER_CLASS&&typeof window.BSC_BRAWLER_CLASS.pin==='function')return window.BSC_BRAWLER_CLASS.pin(name);
+        }catch(e){}
+        return 'brawlers/'+formatImg(name)+'.png';
+    };
+    var modeIcon=function(name){
+        try{
+            if(asset&&typeof asset.modoUrl==='function')return asset.modoUrl(name);
+        }catch(e){}
+        return 'element/modes/'+formatImg(name)+'.png';
+    };
+    var modosHtml=Object.keys(modos).sort(function(a,b){return modos[b]-modos[a];}).map(function(m){
+        return '<span class="scrim-stat-mode" title="'+m+'"><img src="'+modeIcon(m)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'"><b>'+modos[m]+'</b><small>'+m+'</small></span>';
+    }).join('');
+    var metric=function(item,kind){
+        if(!item)return '<span class="scrim-stat-empty">—</span>';
+        var wr=item.picks?item.wins/item.picks*100:0;
+        return '<span class="scrim-stat-brawler"><img src="'+pin(item.name)+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/'+formatImg(item.name)+'.png\'"><span><b>'+item.name+'</b><small>'+
+          (kind==='wr'?(wr.toFixed(1)+'% WR · '+item.wins+'/'+item.picks+' W'):item.picks+' picks')+
+          '</small></span></span>';
+    };
+    return {
+        games:partidas,
+        modesHtml:modosHtml||'<small class="scrim-stat-empty">Sem modos</small>',
+        bestWR:metric(maiorWR,'wr'),
+        mostPicked:metric(maisPickado,'pick')
+    };
+}
+
 function renderizarListaScrims(scrimsOriginais) {
     const lista = document.getElementById('scrims-lista'), detalhe = document.getElementById('scrims-detalhe');
     if(!lista || !detalhe) return;
-    lista.style.display  = 'grid'; lista.style.gridTemplateColumns = 'repeat(auto-fill, minmax(420px, 1fr))'; lista.style.gap = '18px'; detalhe.style.display = 'none'; lista.innerHTML = '';
+    lista.style.display='grid';
+    lista.style.gridTemplateColumns='repeat(auto-fill,minmax(min(100%,480px),1fr))';
+    lista.style.gap='18px';
+    detalhe.style.display='none';
+    lista.innerHTML='';
 
-    let filtroValor = document.getElementById('scrims-team-filter') ? document.getElementById('scrims-team-filter').value : 'todos';
-    let scrims = filtroValor !== 'todos' ? scrimsOriginais.filter(s => s.tANome === filtroValor || s.tBNome === filtroValor) : scrimsOriginais;
-
-    if(scrims.length === 0) {
-        lista.innerHTML = `<p style="padding:20px; color:var(--texto-secundario); font-weight:bold; grid-column:1/-1; text-align:center;">Nenhuma scrim encontrada no filtro atual.</p>`; return;
+    let filtroValor=document.getElementById('scrims-team-filter')?document.getElementById('scrims-team-filter').value:'todos';
+    let scrims=filtroValor!=='todos'?scrimsOriginais.filter(s=>s.tANome===filtroValor||s.tBNome===filtroValor):scrimsOriginais;
+    if(scrims.length===0){
+        lista.innerHTML='<p style="padding:20px;color:var(--texto-secundario);font-weight:bold;grid-column:1/-1;text-align:center;">Nenhuma scrim encontrada no filtro atual.</p>';
+        return;
     }
-
-    // Exibe TODAS as scrims que correspondem aos filtros, da mais recente para a mais antiga.
-    scrims = [...scrims].sort((a,b) => (b.ultimoUpdate || b.inicio || 0) - (a.ultimoUpdate || a.inicio || 0));
-    scrims.forEach((scrim) => {
-        let div = document.createElement('div'); div.className = 'scrim-card';
-        const jogosOrdenados = [...(scrim.sets || [])].sort((a,b) => (a.timestamp || 0) - (b.timestamp || 0));
-        const dataJogo = jogo => jogo && jogo.timestamp ? new Date(jogo.timestamp).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}) : (jogo && jogo.dataFormatada) || 'Data indisponível';
-        const periodoScrim = `Primeiro jogo: ${dataJogo(jogosOrdenados[0])} · Último jogo: ${dataJogo(jogosOrdenados[jogosOrdenados.length-1])}`;
-        let isTournament = scrim.sets.some(r => r.tipo === 'tournament') || scrim.temMatcherino;
-        let icon = isTournament ? `<img src="element/tournament.png" style="position:absolute; top:10px; right:12px; width:24px; height:24px; object-fit:contain;" onerror="this.style.display='none'" title="Torneio">` : '';
-
-        let aGanhou = scrim.scoreA > scrim.scoreB, bGanhou = scrim.scoreB > scrim.scoreA;
-        let corA = aGanhou ? 'var(--winrate-color, #2ecc71)' : '#fff';
-        let corB = bGanhou ? 'var(--winrate-color, #2ecc71)' : '#fff';
-
-        div.style.cssText = 'position:relative; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:14px; min-height:120px; padding:22px 20px 34px; cursor:pointer;';
-
-        div.innerHTML = `
-            ${icon}
-            <div class="scrim-team-info" style="display:flex; align-items:center; gap:10px; min-width:0;">
-                <img src="${teamLogoUrl(scrim.tAId)}" class="scrim-team-logo" style="width:42px; height:42px; object-fit:contain; border-radius:6px; flex-shrink:0;" onerror="${teamLogoOnError(scrim.tAId)}">
-                <span style="font-weight:900; font-size:15px; color:${corA}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${scrim.tANome}">${scrim.tANome}</span>
-            </div>
-            <div class="scrim-score" style="font-size:26px; font-weight:900; white-space:nowrap; text-align:center;"><span style="color:${corA};">${scrim.scoreA}</span> <span style="color:var(--texto-secundario);">-</span> <span style="color:${corB};">${scrim.scoreB}</span></div>
-            <div class="scrim-team-info" style="display:flex; flex-direction:row-reverse; align-items:center; gap:10px; min-width:0;">
-                <img src="${teamLogoUrl(scrim.tBId)}" class="scrim-team-logo" style="width:42px; height:42px; object-fit:contain; border-radius:6px; flex-shrink:0;" onerror="${teamLogoOnError(scrim.tBId)}">
-                <span style="font-weight:900; font-size:15px; color:${corB}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${scrim.tBNome}">${scrim.tBNome}</span>
-            </div>
-            <div title="${periodoScrim}" style="position:absolute; bottom:10px; left:18px; right:115px; font-size:10px; color:var(--texto-secundario); font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${periodoScrim}</div><div style="position:absolute; bottom:10px; right:18px; font-size:11px; color:var(--texto-secundario); font-weight:bold;">Rounds: ${scrim.roundsMD3.length}</div>
-        `;
-        div.onclick = () => renderizarDetalheScrim(scrim);
+    scrims=[...scrims].sort((a,b)=>(b.ultimoUpdate||b.inicio||0)-(a.ultimoUpdate||a.inicio||0));
+    scrims.forEach(function(scrim){
+        var jogosOrdenados=[...(scrim.sets||[])].sort(function(a,b){return (a.timestamp||0)-(b.timestamp||0);});
+        var dataJogo=function(jogo){
+            return jogo&&jogo.timestamp?new Date(jogo.timestamp).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):(jogo&&jogo.dataFormatada)||'Data indisponível';
+        };
+        var periodoScrim='Primeiro jogo: '+dataJogo(jogosOrdenados[0])+' · Último jogo: '+dataJogo(jogosOrdenados[jogosOrdenados.length-1]);
+        var isTournament=(scrim.sets||[]).some(function(r){return r.tipo==='tournament';})||scrim.temMatcherino;
+        var icon=isTournament?'<img src="element/tournament.png" style="position:absolute;top:10px;right:12px;width:24px;height:24px;object-fit:contain;" onerror="this.style.display=\'none\'" title="Torneio">':'';
+        var aGanhou=scrim.scoreA>scrim.scoreB,bGanhou=scrim.scoreB>scrim.scoreA;
+        var corA=aGanhou?'var(--winrate-color, #2ecc71)':'#fff';
+        var corB=bGanhou?'var(--winrate-color, #2ecc71)':'#fff';
+        var resumo=resumoVisualScrim(scrim);
+        var div=document.createElement('div');
+        div.className='scrim-card';
+        div.style.cssText='position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:20px 17px 14px;cursor:pointer;';
+        div.innerHTML=
+          icon+
+          '<div class="scrim-card-scoreline">'+
+            '<div class="scrim-team-info" style="display:flex;align-items:center;gap:9px;min-width:0;">'+
+              '<img src="'+teamLogoUrl(scrim.tAId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tAId)+'">'+
+              '<span style="font-weight:900;font-size:14px;color:'+corA+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tANome+'">'+scrim.tANome+'</span>'+
+            '</div>'+
+            '<div class="scrim-score" style="font-size:25px;font-weight:900;white-space:nowrap;text-align:center;"><span style="color:'+corA+';">'+scrim.scoreA+'</span> <span style="color:var(--texto-secundario);">-</span> <span style="color:'+corB+';">'+scrim.scoreB+'</span></div>'+
+            '<div class="scrim-team-info" style="display:flex;flex-direction:row-reverse;align-items:center;gap:9px;min-width:0;">'+
+              '<img src="'+teamLogoUrl(scrim.tBId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tBId)+'">'+
+              '<span style="font-weight:900;font-size:14px;color:'+corB+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tBNome+'">'+scrim.tBNome+'</span>'+
+            '</div>'+
+          '</div>'+
+          '<div class="scrim-stats-strip">'+
+            '<div class="scrim-stat-games"><strong>'+resumo.games+'</strong><small>PARTIDAS</small></div>'+
+            '<div class="scrim-stat-modes"><small>MODOS</small><div class="scrim-stat-mode-list">'+resumo.modesHtml+'</div></div>'+
+            '<div class="scrim-stat-highlight"><small>MAIOR WR</small>'+resumo.bestWR+'</div>'+
+            '<div class="scrim-stat-highlight"><small>MAIS PICKADO</small>'+resumo.mostPicked+'</div>'+
+          '</div>'+
+          '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Rounds: '+(scrim.roundsMD3||[]).length+'</b></div>';
+        div.onclick=function(){renderizarDetalheScrim(scrim);};
         lista.appendChild(div);
     });
 }
