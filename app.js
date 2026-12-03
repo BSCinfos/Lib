@@ -1299,9 +1299,13 @@ function renderizarSidebarTimes() {
     const linhasAtivas = Array.isArray(dadosFiltrados) ? dadosFiltrados : [];
     const mapaTimesAtivos = mapaRegioesDosTimes();
     const idsAtivos = new Set(linhasAtivas.map(r => String(r.id_time || '').toUpperCase()).filter(Boolean));
+    // No ALL, o seletor de região restringe TEAMS quando escolhido.
+    // Nas páginas regionais, a região da página continua sendo obrigatória.
+    const regiaoFiltro = String((FILTROS_AVANCADOS && FILTROS_AVANCADOS.regiao) || '').toUpperCase();
+    const regiaoEscopo = _REGIAO === 'ALL' ? (regiaoFiltro || 'ALL') : _REGIAO;
     let timesRegiao = {};
 
-    if (_REGIAO === "ALL") {
+    if (regiaoEscopo === "ALL") {
         for (let r in CONFIGURACAO_MANUAL_TIMES) {
             for (let tier in CONFIGURACAO_MANUAL_TIMES[r]) {
                 if (!timesRegiao[tier]) timesRegiao[tier] = [];
@@ -1319,16 +1323,16 @@ function renderizarSidebarTimes() {
             }
         }
     } else {
-        const origem = CONFIGURACAO_MANUAL_TIMES[_REGIAO] || {};
+        const origem = CONFIGURACAO_MANUAL_TIMES[regiaoEscopo] || {};
         for (let tier in origem) {
             const lista = origem[tier].filter(t => {
                 const id = String(t.id_time || '').toUpperCase();
                 return idsAtivos.has(id) && linhasAtivas.some(row =>
                     String(row.id_time || '').toUpperCase() === id &&
-                    regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(_REGIAO)
+                    regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(regiaoEscopo)
                 );
             });
-            if (lista.length) timesRegiao[tier] = lista.map(t => Object.assign({}, t, {_regiao: _REGIAO}));
+            if (lista.length) timesRegiao[tier] = lista.map(t => Object.assign({}, t, {_regiao: regiaoEscopo}));
         }
     }
 
