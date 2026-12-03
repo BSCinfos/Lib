@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Importa somente informações visíveis em páginas públicas do Matcherino.
+Não chama endpoints internos/privados. O arquivo JSON é acumulativo para preservar
+eventos encontrados em execuções anteriores.
+"""
+import json
+import re
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urljoin
+
+import requests
+from bs4 import BeautifulSoup
+
+BASE = "https://matcherino.com"
+LIST_URL = BASE + "/supercell/events"
+OUT = Path("api/matcherino_public.json")
+TIMEOUT = 20
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; BSCinfosPublicTournamentIndexer/1.0)",
+    "Accept": "text/html,application/xhtml+xml",
+}
+ID_RE = re.compile(r"/supercell/tournaments/(\d+)")
+REGION_RE = re.compile(r"Region\s*[:：]?\s*([^|\n]+)", re.I)
+FORMAT_RE = re.compile(r"Format\s*[:：]?\s*([^|\n]+)", re.I)
+DATE_RE = re.compile(r"Date\s*[:：]?\s*([^|\n]+)", re.I)
+
+
+def get_soup(url):
+    response = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+    response.raise_for_status()
+    return BeautifulSoup(response.text, "html.parser")
+
+
+def visible_text(node):
+    if not node:
+        return ""
+    bits = [node.get_text(" ", strip=True)]
+    bits.extend((x.get("alt") or "") + " " + (x.get("title") or "") for x in node.find_all(["img", "svg"]))
+    return re.sub(r"\s+", " ", " ".join(bits)).strip()
+
+
+def find_cards(soup):
+    found = {}
+    for anchor in soup.find_all("a", href=True):
+        match = ID_RE.search(anchor["href"])
+        if not match:
+            continue
+        tournament_id = match.group(1)
+        node = anchor
+        best_text = visible_text(anchor)
+        # Sobe poucos níveis e guarda o menor bloco ancestral que contenha texto útil.
+        for _ in range(5):
+            if not node.parent:
+                break
+            node = node.parent
+            candidate = visible_text(node)
+            if len(candidate) > len(best_text):
+                best_text = candidate
+            if len(candidate) > 1800:
+                break
+        title = ""
+        for heading in node.find_all(["h1", "h2", "h3", "h4"]):
+            title = heading.get_text(" ", strip=True)
+            if title:
+                break
+        if not title:
+            title = anchor.get_text(" ", strip=True) or best_text[:140]
+        found[tournament_id] = {"id": tournament_id, "title": title, "card_text": best_text}
+    return list(found.values())
+
+
+def normalize_region(value):
+    raw = (value or "").strip()
+    upper = raw.upper()
+    if upper.startswith("SA") or "SOUTH AMERICA" in upper:
+        return "SA"
+    if upper.startswith("NA") or "NORTH AMERICA" in upper:
+        return "NA"
+    if upper.startswith(("EU", "EMEA")) or "EUROPE" in upper:
+        return "EMEA"
+    if upper.startswith(("APAC", "EA", "ASIA")) or "EAST ASIA" in upper:
+        return "EA"
+    return "ALL"
+
+
+def extract_field(text, pattern):
+    match = pattern.search(text or "")
+    return match.group(1).strip() if match else ""
+
+
+def import_event(card, session):
+    url = f"{BASE}/supercell/tournaments/{card['id']}"
+    response = session.get(url, headers=HEADERS, timeout=TIMEOUT)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
+    text = visible_text(soup)
+    title_node = soup.find("h1")
+    title = title_node.get_text(" ", strip=True) if title_node else card["title"]
+    card_text = card.get("card_text", "")
+    # Gold é identificado somente por texto/atributos públicos visíveis no cartão ou página.
+    gold_evidence = (card_text + " " + text[:5000] + " " + title).lower()
+    if not re.search(r"\bgold\b|gold edition|gold event", gold_evidence):
+        return None
+
+    status = ""
+    for candidate in ("In Progress", "Live", "Finalized", "Cancelled", "Upcoming", "Registration Open"):
+        if re.search(r"\b" + re.escape(candidate) + r"\b", text, re.I):
+            status = candidate
+            break
+    region = extract_field(text, REGION_RE)
+    fmt = extract_field(text, FORMAT_RE)
+    date = extract_field(text, DATE_RE)
+    return {
+        "id": card["id"],
+        "title": title or card["title"],
+        "tier": "gold",
+        "status": status or "Status não identificado",
+        "region": region or "Região não identificada",
+        "region_code": normalize_region(region),
+        "format": fmt,
+        "date": date,
+        "url": url,
+        "source": "public_page",
+        "last_seen": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def main():
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    old = {"version": 1, "updated_at": None, "events": []}
+    if OUT.exists():
+        try:
+            old = json.loads(OUT.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    known = {str(x.get("id")): x for x in old.get("events", []) if x.get("id")}
+
+    session = requests.Session()
+    soup = get_soup(LIST_URL)
+    cards = find_cards(soup)
+    if not cards:
+        raise RuntimeError("A página pública não apresentou cartões de torneios; arquivo anterior preservado.")
+
+    imported = 0
+    for card in cards:
+        try:
+            event = import_event(card, session)
+            if not event:
+                continue
+            previous = known.get(event["id"], {})
+            # Preserva campos já coletados se a página pública temporariamente omitir algum.
+            for key in ("region", "region_code", "format", "date", "status"):
+                if event.get(key) in ("", "Região não identificada", "Status não identificado"):
+                    event[key] = previous.get(key, event[key])
+            known[event["id"]] = {**previous, **event}
+            imported += 1
+            time.sleep(0.25)
+        except requests.RequestException as exc:
+            print(f"[AVISO] Torneio {card['id']}: {exc}")
+    if not known:
+        raise RuntimeError("Nenhum torneio Gold público foi identificado; arquivo anterior preservado.")
+
+    result = {
+        "version": 1,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "source": LIST_URL,
+        "coverage_note": "Arquivo acumulativo dos torneios Gold que aparecem no diretório público consultado. Não representa um arquivo histórico completo.",
+        "events": sorted(known.values(), key=lambda x: (x.get("date", ""), x.get("title", "").lower()), reverse=True),
+    }
+    tmp = OUT.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(OUT)
+    print(f"[OK] {imported} eventos Gold vistos nesta execução; {len(known)} preservados no histórico acumulado.")
+
+
+if __name__ == "__main__":
+    main()
