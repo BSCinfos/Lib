@@ -1789,8 +1789,12 @@ function resumoVisualScrim(scrim) {
     var asset=window.BSC_ASSETS;
     var pin=function(name){
         try{
-            if(asset&&typeof asset.pin==='function')return asset.pin(name);
-            if(window.BSC_BRAWLER_CLASS&&typeof window.BSC_BRAWLER_CLASS.pin==='function')return window.BSC_BRAWLER_CLASS.pin(name);
+            if(asset&&typeof asset.pin==='function'){
+                var assetPin=asset.pin(name);if(assetPin)return assetPin;
+            }
+            if(window.BSC_BRAWLER_CLASS&&typeof window.BSC_BRAWLER_CLASS.pin==='function'){
+                var classPin=window.BSC_BRAWLER_CLASS.pin(name);if(classPin)return classPin;
+            }
         }catch(e){}
         return 'brawlers/'+formatImg(name)+'.png';
     };
