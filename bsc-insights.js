@@ -146,9 +146,11 @@
       var stats=r.scrims||{sets:0,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
       var n=stats.sets||0;
       var tb=topBrawlers(r,10), pk=tb.pick[0], wr=tb.wr[0];
-      var modos=Object.keys(stats.modos||{}).sort(function(a,b){return stats.modos[b]-stats.modos[a];});
-      var modosHtml='<div class="ins-modes-inline" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">'+modos.map(function(m){
-        return '<span title="'+esc(MODO[norm(m)]||m)+'" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">'+modoImg(m)+'<b>'+fmt(stats.modos[m])+'</b></span>';
+      var modosPrincipais=['Brawl Ball','Gem Grab','Hot Zone','Heist','Bounty','Knockout'];
+      var modosHtml='<div class="ins-modes-inline" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">'+modosPrincipais.map(function(m){
+        var chave=Object.keys(stats.modos||{}).filter(function(k){return norm(k)===norm(m);})[0];
+        var quantidade=chave?stats.modos[chave]:0;
+        return '<span title="'+esc(m)+'" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">'+modoImg(chave||m)+'<b>'+fmt(quantidade)+'</b></span>';
       }).join('')+'</div>';
       return '<div class="ins-kpis ins-scrims-kpis">' +
         kpi('Sets jogados',fmt(n)) +
