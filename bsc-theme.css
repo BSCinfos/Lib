@@ -342,3 +342,10 @@ body.has-side-navigation.side-nav-open .bsc-social-footer { padding-left: calc(v
 .mapas-brawler-pill{display:inline-flex;align-items:center;gap:5px}
 .mapas-brawler-pill img.bsc-pin-image{width:25px;height:25px;object-fit:contain;flex:0 0 25px}
 .mapas-table .mapas-team-cell span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+
+
+/* SCRIMS summary uses five equal-width KPIs, independent from META's eight. */
+.ins-scrims-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1100px){.ins-scrims-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.ins-scrims-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
