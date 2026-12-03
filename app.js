@@ -1293,33 +1293,76 @@ function renderizarSidebarTimes() {
     const sidebar = document.getElementById('lista-times-sidebar');
     if(!sidebar) return;
     sidebar.innerHTML = '';
+
+    // A lista de TEAMS deve refletir os mesmos filtros usados nas estatísticas.
+    // dadosFiltrados já contém apenas as linhas da região e do período selecionados.
+    const linhasAtivas = Array.isArray(dadosFiltrados) ? dadosFiltrados : [];
+    const idsAtivos = new Set(linhasAtivas.map(r => String(r.id_time || '').toUpperCase()).filter(Boolean));
     let timesRegiao = {};
 
     if (_REGIAO === "ALL") {
         for (let r in CONFIGURACAO_MANUAL_TIMES) {
             for (let tier in CONFIGURACAO_MANUAL_TIMES[r]) {
                 if (!timesRegiao[tier]) timesRegiao[tier] = [];
-                CONFIGURACAO_MANUAL_TIMES[r][tier].forEach(t => { if (!timesRegiao[tier].find(e => e.id_time === t.id_time && (e.regiao || r) === (t.regiao || r))) timesRegiao[tier].push(t); });
+                CONFIGURACAO_MANUAL_TIMES[r][tier].forEach(t => {
+                    const id = String(t.id_time || '').toUpperCase();
+                    const existeNaRegiao = linhasAtivas.some(row =>
+                        String(row.id_time || '').toUpperCase() === id &&
+                        (!row.regiao || String(row.regiao).toUpperCase().split(/[\\/|,;\\s]+/).includes(String(r).toUpperCase()))
+                    );
+                    if (idsAtivos.has(id) && existeNaRegiao &&
+                        !timesRegiao[tier].some(e => String(e.id_time).toUpperCase() === id && (e.regiao || e._regiao) === (t.regiao || r))) {
+                        timesRegiao[tier].push(Object.assign({}, t, {_regiao: t.regiao || r}));
+                    }
+                });
             }
         }
-    } else { timesRegiao = CONFIGURACAO_MANUAL_TIMES[_REGIAO]; }
+    } else {
+        const origem = CONFIGURACAO_MANUAL_TIMES[_REGIAO] || {};
+        for (let tier in origem) {
+            const lista = origem[tier].filter(t => {
+                const id = String(t.id_time || '').toUpperCase();
+                return idsAtivos.has(id) && linhasAtivas.some(row =>
+                    String(row.id_time || '').toUpperCase() === id &&
+                    (!row.regiao || String(row.regiao).toUpperCase().split(/[\\/|,;\\s]+/).includes(_REGIAO))
+                );
+            });
+            if (lista.length) timesRegiao[tier] = lista.map(t => Object.assign({}, t, {_regiao: _REGIAO}));
+        }
+    }
 
-    if(!timesRegiao) return;
+    let totalTimes = 0;
     for(let tier in timesRegiao) {
-        if(timesRegiao[tier].length === 0) continue;
-        let tierHeader = document.createElement('div'); tierHeader.className = 'sidebar-header'; tierHeader.innerText = tier; sidebar.appendChild(tierHeader);
+        if(!timesRegiao[tier].length) continue;
+        let tierHeader = document.createElement('div');
+        tierHeader.className = 'sidebar-header';
+        tierHeader.innerText = tier;
+        sidebar.appendChild(tierHeader);
         timesRegiao[tier].forEach(t => {
-            let div = document.createElement('div'); div.className = 'sidebar-item';
+            totalTimes++;
+            let div = document.createElement('div');
+            div.className = 'sidebar-item';
             div.innerHTML = `<img src="${teamLogoUrl(t.id_time)}" style="width:24px; height:24px; object-fit:contain; border-radius:4px;" onerror="${teamLogoOnError(t.id_time)}"> <span style="font-weight:bold;">${t.nome_time}</span>`;
-            div.onclick = () => { document.querySelectorAll('#lista-times-sidebar .sidebar-item').forEach(i => i.classList.remove('active')); div.classList.add('active'); timeSelecionado = t; renderizarDetalhesTime(t); };
+            div.onclick = () => {
+                document.querySelectorAll('#lista-times-sidebar .sidebar-item').forEach(i => i.classList.remove('active'));
+                div.classList.add('active');
+                timeSelecionado = t;
+                renderizarDetalhesTime(t);
+            };
             sidebar.appendChild(div);
         });
+    }
+    if (!totalTimes) {
+        sidebar.innerHTML = '<p style="padding:16px;color:var(--texto-secundario);font-size:12px;">Nenhum time desta região corresponde aos filtros atuais.</p>';
     }
 }
 
 function renderizarDetalhesTime(time) {
     const painel = document.getElementById('painel-info-time');
-    let partidasDoTime = dadosFiltrados.filter(r => r.id_time === time.id_time);
+    let partidasDoTime = dadosFiltrados.filter(r =>
+        String(r.id_time || '').toUpperCase() === String(time.id_time || '').toUpperCase() &&
+        (!time._regiao || !r.regiao || String(r.regiao).toUpperCase().split(/[\\/|,;\\s]+/).includes(String(time._regiao).toUpperCase()))
+    );
     let logoUrl = teamLogoUrl(time.id_time);
 
     if (time.id_time.startsWith("UNK")) {
