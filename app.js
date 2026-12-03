@@ -540,30 +540,39 @@ function regioesDaLinhaHistorico(row,mapaTimes){
     const porTag=mapaTimes&&mapaTimes.__porTag&&mapaTimes.__porTag[tag];
     // A tag de player identifica exatamente a região do jogador conforme
     // MAPEAMENTO_PLAYERS no gerador.py, inclusive quando um ID se repete.
-    if(porTag&&porTag.size)return Array.from(porTag);
+    // A tag is definitive only when it resolves to exactly one region.
+    if(porTag)return porTag.size===1?Array.from(porTag):[];
     const id=String(row&&row.id_time||'').trim().toUpperCase();
     if(!id || /^UNK|^OPONENTE_/i.test(id))return [];
     const regs=mapaTimes&&mapaTimes[id];
-    return regs&&regs.size?Array.from(regs):[];
+    // IDs repetidos entre regiões não são fallback seguro sem uma tag mapeada.
+    return regs&&regs.size===1?Array.from(regs):[];
 }
 function partidaNoEscopoRegional(rows,regiao,mapaTimes){
     if(!regiao||regiao==='ALL')return true;
     return (rows||[]).some(row=>regioesDaLinhaHistorico(row,mapaTimes).includes(regiao));
 }
-window.BSC_REGION = {
-    pageRegion: function(){
+window.BSC_REGION = (function(){
+    let mapaCache=null;
+    function pagina(){
         const page=String(_REGIAO||'SA').toUpperCase();
         const selected=String((window.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
         return page==='ALL'?(selected||'ALL'):page;
-    },
-    regionsForRow: function(row){
-        return regioesDaLinhaHistorico(row,mapaRegioesDosTimes());
-    },
-    includesRow: function(row){
-        const region=this.pageRegion();
-        return region==='ALL'||this.regionsForRow(row).includes(region);
     }
-};
+    function mapa(){
+        if(!mapaCache)mapaCache=mapaRegioesDosTimes();
+        return mapaCache;
+    }
+    return {
+        refresh:function(){mapaCache=mapaRegioesDosTimes();return mapaCache;},
+        pageRegion:pagina,
+        regionsForRow:function(row){return regioesDaLinhaHistorico(row,mapa());},
+        includesRow:function(row){
+            const region=pagina();
+            return region==='ALL'||regioesDaLinhaHistorico(row,mapa()).includes(region);
+        }
+    };
+})();
 function obterIdsPartidasFiltradas(){
     const porId=new Map();
     (dadosBrutos||[]).forEach(r=>{if(!porId.has(r.id_partida))porId.set(r.id_partida,[]);porId.get(r.id_partida).push(r);});
@@ -956,6 +965,7 @@ function estruturarMD3(dadosPeriodo) {
 
 function processarDadosGlobais() {
     atualizarRostersAtuais();
+    if(window.BSC_REGION && typeof window.BSC_REGION.refresh==='function') window.BSC_REGION.refresh();
     processarTimesDesconhecidos(dadosBrutos); 
 
     const ano = document.getElementById('select-ano') ? document.getElementById('select-ano').value : 'todos';
@@ -1330,74 +1340,75 @@ function renderizarDetalhesBrawler(brawler) {
 // ==========================================
 function renderizarSidebarTimes() {
     const sidebar = document.getElementById('lista-times-sidebar');
-    if(!sidebar) return;
-    sidebar.innerHTML = '';
+    if(!sidebar)return;
+    sidebar.innerHTML='';
+    const linhasAtivas=Array.isArray(dadosFiltrados)?dadosFiltrados:[];
+    const mapaTimesAtivos=mapaRegioesDosTimes();
+    const idsAtivos=new Set(linhasAtivas.map(r=>String(r.id_time||'').toUpperCase()).filter(Boolean));
+    const regiaoFiltro=String((FILTROS_AVANCADOS&&FILTROS_AVANCADOS.regiao)||'').toUpperCase();
+    const regiaoEscopo=_REGIAO==='ALL'?(regiaoFiltro||'ALL'):_REGIAO;
+    let timesRegiao={};
 
-    // A lista de TEAMS deve refletir os mesmos filtros usados nas estatísticas.
-    // dadosFiltrados já contém apenas as linhas da região e do período selecionados.
-    const linhasAtivas = Array.isArray(dadosFiltrados) ? dadosFiltrados : [];
-    const mapaTimesAtivos = mapaRegioesDosTimes();
-    const idsAtivos = new Set(linhasAtivas.map(r => String(r.id_time || '').toUpperCase()).filter(Boolean));
-    // No ALL, o seletor de região restringe TEAMS quando escolhido.
-    // Nas páginas regionais, a região da página continua sendo obrigatória.
-    const regiaoFiltro = String((FILTROS_AVANCADOS && FILTROS_AVANCADOS.regiao) || '').toUpperCase();
-    const regiaoEscopo = _REGIAO === 'ALL' ? (regiaoFiltro || 'ALL') : _REGIAO;
-    let timesRegiao = {};
-
-    if (regiaoEscopo === "ALL") {
-        for (let r in CONFIGURACAO_MANUAL_TIMES) {
-            for (let tier in CONFIGURACAO_MANUAL_TIMES[r]) {
-                if (!timesRegiao[tier]) timesRegiao[tier] = [];
-                CONFIGURACAO_MANUAL_TIMES[r][tier].forEach(t => {
-                    const id = String(t.id_time || '').toUpperCase();
-                    const existeNaRegiao = linhasAtivas.some(row =>
-                        String(row.id_time || '').toUpperCase() === id &&
-                        regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(String(r).toUpperCase())
+    if(regiaoEscopo==='ALL'){
+        for(let reg in CONFIGURACAO_MANUAL_TIMES){
+            for(let tier in CONFIGURACAO_MANUAL_TIMES[reg]){
+                if(!timesRegiao[tier])timesRegiao[tier]=[];
+                CONFIGURACAO_MANUAL_TIMES[reg][tier].forEach(t=>{
+                    const id=String(t.id_time||'').toUpperCase();
+                    const regTime=String(t.regiao||reg).toUpperCase();
+                    const existeNaRegiao=linhasAtivas.some(row=>
+                        String(row.id_time||'').toUpperCase()===id &&
+                        regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(regTime)
                     );
-                    if (idsAtivos.has(id) && existeNaRegiao &&
-                        !timesRegiao[tier].some(e => String(e.id_time).toUpperCase() === id && (e.regiao || e._regiao) === (t.regiao || r))) {
-                        timesRegiao[tier].push(Object.assign({}, t, {_regiao: t.regiao || r}));
+                    if(idsAtivos.has(id)&&existeNaRegiao&&
+                       !timesRegiao[tier].some(e=>String(e.id_time).toUpperCase()===id&&String(e._regiao||e.regiao||'').toUpperCase()===regTime)){
+                        timesRegiao[tier].push(Object.assign({},t,{_regiao:regTime}));
                     }
                 });
             }
         }
-    } else {
-        const origem = CONFIGURACAO_MANUAL_TIMES[regiaoEscopo] || {};
-        for (let tier in origem) {
-            const lista = origem[tier].filter(t => {
-                const id = String(t.id_time || '').toUpperCase();
-                return idsAtivos.has(id) && linhasAtivas.some(row =>
-                    String(row.id_time || '').toUpperCase() === id &&
+    }else{
+        const origem=CONFIGURACAO_MANUAL_TIMES[regiaoEscopo]||{};
+        for(let tier in origem){
+            const lista=(origem[tier]||[]).filter(t=>{
+                const id=String(t.id_time||'').toUpperCase();
+                return idsAtivos.has(id)&&linhasAtivas.some(row=>
+                    String(row.id_time||'').toUpperCase()===id &&
                     regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(regiaoEscopo)
                 );
             });
-            if (lista.length) timesRegiao[tier] = lista.map(t => Object.assign({}, t, {_regiao: regiaoEscopo}));
+            if(lista.length)timesRegiao[tier]=lista.map(t=>Object.assign({},t,{_regiao:regiaoEscopo}));
         }
     }
 
-    let totalTimes = 0;
-    for(let tier in timesRegiao) {
-        if(!timesRegiao[tier].length) continue;
-        let tierHeader = document.createElement('div');
-        tierHeader.className = 'sidebar-header';
-        tierHeader.innerText = tier;
-        sidebar.appendChild(tierHeader);
-        timesRegiao[tier].forEach(t => {
+    let totalTimes=0, selecionadoVisivel=false;
+    for(let tier in timesRegiao){
+        if(!timesRegiao[tier].length)continue;
+        const header=document.createElement('div');header.className='sidebar-header';header.innerText=tier;sidebar.appendChild(header);
+        timesRegiao[tier].forEach(t=>{
             totalTimes++;
-            let div = document.createElement('div');
-            div.className = 'sidebar-item';
-            div.innerHTML = `<img src="${teamLogoUrl(t.id_time)}" style="width:24px; height:24px; object-fit:contain; border-radius:4px;" onerror="${teamLogoOnError(t.id_time)}"> <span style="font-weight:bold;">${t.nome_time}</span>`;
-            div.onclick = () => {
-                document.querySelectorAll('#lista-times-sidebar .sidebar-item').forEach(i => i.classList.remove('active'));
-                div.classList.add('active');
-                timeSelecionado = t;
-                renderizarDetalhesTime(t);
+            const id=String(t.id_time||'').toUpperCase(), region=String(t._regiao||t.regiao||regiaoEscopo).toUpperCase();
+            if(timeSelecionado &&
+               String(timeSelecionado.id_time||'').toUpperCase()===id &&
+               String(timeSelecionado._regiao||timeSelecionado.regiao||region).toUpperCase()===region){
+                timeSelecionado=t;
+                selecionadoVisivel=true;
+            }
+            const div=document.createElement('div');div.className='sidebar-item';
+            div.innerHTML=`<img src="${teamLogoUrl(t.id_time)}" style="width:24px;height:24px;object-fit:contain;border-radius:4px;" onerror="${teamLogoOnError(t.id_time)}"> <span style="font-weight:bold;">${t.nome_time}</span>`;
+            if(timeSelecionado===t)div.classList.add('active');
+            div.onclick=()=>{
+                document.querySelectorAll('#lista-times-sidebar .sidebar-item').forEach(i=>i.classList.remove('active'));
+                div.classList.add('active');timeSelecionado=t;renderizarDetalhesTime(t);
             };
             sidebar.appendChild(div);
         });
     }
-    if (!totalTimes) {
-        sidebar.innerHTML = '<p style="padding:16px;color:var(--texto-secundario);font-size:12px;">Nenhum time desta região corresponde aos filtros atuais.</p>';
+    if(!totalTimes)sidebar.innerHTML='<p style="padding:16px;color:var(--texto-secundario);font-size:12px;">Nenhum time desta região corresponde aos filtros atuais.</p>';
+    if(timeSelecionado&&!selecionadoVisivel){
+        timeSelecionado=null;
+        const painel=document.getElementById('painel-info-time');
+        if(painel)painel.innerHTML='<div class="placeholder-text" style="color:var(--texto-secundario);text-align:center;">Selecione um time na lateral para ver os dados de seus players.</div>';
     }
 }
 
