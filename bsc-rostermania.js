@@ -44,11 +44,11 @@
   function regioesDaLinha(row, mapaTimes){
     var tag=String(row&&row.player_tag||'').trim().toUpperCase();
     var byTag=mapaTimes&&mapaTimes.__porTag&&mapaTimes.__porTag[tag];
-    if(byTag&&byTag.size)return Array.from(byTag);
+    if(byTag)return byTag.size===1?Array.from(byTag):[];
     var id=String(row&&row.id_time||'').trim().toUpperCase();
     if(!id||/^UNK|^OPONENTE_/i.test(id))return [];
     var byTeam=mapaTimes&&mapaTimes[id];
-    return byTeam&&byTeam.size?Array.from(byTeam):[];
+    return byTeam&&byTeam.size===1?Array.from(byTeam):[];
   }
   function pertenceRegiaoDaPagina(row, regiao, mapaTimes){
     if(regiao==='ALL')return true;
@@ -97,7 +97,7 @@
   }
   function carregarModuloClasses(){
     if(d.querySelector('script[data-bsc-brawler-class]'))return;
-    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203-datarestore1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
+    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203-featurefix1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
   }
   w.BSC_ROSTER={atualizar:atualizar};
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){montarBotao();carregarModuloClasses();});
