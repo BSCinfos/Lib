@@ -5,7 +5,7 @@
 (function (w, d) {
   'use strict';
   var API = { brawlers: 'https://api.brawlapi.com/v1/brawlers', maps: 'https://api.brawlapi.com/v1/maps', modes: 'https://api.brawlapi.com/v1/gamemodes' };
-  var LS = 'bsc_assets_v2', TTL = 24 * 3600 * 1000;
+  var LS = 'bsc_assets_v3', TTL = 24 * 3600 * 1000;
   var norm = function (s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); };
   var B = {}, M = {}, G = {}, ready = false, timer = null;
 
@@ -61,14 +61,18 @@
       var m = (img.getAttribute('src') || '').match(/brawlers\/([^/?]+)\.png/);
       if (!m) return;
       var info = brawler(m[1]);
+      // Só marca como processada quando o catálogo já conhece o Brawler.
+      // Antes disso, a imagem pode ser decorada novamente quando a API terminar.
+      if (!info) return;
       img.setAttribute('data-bf', '1');
       img.classList.add('bsc-bf');
-      if (info) {
-        img.style.setProperty('--rar', info.color);
-        img.setAttribute('data-rarity', info.rarity);
-        if (!img.alt) img.alt = info.name;
-        // usa a imagem da API; se falhar, volta para a imagem local
-        if (info.img) { img.setAttribute('data-local', img.getAttribute('src')); img.src = info.img; }
+      img.style.setProperty('--rar', info.color);
+      img.setAttribute('data-rarity', info.rarity);
+      if (!img.alt) img.alt = info.name;
+      // Usa a imagem de retrato com moldura da API; o PIN continua imageUrl3.
+      if (info.img && img.src !== info.img) {
+        img.setAttribute('data-local', img.getAttribute('src'));
+        img.src = info.img;
       }
     });
     // modos: troca o ícone local pelo ícone da API.
@@ -76,18 +80,22 @@
       var src=img.getAttribute('src')||'', f=src.match(/element\/modes\/([^/?]+)\.png/);
       var name=img.getAttribute('data-mode') || (f && f[1]);
       if(!name || norm(name)==='default')return;
-      img.setAttribute('data-mog','1');
       var info=modo(name);
-      if(info&&info.img){img.setAttribute('data-local',src);img.src=info.img;}
+      // Não marque como pronto enquanto o catálogo de modos ainda está vazio.
+      if(!info||!info.img)return;
+      img.setAttribute('data-mog','1');
+      if(src && img.src!==info.img){img.setAttribute('data-local',src);img.src=info.img;}
     });
     // mapas: qualquer <img> de element/maps/ (ou com data-map) passa a usar a imagem da API
     root.querySelectorAll('img[data-map]:not([data-mf]), img[src*="element/maps/"]:not([data-mf])').forEach(function (img) {
       var src = img.getAttribute('src') || '', f = src.match(/element\/maps\/([^/?]+)\.png/);
       var chave = img.getAttribute('data-map') || (f && f[1]);
       if (!chave || chave === 'default') return;
-      img.setAttribute('data-mf', '1');
       var info = mapa(chave);
-      if (info) { if (src) img.setAttribute('data-local', src); img.src = info.img; }
+      // Também aguarda a API antes de marcar o mapa como processado.
+      if(!info||!info.img)return;
+      img.setAttribute('data-mf', '1');
+      if (src && img.src!==info.img) { img.setAttribute('data-local', src); img.src = info.img; }
     });
   }
   function agendar() { clearTimeout(timer); timer = setTimeout(function () { decorar(d.body); }, 80); }
