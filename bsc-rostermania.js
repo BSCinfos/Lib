@@ -5,24 +5,49 @@
   var aberto=false, ultimo=[];
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var desconhecido=function(id,nome){return /^OPONENTE_|^UNK/i.test(id||'')||/^unknow\b/i.test(nome||'');};
+  // A região da página é fixa: filtros globais nunca podem misturar regiões
+  // dentro das páginas regionais. O roster automático é a tabela de referência.
   function regiaoAtiva(){
-    var filtros=w.FILTROS_AVANCADOS;
-    if(filtros && filtros.regiao) return String(filtros.regiao).toUpperCase();
-    try{
-      if(w.BSC_FILTROS&&typeof w.BSC_FILTROS.regiaoEfetiva==='function'){
-        var atual=w.BSC_FILTROS.regiaoEfetiva();if(atual)return String(atual).toUpperCase();
-      }
-    }catch(e){}
-    return String(w.REGIAO_ATUAL||'SA').toUpperCase();
+    return String(w.REGIAO_ATUAL || 'SA').trim().toUpperCase();
+  }
+  function regioesPorTime(){
+    var mapa={};
+    var rosters=w.ROSTERS_AUTOMATICOS||{};
+    Object.keys(rosters).forEach(function(reg){
+      var codigo=String(reg).toUpperCase();
+      var tiers=rosters[reg]||{};
+      Object.keys(tiers).forEach(function(tier){
+        (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
+          var id=String(team&&team.id_time||'').trim().toUpperCase();
+          if(!id)return;
+          if(!mapa[id])mapa[id]=new Set();
+          mapa[id].add(codigo);
+        });
+      });
+    });
+    return mapa;
+  }
+  function regioesDaLinha(row, mapaTimes){
+    var explicita=String(row&&row.regiao||'').toUpperCase()
+      .split(/[\\/|,;\\s]+/).map(function(x){return x.trim();})
+      .filter(function(x){return /^[A-Z]{2,5}$/.test(x);});
+    if(explicita.length)return explicita;
+    var id=String(row&&row.id_time||'').trim().toUpperCase();
+    var m=mapaTimes[id];
+    return m&&m.size===1?Array.from(m):[];
+  }
+  function pertenceRegiaoDaPagina(row, regiao, mapaTimes){
+    if(regiao==='ALL')return true;
+    return regioesDaLinha(row,mapaTimes).indexOf(regiao)>=0;
   }
   function montarTimes(rows){
-    var regAtiva=regiaoAtiva(), times={};
+    var regAtiva=regiaoAtiva(), times={}, mapaTimes=regioesPorTime();
     (rows||[]).forEach(function(r){
-      var regs=String(r.regiao||'').split('/').map(function(x){return x.trim().toUpperCase();}).filter(Boolean);
-      if(regAtiva!=='ALL' && regs.indexOf(regAtiva)<0)return;
+      if(!pertenceRegiaoDaPagina(r,regAtiva,mapaTimes))return;
       var id=r.id_time;if(!id||desconhecido(id,r.nome_time))return;
-      var regKey=regAtiva==='ALL'?(regs[0]||'SA'):regAtiva;
-      var key=regKey+'::'+id;
+      var regs=regioesDaLinha(r,mapaTimes);
+      var regKey=regAtiva==='ALL'?(regs[0]||'OUTRA'):regAtiva;
+      var key=regKey+'::'+String(id).toUpperCase();
       var t=times[key]||(times[key]={id:id,nome:r.nome_time||id,reg:regKey,sets:new Set(),jog:{}});
       t.nome=r.nome_time||t.nome;t.sets.add(r.id_partida);
       var tag=r.player_tag||r.player_name;
