@@ -50,7 +50,24 @@
   function kpi(rotulo, valor, sub) {
     return '<div class="ins-kpi"><span class="ins-k-l">' + esc(rotulo) + '</span><strong class="ins-k-v">' + valor + '</strong>' + (sub ? '<span class="ins-k-s">' + sub + '</span>' : '') + '</div>';
   }
-  function brawlerImg(nome) { return '<img class="ins-img" src="brawlers/' + norm(nome) + '.png" alt="" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">'; }
+  function brawlerImg(nome) {
+    var src = '';
+    try {
+      if (w.BSC_BRAWLER_CLASS && typeof w.BSC_BRAWLER_CLASS.pin === 'function') src = w.BSC_BRAWLER_CLASS.pin(nome);
+      if (!src && w.BSC_ASSETS && typeof w.BSC_ASSETS.pin === 'function') src = w.BSC_ASSETS.pin(nome);
+    } catch (e) {}
+    if (!src) src = 'brawlers/' + norm(nome) + '.png';
+    return '<img class="ins-img ins-pin" src="' + esc(src) + '" alt="PIN ' + esc(nome) + '" loading="lazy" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">';
+  }
+  function modoImg(nome) {
+    var src = '';
+    try { if (w.BSC_ASSETS && typeof w.BSC_ASSETS.modoUrl === 'function') src = w.BSC_ASSETS.modoUrl(nome); } catch (e) {}
+    if (!src) src = 'element/modes/' + norm(nome) + '.png';
+    return '<img class="ins-img ins-mode" src="' + esc(src) + '" alt="" loading="lazy" onerror="this.style.visibility=&quot;hidden&quot;">';
+  }
+  function brawlerMetric(item) {
+    return item ? '<span class="ins-brawler-metric">' + brawlerImg(item.k) + '<span>' + esc(item.k) + '</span></span>' : '—';
+  }
   function lista(titulo, itens) {
     if (!itens.length) return '<section class="ins-list"><h4>' + esc(titulo) + '</h4><p class="ins-vazio">Sem dados no filtro atual.</p></section>';
     return '<section class="ins-list"><h4>' + esc(titulo) + '</h4><ol>' + itens.map(function (i) {
