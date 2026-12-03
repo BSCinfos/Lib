@@ -16,7 +16,7 @@
     return page==='ALL'?(selected||'ALL'):page;
   }
   function regioesPorTime(){
-    var mapa={};
+    var mapa={}, porTag={};
     [w.CONFIGURACAO_MANUAL_TIMES,w.ROSTERS_AUTOMATICOS].forEach(function(rosters){
       if(!rosters||typeof rosters!=='object')return;
       Object.keys(rosters).forEach(function(reg){
@@ -25,22 +25,30 @@
           (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
             var id=String(team&&team.id_time||'').trim().toUpperCase();
             if(!id)return;
+            var region=String(team.regiao||codigo).toUpperCase();
             if(!mapa[id])mapa[id]=new Set();
-            mapa[id].add(String(team.regiao||codigo).toUpperCase());
+            mapa[id].add(region);
+            (Array.isArray(team.jogadores)?team.jogadores:[]).forEach(function(j){
+              var tag=String(j&&j.tag||'').trim().toUpperCase();
+              if(!tag)return;
+              if(!porTag[tag])porTag[tag]=new Set();
+              porTag[tag].add(region);
+            });
           });
         });
       });
     });
+    mapa.__porTag=porTag;
     return mapa;
   }
   function regioesDaLinha(row, mapaTimes){
-    var explicita=String(row&&row.regiao||'').toUpperCase()
-      .split(/[\\/|,;\\s]+/).map(function(x){return x.trim();})
-      .filter(function(x){return /^[A-Z]{2,5}$/.test(x);});
-    if(explicita.length)return explicita;
+    var tag=String(row&&row.player_tag||'').trim().toUpperCase();
+    var byTag=mapaTimes&&mapaTimes.__porTag&&mapaTimes.__porTag[tag];
+    if(byTag&&byTag.size)return Array.from(byTag);
     var id=String(row&&row.id_time||'').trim().toUpperCase();
-    var m=mapaTimes[id];
-    return m&&m.size===1?Array.from(m):[];
+    if(!id||/^UNK|^OPONENTE_/i.test(id))return [];
+    var byTeam=mapaTimes&&mapaTimes[id];
+    return byTeam&&byTeam.size?Array.from(byTeam):[];
   }
   function pertenceRegiaoDaPagina(row, regiao, mapaTimes){
     if(regiao==='ALL')return true;
