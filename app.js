@@ -550,6 +550,20 @@ function partidaNoEscopoRegional(rows,regiao,mapaTimes){
     if(!regiao||regiao==='ALL')return true;
     return (rows||[]).some(row=>regioesDaLinhaHistorico(row,mapaTimes).includes(regiao));
 }
+window.BSC_REGION = {
+    pageRegion: function(){
+        const page=String(_REGIAO||'SA').toUpperCase();
+        const selected=String((window.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
+        return page==='ALL'?(selected||'ALL'):page;
+    },
+    regionsForRow: function(row){
+        return regioesDaLinhaHistorico(row,mapaRegioesDosTimes());
+    },
+    includesRow: function(row){
+        const region=this.pageRegion();
+        return region==='ALL'||this.regionsForRow(row).includes(region);
+    }
+};
 function obterIdsPartidasFiltradas(){
     const porId=new Map();
     (dadosBrutos||[]).forEach(r=>{if(!porId.has(r.id_partida))porId.set(r.id_partida,[]);porId.get(r.id_partida).push(r);});
