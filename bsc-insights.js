@@ -88,11 +88,11 @@
   function brawlerImg(nome) {
     var src = '';
     try {
-      if (w.BSC_BRAWLER_CLASS && typeof w.BSC_BRAWLER_CLASS.pin === 'function') src = w.BSC_BRAWLER_CLASS.pin(nome);
-      if (!src && w.BSC_ASSETS && typeof w.BSC_ASSETS.pin === 'function') src = w.BSC_ASSETS.pin(nome);
+      if (w.BSC_ASSETS && typeof w.BSC_ASSETS.pin === 'function') src = w.BSC_ASSETS.pin(nome);
+      if (!src && w.BSC_BRAWLER_CLASS && typeof w.BSC_BRAWLER_CLASS.pin === 'function') src = w.BSC_BRAWLER_CLASS.pin(nome);
     } catch (e) {}
-    if (!src) src = 'brawlers/' + norm(nome) + '.png';
-    return '<img class="ins-img ins-pin bsc-pin-image" data-brawler="' + esc(nome) + '" src="' + esc(src) + '" alt="PIN ' + esc(nome) + '" loading="lazy" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">';
+    if (!src) return '';
+    return '<img class="ins-img ins-pin bsc-pin-image" data-brawler="' + esc(nome) + '" src="' + esc(src) + '" alt="Ícone ' + esc(nome) + '" loading="lazy" onerror="this.style.display=&quot;none&quot;">';
   }
   function modoImg(nome) {
     var src = '';
@@ -147,9 +147,9 @@
       var n=stats.sets||0;
       var tb=topBrawlers(r,10), pk=tb.pick[0], wr=tb.wr[0];
       var modos=Object.keys(stats.modos||{}).sort(function(a,b){return stats.modos[b]-stats.modos[a];});
-      var modosHtml=lista('Partidas por modo',modos.map(function(m){
-        return {img:modoImg(m),nome:MODO[norm(m)]||m,val:fmt(stats.modos[m])+' partidas'};
-      }));
+      var modosHtml='<div class="ins-modes-inline" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">'+modos.map(function(m){
+        return '<span title="'+esc(MODO[norm(m)]||m)+'" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">'+modoImg(m)+'<b>'+fmt(stats.modos[m])+'</b></span>';
+      }).join('')+'</div>';
       return '<div class="ins-kpis ins-scrims-kpis">' +
         kpi('Sets jogados',fmt(n)) +
         kpi('Times',fmt(stats.times.size)) +
@@ -158,7 +158,8 @@
         kpi('Em torneio',pct(stats.tourn,n).toFixed(0)+'%',fmt(stats.tourn)+' sets') +
         kpi('Maior win rate',brawlerMetric(wr),wr?pct(wr.o.w,wr.o.p).toFixed(1)+'% · '+fmt(wr.o.p)+' picks':'Sem amostra suficiente') +
         kpi('Brawler mais pickado',brawlerMetric(pk),pk?fmt(pk.o.p)+' picks':'Sem picks no filtro') +
-      '</div><div class="ins-cols ins-scrims-extra">'+modosHtml+'</div>';
+        kpi('Partidas por modo',modosHtml,'Contagem de partidas completas') +
+      '</div>';
     }
   };
 
