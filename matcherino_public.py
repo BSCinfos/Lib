@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Importa somente informações visíveis em páginas públicas do Matcherino.
-Não chama endpoints internos/privados. O arquivo JSON é acumulativo para preservar
-eventos encontrados em execuções anteriores.
+"""Leitor multicamadas de torneios públicos do Matcherino.
+Combina HTML HTTP, DOM renderizado, metadados e JSON público incorporado.
+Não chama endpoints privados nem contorna autenticação. O catálogo é acumulativo.
 """
 import json
 import re
@@ -17,47 +17,185 @@ from playwright.sync_api import sync_playwright
 BASE = "https://matcherino.com"
 LIST_URL = BASE + "/supercell?gameId=122"
 OUT = Path("api/matcherino_public.json")
-TIMEOUT = 20
+TIMEOUT = 25
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; BSCinfosPublicTournamentIndexer/1.0)",
     "Accept": "text/html,application/xhtml+xml",
 }
-ID_RE = re.compile(r"/(?:supercell/)?tournaments/(\d+)")
-REGION_RE = re.compile(r"Region\s*[:：]?\s*([^|\n]+)", re.I)
-FORMAT_RE = re.compile(r"Format\s*[:：]?\s*([^|\n]+)", re.I)
-DATE_RE = re.compile(r"Date\s*[:：]?\s*([^|\n]+)", re.I)
+ID_RE = re.compile(r"/(?:supercell/)?tournaments/(\d+)", re.I)
+
+FIELD_ALIASES = {
+    "description": ("about", "overview", "description", "summary"),
+    "rules": ("rules", "rulebook", "tournament rules"),
+    "registration": ("registration", "register", "sign up"),
+    "check_in": ("check in", "check-in", "checkin"),
+    "participants": ("participants", "players", "competitors"),
+    "teams": ("teams", "team list"),
+    "matches": ("matches", "match results", "results", "schedule"),
+    "bracket": ("bracket", "playoff bracket", "tournament bracket"),
+    "picks_bans": ("bans", "picks and bans", "picks/bans", "draft"),
+    "prize_pool": ("prize pool", "prizes", "prize"),
+    "staff": ("staff", "organizers", "organisers", "administrators"),
+    "region": ("region", "server region"),
+    "format": ("format", "tournament format"),
+    "date": ("date", "schedule date", "start date"),
+}
+LABELS = sorted({alias for aliases in FIELD_ALIASES.values() for alias in aliases}, key=len, reverse=True)
 
 
-def get_soup(url):
-    # A listagem é montada por JavaScript; requests sozinho recebe só o HTML inicial.
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
-        page = browser.new_page(user_agent=HEADERS['User-Agent'], locale='en-US')
-        try:
-            page.goto(url, wait_until='domcontentloaded', timeout=60000)
-            try:
-                page.wait_for_selector("a[href*='/tournaments/']", timeout=30000)
-            except Exception:
-                page.mouse.wheel(0, 1800)
-                page.wait_for_timeout(8000)
-            return BeautifulSoup(page.content(), 'html.parser')
-        finally:
-            browser.close()
+def compact(value, limit=5000):
+    if value is None:
+        return ""
+    if isinstance(value, (dict, list)):
+        value = json.dumps(value, ensure_ascii=False)
+    value = re.sub(r"\s+", " ", str(value)).strip()
+    return value[:limit]
+
 
 def visible_text(node):
-    if not node:
-        return ""
-    bits = [node.get_text(" ", strip=True)]
-    for element in node.find_all(["img", "svg"]):
-        attrs = [
-            element.get("alt") or "",
-            element.get("title") or "",
-            element.get("src") or "",
-            " ".join(element.get("class", [])) if isinstance(element.get("class"), list) else (element.get("class") or ""),
-            element.get("data-tier") or "",
-        ]
-        bits.append(" ".join(value for value in attrs if value))
-    return re.sub(r"\s+", " ", " ".join(bits)).strip()
+    return compact(node.get_text(" ", strip=True)) if node else ""
+
+
+def meta_values(soup):
+    values = []
+    for tag in soup.find_all("meta"):
+        key = tag.get("property") or tag.get("name") or tag.get("itemprop") or ""
+        value = tag.get("content") or ""
+        if key and value:
+            values.append(f"{key}: {value}")
+    return values
+
+
+def json_scripts(soup):
+    found = []
+    for tag in soup.find_all("script"):
+        kind = (tag.get("type") or "").lower()
+        ident = (tag.get("id") or "").lower()
+        raw = tag.string or tag.get_text()
+        if not raw or len(raw) > 8_000_000:
+            continue
+        if "json" in kind or ident in ("__next_data__", "__nuxt_data__") or raw.lstrip().startswith(("{", "[")):
+            try:
+                found.append(json.loads(raw))
+            except (ValueError, TypeError):
+                continue
+    return found
+
+
+def walk_json(value, path=""):
+    """Produz pares chave/valor de JSON público incorporado."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            current = f"{path}.{key}" if path else str(key)
+            if isinstance(child, (str, int, float)) and str(child).strip():
+                yield str(key).lower().replace("_", " "), compact(child, 5000)
+            yield from walk_json(child, current)
+    elif isinstance(value, list):
+        for child in value:
+            yield from walk_json(child, path)
+
+
+def json_field_values(blobs):
+    result = {key: [] for key in FIELD_ALIASES}
+    aliases = {alias.lower(): key for key, names in FIELD_ALIASES.items() for alias in names}
+    for blob in blobs:
+        for key, value in walk_json(blob):
+            normalized = re.sub(r"[^a-z0-9 ]", "", key).strip()
+            target = aliases.get(normalized)
+            if target and value and value not in result[target]:
+                result[target].append(value)
+    return result
+
+
+def extract_sections_from_text(text):
+    text = compact(text, 200000)
+    positions = []
+    for label in LABELS:
+        pattern = r"(?<![A-Za-z])" + re.escape(label) + r"(?![A-Za-z])"
+        for match in re.finditer(pattern, text, re.I):
+            positions.append((match.start(), match.end(), label))
+    positions.sort()
+    result = {key: [] for key in FIELD_ALIASES}
+    aliases = {alias.lower(): key for key, names in FIELD_ALIASES.items() for alias in names}
+    for index, (start, end, label) in enumerate(positions):
+        stop = positions[index + 1][0] if index + 1 < len(positions) else min(len(text), end + 3500)
+        value = text[end:stop].strip(" :—–-|·")
+        target = aliases[label.lower()]
+        if value and len(value) > 1 and value not in result[target]:
+            result[target].append(value[:5000])
+    return result
+
+
+def extract_dom_sections(soup):
+    result = {key: [] for key in FIELD_ALIASES}
+    aliases = {re.sub(r"[^a-z0-9 ]", "", alias.lower()): key
+               for key, names in FIELD_ALIASES.items() for alias in names}
+    for heading in soup.find_all(["h1", "h2", "h3", "h4", "h5", "dt", "button", "summary"]):
+        label = re.sub(r"[^a-z0-9 ]", "", visible_text(heading).lower())
+        target = aliases.get(label)
+        if not target:
+            continue
+        chunks = []
+        sibling = heading.find_next_sibling()
+        steps = 0
+        while sibling and sibling.name not in ("h1", "h2", "h3", "h4", "h5", "dt") and steps < 8:
+            value = visible_text(sibling)
+            if value:
+                chunks.append(value)
+            sibling = sibling.find_next_sibling()
+            steps += 1
+        if not chunks:
+            parent = heading.parent
+            value = visible_text(parent)
+            if value and value != visible_text(heading):
+                chunks.append(value.replace(visible_text(heading), "", 1).strip())
+        value = compact(" ".join(chunks), 5000)
+        if value and value not in result[target]:
+            result[target].append(value)
+    return result
+
+
+def merge_candidates(*sources):
+    merged = {key: [] for key in FIELD_ALIASES}
+    for source in sources:
+        for key, values in source.items():
+            if isinstance(values, str):
+                values = [values]
+            for value in values or []:
+                value = compact(value, 5000)
+                if value and value not in merged[key]:
+                    merged[key].append(value)
+    return merged
+
+
+def choose(values, limit):
+    for value in values:
+        value = compact(value, limit)
+        if value and len(value) > 1:
+            return value
+    return ""
+
+
+def card_text(anchor):
+    bits = [visible_text(anchor)]
+    for element in [anchor, *anchor.find_all(True)]:
+        for attr in ("aria-label", "title", "alt", "data-tier", "data-level", "class"):
+            value = element.get(attr)
+            if value:
+                bits.append(" ".join(value) if isinstance(value, list) else str(value))
+    node = anchor
+    for _ in range(5):
+        if not node.parent:
+            break
+        node = node.parent
+        bits.append(visible_text(node))
+        for attr in ("aria-label", "title", "data-tier", "data-level", "class"):
+            value = node.get(attr)
+            if value:
+                bits.append(" ".join(value) if isinstance(value, list) else str(value))
+        if len(visible_text(node)) > 1800:
+            break
+    return compact(" ".join(bits), 5000)
 
 
 def find_cards(soup):
@@ -66,162 +204,169 @@ def find_cards(soup):
         match = ID_RE.search(anchor["href"])
         if not match:
             continue
-        tournament_id = match.group(1)
-        node = anchor
-        best_text = visible_text(anchor)
-        tier_bits = []
-        # Alguns cartões mostram o nível apenas em classes, atributos ou imagens.
-        for element in [anchor, *anchor.find_all(True)]:
-            for attr in ("aria-label", "title", "alt", "data-tier", "data-level", "class"):
-                value = element.get(attr)
-                if isinstance(value, list):
-                    value = " ".join(value)
-                if value:
-                    tier_bits.append(str(value))
-        # Sobe poucos níveis e guarda o menor bloco ancestral que contenha texto útil.
-        for _ in range(5):
-            if not node.parent:
-                break
-            node = node.parent
-            candidate = visible_text(node)
-            for attr in ("aria-label", "title", "data-tier", "data-level", "class"):
-                value = node.get(attr)
-                if isinstance(value, list):
-                    value = " ".join(value)
-                if value:
-                    tier_bits.append(str(value))
-            if len(candidate) > len(best_text):
-                best_text = candidate
-            if len(candidate) > 1800:
-                break
-        title = ""
-        for heading in node.find_all(["h1", "h2", "h3", "h4"]):
-            title = heading.get_text(" ", strip=True)
-            if title:
-                break
-        if not title:
-            title = anchor.get_text(" ", strip=True) or best_text[:140]
-        tier_match = re.search(r"\b(gold|silver)\b", " ".join(tier_bits + [best_text]), re.I)
-        found[tournament_id] = {
-            "id": tournament_id,
-            "title": title,
-            "card_text": best_text,
+        tid = match.group(1)
+        evidence = card_text(anchor)
+        heading = anchor.find(["h1", "h2", "h3", "h4"])
+        title = visible_text(heading) if heading else visible_text(anchor)
+        tier_match = re.search(r"\b(gold|silver)\b", evidence, re.I)
+        found[tid] = {
+            "id": tid, "title": title or evidence[:140],
+            "card_text": evidence,
             "tier": tier_match.group(1).lower() if tier_match else "",
         }
     return list(found.values())
 
 
+def collect_listing():
+    """Usa HTTP e navegador; rola a listagem para revelar cartões carregados sob demanda."""
+    html_sources = []
+    try:
+        response = requests.get(LIST_URL, headers=HEADERS, timeout=TIMEOUT)
+        if response.ok:
+            html_sources.append(response.text)
+    except requests.RequestException as exc:
+        print(f"[AVISO] HTML inicial da listagem: {exc}")
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(user_agent=HEADERS["User-Agent"], locale="en-US")
+        try:
+            page.goto(LIST_URL, wait_until="domcontentloaded", timeout=60000)
+            page.wait_for_timeout(3500)
+            for _ in range(7):
+                page.mouse.wheel(0, 1400)
+                page.wait_for_timeout(900)
+            html_sources.append(page.content())
+        finally:
+            browser.close()
+
+    cards = {}
+    for raw in html_sources:
+        soup = BeautifulSoup(raw, "html.parser")
+        for card in find_cards(soup):
+            previous = cards.get(card["id"], {})
+            cards[card["id"]] = {**previous, **{k: v for k, v in card.items() if v}}
+    return list(cards.values())
+
+
 def normalize_region(value):
-    raw = (value or "").strip()
-    upper = raw.upper()
-    if upper.startswith("SA") or "SOUTH AMERICA" in upper:
-        return "SA"
-    if upper.startswith("NA") or "NORTH AMERICA" in upper:
-        return "NA"
-    if upper.startswith(("EU", "EMEA")) or "EUROPE" in upper:
-        return "EMEA"
-    if upper.startswith(("APAC", "EA", "ASIA")) or "EAST ASIA" in upper:
-        return "EA"
+    upper = (value or "").strip().upper()
+    if upper.startswith("SA") or "SOUTH AMERICA" in upper: return "SA"
+    if upper.startswith("NA") or "NORTH AMERICA" in upper: return "NA"
+    if upper.startswith(("EU", "EMEA")) or "EUROPE" in upper: return "EMEA"
+    if upper.startswith(("APAC", "EA", "ASIA")) or "EAST ASIA" in upper: return "EA"
     return "ALL"
 
 
-def extract_field(text, pattern):
-    match = pattern.search(text or "")
-    return match.group(1).strip() if match else ""
-
-
-
-SECTION_LABELS = (
-    "About", "Overview", "Rules", "Rulebook", "Registration", "Check In",
-    "Bans", "Matches", "Results", "Participants", "Staff", "Prize Pool",
-    "Teams", "Bracket", "Schedule", "Format", "Date", "Region",
-)
-
-
-def extract_sections(soup):
-    """Extrai blocos de texto por rótulos conhecidos, sem guardar a página inteira."""
-    text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True)).strip()
-    positions = []
-    for label in SECTION_LABELS:
-        match = re.search(r"(?<![A-Za-z])" + re.escape(label) + r"(?![A-Za-z])", text, re.I)
-        if match:
-            positions.append((match.start(), match.end(), label.lower()))
-    positions.sort()
-    sections = {}
-    for index, (start, end, label) in enumerate(positions):
-        stop = positions[index + 1][0] if index + 1 < len(positions) else min(len(text), end + 5000)
-        value = text[end:stop].strip(" :—–-|·")
-        if value and label not in sections:
-            sections[label] = value[:5000]
-    return sections
-
-
-def section_value(sections, *labels):
-    for label in labels:
-        value = sections.get(label.lower())
-        if value:
-            return value
-    return ""
-
-
-def import_event(card, session):
+def import_event(card, session, browser):
     url = f"{BASE}/tournaments/{card['id']}"
-    response = session.get(url, headers=HEADERS, timeout=TIMEOUT)
-    response.raise_for_status()
-    soup = BeautifulSoup(response.text, "html.parser")
-    for node in soup(["script", "style", "noscript"]):
-        node.decompose()
-    text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True)).strip()
-    sections = extract_sections(soup)
-    title_node = soup.find("h1")
-    title = title_node.get_text(" ", strip=True) if title_node else card["title"]
-    card_text = card.get("card_text", "")
-    # O diretório consultado já é o catálogo público de torneios Supercell.
-    # O nível pode existir apenas no cartão ou não ser exposto no HTML da página.
-    tier_evidence = (card.get("tier", "") + " " + card_text + " " + text[:5000] + " " + title).lower()
-    tier_match = re.search(r"\b(gold|silver)\b", tier_evidence)
-    # Importa exclusivamente eventos com classificação Gold ou Silver explícita.
+    html_sources, text_sources, json_sources = [], [], []
+    # Método 1: resposta HTTP sem execução de JavaScript.
+    try:
+        response = session.get(url, headers=HEADERS, timeout=TIMEOUT)
+        response.raise_for_status()
+        html_sources.append(response.text)
+    except requests.RequestException as exc:
+        print(f"[AVISO] HTTP torneio {card['id']}: {exc}")
+
+    # Método 2: navegador executando JavaScript e aguardando conteúdo dinâmico.
+    page = browser.new_page(user_agent=HEADERS["User-Agent"], locale="en-US")
+    try:
+        page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_timeout(2500)
+        try:
+            page.wait_for_load_state("networkidle", timeout=8000)
+        except Exception:
+            pass
+        # Abas e seções expansíveis públicas: tenta revelar conteúdo sem enviar formulários.
+        for button in page.locator("button").all()[:35]:
+            try:
+                label = (button.inner_text(timeout=500) or "").lower()
+                if any(word in label for word in ("team", "match", "result", "bracket", "participant", "ban", "rule", "prize")):
+                    button.click(timeout=700)
+                    page.wait_for_timeout(150)
+            except Exception:
+                continue
+        for _ in range(3):
+            page.mouse.wheel(0, 1200)
+            page.wait_for_timeout(350)
+        html_sources.append(page.content())
+        text_sources.append(page.locator("body").inner_text(timeout=5000))
+    except Exception as exc:
+        print(f"[AVISO] Playwright torneio {card['id']}: {exc}")
+    finally:
+        page.close()
+
+    soups = [BeautifulSoup(raw, "html.parser") for raw in html_sources]
+    text_sections, dom_sections, metadata, titles, tier_evidence = [], [], [], [], []
+    for soup in soups:
+        for node in soup(["script", "style", "noscript"]):
+            if node.name != "script":
+                node.decompose()
+        raw_text = visible_text(soup)
+        text_sections.append(extract_sections_from_text(raw_text))
+        dom_sections.append(extract_dom_sections(soup))
+        metadata.extend(meta_values(soup))
+        titles.extend([visible_text(soup.find("h1"))] if soup.find("h1") else [])
+        tier_evidence.extend([raw_text[:8000], " ".join(metadata)])
+        json_sources.extend(json_scripts(soup))
+
+    for raw_text in text_sources:
+        text_sections.append(extract_sections_from_text(raw_text))
+        tier_evidence.append(raw_text[:8000])
+
+    structured = json_field_values(json_sources)
+    sections = merge_candidates(*text_sections, *dom_sections, structured)
+    title = choose(titles, 300) or card.get("title", "")
+    evidence = " ".join([card.get("tier", ""), card.get("card_text", ""), title] + tier_evidence + metadata).lower()
+    tier_match = re.search(r"\b(gold|silver)\b", evidence)
     if not tier_match:
         return None
-    tier = tier_match.group(1)
 
-    status = ""
-    for candidate in ("In Progress", "Live", "Finalized", "Cancelled", "Upcoming", "Registration Open"):
-        if re.search(r"\b" + re.escape(candidate) + r"\b", text, re.I):
-            status = candidate
-            break
-    region = section_value(sections, "region")
-    fmt = section_value(sections, "format")
-    date = section_value(sections, "date")
-    # Alguns templates não publicam estes metadados. Nunca preencher com
-    # o texto integral da página.
-    for name, value in (("region", region), ("format", fmt), ("date", date)):
-        if value and (len(value) > 100 or len(value.split()) > 12):
-            if name == "region": region = ""
-            elif name == "format": fmt = ""
-            else: date = ""
+    # Metadados são uma fonte adicional, não substituem os leitores de seção.
+    meta_text = " ".join(metadata)
+    def field(key, limit):
+        return choose(sections.get(key, []), limit)
+
+    region = field("region", 100)
+    if not region:
+        match = re.search(r"\b(?:region)\s*[:：]\s*([^|,;]{2,60})", meta_text, re.I)
+        region = compact(match.group(1), 100) if match else ""
+    fmt = field("format", 100)
+    date = field("date", 100)
+
+    status_text = " ".join([visible_text(soup) for soup in soups] + text_sources)
+    status = next((s for s in ("In Progress", "Live", "Finalized", "Cancelled", "Upcoming", "Registration Open")
+                   if re.search(r"\b" + re.escape(s) + r"\b", status_text, re.I)), "Status não identificado")
+
+    # Diagnóstico por campo: informa quais fontes encontraram cada conteúdo.
+    sources = {}
+    for key in FIELD_ALIASES:
+        labels = []
+        if any(x for source in text_sections if source.get(key) for x in source[key]): labels.append("texto")
+        if any(x for source in dom_sections if source.get(key) for x in source[key]): labels.append("DOM")
+        if structured.get(key): labels.append("JSON público")
+        sources[key] = labels
+
     return {
-        "id": card["id"],
-        "title": title or card["title"],
-        "tier": tier,
-        "status": status or "Status não identificado",
+        "id": card["id"], "title": title, "tier": tier_match.group(1).lower(),
+        "status": status,
         "region": region or "Região não identificada",
         "region_code": normalize_region(region),
-        "format": fmt,
-        "date": date,
-        "description": section_value(sections, "about", "overview")[:1800],
-        "rules": section_value(sections, "rules", "rulebook")[:2200],
-        "registration": section_value(sections, "registration")[:1200],
-        "check_in": section_value(sections, "check in")[:1000],
-        "participants": section_value(sections, "participants")[:1800],
-        "teams": section_value(sections, "teams")[:1800],
-        "matches": section_value(sections, "matches", "results")[:2200],
-        "bracket": section_value(sections, "bracket")[:1800],
-        "picks_bans": section_value(sections, "bans")[:1400],
-        "prize_pool": section_value(sections, "prize pool")[:1000],
-        "staff": section_value(sections, "staff")[:1000],
-        "url": url,
-        "source": "public_page",
+        "format": fmt, "date": date,
+        "description": field("description", 1800),
+        "rules": field("rules", 2200),
+        "registration": field("registration", 1200),
+        "check_in": field("check_in", 1000),
+        "participants": field("participants", 1800),
+        "teams": field("teams", 1800),
+        "matches": field("matches", 2200),
+        "bracket": field("bracket", 1800),
+        "picks_bans": field("picks_bans", 1400),
+        "prize_pool": field("prize_pool", 1000),
+        "staff": field("staff", 1000),
+        "field_sources": sources,
+        "url": url, "source": "public_multilayer",
         "last_seen": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -235,46 +380,47 @@ def main():
         except Exception:
             pass
     known = {str(x.get("id")): x for x in old.get("events", []) if x.get("id")}
-
-    session = requests.Session()
-    soup = get_soup(LIST_URL)
-    cards = find_cards(soup)
+    cards = collect_listing()
     if not cards:
-        raise RuntimeError("O navegador abriu a listagem pública, mas não encontrou links de torneios; JSON anterior preservado.")
+        raise RuntimeError("Nenhum cartão de torneio foi encontrado por HTTP ou navegador; JSON anterior preservado.")
 
     imported = 0
-    for card in cards:
+    session = requests.Session()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
         try:
-            event = import_event(card, session)
-            if not event:
-                continue
-            previous = known.get(event["id"], {})
-            # Preserva campos já coletados se a página pública temporariamente omitir algum.
-            for key in ("region", "region_code", "format", "date", "status"):
-                invalid_previous = previous.get(key)
-                if isinstance(invalid_previous, str) and (len(invalid_previous) > 120 or len(invalid_previous.split()) > 15):
-                    invalid_previous = ""
-                if event.get(key) in ("", "Região não identificada", "Status não identificado"):
-                    event[key] = invalid_previous or event[key]
-            known[event["id"]] = {**previous, **event}
-            imported += 1
-            time.sleep(0.25)
-        except requests.RequestException as exc:
-            print(f"[AVISO] Torneio {card['id']}: {exc}")
-    if not known:
-        raise RuntimeError("Nenhum torneio foi importado do diretório público; confira se a listagem contém links e se as páginas estão acessíveis. O JSON anterior foi preservado.")
+            for card in cards:
+                try:
+                    event = import_event(card, session, browser)
+                    if not event:
+                        continue
+                    previous = known.get(event["id"], {})
+                    # Nunca apaga dados históricos com uma leitura parcial ou temporariamente vazia.
+                    for key, value in previous.items():
+                        if event.get(key) in ("", None, [], {}, "Região não identificada", "Status não identificado"):
+                            event[key] = value
+                    known[event["id"]] = {**previous, **event}
+                    imported += 1
+                    print(f"[OK] {event['title']} ({event['tier']})")
+                    time.sleep(0.3)
+                except Exception as exc:
+                    print(f"[AVISO] Torneio {card['id']}: {exc}")
+        finally:
+            browser.close()
 
+    if not known:
+        raise RuntimeError("Nenhum torneio Gold ou Silver público foi identificado; arquivo anterior preservado.")
     result = {
-        "version": 1,
+        "version": 2,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source": LIST_URL,
-        "coverage_note": "Arquivo acumulativo somente dos torneios Gold e Silver identificados explicitamente no diretório público consultado. Não representa um arquivo histórico completo.",
+        "coverage_note": "Catálogo acumulativo Gold/Silver. Leitura por HTTP, DOM renderizado, metadados e JSON público incorporado. Campos ausentes não são inventados; dados históricos são preservados.",
         "events": sorted(known.values(), key=lambda x: (x.get("date", ""), x.get("title", "").lower()), reverse=True),
     }
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tmp.replace(OUT)
-    print(f"[OK] {imported} eventos públicos vistos nesta execução; {len(known)} preservados no histórico acumulado.")
+    print(f"[FINAL] {imported} eventos atualizados nesta execução; {len(known)} preservados no catálogo.")
 
 
 if __name__ == "__main__":
