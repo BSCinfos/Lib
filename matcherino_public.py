@@ -22,7 +22,7 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; BSCinfosPublicTournamentIndexer/1.0)",
     "Accept": "text/html,application/xhtml+xml",
 }
-ID_RE = re.compile(r"/supercell/tournaments/(\d+)")
+ID_RE = re.compile(r"/(?:supercell/)?tournaments/(\d+)")
 REGION_RE = re.compile(r"Region\s*[:：]?\s*([^|\n]+)", re.I)
 FORMAT_RE = re.compile(r"Format\s*[:：]?\s*([^|\n]+)", re.I)
 DATE_RE = re.compile(r"Date\s*[:：]?\s*([^|\n]+)", re.I)
@@ -48,8 +48,16 @@ def visible_text(node):
     if not node:
         return ""
     bits = [node.get_text(" ", strip=True)]
-    bits.extend(" ".join(v for v in (x.get("alt") or "", x.get("title") or "", x.get("src") or "", " ".join(x.get("class", [])) if isinstance(x.get("class"), list) else (x.get("class") or "", x.get("data-tier") or "") if v) for x in node.find_all(["img", "svg"]))
-    return re.sub(r"\s+", " ", " ".join(bits)).strip()
+    for element in node.find_all(["img", "svg"]):
+        attrs = [
+            element.get("alt") or "",
+            element.get("title") or "",
+            element.get("src") or "",
+            " ".join(element.get("class", [])) if isinstance(element.get("class"), list) else (element.get("class") or ""),
+            element.get("data-tier") or "",
+        ]
+        bits.append(" ".join(value for value in attrs if value))
+    return re.sub(r"\\s+", " ", " ".join(bits)).strip()
 
 
 def find_cards(soup):
