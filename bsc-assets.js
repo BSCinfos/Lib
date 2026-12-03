@@ -57,7 +57,7 @@
   /* Aplica moldura nos ícones de brawler e troca mapas pelas imagens da API */
   function decorar(root) {
     root = root || d.body;
-    root.querySelectorAll('img[src*="brawlers/"]:not([data-bf])').forEach(function (img) {
+    root.querySelectorAll('img[src*="brawlers/"]:not(.bsc-pin-image):not([data-bf])').forEach(function (img) {
       var m = (img.getAttribute('src') || '').match(/brawlers\/([^/?]+)\.png/);
       if (!m) return;
       var info = brawler(m[1]);
@@ -74,6 +74,14 @@
         img.setAttribute('data-local', img.getAttribute('src'));
         img.src = info.img;
       }
+    });
+    // PINs usam imageUrl3 (emoji-style) e nunca devem receber o retrato com moldura.
+    root.querySelectorAll('img.bsc-pin-image:not([data-pin-ready])').forEach(function(img){
+      var name=img.getAttribute('data-brawler') || img.alt.replace(/^PIN\s+/i,'');
+      var info=brawler(name);
+      if(!info || !info.pin)return;
+      img.setAttribute('data-pin-ready','1');
+      if(img.src!==info.pin)img.src=info.pin;
     });
     // modos: troca o ícone local pelo ícone da API.
     root.querySelectorAll('img[data-mode]:not([data-mog]), img[src*="element/modes/"]:not([data-mog])').forEach(function (img) {
