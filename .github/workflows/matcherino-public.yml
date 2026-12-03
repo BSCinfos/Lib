@@ -21,6 +21,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -32,19 +35,83 @@ jobs:
           python -m pip install requests beautifulsoup4 playwright
           python -m playwright install --with-deps chromium
 
-      - name: Importar páginas públicas Gold
+      - name: Importar páginas públicas Gold e Silver
         run: python matcherino_public.py
 
-      - name: Publicar JSON acumulado
+      - name: Preparar catálogo gerado
+        run: cp api/matcherino_public.json /tmp/matcherino_generated.json
+
+      - name: Mesclar e publicar catálogo sem sobrescrever atualizações
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add api/matcherino_public.json
-          if ! git diff --cached --quiet; then
-            git commit -m "🤖 Atualiza catálogo público Matcherino Gold"
-            # Integra commits publicados enquanto o importador estava rodando.
-            git pull --rebase origin main
-            git push
-          else
-            echo "Nenhuma alteração no catálogo público."
-          fi
+
+          for attempt in 1 2 3 4 5; do
+            echo "Tentativa de publicação $attempt/5"
+            git fetch origin main
+            git reset --hard origin/main
+
+            python - <<'PY'
+          import json
+          from pathlib import Path
+
+          target = Path("api/matcherino_public.json")
+          generated = json.loads(Path("/tmp/matcherino_generated.json").read_text(encoding="utf-8"))
+          current = {"version": 1, "events": []}
+          if target.exists():
+              try:
+                  current = json.loads(target.read_text(encoding="utf-8"))
+              except Exception:
+                  pass
+
+          merged = {}
+          for event in current.get("events", []):
+              if event.get("id") is not None:
+                  merged[str(event["id"])] = event
+
+          for event in generated.get("events", []):
+              if event.get("id") is None:
+                  continue
+              key = str(event["id"])
+              previous = merged.get(key, {})
+              combined = {**previous, **event}
+              for field, value in previous.items():
+                  if combined.get(field) in (None, "", [], {}):
+                      combined[field] = value
+              merged[key] = combined
+
+          result = {
+              "version": max(current.get("version", 1), generated.get("version", 1)),
+              "updated_at": generated.get("updated_at") or current.get("updated_at"),
+              "source": generated.get("source") or current.get("source"),
+              "coverage_note": generated.get("coverage_note") or current.get("coverage_note"),
+              "events": sorted(
+                  merged.values(),
+                  key=lambda item: (item.get("date", ""), item.get("title", "").lower()),
+                  reverse=True
+              ),
+          }
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(f"Catálogo mesclado: {len(result['events'])} torneios.")
+          PY
+
+            git add api/matcherino_public.json
+            if git diff --cached --quiet; then
+              echo "O catálogo já está atualizado."
+              exit 0
+            fi
+
+            git commit -m "🤖 Atualiza catálogo público Matcherino Gold e Silver"
+            if git push origin HEAD:main; then
+              echo "Catálogo publicado com sucesso."
+              exit 0
+            fi
+
+            echo "A branch mudou durante o push; nova tentativa."
+          done
+
+          echo "Não foi possível publicar após 5 tentativas."
+          exit 1
