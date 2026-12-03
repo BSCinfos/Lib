@@ -34,7 +34,7 @@
     const response = await fetch('api/matcherino_public.json?v=' + Date.now(), { cache: 'no-store' });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const json = await response.json();
-    return Array.isArray(json.events) ? json.events : [];
+    return json;
   }
 
   function regionMatches(event) {
@@ -104,10 +104,9 @@
       if (button) selectKind(button.dataset.kind);
     });
 
-    loadEvents().then(events => {
-      const dataResponse = window.__BSC_MATCHERINO_DATA || {};
-      window.__BSC_MATCHERINO_UPDATED = dataResponse.updated_at || '';
-      renderEvents(events);
+    loadEvents().then(data => {
+      window.__BSC_MATCHERINO_UPDATED = data.updated_at || '';
+      renderEvents(Array.isArray(data.events) ? data.events : []);
     }).catch(error => {
       panel.innerHTML = '<div class="matcherino-public-empty">Não foi possível carregar o catálogo Matcherino. O Battlelog original continua disponível. ' + esc(error.message) + '</div>';
     });
