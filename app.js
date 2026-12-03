@@ -507,15 +507,19 @@ function atualizarContadorFiltros(){
 }
 function mapaRegioesDosTimes(){
     const mapa={};
-    const fonte=CONFIGURACAO_MANUAL_TIMES||ROSTERS_AUTOMATICOS||{};
-    Object.keys(fonte).forEach(reg=>{
-        const tiers=fonte[reg]||{};
-        Object.keys(tiers).forEach(tier=>{
-            (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(time=>{
-                const id=String(time&&time.id_time||'').trim().toUpperCase();
-                if(!id)return;
-                if(!mapa[id])mapa[id]=new Set();
-                mapa[id].add(String(reg).toUpperCase());
+    // Combina o cadastro manual e os rosters automáticos. O uso de "||"
+    // aqui descartava os rosters sempre que CONFIGURACAO_MANUAL_TIMES existia.
+    [CONFIGURACAO_MANUAL_TIMES, ROSTERS_AUTOMATICOS].forEach(fonte=>{
+        if(!fonte || typeof fonte!=='object')return;
+        Object.keys(fonte).forEach(reg=>{
+            const tiers=fonte[reg]||{};
+            Object.keys(tiers).forEach(tier=>{
+                (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(time=>{
+                    const id=String(time&&time.id_time||'').trim().toUpperCase();
+                    if(!id)return;
+                    if(!mapa[id])mapa[id]=new Set();
+                    mapa[id].add(String(time.regiao||reg).toUpperCase());
+                });
             });
         });
     });
@@ -944,10 +948,19 @@ function processarDadosGlobais() {
         return mA && mM && mD && mT;
     };
 
+    // Mantém a mesma regra regional usada para selecionar as partidas.
+    // Estas variáveis precisam existir antes de filtrar as linhas; sem elas
+    // processarDadosGlobais interrompia com ReferenceError e deixava as telas vazias.
+    const mapaTimes = mapaRegioesDosTimes();
+    const regiaoPagina = String(_REGIAO || 'SA').toUpperCase();
+    const regiaoSelecionada = String(FILTROS_AVANCADOS.regiao || '').toUpperCase();
+    const regiaoObrigatoria = regiaoPagina === 'ALL'
+        ? regiaoSelecionada
+        : regiaoPagina;
     const idsPartidasAvancadas = obterIdsPartidasFiltradas();
     let dadosRaw = dadosBrutos.filter(row =>
         idsPartidasAvancadas.has(row.id_partida) &&
-        (!regiaoObrigatoria || regioesDaLinhaHistorico(row,mapaTimes).includes(regiaoObrigatoria))
+        (!regiaoObrigatoria || regioesDaLinhaHistorico(row, mapaTimes).includes(regiaoObrigatoria))
     );
     // Evita que, em uma partida entre regiões diferentes, as linhas do
     // adversário contaminem TEAMS, CLASS, Rostermania e seus rankings.
