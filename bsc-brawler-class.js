@@ -230,15 +230,18 @@
     return page === 'ALL' ? (selected || 'ALL') : page;
   }
   function teamRegionsIndex() {
-    var index={}, rosters=w.ROSTERS_AUTOMATICOS||{};
-    Object.keys(rosters).forEach(function(reg){
-      var code=String(reg).toUpperCase(), tiers=rosters[reg]||{};
-      Object.keys(tiers).forEach(function(tier){
-        (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
-          var id=String(team&&team.id_time||'').trim().toUpperCase();
-          if(!id)return;
-          if(!index[id])index[id]=new Set();
-          index[id].add(code);
+    var index={};
+    [w.CONFIGURACAO_MANUAL_TIMES,w.ROSTERS_AUTOMATICOS].forEach(function(rosters){
+      if(!rosters||typeof rosters!=='object')return;
+      Object.keys(rosters).forEach(function(reg){
+        var code=String(reg).toUpperCase(), tiers=rosters[reg]||{};
+        Object.keys(tiers).forEach(function(tier){
+          (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
+            var id=String(team&&team.id_time||'').trim().toUpperCase();
+            if(!id)return;
+            if(!index[id])index[id]=new Set();
+            index[id].add(String(team.regiao||code).toUpperCase());
+          });
         });
       });
     });
@@ -620,7 +623,7 @@
   function injectCss() {
     if (d.getElementById('bscbc-css')) return;
     var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-regionfilter1';
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261203-datarestore1';
     d.head.appendChild(link);
   }
   function wrapDataRefresh() {
