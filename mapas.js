@@ -526,6 +526,17 @@
     return 'brawlers/default.png';
   }
 
+  // Ícone pequeno do brawler (não o pin/emoji ampliado).
+  function brawlerIconUrlSafe(nome) {
+    try {
+      var info = window.BSC_ASSETS && typeof window.BSC_ASSETS.brawler === 'function'
+        ? window.BSC_ASSETS.brawler(nome) : null;
+      if (info && info.img) return info.img;
+      if (info && info.id) return 'https://cdn.brawlify.com/brawlers/border/' + info.id + '.png';
+    } catch (_) {}
+    return 'brawlers/' + formatImgSafe(nome) + '.png';
+  }
+
   function criarTabelaSinergias(lista) {
     if (!lista.length)
       return '<div class="mapas-empty">Sem sinergias suficientes.</div>';
@@ -533,7 +544,7 @@
       lista.map(function(s){
         var logo='<div class="mapas-team-cell"><img src="'+escapeHtml(teamLogoUrlSafe(s.teamId))+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/teams/unknow.png&quot;"><span>'+escapeHtml(s.teamName||s.teamId)+'</span></div>';
         var pins='<div class="mapas-synergy-cell">'+s.brawlers.map(function(b){
-          return '<span class="mapas-brawler-pill"><img class="bsc-pin-image" data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerPinUrlSafe(b))+'" loading="lazy" alt="PIN '+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
+          return '<span class="mapas-brawler-pill"><img data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerIconUrlSafe(b))+'" loading="lazy" alt="'+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
         }).join('')+'</div>';
         return '<tr><td style="text-align:left;font-weight:900;"><div class="mapas-synergy-team">'+logo+pins+'</div></td><td class="winrate-cell">'+s.winRate.toFixed(1)+'%</td><td>'+s.wins+'</td><td>'+s.losses+'</td><td>'+s.games+'</td></tr>';
       }).join('')+'</tbody></table></div>';
@@ -546,7 +557,7 @@
       lista.map(function(c){
         var logo='<div class="mapas-team-cell"><img src="'+escapeHtml(teamLogoUrlSafe(c.teamId))+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/teams/unknow.png&quot;"><span>'+escapeHtml(c.teamName||c.teamId)+'</span></div>';
         var pins=c.comp.map(function(b){
-          return '<span class="mapas-brawler-pill"><img class="bsc-pin-image" data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerPinUrlSafe(b))+'" loading="lazy" alt="PIN '+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
+          return '<span class="mapas-brawler-pill"><img data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerIconUrlSafe(b))+'" loading="lazy" alt="'+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
         }).join('');
         return '<tr><td style="text-align:left;">'+logo+'</td><td style="text-align:left;">'+pins+'</td><td class="winrate-cell">'+c.winRate.toFixed(1)+'%</td><td>'+c.wins+'</td><td>'+c.losses+'</td><td>'+c.games+'</td></tr>';
       }).join('')+'</tbody></table></div>';
