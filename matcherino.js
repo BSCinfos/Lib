@@ -7,6 +7,10 @@
   })[c]);
   const clean = value => Array.isArray(value) ? value.filter(Boolean).join(' · ') : String(value == null ? '' : value);
   const hasValue = value => Array.isArray(value) ? value.length > 0 : !!String(value == null ? '' : value).trim();
+  const shortValue = (value, fallback = '') => {
+    const text = clean(value).trim();
+    return text && text.length <= 110 && text.split(/\\s+/).length <= 14 ? text : fallback;
+  };
 
   function installStyles() {
     if ($('matcherino-public-styles')) return;
@@ -56,7 +60,7 @@
     if (!detail) return;
     const fields = [
       ['Resumo', event.description],
-      ['Formato e informações', [event.format, event.date, event.region].filter(Boolean).join('\n')],
+      ['Formato e informações', [shortValue(event.format), shortValue(event.date), shortValue(event.region)].filter(Boolean).join('\n')],
       ['Times', event.teams],
       ['Jogadores / participantes', event.participants || event.players],
       ['Partidas e resultados', event.matches],
@@ -105,8 +109,8 @@
           <button type="button" class="matcherino-public-card" data-event-id="${esc(event.id)}">
             <span class="matcherino-public-pill">MATCHERINO GOLD</span>
             <h3>${esc(event.title || 'Torneio Matcherino')}</h3>
-            <div class="matcherino-public-meta"><span>${esc(event.status || 'Status indisponível')}</span><span>·</span><span>${esc(event.region || 'Região indisponível')}</span></div>
-            <div class="matcherino-public-meta"><span>${esc(event.date || 'Data indisponível')}</span>${event.format ? '<span>·</span><span>' + esc(event.format) + '</span>' : ''}</div>
+            <div class="matcherino-public-meta"><span>${esc(shortValue(event.status, 'Status indisponível'))}</span><span>·</span><span>${esc(shortValue(event.region, 'Região não identificada'))}</span></div>
+            <div class="matcherino-public-meta"><span>${esc(shortValue(event.date, 'Data não identificada'))}</span>${shortValue(event.format) ? '<span>·</span><span>' + esc(shortValue(event.format)) + '</span>' : ''}</div>
             <span class="matcherino-public-meta">VER DETALHES NO BSCINFOS →</span>
           </button>`).join('') : '<div class="matcherino-public-empty">Nenhum torneio armazenado para esta região.</div>'}
       </div>
