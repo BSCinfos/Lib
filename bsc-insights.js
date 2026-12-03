@@ -10,6 +10,11 @@
   var fmt = function (n) { return Number(n).toLocaleString(w.BSC_I18N ? w.BSC_I18N.locale() : 'pt-BR'); };
 
   function calc(rows, raw) {
+    var regionApi = w.BSC_REGION;
+    if (regionApi && typeof regionApi.includesRow === 'function') {
+      rows = (rows || []).filter(function (x) { return regionApi.includesRow(x); });
+      raw = (raw || []).filter(function (x) { return regionApi.includesRow(x); });
+    }
     var r = { sets: 0, times: new Set(), players: new Set(), brawl: {}, mapas: {}, modos: {}, tm: {}, tourn: 0 };
     var vistoMapa = {}, vistoTime = {};
     rows.forEach(function (x) {
@@ -81,8 +86,8 @@
       var pk = tb.pick[0], wr = tb.wr[0];
       return '<div class="ins-kpis">' +
         kpi('Partidas', fmt(r.sets)) + kpi('Times', fmt(r.times.size)) + kpi('Players', fmt(r.players.size)) + kpi('Brawlers usados', fmt(Object.keys(r.brawl).length)) +
-        kpi('Mais pickado', pk ? esc(pk.k) : '—', pk ? fmt(pk.o.p) + ' picks' : '') +
-        kpi('Maior win rate', wr ? esc(wr.k) : '—', wr ? pct(wr.o.w, wr.o.p).toFixed(1) + '% · ' + wr.o.p + ' picks' : '') +
+        kpi('Mais pickado', brawlerMetric(pk), pk ? fmt(pk.o.p) + ' picks' : '') +
+        kpi('Maior win rate', brawlerMetric(wr), wr ? pct(wr.o.w, wr.o.p).toFixed(1) + '% · ' + wr.o.p + ' picks' : '') +
         kpi('Mapa mais jogado', mp ? esc(mp.k) : '—', mp ? mp.o.n + ' partidas' : '') +
         kpi('Modo mais jogado', md ? esc(MODO[norm(md)] || md) : '—', md ? r.modos[md] + ' partidas' : '') + '</div>';
     },
