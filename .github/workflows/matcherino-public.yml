@@ -1,0 +1,43 @@
+name: Importador público Matcherino
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: matcherino-public-import
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependências
+        run: python -m pip install requests beautifulsoup4
+
+      - name: Importar páginas públicas Gold
+        run: python matcherino_public.py
+
+      - name: Publicar JSON acumulado
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add api/matcherino_public.json
+          if ! git diff --cached --quiet; then
+            git commit -m "🤖 Atualiza catálogo público Matcherino Gold"
+            git push
+          else
+            echo "Nenhuma alteração no catálogo público."
+          fi
