@@ -9,6 +9,35 @@
   var pct = function (a, b) { return b ? (a / b * 100) : 0; };
   var fmt = function (n) { return Number(n).toLocaleString(w.BSC_I18N ? w.BSC_I18N.locale() : 'pt-BR'); };
 
+  // SCRIMS: o CSV contém linhas de picks dos jogadores. Um id_partida
+  // representa um jogo completo, então cada ID é contado apenas uma vez.
+  function calcScrims(raw) {
+    var source=Array.isArray(raw)?raw:[];
+    var regionApi=w.BSC_REGION;
+    if(regionApi&&typeof regionApi.includesRow==='function'){
+      source=source.filter(function(row){return regionApi.includesRow(row);});
+    }
+    var games=new Map();
+    source.forEach(function(row){
+      var id=String(row.id_partida||'');
+      if(!id)return;
+      if(!games.has(id))games.set(id,[]);
+      games.get(id).push(row);
+    });
+    var result={sets:games.size,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
+    games.forEach(function(gameRows){
+      var sample=gameRows[0]||{}, modo=String(sample.modo||'');
+      if(modo)result.modos[modo]=(result.modos[modo]||0)+1;
+      if(sample.mapa)result.mapas.add(String(sample.mapa));
+      if(gameRows.some(function(row){return String(row.tipo||'').toLowerCase()==='tournament';}))result.tourn++;
+      gameRows.forEach(function(row){
+        if(row.id_time&&!desconhecido(row.id_time,row.nome_time))result.times.add(String(row.id_time));
+        if(row.player_tag)result.players.add(String(row.player_tag).toUpperCase());
+      });
+    });
+    return result;
+  }
+
   function calc(rows, raw) {
     var regionApi = w.BSC_REGION;
     if (regionApi && typeof regionApi.includesRow === 'function') {
@@ -38,8 +67,9 @@
         if (x.modo) r.modos[x.modo] = (r.modos[x.modo] || 0) + 1;
       }
     });
-    var vistoRaw = {};
-    (raw || []).forEach(function (x) { if (!vistoRaw[x.id_partida]) { vistoRaw[x.id_partida] = 1; r.rawSets = (r.rawSets || 0) + 1; if (x.tipo === 'tournament') r.tourn++; } });
+    r.scrims=calcScrims(raw);
+    r.rawSets=r.scrims.sets;
+    r.tourn=r.scrims.tourn;
     return r;
   }
   function ordenar(obj, campo, desc) {
@@ -113,9 +143,15 @@
         lista('Maior win rate (mín. 5 sets)', wr.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: pct(x.o.w, x.o.s).toFixed(1) + '%' }; })) + '</div>';
     },
     'tela-scrims': function (r) {
-      var n = r.rawSets || 0;
-      return '<div class="ins-kpis">' + kpi('Sets jogados', fmt(n)) + kpi('Times', fmt(r.times.size)) + kpi('Players', fmt(r.players.size)) +
-        kpi('Mapas diferentes', fmt(Object.keys(r.mapas).length)) + kpi('Em torneio', pct(r.tourn, n).toFixed(0) + '%', r.tourn + ' sets') + '</div>';
+      var stats=r.scrims||{sets:0,times:new Set(),players:new Set(),mapas:new Set(),tourn:0};
+      var n=stats.sets||0;
+      return '<div class="ins-kpis ins-scrims-kpis">' +
+        kpi('Sets jogados',fmt(n)) +
+        kpi('Times',fmt(stats.times.size)) +
+        kpi('Players',fmt(stats.players.size)) +
+        kpi('Mapas diferentes',fmt(stats.mapas.size)) +
+        kpi('Em torneio',pct(stats.tourn,n).toFixed(0)+'%',fmt(stats.tourn)+' sets') +
+      '</div>';
     }
   };
 
