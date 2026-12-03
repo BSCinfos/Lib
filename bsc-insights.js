@@ -62,7 +62,7 @@
       if (!src && w.BSC_ASSETS && typeof w.BSC_ASSETS.pin === 'function') src = w.BSC_ASSETS.pin(nome);
     } catch (e) {}
     if (!src) src = 'brawlers/' + norm(nome) + '.png';
-    return '<img class="ins-img ins-pin" src="' + esc(src) + '" alt="PIN ' + esc(nome) + '" loading="lazy" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">';
+    return '<img class="ins-img ins-pin bsc-pin-image" data-brawler="' + esc(nome) + '" src="' + esc(src) + '" alt="PIN ' + esc(nome) + '" loading="lazy" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">';
   }
   function modoImg(nome) {
     var src = '';
