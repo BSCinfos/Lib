@@ -8,7 +8,12 @@
   // A região da página é fixa: filtros globais nunca podem misturar regiões
   // dentro das páginas regionais. O roster automático é a tabela de referência.
   function regiaoAtiva(){
-    return String(w.REGIAO_ATUAL || 'SA').trim().toUpperCase();
+    var page=String(w.REGIAO_ATUAL || 'SA').trim().toUpperCase();
+    var filters=w.FILTROS_AVANCADOS||{};
+    var selected=String(filters.regiao||'').trim().toUpperCase();
+    // Em ALL, a região selecionada no drawer filtra a Rostermania;
+    // sem seleção, ALL continua mostrando todas as regiões.
+    return page==='ALL'?(selected||'ALL'):page;
   }
   function regioesPorTime(){
     var mapa={};
@@ -83,7 +88,7 @@
   }
   function carregarModuloClasses(){
     if(d.querySelector('script[data-bsc-brawler-class]'))return;
-    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203-regionfix1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
+    var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261203-regionfilter1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
   }
   w.BSC_ROSTER={atualizar:atualizar};
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){montarBotao();carregarModuloClasses();});
