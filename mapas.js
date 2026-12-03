@@ -532,7 +532,7 @@
   function criarTabelaComps(lista) {
     if (!lista.length)
       return `<div class="mapas-empty">Sem comps suficientes.</div>`;
-    return `<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIME</th><th>COMP</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody> ${lista .map( (c) => `<tr><td style="text-align:left;font-weight:900;">${escapeHtml( c.teamName )}</td><td style="text-align:left;">${c.comp .map( (b) => `<span class="mapas-brawler-pill"><img src="brawlers/pins/${escapeHtml( formatImgSafe(b) )}.png" onerror="this.onerror=null;this.src='brawlers/${escapeHtml( formatImgSafe(b) )}.png'">${escapeHtml(b)}</span>` ) .join("")}</td><td class="winrate-cell">${c.winRate.toFixed( 1 )}%</td><td>${c.wins}</td><td>${c.losses}</td><td>${ c.games }</td></tr>` ) .join("")} </tbody></table></div>`;
+    return `<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIME</th><th>COMP</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody> ${lista .map( (c) => `<tr><td style="text-align:left;font-weight:900;">${escapeHtml( c.teamName )}</td><td style="text-align:left;">${c.comp .map( (b) => `<span class="mapas-brawler-pill"><img src="${escapeHtml(brawlerPinUrlSafe(b))}" loading="lazy" onerror="this.onerror=null;this.src='brawlers/${escapeHtml( formatImgSafe(b) )}.png'">${escapeHtml(b)}</span>` ) .join("")}</td><td class="winrate-cell">${c.winRate.toFixed( 1 )}%</td><td>${c.wins}</td><td>${c.losses}</td><td>${ c.games }</td></tr>` ) .join("")} </tbody></table></div>`;
   }
 
   function teamLogoUrlSafe(id) {
