@@ -211,8 +211,47 @@
     });
   }
 
+  // As páginas regionais têm escopo fixo. Nunca usar o filtro global de região
+  // para ampliar ou trocar a região da página atual.
+  function pageRegion() {
+    return String(w.REGIAO_ATUAL || 'SA').trim().toUpperCase();
+  }
+  function teamRegionsIndex() {
+    var index={}, rosters=w.ROSTERS_AUTOMATICOS||{};
+    Object.keys(rosters).forEach(function(reg){
+      var code=String(reg).toUpperCase(), tiers=rosters[reg]||{};
+      Object.keys(tiers).forEach(function(tier){
+        (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
+          var id=String(team&&team.id_time||'').trim().toUpperCase();
+          if(!id)return;
+          if(!index[id])index[id]=new Set();
+          index[id].add(code);
+        });
+      });
+    });
+    return index;
+  }
+  function rowRegions(row,index) {
+    var explicit=String(row&&row.regiao||'').toUpperCase()
+      .split(/[\\/|,;\\s]+/).map(function(x){return x.trim();})
+      .filter(function(x){return /^[A-Z]{2,5}$/.test(x);});
+    if(explicit.length)return explicit;
+    var id=String(row&&row.id_time||'').trim().toUpperCase();
+    var known=index[id];
+    // IDs que aparecem em mais de uma região sem uma região explícita não
+    // podem ser classificados com segurança: ficam fora das páginas regionais.
+    return known&&known.size===1?Array.from(known):[];
+  }
+  function rowsForPageRegion(rows) {
+    var region=pageRegion();
+    rows=Array.isArray(rows)?rows:[];
+    if(region==='ALL')return rows;
+    var index=teamRegionsIndex();
+    return rows.filter(function(row){return rowRegions(row,index).indexOf(region)>=0;});
+  }
   function currentRows() {
-    return w.dadosRawFiltradosAvancados || w.dadosFiltrados || [];
+    var rows=w.dadosRawFiltradosAvancados || w.dadosFiltrados || [];
+    return rowsForPageRegion(rows);
   }
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
