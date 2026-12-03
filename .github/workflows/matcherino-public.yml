@@ -94,7 +94,7 @@ jobs:
               ),
           }
           target.parent.mkdir(parents=True, exist_ok=True)
-          target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(f"Catálogo mesclado: {len(result['events'])} torneios.")
           PY
 
