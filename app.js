@@ -1359,34 +1359,44 @@ function renderizarDetalhesBrawler(brawler) {
         mapasStats[m].picks++; if(parseInt(r.win) === 1) mapasStats[m].wins++;
     });
     let topMapas = Object.entries(mapasStats).sort((a,b) => b[1].picks - a[1].picks).slice(0,3);
+    // Indexa o histórico uma única vez. O cálculo anterior filtrava toda a base
+    // novamente para cada partida e podia congelar o navegador em históricos grandes.
     let statsContra = {}, statsSinergia = {};
-    let idsPartidas = [...new Set(partidasDeste.map(r => r.id_partida))];
-
-    idsPartidas.forEach(id => {
-        let todosNaPartida = dadosFiltrados.filter(r => r.id_partida === id);
-        let brawlerRows = todosNaPartida.filter(r => (r.pick||'').toUpperCase() === brawler);
-        brawlerRows.forEach(meRow => {
-            let timeDoBrawler = meRow.id_time, ganhou = parseInt(meRow.win) === 1;
-            todosNaPartida.forEach(p => {
-                let pName = (p.pick||'').toUpperCase();
-                if(!pName) return;
-                if(p.id_time !== timeDoBrawler) {
-                    if(!statsContra[pName]) statsContra[pName] = { matches: 0, bwWins: 0, bwLosses: 0 };
-                    statsContra[pName].matches++;
-                    if(ganhou) statsContra[pName].bwWins++; else statsContra[pName].bwLosses++;
-                } else if(p.id_time === timeDoBrawler && pName !== brawler) {
-                    if(!statsSinergia[pName]) statsSinergia[pName] = { matches: 0, bwWins: 0 };
-                    statsSinergia[pName].matches++;
-                    if(ganhou) statsSinergia[pName].bwWins++;
-                }
+    const jogosIndexados = new Map();
+    dadosFiltrados.forEach(row => {
+        const id = String(row.id_partida || '');
+        const team = String(row.id_time || '');
+        const pick = String(row.pick || '').trim().toUpperCase();
+        if (!id || !team || !pick) return;
+        if (!jogosIndexados.has(id)) jogosIndexados.set(id, new Map());
+        const teams = jogosIndexados.get(id);
+        if (!teams.has(team)) teams.set(team, { picks:new Set(), win:parseInt(row.win,10)===1 });
+        teams.get(team).picks.add(pick);
+    });
+    jogosIndexados.forEach(teams => {
+        const sides = Array.from(teams.values());
+        sides.forEach((own, sideIndex) => {
+            if (!own.picks.has(brawler)) return;
+            const enemy = sides[1-sideIndex];
+            if (!enemy) return;
+            const won = own.win;
+            own.picks.forEach(name => {
+                if (name === brawler) return;
+                const s = statsSinergia[name] || (statsSinergia[name] = {matches:0,bwWins:0});
+                s.matches++;
+                if (won) s.bwWins++;
+            });
+            enemy.picks.forEach(name => {
+                const s = statsContra[name] || (statsContra[name] = {matches:0,bwWins:0,bwLosses:0});
+                s.matches++;
+                if (won) s.bwWins++; else s.bwLosses++;
             });
         });
     });
-
-    let matchups = Object.entries(statsContra).map(([nome, s]) => ({ nome, matches: s.matches, wins: s.bwWins, losses: s.bwLosses, wr: (s.bwWins / s.matches) * 100, pr: (s.matches / totalPicks) * 100 })).filter(m => m.matches >= 1);
-    let countersTop    = [...matchups].filter(m => m.wr >= 50).sort((a,b) => b.matches - a.matches).slice(0,5);
-    let counteradosTop = [...matchups].filter(m => m.wr < 50).sort((a,b) => b.matches - a.matches).slice(0,5);
-    let sinergiasTop   = Object.entries(statsSinergia).map(([nome, s]) => ({ nome, matches: s.matches, wins: s.bwWins, wr: (s.bwWins / s.matches) * 100, pr: (s.matches / totalPicks) * 100 })).filter(m => m.matches >= 1).sort((a,b) => b.matches - a.matches).slice(0,5);
+    let matchups = Object.entries(statsContra).map(([nome, s]) => ({ nome, matches:s.matches, wins:s.bwWins, losses:s.bwLosses, wr:(s.bwWins/s.matches)*100, pr:(s.matches/Math.max(1,totalPicks))*100 })).filter(m => m.matches >= 1);
+    let countersTop = [...matchups].filter(m => m.wr >= 50).sort((a,b) => b.matches-a.matches).slice(0,5);
+    let counteradosTop = [...matchups].filter(m => m.wr < 50).sort((a,b) => b.matches-a.matches).slice(0,5);
+    let sinergiasTop = Object.entries(statsSinergia).map(([nome,s]) => ({nome,matches:s.matches,wins:s.bwWins,wr:(s.bwWins/s.matches)*100,pr:(s.matches/Math.max(1,totalPicks))*100})).filter(m=>m.matches>=1).sort((a,b)=>b.matches-a.matches).slice(0,5);
 
     if(painel) painel.innerHTML = `
         <div class="brawler-profile-header"><img src="brawlers/${formatImg(brawler)}.png" class="brawler-large-avatar" onerror="fallbackImagem(this,'brawlers/default.png')"><div><h2 style="font-size:28px;">${brawler}</h2><p style="color:var(--texto-secundario); font-size:14px; font-weight:bold; margin-top:5px;">PICKS: <span style="color:#fff">${totalPicks}</span> | W: <span style="color:#fff">${wins}</span> | WR%: <span class="winrate-cell">${wrGeral}</span> ${totalJogosComBans > 0 ? ` | B: <span style="color:#b06aff">${totalBans}</span> | BR%: <span style="color:#b06aff">${brPct}%</span>` : ''}</p></div></div>
