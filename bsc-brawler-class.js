@@ -79,11 +79,8 @@
     });
   }
   function classIconUrl(cls) {
-    var key = norm(cls);
-    var aliases = {damagedealer:'damagedealer',damage:'damagedealer'};
-    key = aliases[key] || key;
-    var id = classIds[key] || CLASS_IDS[key];
-    return id ? BSINFO_CLASS_CDN + id + '.png' : '';
+    var key=norm(cls),files={tank:'tank',assassin:'assassin',support:'support',controller:'controller',damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'};
+    return 'element/classes/'+(files[key]||'support')+'.svg';
   }
   function pinUrl(b) {
     if (b && b.imageUrl3) return b.imageUrl3;
