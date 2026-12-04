@@ -342,11 +342,12 @@
             value.total++;
             value.picks++;
             if (side.win) value.wins++;
-            if(value.examples.length<3) value.examples.push({
-              id:id,won:side.win,map:match.map,mode:match.mode,date:match.date,
+            var example={id:id,won:side.win,map:match.map,mode:match.mode,date:match.date,
               ownTeam:side.teamName,enemyTeam:enemy.teamName,
-              ownPicks:side.picks.slice(),enemyPicks:enemy.picks.slice()
-            });
+              ownPicks:side.picks.slice(),enemyPicks:enemy.picks.slice()};
+            if(value.examples.length<6)value.examples.push(example);
+            var outcomeList=side.win?value.winExamples:value.lossExamples;
+            if(outcomeList.length<3)outcomeList.push(example);
           });
         });
       });
@@ -400,7 +401,7 @@
       .sort(function(a,b){return (countered?a.wr-b.wr:b.wr-a.wr)||b.v.total-a.v.total;});
     var target=entries[0];
     if(!target)return '<p class="bscbc-muted">'+(countered?'Sem evidência suficiente de uma classe que countera esta.':'Sem evidência suficiente de uma classe counterada por esta.')+'</p>';
-    var examples=(target.v.examples||[]).slice(0,3);
+    var examples=(countered?target.v.lossExamples:target.v.winExamples)||[];
     var safe=function(v){return esc(v||'Não informado');};
     return '<div class="bscbc-matchup"><div class="bscbc-matchup-head"><strong>'+
       (countered?'É counterada por ':'Countera ')+classBadgeHtml(target.name)+'</strong><small>'+
