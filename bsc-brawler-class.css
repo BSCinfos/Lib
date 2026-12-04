@@ -297,3 +297,17 @@
 .bscbc-class-card-icon{width:42px;height:42px;flex-basis:42px;font-size:24px}
 .map-class-ranking-item .bscbc-class-symbol{grid-row:1/4;width:28px;height:28px;flex-basis:28px}
 .bscbc-title-class .bscbc-class-symbol{width:24px;height:24px;flex-basis:24px}
+
+/* CLASS — métricas do confronto e exemplos reais do histórico */
+.bscbc-examples{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.bscbc-example{min-width:0;padding:12px;border:1px solid var(--borda-suave,#334155);border-radius:9px;background:var(--bg-paineis,rgba(0,0,0,.18))}
+.bscbc-example-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.04em}
+.bscbc-example-top .is-win{color:#39d98a;font-weight:900}
+.bscbc-example-top .is-loss{color:#ff7373;font-weight:900}
+.bscbc-example-meta{margin:7px 0 10px;color:var(--texto-secundario,#9aa8ba);font-size:11px}
+.bscbc-example-sides{display:grid;gap:8px}
+.bscbc-example-sides>div{display:grid;gap:3px;padding-top:7px;border-top:1px solid var(--borda-suave,#334155)}
+.bscbc-example-sides small,.bscbc-example-id{color:var(--texto-secundario,#9aa8ba);font-size:10px}
+.bscbc-example-sides strong{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.bscbc-example-id{display:block;margin-top:8px;opacity:.75;overflow-wrap:anywhere}
+.bscbc-matchup-head small{display:block;line-height:1.6}
