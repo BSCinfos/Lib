@@ -3,7 +3,7 @@ name: Bot Minerador do Brawl Stars
 on:
   schedule:
     # Ciclo direto de 20 minutos, fora do início da hora para reduzir atrasos.
-    - cron: '7,27,47 * * * *'
+    - cron: '2,22,42 * * * *'
   workflow_dispatch:
   # Uma alteração no workflow também inicia uma leitura imediata para recuperar dados.
   push:
