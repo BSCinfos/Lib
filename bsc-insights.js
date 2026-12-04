@@ -169,11 +169,11 @@
         return '<span title="'+esc(m)+'" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">'+modoImg(chave||m)+'<b>'+fmt(quantidade)+'</b></span>';
       }).join('')+'</div>';
       return '<div class="ins-kpis ins-scrims-kpis">' +
-        kpi('Sets jogados',fmt(n)) +
+        kpi('Games jogados',fmt(n)) +
         kpi('Times',fmt(stats.times.size)) +
         kpi('Players',fmt(stats.players.size)) +
         kpi('Mapas diferentes',fmt(stats.mapas.size)) +
-        kpi('Em torneio',pct(stats.tourn,n).toFixed(0)+'%',fmt(stats.tourn)+' sets') +
+        kpi('Games em torneio',pct(stats.tourn,n).toFixed(0)+'%',fmt(stats.tourn)+' games') +
         kpi('Melhor Brawler',brawlerMetric(wr),wr?pct(wr.o.w,wr.o.p).toFixed(1)+'% WR · '+fmt(wr.o.p)+' games':'Sem amostra suficiente') +
         kpi('Brawler mais usado',brawlerMetric(pk),pk?fmt(pk.o.p)+' games':'Sem games no filtro') +
         kpi('Partidas por modo',modosHtml,'Contagem de partidas completas') +
