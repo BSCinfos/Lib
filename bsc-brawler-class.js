@@ -694,7 +694,7 @@
     renderBrawler:renderBrawlerExtras,
     pin:function(name){var b=catalog[norm(name)];return b?pinUrl(b):'';},
     portrait:function(name){var b=catalog[norm(name)];return portraitUrl(b);},
-    classOf:function(name){return classOf(name);},
+    classOf:function(name){var b=catalog[norm(name)];return b?className(b):'';},
     classIcon:function(name){return classIconUrl(name);},
     classIconMarkup:function(name){return classIconMarkup(name);},
     brawlers:function(){return Object.keys(catalog).map(function(key){return catalog[key];});}
