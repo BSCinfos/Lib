@@ -1423,45 +1423,122 @@ function renderizarDetalhesBrawler(brawler) {
         if (painel) painel.innerHTML = cacheDetalhesBrawlerHtml.get(brawler);
         return;
     }
-    let partidasDeste = dadosFiltrados.filter(r => (r.pick||'').toUpperCase() === brawler);
-    let totalPicks = partidasDeste.length;
-    if(totalPicks === 0) {
-        if (painel) painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
-        return;
-    }
 
-    let wins = partidasDeste.filter(r => parseInt(r.win) === 1).length;
-    let wrGeral = ((wins/totalPicks)*100).toFixed(1) + '%';
-    let totalBans = dadosBansFiltrados.filter(r => (r.brawler_banido||'').toUpperCase() === brawler).length;
-    let totalJogosComBans = new Set(dadosBansFiltrados.map(r => r.id_partida)).size;
-    let brPct = totalJogosComBans > 0 ? ((totalBans / totalJogosComBans) * 100).toFixed(1) : '0.0';
+    // O cálculo pesado é dividido em blocos para não congelar a interface em históricos grandes.
+    const requestId = (window.__BSC_BRAWLER_DETAIL_REQUEST || 0) + 1;
+    window.__BSC_BRAWLER_DETAIL_REQUEST = requestId;
+    if (painel) painel.innerHTML = '<div class="placeholder-text">Carregando estatísticas do Brawler...</div>';
 
-    let mapasStats = {};
-    partidasDeste.forEach(r => {
-        let m = r.mapa;
-        if(!mapasStats[m]) mapasStats[m] = { picks: 0, wins: 0 };
-        mapasStats[m].picks++; if(parseInt(r.win) === 1) mapasStats[m].wins++;
-    });
-    let topMapas = Object.entries(mapasStats).sort((a,b) => b[1].picks - a[1].picks).slice(0,3);
-    // O índice é compartilhado entre Brawlers e filtros; o clique só percorre os jogos deste Brawler.
-    let statsContra = {}, statsSinergia = {};
-    const confrontos = obterConfrontosBrawler(brawler);
-    confrontos.forEach(confronto=>{
-        confronto.teammates.forEach(name=>{
-            const s=statsSinergia[name]||(statsSinergia[name]={matches:0,bwWins:0});
-            s.matches++; if(confronto.won)s.bwWins++;
+    (async function calcularDetalhes() {
+        const rows = Array.isArray(dadosFiltrados) ? dadosFiltrados : [];
+        const alvo = String(brawler || '').trim().toUpperCase();
+        const partidasDeste = [];
+        const idsAlvo = new Set();
+        const mapasStats = Object.create(null);
+        let wins = 0;
+
+        for (let inicio = 0; inicio < rows.length; inicio += 3000) {
+            const limite = Math.min(inicio + 3000, rows.length);
+            for (let i = inicio; i < limite; i++) {
+                const r = rows[i];
+                if (String(r.pick || '').trim().toUpperCase() !== alvo) continue;
+                partidasDeste.push(r);
+                if (parseInt(r.win, 10) === 1) wins++;
+                const id = String(r.id_partida || '');
+                if (id) idsAlvo.add(id);
+                const mapa = String(r.mapa || 'Mapa não identificado');
+                if (!mapasStats[mapa]) mapasStats[mapa] = { picks: 0, wins: 0 };
+                mapasStats[mapa].picks++;
+                if (parseInt(r.win, 10) === 1) mapasStats[mapa].wins++;
+            }
+            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
+            if (limite < rows.length) await new Promise(resolve => setTimeout(resolve, 0));
+        }
+
+        const totalPicks = partidasDeste.length;
+        if (!totalPicks) {
+            if (requestId === window.__BSC_BRAWLER_DETAIL_REQUEST && painel)
+                painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
+            return;
+        }
+        const wrGeral = ((wins / totalPicks) * 100).toFixed(1) + '%';
+        const topMapas = Object.entries(mapasStats).sort((a, b) => b[1].picks - a[1].picks).slice(0, 3);
+
+        let totalBans = 0;
+        const jogosComBans = new Set();
+        const bans = Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : [];
+        for (let inicio = 0; inicio < bans.length; inicio += 4000) {
+            const limite = Math.min(inicio + 4000, bans.length);
+            for (let i = inicio; i < limite; i++) {
+                const r = bans[i];
+                if (String(r.brawler_banido || '').trim().toUpperCase() === alvo) totalBans++;
+                if (r.id_partida) jogosComBans.add(String(r.id_partida));
+            }
+            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
+            if (limite < bans.length) await new Promise(resolve => setTimeout(resolve, 0));
+        }
+        const totalJogosComBans = jogosComBans.size;
+        const brPct = totalJogosComBans > 0 ? ((totalBans / totalJogosComBans) * 100).toFixed(1) : '0.0';
+
+        // Segunda passagem apenas pelas partidas que realmente contêm o Brawler escolhido.
+        const jogos = new Map();
+        for (let inicio = 0; inicio < rows.length; inicio += 4000) {
+            const limite = Math.min(inicio + 4000, rows.length);
+            for (let i = inicio; i < limite; i++) {
+                const r = rows[i];
+                const id = String(r.id_partida || '');
+                if (!idsAlvo.has(id)) continue;
+                const team = String(r.id_time || '');
+                const pick = String(r.pick || '').trim().toUpperCase();
+                if (!team || !pick) continue;
+                let teams = jogos.get(id);
+                if (!teams) { teams = new Map(); jogos.set(id, teams); }
+                let side = teams.get(team);
+                if (!side) { side = { picks: new Set(), win: parseInt(r.win, 10) === 1 }; teams.set(team, side); }
+                side.picks.add(pick);
+            }
+            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
+            if (limite < rows.length) await new Promise(resolve => setTimeout(resolve, 0));
+        }
+
+        const confrontos = [];
+        jogos.forEach(teams => {
+            const sides = Array.from(teams.values());
+            if (sides.length !== 2) return;
+            sides.forEach((own, sideIndex) => {
+                if (!own.picks.has(alvo)) return;
+                const enemy = sides[1 - sideIndex];
+                confrontos.push({
+                    won: own.win,
+                    teammates: Array.from(own.picks).filter(name => name !== alvo),
+                    enemies: Array.from(enemy.picks)
+                });
+            });
         });
-        confronto.enemies.forEach(name=>{
-            const s=statsContra[name]||(statsContra[name]={matches:0,bwWins:0,bwLosses:0});
-            s.matches++; if(confronto.won)s.bwWins++; else s.bwLosses++;
-        });
-    });
-    let matchups = Object.entries(statsContra).map(([nome, s]) => ({ nome, matches:s.matches, wins:s.bwWins, losses:s.bwLosses, wr:(s.bwWins/s.matches)*100, pr:(s.matches/Math.max(1,totalPicks))*100 })).filter(m => m.matches >= 1);
-    let countersTop = [...matchups].filter(m => m.wr >= 50).sort((a,b) => b.matches-a.matches).slice(0,5);
-    let counteradosTop = [...matchups].filter(m => m.wr < 50).sort((a,b) => b.matches-a.matches).slice(0,5);
-    let sinergiasTop = Object.entries(statsSinergia).map(([nome,s]) => ({nome,matches:s.matches,wins:s.bwWins,wr:(s.bwWins/s.matches)*100,pr:(s.matches/Math.max(1,totalPicks))*100})).filter(m=>m.matches>=1).sort((a,b)=>b.matches-a.matches).slice(0,5);
 
-    if(painel) painel.innerHTML = `
+        let statsContra = {}, statsSinergia = {};
+        confrontos.forEach(confronto => {
+            confronto.teammates.forEach(name => {
+                const s = statsSinergia[name] || (statsSinergia[name] = { matches: 0, bwWins: 0 });
+                s.matches++; if (confronto.won) s.bwWins++;
+            });
+            confronto.enemies.forEach(name => {
+                const s = statsContra[name] || (statsContra[name] = { matches: 0, bwWins: 0, bwLosses: 0 });
+                s.matches++; if (confronto.won) s.bwWins++; else s.bwLosses++;
+            });
+        });
+        const matchups = Object.entries(statsContra).map(([nome, s]) => ({
+            nome, matches: s.matches, wins: s.bwWins, losses: s.bwLosses,
+            wr: (s.bwWins / s.matches) * 100, pr: (s.matches / Math.max(1, totalPicks)) * 100
+        })).filter(m => m.matches >= 1);
+        const countersTop = [...matchups].filter(m => m.wr >= 50).sort((a, b) => b.matches - a.matches).slice(0, 5);
+        const counteradosTop = [...matchups].filter(m => m.wr < 50).sort((a, b) => b.matches - a.matches).slice(0, 5);
+        const sinergiasTop = Object.entries(statsSinergia).map(([nome, s]) => ({
+            nome, matches: s.matches, wins: s.bwWins,
+            wr: (s.bwWins / s.matches) * 100, pr: (s.matches / Math.max(1, totalPicks)) * 100
+        })).filter(m => m.matches >= 1).sort((a, b) => b.matches - a.matches).slice(0, 5);
+
+        if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST || !painel) return;
         <div class="brawler-profile-header"><img src="brawlers/${formatImg(brawler)}.png" class="brawler-large-avatar" onerror="fallbackImagem(this,'brawlers/default.png')"><div><h2 style="font-size:28px;">${brawler}</h2><p style="color:var(--texto-secundario); font-size:14px; font-weight:bold; margin-top:5px;">PICKS: <span style="color:#fff">${totalPicks}</span> | W: <span style="color:#fff">${wins}</span> | WR%: <span class="winrate-cell">${wrGeral}</span> ${totalJogosComBans > 0 ? ` | B: <span style="color:#b06aff">${totalBans}</span> | BR%: <span style="color:#b06aff">${brPct}%</span>` : ''}</p></div></div>
         <h3 style="color:var(--accent-purple); font-size:16px; margin-bottom:15px;">TOP 3 MAPAS (DO BRAWLER)</h3>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:15px; margin-bottom:30px;">
