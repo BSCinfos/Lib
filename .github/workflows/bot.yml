@@ -112,7 +112,7 @@ jobs:
         shell: bash
         run: |
           # historico_bruto.csv (texto puro) NUNCA é commitado: está no .gitignore.
-          git add historico_bruto.enc rosters.json status_bot.json api/
+          git add historico_bruto.enc rosters.json status_bot.json api/found_players.json api/
 
           if git diff --cached --quiet; then
             echo "Sem mudanças para atualizar"
