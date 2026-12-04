@@ -2,14 +2,16 @@ name: Bot Minerador do Brawl Stars
 
 on:
   schedule:
-    # Executa fora do início da hora para reduzir atrasos do agendador do GitHub.
-    # 07, 27 e 47 + gate de 20 min = leitura a cada 20 min quando o schedule é entregue.
+    # Ciclo direto de 20 minutos, fora do início da hora para reduzir atrasos.
     - cron: '7,27,47 * * * *'
   workflow_dispatch:
   # Uma alteração no workflow também inicia uma leitura imediata para recuperar dados.
   push:
+    branches: [main]
     paths:
       - '.github/workflows/bot.yml'
+      - 'gerador.py'
+      - 'proteger_dados.py'
 
 # Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
 concurrency:
@@ -19,7 +21,7 @@ concurrency:
 jobs:
   minerar_e_atualizar:
     timeout-minutes: 30
-    # O cron acorda a cada 5 min; o gate libera quando completam 20 min desde a última leitura concluída.
+    # O cron agenda diretamente uma leitura a cada 20 minutos; não há gate que possa pular ciclos.
     # O timeout evita runners presos indefinidamente; falhas não atualizam status_bot.json nem avançam a Key.
     # O IP fixo é garantido pelo proxy da RoyaleAPI (45.79.218.79), usado dentro do gerador.py.
     # As DUAS chaves precisam estar cadastradas com esse IP em https://developer.brawlstars.com
@@ -48,38 +50,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pandas requests cryptography
 
-      - name: Sincronizar e Configurar Git
-        shell: bash
+      - name: Configurar Git
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git pull --rebase origin main
-
-      - name: Hora de ler?
-        id: gate
-        shell: bash
-        run: |
-          python - <<'PY'
-          import json, os, time
-          from datetime import datetime, timezone
-          run = True
-          if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and os.path.exists("status_bot.json"):
-              try:
-                  with open("status_bot.json", encoding="utf-8") as arquivo:
-                      status = json.load(arquivo)
-                  ultima = datetime.fromisoformat(status["ultima_leitura"].replace("Z", "+00:00"))
-                  falta = ultima.timestamp() + 20 * 60 - time.time()
-                  if falta > 0:
-                      print(f"Ainda faltam {int(falta)}s desde a última leitura concluída.")
-                      run = False
-              except Exception as e:
-                  print("status_bot.json ilegível; executando para recuperar o agendamento:", e)
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida:
-              saida.write("run=" + ("true" if run else "false") + chr(10))
-          PY
 
       - name: Validar chaves e proteção
-        if: steps.gate.outputs.run == 'true'
         shell: bash
         run: |
           if [ -z "$BRAWL_STARS_API_KEY_1" ] && [ -z "$BRAWL_STARS_API_KEY" ]; then
@@ -96,19 +72,15 @@ jobs:
           echo "Secrets configurados."
 
       - name: Abrindo o histórico protegido
-        if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py descriptografar
 
       - name: Rodando o Gerador (Bot)
-        if: steps.gate.outputs.run == 'true'
         run: python -u gerador.py
 
       - name: Protegendo o histórico novamente
-        if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py criptografar
 
       - name: Salvando as alterações no GitHub
-        if: steps.gate.outputs.run == 'true'
         shell: bash
         run: |
           # historico_bruto.csv (texto puro) NUNCA é commitado: está no .gitignore.
