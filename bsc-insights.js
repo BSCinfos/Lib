@@ -16,10 +16,12 @@
     var roster=String(row.id_players||'').trim();
     if(roster) {
       roster=roster.split(/[;,|]/).map(function(x){return x.trim().toUpperCase();}).filter(Boolean).sort().join('|');
-      var rawDate=String(row.data_adicao||'').split(' ')[0];
-      var m=rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-      var day=m?m[3]+'-'+m[2]+'-'+m[1]:'';
-      return [roster,String(row.tipo||''),String(row.regiao||''),day].join('::');
+      var rawDate=String(row.data_adicao||'').trim();
+      var br=rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      var iso=rawDate.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      var day=br?br[3]+'-'+String(br[2]).padStart(2,'0')+'-'+String(br[1]).padStart(2,'0'):
+        (iso?iso[1]+'-'+String(iso[2]).padStart(2,'0')+'-'+String(iso[3]).padStart(2,'0'):'');
+      return [roster,String(row.tipo||'').toLowerCase(),String(row.regiao||'').toUpperCase(),day].join('::');
     }
     return 'SET::'+String(row.id_partida||'');
   }
