@@ -57,7 +57,31 @@ jobs:
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
 
+      - name: Hora de ler?
+        id: gate
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, time
+          from datetime import datetime
+          run = True
+          if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and os.path.exists("status_bot.json"):
+              try:
+                  with open("status_bot.json", encoding="utf-8") as arquivo:
+                      status = json.load(arquivo)
+                  ultima = datetime.fromisoformat(status["ultima_leitura"].replace("Z", "+00:00"))
+                  falta = ultima.timestamp() + 20 * 60 - time.time()
+                  if falta > 0:
+                      print(f"Ainda faltam {int(falta)}s desde a última leitura concluída; este ciclo será apenas uma verificação.")
+                      run = False
+              except Exception as e:
+                  print("status_bot.json ilegível; executando para recuperar o leitor:", e)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida:
+              saida.write("run=" + ("true" if run else "false") + chr(10))
+          PY
+
       - name: Validar chaves e proteção
+        if: steps.gate.outputs.run == 'true'
         shell: bash
         run: |
           if [ -z "$BRAWL_STARS_API_KEY_1" ] && [ -z "$BRAWL_STARS_API_KEY" ]; then
@@ -74,15 +98,19 @@ jobs:
           echo "Secrets configurados."
 
       - name: Abrindo o histórico protegido
+        if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py descriptografar
 
       - name: Rodando o Gerador (Bot)
+        if: steps.gate.outputs.run == 'true'
         run: python -u gerador.py
 
       - name: Protegendo o histórico novamente
+        if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py criptografar
 
       - name: Salvando as alterações no GitHub
+        if: steps.gate.outputs.run == 'true'
         shell: bash
         run: |
           # historico_bruto.csv (texto puro) NUNCA é commitado: está no .gitignore.
