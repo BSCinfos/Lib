@@ -289,7 +289,7 @@
                 const previous = document.querySelector("script[data-bsc-brawler-class]");
                 if (previous) previous.remove();
                 const script = document.createElement("script");
-                script.src = "bsc-brawler-class.js?v=20261204-user-class-icons";
+                script.src = "bsc-brawler-class.js?v=20261204-user-icons2";
                 script.dataset.bscBrawlerClass = "1";
                 script.onload = renderWhenReady;
                 script.onerror = function () {
