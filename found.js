@@ -11,7 +11,7 @@ function normalizarTag(tag){
  return v.startsWith("#")?v:"#"+v;
 }
 function salvar(lista){try{localStorage.setItem(FOUND_STORAGE_KEY,JSON.stringify(lista));}catch(e){}}
-function carregarSalvos(){try{const v=JSON.parse(localStorage.getItem(FOUND_STORAGE_KEY));return Array.isArray(v)?v:[]}catch{return[]}}
+function carregarSalvos(){try{const v=JSON.parse(localStorage.getItem(FOUND_STORAGE_KEY));if(Array.isArray(v))return v;const old=JSON.parse(localStorage.getItem("bcsinfos_found_players_v1"));if(Array.isArray(old)){localStorage.setItem(FOUND_STORAGE_KEY,JSON.stringify(old));return old;}return [];}catch{return[]}}
 function status(txt,tipo=""){const e=document.getElementById("found-status");if(e){e.textContent=txt;e.className="found-status"+(tipo?" "+tipo:"");}}
 function meses(db){return Object.keys(db||{}).filter(x=>/^\d{4}-\d{2}$/.test(x)).sort().reverse()}
 function escapeHtml(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -48,7 +48,7 @@ function profileFromApi(data,tag){
 }
 async function consultarBrawlTools(tag){
  const clean=encodeURIComponent(tag.replace(/^#/,""));
- const urls=[BRAWLTOOLS_BASE+"/players/"+clean,BRAWLTOOLS_BASE+"/v1/players/"+clean,BRAWLTOOLS_BASE+"/player/"+clean];
+ const urls=[BRAWLTOOLS_BASE+"/players/"+clean,BRAWLTOOLS_BASE+"/v1/players/"+clean,BRAWLTOOLS_BASE+"/player/"+clean,BRAWLTOOLS_BASE+"/v1/player/"+clean];
  let lastError=null;
  for(const url of urls){
   try{
