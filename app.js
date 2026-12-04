@@ -1343,6 +1343,36 @@ function filtrarBrawlersSidebar() {
     Array.from(items).forEach(item => { item.style.display = item.querySelector('span').innerText.toLowerCase().includes(termo) ? 'flex' : 'none'; });
 }
 
+// Índice de confrontos reutilizável: construído uma vez por conjunto de filtros.
+function obterIndiceConfrontosBrawlers() {
+    if (!Array.isArray(dadosFiltrados)) return new Map();
+    const cache = window.__BSC_BRAWLER_MATCHUP_INDEX;
+    if (cache && cache.source === dadosFiltrados) return cache.index;
+    const jogos = new Map();
+    dadosFiltrados.forEach(row => {
+        const id=String(row.id_partida||''), team=String(row.id_time||''), pick=String(row.pick||'').trim().toUpperCase();
+        if(!id||!team||!pick)return;
+        if(!jogos.has(id))jogos.set(id,new Map());
+        const teams=jogos.get(id);
+        if(!teams.has(team))teams.set(team,{picks:new Set(),win:parseInt(row.win,10)===1});
+        teams.get(team).picks.add(pick);
+    });
+    const index=new Map();
+    jogos.forEach(teams=>{
+        const sides=Array.from(teams.values());
+        if(sides.length!==2)return;
+        sides.forEach((own,sideIndex)=>{
+            const enemy=sides[1-sideIndex];
+            own.picks.forEach(name=>{
+                if(!index.has(name))index.set(name,[]);
+                index.get(name).push({won:own.win,teammates:Array.from(own.picks).filter(x=>x!==name),enemies:Array.from(enemy.picks)});
+            });
+        });
+    });
+    window.__BSC_BRAWLER_MATCHUP_INDEX={source:dadosFiltrados,index};
+    return index;
+}
+
 function renderizarDetalhesBrawler(brawler) {
     const painel = document.getElementById('painel-info-brawler');
     if (cacheDetalhesBrawlerFonte !== dadosFiltrados || cacheDetalhesBrawlerBansFonte !== dadosBansFiltrados) {
@@ -1374,43 +1404,17 @@ function renderizarDetalhesBrawler(brawler) {
         mapasStats[m].picks++; if(parseInt(r.win) === 1) mapasStats[m].wins++;
     });
     let topMapas = Object.entries(mapasStats).sort((a,b) => b[1].picks - a[1].picks).slice(0,3);
-    // Indexa o histórico uma única vez. O cálculo anterior filtrava toda a base
-    // novamente para cada partida e podia congelar o navegador em históricos grandes.
+    // O índice é compartilhado entre Brawlers e filtros; o clique só percorre os jogos deste Brawler.
     let statsContra = {}, statsSinergia = {};
-    const jogosAlvo = new Set(partidasDeste.map(row => String(row.id_partida || '')).filter(Boolean));
-    const jogosIndexados = new Map();
-    // Indexa somente partidas em que este Brawler apareceu. Antes, cada clique
-    // montava Maps/Sets para TODO o histórico, mesmo para partidas irrelevantes.
-    for (const row of dadosFiltrados) {
-        const id = String(row.id_partida || '');
-        if (!jogosAlvo.has(id)) continue;
-        const team = String(row.id_time || '');
-        const pick = String(row.pick || '').trim().toUpperCase();
-        if (!team || !pick) continue;
-        let teams = jogosIndexados.get(id);
-        if (!teams) { teams = new Map(); jogosIndexados.set(id, teams); }
-        let side = teams.get(team);
-        if (!side) { side = { picks:new Set(), win:parseInt(row.win,10)===1 }; teams.set(team, side); }
-        side.picks.add(pick);
-    }
-    jogosIndexados.forEach(teams => {
-        const sides = Array.from(teams.values());
-        sides.forEach((own, sideIndex) => {
-            if (!own.picks.has(brawler)) return;
-            const enemy = sides[1-sideIndex];
-            if (!enemy) return;
-            const won = own.win;
-            own.picks.forEach(name => {
-                if (name === brawler) return;
-                const s = statsSinergia[name] || (statsSinergia[name] = {matches:0,bwWins:0});
-                s.matches++;
-                if (won) s.bwWins++;
-            });
-            enemy.picks.forEach(name => {
-                const s = statsContra[name] || (statsContra[name] = {matches:0,bwWins:0,bwLosses:0});
-                s.matches++;
-                if (won) s.bwWins++; else s.bwLosses++;
-            });
+    const confrontos = obterIndiceConfrontosBrawlers().get(String(brawler||'').toUpperCase()) || [];
+    confrontos.forEach(confronto=>{
+        confronto.teammates.forEach(name=>{
+            const s=statsSinergia[name]||(statsSinergia[name]={matches:0,bwWins:0});
+            s.matches++; if(confronto.won)s.bwWins++;
+        });
+        confronto.enemies.forEach(name=>{
+            const s=statsContra[name]||(statsContra[name]={matches:0,bwWins:0,bwLosses:0});
+            s.matches++; if(confronto.won)s.bwWins++; else s.bwLosses++;
         });
     });
     let matchups = Object.entries(statsContra).map(([nome, s]) => ({ nome, matches:s.matches, wins:s.bwWins, losses:s.bwLosses, wr:(s.bwWins/s.matches)*100, pr:(s.matches/Math.max(1,totalPicks))*100 })).filter(m => m.matches >= 1);
