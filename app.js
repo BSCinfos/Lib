@@ -5,6 +5,9 @@ let dadosBansFiltrados = [];
 let listaBrawlers = [];
 let brawlerSelecionado = null;
 let timeSelecionado = null;
+let cacheDetalhesBrawlerFonte = null;
+let cacheDetalhesBrawlerBansFonte = null;
+let cacheDetalhesBrawlerHtml = new Map();
 
 const _REGIAO = window.REGIAO_ATUAL ? window.REGIAO_ATUAL.toUpperCase() : "SA";
 // ========================================================
@@ -1342,9 +1345,21 @@ function filtrarBrawlersSidebar() {
 
 function renderizarDetalhesBrawler(brawler) {
     const painel = document.getElementById('painel-info-brawler');
+    if (cacheDetalhesBrawlerFonte !== dadosFiltrados || cacheDetalhesBrawlerBansFonte !== dadosBansFiltrados) {
+        cacheDetalhesBrawlerFonte = dadosFiltrados;
+        cacheDetalhesBrawlerBansFonte = dadosBansFiltrados;
+        cacheDetalhesBrawlerHtml.clear();
+    }
+    if (cacheDetalhesBrawlerHtml.has(brawler)) {
+        if (painel) painel.innerHTML = cacheDetalhesBrawlerHtml.get(brawler);
+        return;
+    }
     let partidasDeste = dadosFiltrados.filter(r => (r.pick||'').toUpperCase() === brawler);
     let totalPicks = partidasDeste.length;
-    if(totalPicks === 0) return;
+    if(totalPicks === 0) {
+        if (painel) painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
+        return;
+    }
 
     let wins = partidasDeste.filter(r => parseInt(r.win) === 1).length;
     let wrGeral = ((wins/totalPicks)*100).toFixed(1) + '%';
@@ -1362,17 +1377,22 @@ function renderizarDetalhesBrawler(brawler) {
     // Indexa o histórico uma única vez. O cálculo anterior filtrava toda a base
     // novamente para cada partida e podia congelar o navegador em históricos grandes.
     let statsContra = {}, statsSinergia = {};
+    const jogosAlvo = new Set(partidasDeste.map(row => String(row.id_partida || '')).filter(Boolean));
     const jogosIndexados = new Map();
-    dadosFiltrados.forEach(row => {
+    // Indexa somente partidas em que este Brawler apareceu. Antes, cada clique
+    // montava Maps/Sets para TODO o histórico, mesmo para partidas irrelevantes.
+    for (const row of dadosFiltrados) {
         const id = String(row.id_partida || '');
+        if (!jogosAlvo.has(id)) continue;
         const team = String(row.id_time || '');
         const pick = String(row.pick || '').trim().toUpperCase();
-        if (!id || !team || !pick) return;
-        if (!jogosIndexados.has(id)) jogosIndexados.set(id, new Map());
-        const teams = jogosIndexados.get(id);
-        if (!teams.has(team)) teams.set(team, { picks:new Set(), win:parseInt(row.win,10)===1 });
-        teams.get(team).picks.add(pick);
-    });
+        if (!team || !pick) continue;
+        let teams = jogosIndexados.get(id);
+        if (!teams) { teams = new Map(); jogosIndexados.set(id, teams); }
+        let side = teams.get(team);
+        if (!side) { side = { picks:new Set(), win:parseInt(row.win,10)===1 }; teams.set(team, side); }
+        side.picks.add(pick);
+    }
     jogosIndexados.forEach(teams => {
         const sides = Array.from(teams.values());
         sides.forEach((own, sideIndex) => {
@@ -1408,7 +1428,8 @@ function renderizarDetalhesBrawler(brawler) {
             <div class="synergy-box"><h3 style="color:var(--winrate-color); margin-bottom:15px; font-size:14px;">BOM CONTRA (Adversários)</h3>${countersTop.map(c => `<div class="synergy-item"><div style="display:flex; align-items:center;"><img src="brawlers/${formatImg(c.nome)}.png" onerror="fallbackImagem(this,'brawlers/default.png')"><span style="font-weight:bold; font-size:13px;">${c.nome}</span></div><div style="text-align:right; font-size:12px; display:flex; gap:10px; font-weight:bold;"><div style="display:flex; flex-direction:column; color:var(--texto-secundario);"><span>P: ${c.matches}</span><span>PR%: ${c.pr.toFixed(1)}%</span></div><div style="display:flex; flex-direction:column;"><span>W: <span style="color:#fff">${c.wins}</span></span><span style="color:var(--winrate-color);">WR%: ${c.wr.toFixed(1)}%</span></div></div></div>`).join('') || '<p style="font-size:12px; color:var(--texto-secundario);">Sem dados</p>'}</div>
             <div class="synergy-box"><h3 style="color:var(--loss-color); margin-bottom:15px; font-size:14px;">RUIM CONTRA (Adversários)</h3>${counteradosTop.map(c => `<div class="synergy-item"><div style="display:flex; align-items:center;"><img src="brawlers/${formatImg(c.nome)}.png" onerror="fallbackImagem(this,'brawlers/default.png')"><span style="font-weight:bold; font-size:13px;">${c.nome}</span></div><div style="text-align:right; font-size:12px; display:flex; gap:10px; font-weight:bold;"><div style="display:flex; flex-direction:column; color:var(--texto-secundario);"><span>P: ${c.matches}</span><span>PR%: ${c.pr.toFixed(1)}%</span></div><div style="display:flex; flex-direction:column;"><span>L: <span style="color:#fff">${c.losses}</span></span><span style="color:var(--loss-color);">WR%: ${c.wr.toFixed(1)}%</span></div></div></div>`).join('') || '<p style="font-size:12px; color:var(--texto-secundario);">Sem dados</p>'}</div>
             <div class="synergy-box" style="grid-column: 1 / -1;"><h3 style="color:var(--synergy-color); margin-bottom:15px; font-size:14px;">TOP 5 SINERGIAS (Brawlers Juntos)</h3><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:15px;">${sinergiasTop.map(c => `<div style="background:var(--bg-paineis); padding:15px; border-radius:8px; text-align:center; border:1px solid var(--borda-suave);"><img src="brawlers/${formatImg(c.nome)}.png" style="width:40px; height:40px; border-radius:6px; margin-bottom:8px; object-fit:cover;" onerror="fallbackImagem(this,'brawlers/default.png')"><div style="font-weight:900; font-size:14px; margin-bottom:5px;">${c.nome}</div><div style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">P: ${c.matches} | PR%: ${c.pr.toFixed(1)}%</div><div style="font-size:12px; color:var(--texto-secundario); font-weight:bold; margin-top:2px;">W: <span style="color:#fff">${c.wins}</span> | <span style="color:var(--winrate-color)">WR%: ${c.wr.toFixed(1)}%</span></div></div>`).join('') || '<p style="font-size:12px; color:var(--texto-secundario);">Sem dados</p>'}</div></div>
-        </div>`;
+        </div>
+    cacheDetalhesBrawlerHtml.set(brawler, painel ? painel.innerHTML : '');`;
 }
 
 // ==========================================
