@@ -618,11 +618,11 @@ window.BSC_REGION = (function(){
         }
     };
 })();
-function obterIdsPartidasFiltradas(){
+function obterIdsPartidasFiltradas(mapaTimes){
     const porId=new Map();
     (dadosBrutos||[]).forEach(r=>{if(!porId.has(r.id_partida))porId.set(r.id_partida,[]);porId.get(r.id_partida).push(r);});
     const f=FILTROS_AVANCADOS, idsSet=new Set();
-    const mapaTimes=mapaRegioesDosTimes();
+    mapaTimes = mapaTimes || mapaRegioesDosTimes();
     const regiaoPagina=String(_REGIAO||'SA').toUpperCase();
     // Em páginas regionais, a região da página é obrigatória. Em ALL, o
     // filtro de região pode restringir o conjunto; sem ele, todas entram.
@@ -677,24 +677,31 @@ function carregarCSV() {
                 dadosBrutos.forEach(r => { if (r.nome_time) r.nome_time = normalizarNomeTime(r.nome_time); });
             } else { dadosBrutos = []; }
             
-            Papa.parse("bans_matcherino.csv", {
-                download: true, header: true, skipEmptyLines: true,
-                complete: function(banRes) {
-                    if (banRes.data && banRes.data.length > 0 && banRes.data[0].brawler_banido !== undefined) {
-                        dadosBans = banRes.data;
-                    } else { dadosBans = []; }
-                    
-                    popularFiltrosGlobais();
-                    atualizarOpcoesFiltrosAvancados();
-                    processarDadosGlobais();
-                },
-                error: function() {
-                    dadosBans = [];
-                    popularFiltrosGlobais();
-                    atualizarOpcoesFiltrosAvancados();
-                    processarDadosGlobais();
+            const finalizarLeituraBans = function (banRes) {
+                const linhas = banRes && Array.isArray(banRes.data) ? banRes.data : [];
+                dadosBans = linhas.length > 0 && linhas[0].brawler_banido !== undefined ? linhas : [];
+                popularFiltrosGlobais();
+                atualizarOpcoesFiltrosAvancados();
+                processarDadosGlobais();
+            };
+
+            // O histórico possui parser próprio de contingência. Não deixe a
+            // ausência do CDN do PapaParse interromper as estatísticas regionais.
+            if (window.Papa && typeof window.Papa.parse === 'function') {
+                try {
+                    window.Papa.parse("bans_matcherino.csv", {
+                        download: true, header: true, skipEmptyLines: true,
+                        complete: finalizarLeituraBans,
+                        error: function () { finalizarLeituraBans({ data: [] }); }
+                    });
+                } catch (erroBans) {
+                    console.warn('[BSC] Não foi possível carregar os bans; mantendo as estatísticas principais.', erroBans);
+                    finalizarLeituraBans({ data: [] });
                 }
-            });
+            } else {
+                console.warn('[BSC] PapaParse indisponível. Estatísticas principais serão carregadas sem o CSV de bans.');
+                finalizarLeituraBans({ data: [] });
+            }
         }
     });
 }
@@ -1019,8 +1026,8 @@ function estruturarMD3(dadosPeriodo) {
 function processarDadosGlobais() {
     window.BSC_ALL_RAW_ROWS = dadosBrutos;
     window.BSC_ALL_FILTERED_ROWS = dadosFiltrados;
-    atualizarRostersAtuais();
-    if(window.BSC_REGION && typeof window.BSC_REGION.refresh==='function') window.BSC_REGION.refresh();
+    // Os rosters são preparados no início e quando a leitura de rosters.json termina.
+    // Não reconstruir toda a configuração a cada troca de filtro.
     processarTimesDesconhecidos(dadosBrutos); 
 
     const ano = document.getElementById('select-ano') ? document.getElementById('select-ano').value : 'todos';
@@ -1043,13 +1050,13 @@ function processarDadosGlobais() {
     // Mantém a mesma regra regional usada para selecionar as partidas.
     // Estas variáveis precisam existir antes de filtrar as linhas; sem elas
     // processarDadosGlobais interrompia com ReferenceError e deixava as telas vazias.
-    const mapaTimes = mapaRegioesDosTimes();
+    const mapaTimes = window.BSC_REGION && typeof window.BSC_REGION.refresh === 'function' ? window.BSC_REGION.refresh() : mapaRegioesDosTimes();
     const regiaoPagina = String(_REGIAO || 'SA').toUpperCase();
     const regiaoSelecionada = String(FILTROS_AVANCADOS.regiao || '').toUpperCase();
     const regiaoObrigatoria = regiaoPagina === 'ALL'
         ? regiaoSelecionada
         : regiaoPagina;
-    const idsPartidasAvancadas = obterIdsPartidasFiltradas();
+    const idsPartidasAvancadas = obterIdsPartidasFiltradas(mapaTimes);
     // A seleção regional é feita no nível da partida em obterIdsPartidasFiltradas().
     // Aqui mantemos as seis linhas de cada partida válida: estruturarMD3 e os
     // counters precisam dos dois lados. TEAMS/CLASS/Rostermania filtram cada
