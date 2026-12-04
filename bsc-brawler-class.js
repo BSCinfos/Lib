@@ -80,7 +80,7 @@
   }
   function classIconUrl(cls) {
     var key=norm(cls),files={tank:'tank',assassin:'assassin',support:'support',controller:'controller',damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'};
-    return 'element/classes/'+(files[key]||'support')+'.svg';
+    return 'element/classes/'+(files[key]||'support')+(files[key]?'.png':'.svg');
   }
   function pinUrl(b) {
     if (b && b.imageUrl3) return b.imageUrl3;
@@ -188,7 +188,7 @@
       damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'
     };
     var file=files[key]||'support';
-    return '<img class="bscbc-class-symbol '+(extraClass||'')+'" src="element/classes/'+file+'.svg" alt="'+esc(cls)+'" title="'+esc(cls)+'" loading="lazy">';
+    return '<img class="bscbc-class-symbol '+(extraClass||'')+'" src="element/classes/'+file+(files[key]?'.png':'.svg')+'" alt="'+esc(cls)+'" title="'+esc(cls)+'" loading="lazy">';
   }
   function classBadgeHtml(cls, extraClass) {
     return '<span class="bscbc-class-badge ' + (extraClass || '') + '">' +
@@ -383,32 +383,37 @@
       "<span>"+modeName+"</span><b>"+x.n+"</b></span>";
   }
   function classExamples(stats, cls, countered) {
+    // Usa sempre o WR da classe selecionada contra cada classe adversária.
+    // Assim, para o mesmo confronto, ela só pode aparecer como vantagem OU
+    // desvantagem — nunca nos dois lados ao mesmo tempo.
     var totals = {};
     Object.keys(stats.classMatchups).forEach(function (key) {
       var pair = key.split('|'), own = pair[0], enemy = pair[1], v = stats.classMatchups[key];
-      if (countered ? enemy !== cls : own !== cls) return;
-      var other = countered ? own : enemy;
-      var item = totals[other] || (totals[other] = {wins:0,total:0});
-      item.wins += v.wins; item.total += v.total;
+      if (own !== cls) return;
+      var item = totals[enemy] || (totals[enemy] = {wins:0,total:0});
+      item.wins += v.wins;
+      item.total += v.total;
     });
     var entries = Object.keys(totals).map(function (name) {
-      var v = totals[name]; return {name:name,v:v,wr:v.total ? v.wins/v.total : 0};
-    }).filter(function (x) { return x.v.total >= 2; })
-      .sort(function (a,b) { return (countered ? a.wr-b.wr : b.wr-a.wr) || b.v.total-a.v.total; });
-    var target = entries[0];
-    if (!target) return '<p class="bscbc-muted">Amostra insuficiente para definir um confronto entre classes.</p>';
-    var examples = rankExamplesByClass(target.name, stats);
-    var picks = 0, wins = 0;
-    Object.keys(stats.bStats).forEach(function (name) {
-      var x = stats.bStats[name]; if (x.cls === target.name) { picks += x.p; wins += x.w; }
+      var v = totals[name];
+      return {name:name,v:v,wr:v.total?v.wins/v.total:0};
+    }).filter(function (x) {
+      return x.v.total >= 2 && (countered ? x.wr < 0.5 : x.wr > 0.5);
+    }).sort(function (a,b) {
+      return (countered ? a.wr-b.wr : b.wr-a.wr) || b.v.total-a.v.total;
     });
+    var target = entries[0];
+    if (!target) return '<p class="bscbc-muted">' +
+      (countered ? 'Nenhuma classe adversária apresenta vantagem estatística sobre esta classe.' : 'Nenhuma vantagem estatística clara contra outra classe.') +
+      '</p>';
+    var examples = rankExamplesByClass(target.name, stats);
     return '<div class="bscbc-matchup"><div class="bscbc-matchup-head"><strong>' +
       (countered ? 'É counterada por ' : 'Countera ') + classBadgeHtml(target.name) + '</strong><small>' +
-      'P ' + target.v.total + ' · W ' + target.v.wins + ' · ' + (target.wr*100).toFixed(1) +
-      '% WR</small></div><small class="bscbc-muted">Classe adversária: ' + fmt(picks) + ' picks · ' +
-      (picks ? (wins/picks*100).toFixed(1) : '—') + '% WR nos dados gerais</small>' +
-      '<div class="bscbc-minirow">' + examples.map(function (n) {
-        var x=stats.bStats[n]; return brawlerCard(n, x ? x.p+' picks · '+(x.w/x.p*100).toFixed(1)+'% WR' : 'Sem picks');
+      'P ' + fmt(target.v.total) + ' · W ' + fmt(target.v.wins) + ' · ' + (target.wr*100).toFixed(1) +
+      '% WR da classe selecionada</small></div><div class="bscbc-minirow">' +
+      examples.map(function (n) {
+        var x=stats.bStats[n];
+        return brawlerCard(n, x ? x.p+' picks · '+(x.w/x.p*100).toFixed(1)+'% WR' : 'Sem picks');
       }).join('') + '</div></div>';
   }
   function classSection(stats) {
