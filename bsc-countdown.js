@@ -1,11 +1,11 @@
 /* Contagem regressiva da próxima leitura do bot (index.html).
    Lê status_bot.json, gravado pelo gerador.py a cada execução:
-   { "ultima_leitura": ISO-UTC, "proxima_leitura": ISO-UTC, "intervalo_minutos": 15, "chave": 1 }
+   { "ultima_leitura": ISO-UTC, "proxima_leitura": ISO-UTC, "intervalo_minutos": 20, "chave": 1 }
    Sem o arquivo, estima pelo agendamento do workflow (execuções alinhadas ao relógio). */
 (function (w, d) {
   'use strict';
   var T = function (s) { return w.BSC_I18N ? w.BSC_I18N.t(s) : s; };
-  var INTERVALO_PADRAO = 15; // minutos — mantenha igual ao cron do .github/workflows/bot.yml
+  var INTERVALO_PADRAO = 20; // minutos — mantenha igual ao cron do .github/workflows/bot.yml
   var box = d.getElementById('bscCountdown');
   if (!box) return;
   var elTempo = box.querySelector('.bsc-cd-time');
