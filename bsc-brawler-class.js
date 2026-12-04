@@ -406,7 +406,7 @@
     });
     return '<div class="bscbc-matchup"><div class="bscbc-matchup-head"><strong>' +
       (countered ? 'É counterada por ' : 'Countera ') + classBadgeHtml(target.name) + '</strong><small>' +
-      target.v.total + ' confrontos · ' + target.v.wins + ' vitórias · ' + (target.wr*100).toFixed(1) +
+      'P ' + target.v.total + ' · W ' + target.v.wins + ' · ' + (target.wr*100).toFixed(1) +
       '% WR</small></div><small class="bscbc-muted">Classe adversária: ' + fmt(picks) + ' picks · ' +
       (picks ? (wins/picks*100).toFixed(1) : '—') + '% WR nos dados gerais</small>' +
       '<div class="bscbc-minirow">' + examples.map(function (n) {
