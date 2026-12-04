@@ -79,7 +79,7 @@
     });
   }
   function classIconUrl(cls) {
-    var key=norm(cls),files={tank:'tank',assassin:'assassin',support:'support',controller:'controller',damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'};
+    var key=norm(cls),files={tank:'tank',assassin:'assassin',controller:'controller',damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'};
     return 'element/classes/'+(files[key]||'support')+(files[key]?'.png':'.svg');
   }
   function pinUrl(b) {
@@ -184,7 +184,7 @@
   }
   function classIconMarkup(cls, extraClass) {
     var key=norm(cls), files={
-      tank:'tank',assassin:'assassin',support:'support',controller:'controller',
+      tank:'tank',assassin:'assassin',controller:'controller',
       damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'
     };
     var file=files[key]||'support';
