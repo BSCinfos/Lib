@@ -25,15 +25,20 @@ CHAVES_API = [
 ]
 
 def escolher_chave():
-    """Revezamento: a janela de INTERVALO_LEITURA_MIN minutos define qual chave lê agora.
-    Retorna (indice_da_chave_1_ou_2, chave). Se só existir uma chave, usa sempre ela."""
+    """Alterna com base na última leitura concluída, não no relógio do runner."""
     if not CHAVES_API:
         return 0, ""
     if len(CHAVES_API) == 1:
         return 1, CHAVES_API[0]
-    janela = int(time.time() // (INTERVALO_LEITURA_MIN * 60))
-    idx = janela % 2
-    return idx + 1, CHAVES_API[idx]
+    ultima_chave = 0
+    try:
+        with open(ARQUIVO_STATUS_BOT, "r", encoding="utf-8") as arquivo:
+            status = json.load(arquivo)
+            ultima_chave = int(status.get("chave", 0) or 0)
+    except (OSError, ValueError, TypeError):
+        pass
+    proxima_chave = 2 if ultima_chave == 1 else 1
+    return proxima_chave, CHAVES_API[proxima_chave - 1]
 
 CHAVE_ATUAL_NUM, API_KEY = escolher_chave()
 
@@ -347,12 +352,10 @@ def atualizar_rosters_automaticos():
 
 
 def gravar_status_bot(novas_partidas=0):
-    """Grava status_bot.json para a contagem regressiva do index.html.
-    A próxima leitura é o próximo horário do relógio múltiplo do intervalo (cron alinhado)."""
+    """Registra a conclusão e agenda a próxima leitura 20 min depois dela."""
     passo = INTERVALO_LEITURA_MIN * 60
     agora = int(time.time())
-    # execuções até 60s antes do horário (workflow acordando a cada 5 min) contam como a leitura daquele horário
-    proxima = ((agora + 60) // passo + 1) * passo
+    proxima = agora + passo
     iso = lambda t: datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     dados = {
         "ultima_leitura": iso(agora),
