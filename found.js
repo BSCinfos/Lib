@@ -136,7 +136,7 @@ async function carregarCatalogoModos(){
 }
 function formatBattleTime(value){
  const raw=String(value||"");let d=null;
- const m=raw.match(/^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})/);
+ const m=raw.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/);
  if(m)d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]));
  else if(raw)d=new Date(raw);
  return d&&!isNaN(d.getTime())?d.toLocaleString("pt-BR"):(raw||"Horário não informado");
