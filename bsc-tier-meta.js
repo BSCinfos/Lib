@@ -128,6 +128,7 @@
   }
   function start(){
     injectCss();ensureTierScreen();installNav();wrapRefresh();
+    ensureClassApi(function(){renderMetaClass();renderTier();});
     var wait=0,timer=setInterval(function(){
       wait++;installNav();wrapRefresh();
       if(wait>40){clearInterval(timer);}
