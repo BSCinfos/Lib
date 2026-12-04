@@ -160,7 +160,7 @@ function render(){
   const rankScore=p.rankPoints==null?"Pontuação indisponível":escapeHtml(Number(p.rankPoints).toLocaleString("pt-BR"));
   const three=p.threeWins==null?"—":Number(p.threeWins).toLocaleString("pt-BR");
   const battle=p.battleInfo||{},recent=battle.recentMatch;
-  const recentHtml=recent?'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><div>'+modeIcon(recent.mode)+' <b>'+escapeHtml(recent.mode||"Modo não identificado")+'</b> · '+escapeHtml(recent.map||"Mapa não identificado")+'</div><small>'+escapeHtml(formatBattleTime(recent.time))+'</small></div>':'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><small>Nenhuma partida recente retornada pela API.</small></div>';
+  const recentHtml=recent?'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE · API</strong><div>'+modeIcon(recent.mode)+' <b>'+escapeHtml(recent.mode||"Modo não identificado")+'</b> · '+escapeHtml(recent.map||"Mapa não identificado")+'</div><small>'+escapeHtml(formatBattleTime(recent.time))+'</small></div>':'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><small>Nenhuma partida recente retornada pela API.</small></div>';
   const modes=(battle.topModes||[]).map(m=>'<span class="found-mode-chip">'+modeIcon(m.name)+'<span>'+escapeHtml(m.name)+'</span><b>'+m.count+'</b></span>').join("");
   const systemPlayers=Array.isArray(p.systemTeammates)?p.systemTeammates:[];
   const apiPlayers=Array.isArray(battle.topPlayers)?battle.topPlayers:[];
@@ -171,8 +171,8 @@ function render(){
    '<div class="found-stat"><span>3x3</span><strong><img class="found-3v3-icon" src="element/found/3v3.svg" alt="3x3"> '+three+' vitórias</strong></div>'+
    (p.trophies!=null?'<div class="found-stat"><span>TROFÉUS</span><strong>'+Number(p.trophies).toLocaleString("pt-BR")+'</strong></div>':'')+'</div>'+
    recentHtml+
-   '<div class="found-extra-block"><strong>MODOS MAIS JOGADOS (BATTLELOG)</strong><div class="found-mode-list">'+(modes||'<small>Sem dados de partidas retornados.</small>')+'</div></div>'+
-   '<div class="found-extra-block"><strong>2 PLAYERS QUE MAIS JOGOU</strong><div class="found-player-list">'+playersHtml+'</div></div>'+
+   '<div class="found-extra-block"><strong>MODOS MAIS JOGADOS · BATTLELOG RECENTE</strong><div class="found-mode-list">'+(modes||'<small>Sem dados de partidas retornados.</small>')+'</div></div>'+
+   '<div class="found-extra-block"><strong>2 PLAYERS MAIS FREQUENTES</strong><div class="found-player-list">'+playersHtml+'</div></div>'+
    '<div class="found-card-source">Nick atual · Perfil consultado em '+new Date(p.updatedAt||Date.now()).toLocaleString("pt-BR")+' · '+escapeHtml(p.source||"API comunitária")+(p.systemRegion?' · Base BSC '+escapeHtml(p.systemRegion):'')+'</div>';
   card.append(remove,avatar,main);box.appendChild(card);
  });
