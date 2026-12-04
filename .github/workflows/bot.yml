@@ -14,6 +14,9 @@ concurrency:
 
 jobs:
   minerar_e_atualizar:
+    timeout-minutes: 30
+    # O cron acorda a cada 5 min; o gate libera quando completam 20 min desde a última leitura concluída.
+    # O timeout evita runners presos indefinidamente; falhas não atualizam status_bot.json nem avançam a Key.
     # O IP fixo é garantido pelo proxy da RoyaleAPI (45.79.218.79), usado dentro do gerador.py.
     # As DUAS chaves precisam estar cadastradas com esse IP em https://developer.brawlstars.com
     runs-on: ubuntu-latest
@@ -107,9 +110,23 @@ jobs:
           # historico_bruto.csv (texto puro) NUNCA é commitado: está no .gitignore.
           git add historico_bruto.enc rosters.json status_bot.json api/
 
-          if ! git diff --cached --quiet; then
-            git commit -m "🤖 Atualização Automática de Partidas e Rosters"
-            git push origin main
-          else
+          if git diff --cached --quiet; then
             echo "Sem mudanças para atualizar"
+            exit 0
           fi
+
+          git commit -m "🤖 Atualização Automática de Partidas e Rosters"
+
+          # Re tenta publicação caso outro workflow/commit avance main durante a leitura.
+          for tentativa in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Leitura e status publicados."
+              exit 0
+            fi
+            echo "Push concorrente; sincronizando main (tentativa $tentativa/5)."
+            git fetch origin main
+            git rebase origin/main
+          done
+
+          echo "Não foi possível publicar os dados após 5 tentativas."
+          exit 1
