@@ -72,7 +72,7 @@ async function consultarPerfil(tag){
 }
 function rankFallback(name){
  const label=escapeHtml(name||"RANK");
- return '<span class="found-rank-fallback" title="Rank informado pela API">'+label+'</span>';
+ return '<img class="found-rank-icon" src="element/found/ranked.svg" alt="Ícone de rank" title="'+label+'">';
 }
 function render(){
  const box=document.getElementById("found-results"),lista=carregarSalvos();if(!box)return;box.innerHTML="";
@@ -90,7 +90,7 @@ function render(){
   const three=p.threeWins==null?"—":Number(p.threeWins).toLocaleString("pt-BR");
   main.innerHTML='<div class="found-profile-name">'+escapeHtml(p.nick||p.tag)+'</div><div class="found-profile-tag">'+escapeHtml(p.tag)+'</div>'+
    '<div class="found-profile-stats"><div class="found-stat"><span>RANKED</span><strong>'+rankImg+' '+escapeHtml(p.rankName||"Não informado")+'</strong><small>'+rankScore+' pontos</small></div>'+
-   '<div class="found-stat"><span>3x3</span><strong><span class="found-3v3-icon">⚔</span> '+three+' vitórias</strong></div>'+
+   '<div class="found-stat"><span>3x3</span><strong><img class="found-3v3-icon" src="element/found/3v3.svg" alt="3x3"> '+three+' vitórias</strong></div>'+
    (p.trophies!=null?'<div class="found-stat"><span>TROFÉUS</span><strong>'+Number(p.trophies).toLocaleString("pt-BR")+'</strong></div>':'')+'</div>'+
    '<div class="found-card-source">Nick atual · Perfil consultado em '+new Date(p.updatedAt||Date.now()).toLocaleString("pt-BR")+' · '+escapeHtml(p.source||"API comunitária")+'</div>';
   card.append(remove,avatar,main);box.appendChild(card);
