@@ -1,19 +1,28 @@
 /* Leitura do histórico protegido.
    O arquivo publicado é historico_bruto.enc (AES-256-GCM). A chave é aberta no login
-   (auth.js) e guardada só na sessão do navegador; o texto do CSV existe apenas na memória. */
+   (auth.js) e guardada só na sessão do navegador; o texto CSV permanece apenas em memória. */
 (function (w) {
   'use strict';
   var ARQUIVO = 'historico_bruto.enc';
-  var ARQUIVO_LEGADO = 'historico_bruto.csv'; // só usado em desenvolvimento local, se o .enc não existir
+  var ARQUIVO_LEGADO = 'historico_bruto.csv';
+  // O arquivo criptografado é versionado e imutável entre atualizações.
+  // Permite cache HTTP do navegador em vez de baixar ~25 MB a cada visita.
+  var VERSAO_DADOS = '20261204-1';
   var cache = null;
 
-  function ub64(b64) { var bin = atob(b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+  function ub64(b64) {
+    var bin = atob(b64), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return a;
+  }
 
   function decifrar(buf) {
     var a = new Uint8Array(buf);
-    if (!(a[0] === 0x42 && a[1] === 0x53 && a[2] === 0x43 && a[3] === 0x31)) throw new Error('arquivo de dados inválido');
+    if (a.length < 32 || !(a[0] === 0x42 && a[1] === 0x53 && a[2] === 0x43 && a[3] === 0x31)) {
+      throw new Error('arquivo de dados inválido ou incompleto');
+    }
     var chave = w.BSC_DATA_KEY && w.BSC_DATA_KEY();
-    if (!chave) throw new Error('sem chave de dados (faça login novamente)');
+    if (!chave) throw new Error('sessão sem chave de dados; entre novamente');
     return crypto.subtle.importKey('raw', ub64(chave), 'AES-GCM', false, ['decrypt']).then(function (k) {
       return crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.slice(4, 16) }, k, a.slice(16));
     }).then(function (txt) { return new TextDecoder('utf-8').decode(txt); });
@@ -21,29 +30,81 @@
 
   function csvTexto() {
     if (cache) return cache;
-    var v = Math.floor(Date.now() / 60000);
-    cache = fetch(ARQUIVO + '?v=' + v, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+    var url = ARQUIVO + '?v=' + VERSAO_DADOS;
+    cache = fetch(url, { cache: 'force-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('histórico criptografado: HTTP ' + r.status);
       return r.arrayBuffer();
-    }).then(decifrar).catch(function (e) {
-      return fetch(ARQUIVO_LEGADO + '?v=' + v).then(function (r) {
-        if (!r.ok) throw e;
+    }).then(decifrar).catch(function (erroCripto) {
+      // Compatibilidade somente com instalações antigas que ainda publicam CSV.
+      return fetch(ARQUIVO_LEGADO + '?v=' + VERSAO_DADOS, { cache: 'force-cache' }).then(function (r) {
+        if (!r.ok) throw erroCripto;
         return r.text();
-      });
+      }).catch(function () { throw erroCripto; });
     });
     cache.catch(function () { cache = null; });
     return cache;
   }
 
-  // Equivalente ao Papa.parse(url, {download:true,...}), mas lendo o arquivo protegido.
+  // Parser de contingência: a leitura continua funcionando mesmo se o CDN
+  // do PapaParse estiver indisponível. Respeita aspas, vírgulas e quebras de linha.
+  function parseCSVLocal(texto) {
+    var linhas = [], linha = [], campo = '', quoted = false;
+    for (var i = 0; i < texto.length; i++) {
+      var c = texto.charAt(i);
+      if (quoted) {
+        if (c === '"') {
+          if (texto.charAt(i + 1) === '"') { campo += '"'; i++; }
+          else quoted = false;
+        } else campo += c;
+      } else if (c === '"') {
+        quoted = true;
+      } else if (c === ',') {
+        linha.push(campo); campo = '';
+      } else if (c === '\n' || c === '\r') {
+        if (c === '\r' && texto.charAt(i + 1) === '\n') i++;
+        linha.push(campo); campo = '';
+        if (linha.some(function (v) { return v !== ''; })) linhas.push(linha);
+        linha = [];
+      } else campo += c;
+    }
+    linha.push(campo);
+    if (linha.some(function (v) { return v !== ''; })) linhas.push(linha);
+    if (!linhas.length) return { data: [], errors: [], meta: { fields: [] } };
+
+    var cabecalhos = linhas.shift().map(function (v, i) {
+      return i === 0 ? v.replace(/^\uFEFF/, '').trim() : v.trim();
+    });
+    var dados = linhas.map(function (cols) {
+      var obj = {};
+      for (var j = 0; j < cabecalhos.length; j++) obj[cabecalhos[j]] = cols[j] === undefined ? '' : cols[j];
+      return obj;
+    });
+    return { data: dados, errors: [], meta: { fields: cabecalhos } };
+  }
+
   function papaHistorico(opts) {
+    opts = opts || {};
     csvTexto().then(function (texto) {
-      var o = {}; for (var k in opts) o[k] = opts[k];
-      o.download = false;
-      w.Papa.parse(texto, o);
+      var resultado;
+      if (w.Papa && typeof w.Papa.parse === 'function') {
+        try {
+          resultado = w.Papa.parse(texto, {
+            header: opts.header !== false,
+            skipEmptyLines: opts.skipEmptyLines !== false
+          });
+        } catch (e) {
+          if (w.console) console.warn('[BSC_DADOS] PapaParse falhou; usando parser local.', e);
+          resultado = parseCSVLocal(texto);
+        }
+      } else {
+        if (w.console) console.warn('[BSC_DADOS] PapaParse indisponível; usando parser local.');
+        resultado = parseCSVLocal(texto);
+      }
+      if (typeof opts.complete === 'function') opts.complete(resultado);
     }).catch(function (e) {
-      if (w.console) console.warn('[BSC_DADOS]', e && e.message);
-      if (opts.error) opts.error(e); else if (opts.complete) opts.complete({ data: [] });
+      if (w.console) console.error('[BSC_DADOS] Falha ao carregar histórico:', e && e.message);
+      if (typeof opts.error === 'function') opts.error(e);
+      else if (typeof opts.complete === 'function') opts.complete({ data: [], errors: [{ message: e && e.message }], meta: { fields: [] } });
     });
   }
 
