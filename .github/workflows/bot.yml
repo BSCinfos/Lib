@@ -68,7 +68,7 @@ jobs:
               except Exception as e:
                   print("status_bot.json ilegível; executando para recuperar o agendamento:", e)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida:
-              saida.write(f"run={'true' if run else 'false'}\\n")
+              saida.write("run=" + ("true" if run else "false") + chr(10))
           PY
 
       - name: Validar chaves e proteção
