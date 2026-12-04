@@ -2578,16 +2578,7 @@ function renderizarDetalhesMapa(modo, mapa) {
             </div>
         </div>
 
-        <section class="map-class-ranking">
-            <h3>CLASSES MAIS UTILIZADAS NESTE MAPA</h3>
-            <div class="map-class-ranking-grid">
-                ${Object.entries(statsClasses).map(([classe, st]) => ({
-                    classe, ...st, pr: Object.values(statsClasses).reduce((n,x)=>n+x.picks,0) ? st.picks/Object.values(statsClasses).reduce((n,x)=>n+x.picks,0)*100 : 0,
-                    wr: st.picks ? st.wins/st.picks*100 : 0,
-                    icon: window.BSC_BRAWLER_CLASS && window.BSC_BRAWLER_CLASS.classIconMarkup ? window.BSC_BRAWLER_CLASS.classIconMarkup(classe) : '<span class="bscbc-class-symbol">◆</span>'
-                })).sort((a,b)=>b.picks-a.picks).map(x => `<article class="map-class-ranking-item">${x.icon}<strong>${x.classe}</strong><span>P ${x.picks}</span><span>PR ${x.pr.toFixed(1)}%</span><span>W ${x.wins}</span><b>WR ${x.wr.toFixed(1)}%</b></article>`).join('')}
-            </div>
-        </section>
+
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
             
@@ -2683,6 +2674,16 @@ function renderizarDetalhesMapa(modo, mapa) {
             </div>
             <div id="modal-historico-conteudo" style="display:flex; gap:15px; overflow-x:auto;"></div>
         </div>
+        <section class="map-class-ranking">
+            <h3>CLASSES MAIS UTILIZADAS NESTE MAPA</h3>
+            <div class="map-class-ranking-grid">
+                ${Object.entries(statsClasses).map(([classe, st]) => ({
+                    classe, ...st, pr: Object.values(statsClasses).reduce((n,x)=>n+x.picks,0) ? st.picks/Object.values(statsClasses).reduce((n,x)=>n+x.picks,0)*100 : 0,
+                    wr: st.picks ? st.wins/st.picks*100 : 0,
+                    icon: window.BSC_BRAWLER_CLASS && window.BSC_BRAWLER_CLASS.classIconMarkup ? window.BSC_BRAWLER_CLASS.classIconMarkup(classe) : '<span class="bscbc-class-symbol">◆</span>'
+                })).sort((a,b)=>b.picks-a.picks).map(x => `<article class="map-class-ranking-item">${x.icon}<strong>${x.classe}</strong><span>P ${x.picks}</span><span>PR ${x.pr.toFixed(1)}%</span><span>W ${x.wins}</span><b>WR ${x.wr.toFixed(1)}%</b></article>`).join('')}
+            </div>
+        </section>
     `;
     
     painel.innerHTML = html;
