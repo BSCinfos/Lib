@@ -42,9 +42,29 @@
   });
   return Object.keys(totals).map(function(k){
    var x=totals[k];x.pr=total?x.picks/total*100:0;x.wr=x.picks?x.wins/x.picks*100:0;x.tier=tierFor(x.pr);x.cls=classOf(x.name);x.pin=pin(x.name);return x;
-  }).filter(function(x){return x.cls;}).sort(function(a,b){return b.pr-a.pr||b.picks-a.picks;});
+  }).filter(function(x){
+   var selected=String(w.BSC_META_CLASS_FILTER||'all');
+   return x.cls && (selected==='all' || x.cls===selected);
+  }).sort(function(a,b){return b.pr-a.pr||b.picks-a.picks;});
+ }
+ function installClassFilter(){
+  var sel=d.getElementById('bsc-f-class'),icon=d.getElementById('bsc-f-class-icon');
+  if(!sel||!api()||!api().brawlers)return;
+  var names=Array.from(new Set(api().brawlers().map(function(b){return b&&b.class&&b.class.name;}).filter(Boolean))).sort();
+  var selected=String(w.BSC_META_CLASS_FILTER||'all');
+  sel.innerHTML='<option value="all">Todas as classes</option>'+names.map(function(name){return '<option value="'+esc(name)+'">'+esc(name)+'</option>';}).join('');
+  if(selected!=='all'&&names.indexOf(selected)<0)selected='all';
+  w.BSC_META_CLASS_FILTER=selected;sel.value=selected;
+  if(icon)icon.innerHTML=selected!=='all'&&api().classIconMarkup?api().classIconMarkup(selected):'';
+  if(!sel.dataset.bscIconListener){
+   sel.addEventListener('change',function(){
+    if(icon)icon.innerHTML=this.value!=='all'&&api().classIconMarkup?api().classIconMarkup(this.value):'';
+   });
+   sel.dataset.bscIconListener='1';
+  }
  }
  function render(){
+  installClassFilter();
   var box=d.getElementById('bsc-tier-view');if(!box)return;
   if(!api()||!api().brawlers){box.innerHTML='<p class="bsc-tier-loading">Carregando catálogo de Brawlers...</p>';return;}
   var list=tierRows();
@@ -67,7 +87,7 @@
  }
  function open(){
   var s=ensureScreen();d.querySelectorAll('.tela-secao').forEach(function(x){x.classList.remove('tela-ativa');x.classList.add('tela-oculta');});
-  s.classList.remove('tela-oculta');s.classList.add('tela-ativa');ensureApi(render);
+  s.classList.remove('tela-oculta');s.classList.add('tela-ativa');ensureApi(function(){installClassFilter();render();});
  }
  function installNav(){
   d.querySelectorAll('.side-current-region').forEach(function(section){
@@ -80,7 +100,7 @@
  }
  function injectCss(){if(d.getElementById('bsc-tier-meta-css'))return;var l=d.createElement('link');l.id='bsc-tier-meta-css';l.rel='stylesheet';l.href='bsc-tier-meta.css?v=20261204-tier-pickrate2';d.head.appendChild(l);}
  function start(){
-  injectCss();ensureScreen();installNav();ensureApi(function(){render();if(typeof w.renderizarMeta==='function')w.renderizarMeta();});
+  injectCss();ensureScreen();installNav();ensureApi(function(){installClassFilter();render();if(typeof w.renderizarMeta==='function')w.renderizarMeta();});
   var n=0,t=setInterval(function(){installNav();if(++n>40)clearInterval(t);},500);
   d.addEventListener('bscinfos:nav-ready',installNav);
  }
