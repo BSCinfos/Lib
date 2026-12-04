@@ -1006,6 +1006,8 @@ function estruturarMD3(dadosPeriodo) {
 }
 
 function processarDadosGlobais() {
+    window.BSC_ALL_RAW_ROWS = dadosBrutos;
+    window.BSC_ALL_FILTERED_ROWS = dadosFiltrados;
     atualizarRostersAtuais();
     if(window.BSC_REGION && typeof window.BSC_REGION.refresh==='function') window.BSC_REGION.refresh();
     processarTimesDesconhecidos(dadosBrutos); 
@@ -2582,8 +2584,8 @@ function renderizarDetalhesMapa(modo, mapa) {
                 ${Object.entries(statsClasses).map(([classe, st]) => ({
                     classe, ...st, pr: Object.values(statsClasses).reduce((n,x)=>n+x.picks,0) ? st.picks/Object.values(statsClasses).reduce((n,x)=>n+x.picks,0)*100 : 0,
                     wr: st.picks ? st.wins/st.picks*100 : 0,
-                    icon: window.BSC_BRAWLER_CLASS && window.BSC_BRAWLER_CLASS.classIcon ? window.BSC_BRAWLER_CLASS.classIcon(classe) : ''
-                })).sort((a,b)=>b.picks-a.picks).map(x => `<article class="map-class-ranking-item">${x.icon ? `<img src="${x.icon}" alt="">` : ''}<strong>${x.classe}</strong><span>P ${x.picks}</span><span>PR ${x.pr.toFixed(1)}%</span><span>W ${x.wins}</span><b>WR ${x.wr.toFixed(1)}%</b></article>`).join('')}
+                    icon: window.BSC_BRAWLER_CLASS && window.BSC_BRAWLER_CLASS.classIconMarkup ? window.BSC_BRAWLER_CLASS.classIconMarkup(classe) : '<span class="bscbc-class-symbol">◆</span>'
+                })).sort((a,b)=>b.picks-a.picks).map(x => `<article class="map-class-ranking-item">${x.icon}<strong>${x.classe}</strong><span>P ${x.picks}</span><span>PR ${x.pr.toFixed(1)}%</span><span>W ${x.wins}</span><b>WR ${x.wr.toFixed(1)}%</b></article>`).join('')}
             </div>
         </section>
 
