@@ -61,7 +61,7 @@ function detalhesBatalhas(payload,tag){
  items.forEach(item=>{
   const battle=item&&item.battle?item.battle:item||{},event=item&&item.event?item.event:(battle.event||{});
   const mode=(event.mode&&event.mode.name)||event.mode||battle.mode||item.mode||"";
-  const map=event.map||battle.map||item.map||"";
+  const map=(event.map&&event.map.name)||event.map||(battle.map&&battle.map.name)||battle.map||item.map||"";
   if(mode)modos[mode]=(modos[mode]||0)+1;
   const teams=Array.isArray(battle.teams)?battle.teams:[];
   let ownTeam=teams.find(team=>Array.isArray(team)&&team.some(p=>normalizarTag(p.tag)===normal));
@@ -134,6 +134,13 @@ async function carregarCatalogoModos(){
  }catch(e){foundModeCatalog={};}
  return foundModeCatalog;
 }
+function formatBattleTime(value){
+ const raw=String(value||"");let d=null;
+ const m=raw.match(/^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})/);
+ if(m)d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]));
+ else if(raw)d=new Date(raw);
+ return d&&!isNaN(d.getTime())?d.toLocaleString("pt-BR"):(raw||"Horário não informado");
+}
 function modeIcon(name){
  const m=foundModeCatalog&&foundModeCatalog[String(name||"").toLowerCase()];
  return m&&m.imageUrl?'<img class="found-mode-icon" src="'+escapeHtml(m.imageUrl)+'" alt="" loading="lazy">':'<span class="found-mode-fallback">🎮</span>';
@@ -153,7 +160,7 @@ function render(){
   const rankScore=p.rankPoints==null?"Pontuação indisponível":escapeHtml(Number(p.rankPoints).toLocaleString("pt-BR"));
   const three=p.threeWins==null?"—":Number(p.threeWins).toLocaleString("pt-BR");
   const battle=p.battleInfo||{},recent=battle.recentMatch;
-  const recentHtml=recent?'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><div>'+modeIcon(recent.mode)+' <b>'+escapeHtml(recent.mode||"Modo não identificado")+'</b> · '+escapeHtml(recent.map||"Mapa não identificado")+'</div><small>'+escapeHtml(recent.time||"Horário não informado")+'</small></div>':'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><small>Nenhuma partida recente retornada pela API.</small></div>';
+  const recentHtml=recent?'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><div>'+modeIcon(recent.mode)+' <b>'+escapeHtml(recent.mode||"Modo não identificado")+'</b> · '+escapeHtml(recent.map||"Mapa não identificado")+'</div><small>'+escapeHtml(formatBattleTime(recent.time))+'</small></div>':'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><small>Nenhuma partida recente retornada pela API.</small></div>';
   const modes=(battle.topModes||[]).map(m=>'<span class="found-mode-chip">'+modeIcon(m.name)+'<span>'+escapeHtml(m.name)+'</span><b>'+m.count+'</b></span>').join("");
   const systemPlayers=Array.isArray(p.systemTeammates)?p.systemTeammates:[];
   const apiPlayers=Array.isArray(battle.topPlayers)?battle.topPlayers:[];
