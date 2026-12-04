@@ -395,7 +395,7 @@ function parseDateBR(dataStr) {
 // ========================================================
 // PAINEL GLOBAL DE FILTROS (META, BRAWLERS, MAPAS, TIMES, SCRIMS)
 // ========================================================
-const FILTROS_AVANCADOS = { data:'', inicio:'', fim:'', regiao:'', time:'', player:'', modo:'', mapa:'', game:'', set:'' };
+const FILTROS_AVANCADOS = { data:'', inicio:'', fim:'', regiao:'', classe:'', time:'', player:'', modo:'', mapa:'', game:'', set:'' };
 window.FILTROS_AVANCADOS = FILTROS_AVANCADOS;
 function criarPainelFiltrosAvancados() {
     if (document.getElementById('bsc-filter-toggle')) return;
@@ -437,6 +437,7 @@ function criarPainelFiltrosAvancados() {
         <div class="bsc-filter-group"><label class="bsc-filter-label">Data de um dia até outro</label><div class="bsc-filter-dates"><input class="bsc-filter-control" type="date" id="bsc-f-start" aria-label="Data inicial"><input class="bsc-filter-control" type="date" id="bsc-f-end" aria-label="Data final"></div></div>
         <div class="bsc-filter-divider"></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-region">Região</label><select class="bsc-filter-control" id="bsc-f-region"><option value="">Região da página</option><option>SA</option><option>NA</option><option>EMEA</option><option>EA</option><option>CN</option><option>ALL</option></select></div>
+        <div class="bsc-filter-group" id="bsc-f-class-group"><label class="bsc-filter-label" for="bsc-f-class">Classe</label><div style="display:flex;align-items:center;gap:9px"><span id="bsc-f-class-icon" style="display:flex;align-items:center;justify-content:center;min-width:30px"></span><select class="bsc-filter-control" id="bsc-f-class"><option value="all">Todas as classes</option></select></div></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-type">Tipo de partida</label><select class="bsc-filter-control" id="bsc-f-type"><option value="todos">Todos</option><option value="scrim">Scrim</option><option value="tournament">Tournament</option></select></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-team">Time</label><select class="bsc-filter-control" id="bsc-f-team"><option value="">Todos os times</option></select></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-player">Player</label><select class="bsc-filter-control" id="bsc-f-player"><option value="">Todos os players</option></select></div>
@@ -462,10 +463,17 @@ function criarPainelFiltrosAvancados() {
     const ids={data:'bsc-f-date',inicio:'bsc-f-start',fim:'bsc-f-end',regiao:'bsc-f-region',time:'bsc-f-team',player:'bsc-f-player',modo:'bsc-f-mode',mapa:'bsc-f-map',game:'bsc-f-game',set:'bsc-f-set'};
     Object.entries(ids).forEach(([key,id])=>{if(key!=='set')document.getElementById(id).addEventListener('change',e=>{FILTROS_AVANCADOS[key]=e.target.value;processarDadosGlobais();});});
     document.getElementById('bsc-f-type').addEventListener('change',e=>{const legacy=document.getElementById('select-tipo');if(legacy)legacy.value=e.target.value;processarDadosGlobais();});
+    document.getElementById('bsc-f-class').addEventListener('change',e=>{
+      window.BSC_META_CLASS_FILTER=e.target.value||'all';
+      FILTROS_AVANCADOS.classe=window.BSC_META_CLASS_FILTER==='all'?'':window.BSC_META_CLASS_FILTER;
+      atualizarContadorFiltros();
+      if(typeof renderizarMeta==='function')renderizarMeta();
+      if(window.BSC_TIER_LIST)window.BSC_TIER_LIST.render();
+    });
     drawer.querySelector('#bsc-filter-clear').onclick=()=>{
       Object.keys(FILTROS_AVANCADOS).forEach(k=>FILTROS_AVANCADOS[k]='');
       Object.entries(ids).forEach(([k,id])=>document.getElementById(id).value='');
-      const tipo=document.getElementById('select-tipo'); if(tipo) tipo.value='todos'; const tipoPainel=document.getElementById('bsc-f-type');if(tipoPainel)tipoPainel.value='todos';
+      const tipo=document.getElementById('select-tipo'); if(tipo) tipo.value='todos'; const tipoPainel=document.getElementById('bsc-f-type');if(tipoPainel)tipoPainel.value='todos'; const classPainel=document.getElementById('bsc-f-class');if(classPainel)classPainel.value='all';window.BSC_META_CLASS_FILTER='all';
       atualizarContadorFiltros(); processarDadosGlobais();
     };
 }
@@ -1217,7 +1225,7 @@ function renderizarMeta() {
             </div>`;
     };
 
-    let html = `<div class="bsc-meta-class-filter"><div class="bsc-meta-class-filter-title"><strong>FILTRAR POR CLASSE</strong><small>As tabelas abaixo exibem somente Brawlers da classe escolhida</small></div><div class="bsc-meta-class-filter-control">${classIcon}<select id="bsc-meta-class-filter"><option value="all" ${selectedClass === 'all' ? 'selected' : ''}>Todas as classes</option>${classNames.map(name => `<option value="${name.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${selectedClass === name ? 'selected' : ''}>${name}</option>`).join('')}</select></div></div>`;
+    let html = '';
 
     // TOP 3 mapas mais jogados de cada modo (contagem de id_partida) — amistosas + torneio + matcherino.
     const ORDEM_MODOS = ['Brawl Ball', 'Gem Grab', 'Hot Zone', 'Heist', 'Bounty', 'Knockout'];
@@ -1297,11 +1305,7 @@ function renderizarMeta() {
     }
    if (container) {
         container.innerHTML = html || `<p style="padding:20px; text-align:center;">Nenhum dado encontrado para os filtros atuais na ${_REGIAO}.</p>`;
-        const classSelect = document.getElementById('bsc-meta-class-filter');
-        if (classSelect) classSelect.addEventListener('change', function () {
-            window.BSC_META_CLASS_FILTER = this.value;
-            renderizarMeta();
-        });
+
     }
 
     tornarTabelasOrdenaveis();
