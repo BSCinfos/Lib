@@ -130,7 +130,7 @@ function render(){
   const playersHtml=topPlayers.length?topPlayers.slice(0,2).map(x=>'<div class="found-player-chip"><b>'+escapeHtml(x.name||x.tag)+'</b><small>'+escapeHtml(x.tag||"")+' · '+Number(x.games||0).toLocaleString("pt-BR")+' partidas</small></div>').join(""):'<small>Sem companheiros registrados para esta tag.</small>';
   main.innerHTML='<div class="found-profile-name">'+escapeHtml(p.nick||p.tag)+'</div><div class="found-profile-tag">'+escapeHtml(p.tag)+'</div>'+
    '<div class="found-profile-stats"><div class="found-stat"><span>RANKED</span><strong>'+rankImg+' '+escapeHtml(p.rankName||"Não informado")+'</strong><small>'+rankScore+' pontos</small></div>'+
-   '<div class="found-stat"><span>3x3</span><strong><img class="found-3v3-icon" src="element/found/3v3.svg" alt="3x3"> '+three+' vitórias</strong></div>'+
+   '<div class="found-stat"><span>VITÓRIAS BSC</span><strong><img class="found-3v3-icon" src="element/found/3v3.svg" alt="3x3"> '+three+' vitórias</strong></div>'+
    (p.trophies!=null?'<div class="found-stat"><span>TROFÉUS</span><strong>'+Number(p.trophies).toLocaleString("pt-BR")+'</strong></div>':'')+
    (p.systemGames!=null?'<div class="found-stat"><span>PARTIDAS NO BSC</span><strong>'+Number(p.systemGames).toLocaleString("pt-BR")+'</strong><small>'+Number(p.systemWins||0).toLocaleString("pt-BR")+' vitórias registradas</small></div>':'')+'</div>'+
    recentHtml+
