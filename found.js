@@ -103,7 +103,18 @@ async function consultarPerfil(tag){
   try{
    const u=new URL(window.BSC_OFFICIAL_PLAYER_PROXY,location.href);u.searchParams.set("tag",tag);
    const r=await fetch(u.toString(),{cache:"no-store"});
-   if(r.ok){const p=profileFromApi(await r.json(),tag);if(p){p.source="API oficial via proxy + dados comunitários";return p;}}
+   if(r.ok){
+    const p=profileFromApi(await r.json(),tag);
+    if(p){
+     p.source="API oficial via proxy + BrawlTools";
+     try{
+      const clean=encodeURIComponent(tag);
+      const br=await fetch(BRAWLTOOLS_BASE+"/players/"+clean+"/battlelog?limit=25",{headers:{"Accept":"application/json"},cache:"no-store"});
+      if(br.ok)p.battleInfo=detalhesBatalhas(await br.json(),tag);
+     }catch(e){console.warn("[FOUND] Battlelog comunitário indisponível:",e);}
+     return p;
+    }
+   }
   }catch(e){console.warn("[FOUND] Proxy oficial indisponível:",e);}
  }
  return consultarBrawlTools(tag);
