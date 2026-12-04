@@ -25,9 +25,9 @@ function procurar(tag){
   for(const regiao of Object.keys(foundDatabase[mes]||{})){
    const lista=Array.isArray(foundDatabase[mes][regiao])?foundDatabase[mes][regiao]:[];
    for(const p of lista){
-    if(normalizarTag(p.id_consultado)===tag)return {tag,nick:p.nome_atual||tag,mes,regiao};
+    if(normalizarTag(p.id_consultado)===tag)return {tag,nick:p.nome_atual||tag,mes,regiao,companheiros:Array.isArray(p.companheiros)?p.companheiros.slice().sort((a,b)=>(Number(b.partidas_juntos)||0)-(Number(a.partidas_juntos)||0)).slice(0,2):[],totalPartidas:p.total_partidas||0};
     const c=(p.companheiros||[]).find(x=>normalizarTag(x.tag)===tag);
-    if(c)return {tag,nick:c.nome||tag,mes,regiao};
+    if(c)return {tag,nick:c.nome||tag,mes,regiao,companheiros:Array.isArray(p.companheiros)?p.companheiros.slice().sort((a,b)=>(Number(b.partidas_juntos)||0)-(Number(a.partidas_juntos)||0)).slice(0,2):[],totalPartidas:p.total_partidas||0};
    }
   }
  }
@@ -46,19 +46,53 @@ function profileFromApi(data,tag){
  const three=p["3vs3Victories"]??p["3v3Victories"]??p.x3vs3Victories??p.teamVictories??p.threeVsThreeWins??null;
  return {tag:normalizarTag(p.tag||tag),nick:p.name||p.nick||tag,iconId:icon,iconUrl:p.iconUrl||p.icon?.imageUrl||p.icon?.url||"",rankName:String(tier||"Não informado"),rankPoints:points,rankIcon:tierIcon,threeWins:three,trophies:p.trophies??null,source:official?"API oficial + BrawlTools":"BrawlTools",updatedAt:new Date().toISOString()};
 }
+function listaDeBatalhas(payload){
+ if(Array.isArray(payload))return payload;
+ if(payload&&Array.isArray(payload.items))return payload.items;
+ if(payload&&Array.isArray(payload.battles))return payload.battles;
+ if(payload&&Array.isArray(payload.data))return payload.data;
+ return [];
+}
+function detalhesBatalhas(payload,tag){
+ const items=listaDeBatalhas(payload),modos={},companheiros={},normal=normalizarTag(tag);
+ let latest=null;
+ items.forEach(item=>{
+  const battle=item&&item.battle?item.battle:item||{},event=item&&item.event?item.event:(battle.event||{});
+  const mode=(event.mode&&event.mode.name)||event.mode||battle.mode||item.mode||"";
+  const map=event.map||battle.map||item.map||"";
+  if(mode)modos[mode]=(modos[mode]||0)+1;
+  const teams=Array.isArray(battle.teams)?battle.teams:[];
+  let ownTeam=teams.find(team=>Array.isArray(team)&&team.some(p=>normalizarTag(p.tag)===normal));
+  const players=ownTeam||teams.flat();
+  players.forEach(p=>{
+   const ptag=normalizarTag(p&&p.tag);
+   if(!ptag||ptag===normal)return;
+   const key=ptag,entry=companheiros[key]||(companheiros[key]={tag:ptag,name:p.name||ptag,games:0});
+   entry.games++;
+  });
+  const time=item.battleTime||battle.battleTime||item.time||"";
+  const parsed=String(time);
+  if(!latest||parsed>String(latest.time||""))latest={time:parsed,mode,map,result:battle.result||item.result||"",type:battle.type||item.type||""};
+ });
+ return {
+  topModes:Object.keys(modos).map(name=>({name,count:modos[name]})).sort((a,b)=>b.count-a.count).slice(0,5),
+  topPlayers:Object.keys(companheiros).map(key=>companheiros[key]).sort((a,b)=>b.games-a.games).slice(0,5),
+  recentMatch:latest
+ };
+}
 async function consultarBrawlTools(tag){
- const clean=encodeURIComponent(tag.replace(/^#/,""));
- const urls=[BRAWLTOOLS_BASE+"/players/"+clean,BRAWLTOOLS_BASE+"/v1/players/"+clean,BRAWLTOOLS_BASE+"/player/"+clean,BRAWLTOOLS_BASE+"/v1/player/"+clean];
- let lastError=null;
- for(const url of urls){
-  try{
-   const r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"});
-   if(!r.ok){lastError=new Error("HTTP "+r.status);continue;}
-   const data=await r.json(),profile=profileFromApi(data,tag);
-   if(profile)return profile;
-  }catch(e){lastError=e;}
- }
- throw lastError||new Error("Perfil não encontrado na API comunitária.");
+ const clean=encodeURIComponent(tag);
+ const base=BRAWLTOOLS_BASE+"/players/"+clean;
+ const response=await fetch(base,{headers:{"Accept":"application/json"},cache:"no-store"});
+ if(!response.ok)throw new Error("BrawlTools player HTTP "+response.status);
+ const data=await response.json();
+ const profile=profileFromApi({community:data},tag);
+ if(!profile)throw new Error("A API comunitária não retornou um perfil válido.");
+ try{
+  const br=await fetch(base+"/battlelog?limit=25",{headers:{"Accept":"application/json"},cache:"no-store"});
+  if(br.ok)profile.battleInfo=detalhesBatalhas(await br.json(),tag);
+ }catch(e){console.warn("[FOUND] Battlelog comunitário indisponível:",e);}
+ return profile;
 }
 async function consultarPerfil(tag){
  // A chave oficial da Supercell não pode ser colocada no JavaScript público.
@@ -76,6 +110,21 @@ function rankFallback(name){
  const label=escapeHtml(name||"RANK");
  return '<img class="found-rank-icon" src="element/found/ranked.svg" alt="Ícone de rank" title="'+label+'">';
 }
+let foundModeCatalog=null;
+async function carregarCatalogoModos(){
+ if(foundModeCatalog)return foundModeCatalog;
+ try{
+  const r=await fetch("https://api.brawlapi.com/v1/gamemodes",{cache:"force-cache"});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const data=await r.json(),list=Array.isArray(data.list)?data.list:[];
+  foundModeCatalog=list.reduce((acc,m)=>{if(m&&m.name)acc[String(m.name).toLowerCase()]=m;return acc;},{});
+ }catch(e){foundModeCatalog={};}
+ return foundModeCatalog;
+}
+function modeIcon(name){
+ const m=foundModeCatalog&&foundModeCatalog[String(name||"").toLowerCase()];
+ return m&&m.imageUrl?'<img class="found-mode-icon" src="'+escapeHtml(m.imageUrl)+'" alt="" loading="lazy">':'<span class="found-mode-fallback">🎮</span>';
+}
 function render(){
  const box=document.getElementById("found-results"),lista=carregarSalvos();if(!box)return;box.innerHTML="";
  if(!lista.length){box.innerHTML='<div class="found-empty">Nenhum jogador pesquisado ainda.</div>';return;}
@@ -87,17 +136,28 @@ function render(){
   if(!avatar.src||avatar.src===location.href)avatar.style.display="none";
   avatar.onerror=()=>{avatar.style.display="none";};
   const main=document.createElement("div");main.className="found-profile-main";
-  const rankImg=p.rankIcon?'<img class="found-rank-icon" src="'+escapeHtml(p.rankIcon)+'" alt="" onerror="this.style.display=\'none\'">':rankFallback(p.rankName);
+  const rankImg=p.rankIcon?'<img class="found-rank-icon" src="'+escapeHtml(p.rankIcon)+'" alt="" onerror="this.onerror=null;this.src=\'element/found/ranked.svg\'">':rankFallback(p.rankName);
   const rankScore=p.rankPoints==null?"Pontuação indisponível":escapeHtml(Number(p.rankPoints).toLocaleString("pt-BR"));
   const three=p.threeWins==null?"—":Number(p.threeWins).toLocaleString("pt-BR");
+  const battle=p.battleInfo||{},recent=battle.recentMatch;
+  const recentHtml=recent?'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><div>'+modeIcon(recent.mode)+' <b>'+escapeHtml(recent.mode||"Modo não identificado")+'</b> · '+escapeHtml(recent.map||"Mapa não identificado")+'</div><small>'+escapeHtml(recent.time||"Horário não informado")+'</small></div>':'<div class="found-extra-block"><strong>PARTIDA MAIS RECENTE</strong><small>Nenhuma partida recente retornada pela API.</small></div>';
+  const modes=(battle.topModes||[]).map(m=>'<span class="found-mode-chip">'+modeIcon(m.name)+'<span>'+escapeHtml(m.name)+'</span><b>'+m.count+'</b></span>').join("");
+  const systemPlayers=Array.isArray(p.systemTeammates)?p.systemTeammates:[];
+  const apiPlayers=Array.isArray(battle.topPlayers)?battle.topPlayers:[];
+  const topPlayers=systemPlayers.length?systemPlayers.map(x=>({name:x.nome||x.name||x.tag,tag:x.tag,games:x.partidas_juntos||x.games,source:"BSC"})):apiPlayers.map(x=>({name:x.name,tag:x.tag,games:x.games,source:"API"}));
+  const playersHtml=topPlayers.length?topPlayers.slice(0,2).map(x=>'<div class="found-player-chip"><b>'+escapeHtml(x.name||x.tag)+'</b><small>'+escapeHtml(x.tag||"")+' · '+Number(x.games||0).toLocaleString("pt-BR")+' partidas</small></div>').join(""):'<small>Sem companheiros registrados para esta tag.</small>';
   main.innerHTML='<div class="found-profile-name">'+escapeHtml(p.nick||p.tag)+'</div><div class="found-profile-tag">'+escapeHtml(p.tag)+'</div>'+
    '<div class="found-profile-stats"><div class="found-stat"><span>RANKED</span><strong>'+rankImg+' '+escapeHtml(p.rankName||"Não informado")+'</strong><small>'+rankScore+' pontos</small></div>'+
    '<div class="found-stat"><span>3x3</span><strong><img class="found-3v3-icon" src="element/found/3v3.svg" alt="3x3"> '+three+' vitórias</strong></div>'+
    (p.trophies!=null?'<div class="found-stat"><span>TROFÉUS</span><strong>'+Number(p.trophies).toLocaleString("pt-BR")+'</strong></div>':'')+'</div>'+
-   '<div class="found-card-source">Nick atual · Perfil consultado em '+new Date(p.updatedAt||Date.now()).toLocaleString("pt-BR")+' · '+escapeHtml(p.source||"API comunitária")+'</div>';
+   recentHtml+
+   '<div class="found-extra-block"><strong>MODOS MAIS JOGADOS (BATTLELOG)</strong><div class="found-mode-list">'+(modes||'<small>Sem dados de partidas retornados.</small>')+'</div></div>'+
+   '<div class="found-extra-block"><strong>2 PLAYERS QUE MAIS JOGOU</strong><div class="found-player-list">'+playersHtml+'</div></div>'+
+   '<div class="found-card-source">Nick atual · Perfil consultado em '+new Date(p.updatedAt||Date.now()).toLocaleString("pt-BR")+' · '+escapeHtml(p.source||"API comunitária")+(p.systemRegion?' · Base BSC '+escapeHtml(p.systemRegion):'')+'</div>';
   card.append(remove,avatar,main);box.appendChild(card);
  });
 }
+
 async function pesquisar(ev){
  ev.preventDefault();
  const input=document.getElementById("player-tag"),btn=document.getElementById("found-button"),tag=normalizarTag(input.value);
@@ -106,6 +166,8 @@ async function pesquisar(ev){
  try{
   const profile=await consultarPerfil(tag);
   if(req!==foundRequest)return;
+  const local=procurar(tag);
+  if(local){profile.systemTeammates=local.companheiros||[];profile.systemRegion=local.regiao;profile.systemGames=local.totalPartidas||0;if(!profile.nick||profile.nick===tag)profile.nick=local.nick||profile.nick;}
   const lista=carregarSalvos(),i=lista.findIndex(x=>x.tag===tag);
   if(i>=0)lista[i]=profile;else lista.unshift(profile);
   salvar(lista);render();status(profile.nick+" encontrado com sucesso.","success");input.value="";
@@ -125,5 +187,5 @@ document.addEventListener("DOMContentLoaded",()=>{
  if(form)form.addEventListener("submit",pesquisar);
  const clear=document.getElementById("clear-found");
  if(clear)clear.addEventListener("click",()=>{if(confirm("Remover todos os jogadores salvos no FOUND?")){localStorage.removeItem(FOUND_STORAGE_KEY);render();status("Lista limpa.");}});
- render();carregarBase();
+ render();carregarBase();carregarCatalogoModos();
 });
