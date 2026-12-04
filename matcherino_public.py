@@ -187,13 +187,18 @@ def card_text(anchor):
     for _ in range(5):
         if not node.parent:
             break
-        node = node.parent
+        candidate = node.parent
+        # Não mistura o conteúdo de cartões vizinhos: isso poderia atribuir
+        # a classificação de um torneio a outro.
+        if len(candidate.find_all("a", href=ID_RE)) > 1:
+            break
+        node = candidate
         bits.append(visible_text(node))
         for attr in ("aria-label", "title", "data-tier", "data-level", "class"):
             value = node.get(attr)
             if value:
                 bits.append(" ".join(value) if isinstance(value, list) else str(value))
-        if len(visible_text(node)) > 1800:
+        if len(visible_text(node)) > 1200:
             break
     return compact(" ".join(bits), 5000)
 
@@ -318,7 +323,9 @@ def import_event(card, session, browser):
     structured = json_field_values(json_sources)
     sections = merge_candidates(*text_sections, *dom_sections, structured)
     title = choose(titles, 300) or card.get("title", "")
-    evidence = " ".join([card.get("tier", ""), card.get("card_text", ""), title] + tier_evidence + metadata).lower()
+    # Tier só pode vir da listagem/cartão do próprio torneio. Procurar "Gold"
+    # no corpo inteiro gera falsos positivos por nomes de mapas, regras ou outros eventos.
+    evidence = " ".join([card.get("tier", ""), card.get("card_text", "")]).lower()
     tier_match = re.search(r"\b(gold|silver)\b", evidence)
     if not tier_match:
         return None
@@ -379,7 +386,12 @@ def main():
             old = json.loads(OUT.read_text(encoding="utf-8"))
         except Exception:
             pass
-    known = {str(x.get("id")): x for x in old.get("events", []) if x.get("id")}
+    # Remove do catálogo legado eventos sem classificação explícita.
+    # Eles não podem continuar aparecendo como "Matcherino não identificado".
+    known = {
+        str(x.get("id")): x for x in old.get("events", [])
+        if x.get("id") and str(x.get("tier", "")).strip().lower() in ("gold", "silver")
+    }
     cards = collect_listing()
     if not cards:
         raise RuntimeError("Nenhum cartão de torneio foi encontrado por HTTP ou navegador; JSON anterior preservado.")
@@ -408,14 +420,15 @@ def main():
         finally:
             browser.close()
 
-    if not known:
-        raise RuntimeError("Nenhum torneio Gold ou Silver público foi identificado; arquivo anterior preservado.")
     result = {
         "version": 2,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source": LIST_URL,
-        "coverage_note": "Catálogo acumulativo Gold/Silver. Leitura por HTTP, DOM renderizado, metadados e JSON público incorporado. Campos ausentes não são inventados; dados históricos são preservados.",
-        "events": sorted(known.values(), key=lambda x: (x.get("date", ""), x.get("title", "").lower()), reverse=True),
+        "coverage_note": "Somente eventos com tier Gold ou Silver explícito no cartão público. Eventos sem classificação são descartados; campos ausentes não são inventados.",
+        "events": sorted(
+            (x for x in known.values() if str(x.get("tier", "")).strip().lower() in ("gold", "silver")),
+            key=lambda x: (x.get("date", ""), x.get("title", "").lower()), reverse=True
+        ),
     }
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
