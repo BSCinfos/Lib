@@ -19,7 +19,7 @@
 @media(max-width:600px){.found-page{width:calc(100% - 24px);padding-top:35px}.found-input-row{flex-direction:column}.found-input-row button{height:44px}.found-results-title{align-items:flex-start;flex-direction:column}}
 
 /* FOUND — perfil consultado nas APIs */
-.found-profile-card{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:start;gap:18px;min-height:210px;padding:20px;width:100%;box-sizing:border-box}
+.found-profile-card{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:start;gap:18px;min-height:210px;padding:20px;width:100%;max-width:100%;box-sizing:border-box}
 .found-profile-icon{width:96px;height:96px;object-fit:contain;border-radius:14px;background:#0b1424;border:1px solid #344b6a;padding:5px}
 .found-profile-main{min-width:0}
 .found-profile-name{font-size:18px;font-weight:900;color:#f5f8ff;overflow-wrap:anywhere}
