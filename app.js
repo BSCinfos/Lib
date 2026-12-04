@@ -1330,7 +1330,19 @@ function renderizarSidebarBrawlers() {
             div.innerHTML = `<img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"> <span>${b}</span>`;
             div.onclick = () => {
                 document.querySelectorAll('#lista-brawlers-sidebar .sidebar-item').forEach(i => i.classList.remove('active'));
-                div.classList.add('active'); brawlerSelecionado = b; renderizarDetalhesBrawler(b);
+                div.classList.add('active');
+                brawlerSelecionado = b;
+                const painel = document.getElementById('painel-info-brawler');
+                if (painel) painel.innerHTML = '<div class="placeholder-text" style="padding:18px;">Carregando análise de ' + b + '…</div>';
+                // Deixa o navegador pintar o estado de carregamento antes do cálculo.
+                window.setTimeout(() => {
+                    try {
+                        renderizarDetalhesBrawler(b);
+                    } catch (erro) {
+                        console.error('[BRAWLERS] Falha ao abrir ' + b, erro);
+                        if (painel) painel.innerHTML = '<div class="placeholder-text" style="padding:18px;">Não foi possível montar esta análise. Os demais painéis continuam disponíveis. Abra o console para ver o erro.</div>';
+                    }
+                }, 0);
             };
             sidebar.appendChild(div);
         });
