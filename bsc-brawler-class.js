@@ -285,7 +285,7 @@
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
     var regionIndex=teamRegionsIndex(), bStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {};
-    var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {};
+    var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {}, allMatches = new Set();
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
       if (!name || norm(name) === 'buzzlightyear') return;
@@ -294,13 +294,15 @@
       var cls = className(b), win = parseInt(r.win, 10) === 1;
       var matchId = String(r.id_partida || ''), teamId = String(r.id_time || '');
       var inScope=isRowInScope(r,regionIndex);
+      if(matchId)allMatches.add(matchId);
 
-      // Both sides stay in this index so counters compare the selected team's
-      // own region with the opposing team's class composition.
+      // Preserva os dois lados para calcular counters e recuperar partidas reais de exemplo.
       if (matchId && teamId) {
-        if (!byMatch[matchId]) byMatch[matchId] = {teams:{}};
-        var side = byMatch[matchId].teams[teamId] || (byMatch[matchId].teams[teamId] = {classes:{},win:win,inScope:false});
+        if (!byMatch[matchId]) byMatch[matchId] = {teams:{},map:String(r.mapa||''),mode:String(r.modo||''),date:String(r.data_adicao||'')};
+        var match=byMatch[matchId];
+        var side = match.teams[teamId] || (match.teams[teamId] = {classes:{},picks:[],win:win,inScope:false,teamName:String(r.nome_time||teamId)});
         side.classes[cls] = 1;
+        side.picks.push(name);
         side.win = win;
         if(inScope)side.inScope=true;
       }
@@ -313,9 +315,7 @@
         var total=teamTotals[teamId] || (teamTotals[teamId]={id:teamId,name:r.nome_time||teamId,n:0});
         total.name=r.nome_time||total.name;
         if(!seenTeamTotal[totalKey]){seenTeamTotal[totalKey]=1;total.n++;}
-
-        var teamKey = cls + '|' + teamId;
-        var teamSeenKey = matchId + '|' + teamKey;
+        var teamKey = cls + '|' + teamId, teamSeenKey = matchId + '|' + teamKey;
         var ts = teamStats[teamKey] || (teamStats[teamKey] = {id:teamId,name:r.nome_time || teamId,cls:cls,n:0});
         ts.name = r.nome_time || ts.name;
         if (!seenTeam[teamSeenKey]) { seenTeam[teamSeenKey] = 1; ts.n++; }
@@ -328,7 +328,8 @@
     });
     var classMatchups = {};
     Object.keys(byMatch).forEach(function (id) {
-      var sides = Object.keys(byMatch[id].teams).map(function (k) { return byMatch[id].teams[k]; });
+      var match=byMatch[id];
+      var sides = Object.keys(match.teams).map(function (k) { return match.teams[k]; });
       if (sides.length !== 2) return;
       sides.forEach(function (side, index) {
         if(!side.inScope)return;
@@ -337,15 +338,22 @@
           Object.keys(enemy.classes).forEach(function (enemyClass) {
             if (ownClass === enemyClass) return;
             var key = ownClass + '|' + enemyClass;
-            var value = classMatchups[key] || (classMatchups[key] = {wins:0,total:0});
+            var value = classMatchups[key] || (classMatchups[key] = {wins:0,total:0,picks:0,examples:[]});
             value.total++;
+            value.picks++;
             if (side.win) value.wins++;
+            if(value.examples.length<3) value.examples.push({
+              id:id,won:side.win,map:match.map,mode:match.mode,date:match.date,
+              ownTeam:side.teamName,enemyTeam:enemy.teamName,
+              ownPicks:side.picks.slice(),enemyPicks:enemy.picks.slice()
+            });
           });
         });
       });
     });
-    return {bStats:bStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups};
+    return {bStats:bStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups,totalMatches:allMatches.size};
   }
+
   function brawlerUsage(stats, name) {
     var x = stats.bStats[name];
     return x ? x.p : 0;
@@ -383,39 +391,29 @@
       "<span>"+modeName+"</span><b>"+x.n+"</b></span>";
   }
   function classExamples(stats, cls, countered) {
-    // Usa sempre o WR da classe selecionada contra cada classe adversária.
-    // Assim, para o mesmo confronto, ela só pode aparecer como vantagem OU
-    // desvantagem — nunca nos dois lados ao mesmo tempo.
-    var totals = {};
-    Object.keys(stats.classMatchups).forEach(function (key) {
-      var pair = key.split('|'), own = pair[0], enemy = pair[1], v = stats.classMatchups[key];
-      if (own !== cls) return;
-      var item = totals[enemy] || (totals[enemy] = {wins:0,total:0});
-      item.wins += v.wins;
-      item.total += v.total;
-    });
-    var entries = Object.keys(totals).map(function (name) {
-      var v = totals[name];
-      return {name:name,v:v,wr:v.total?v.wins/v.total:0};
-    }).filter(function (x) {
-      return x.v.total >= 2 && (countered ? x.wr < 0.5 : x.wr > 0.5);
-    }).sort(function (a,b) {
-      return (countered ? a.wr-b.wr : b.wr-a.wr) || b.v.total-a.v.total;
-    });
-    var target = entries[0];
-    if (!target) return '<p class="bscbc-muted">' +
-      (countered ? 'Nenhuma classe adversária apresenta vantagem estatística sobre esta classe.' : 'Nenhuma vantagem estatística clara contra outra classe.') +
-      '</p>';
-    var examples = rankExamplesByClass(target.name, stats);
-    return '<div class="bscbc-matchup"><div class="bscbc-matchup-head"><strong>' +
-      (countered ? 'É counterada por ' : 'Countera ') + classBadgeHtml(target.name) + '</strong><small>' +
-      'P ' + fmt(target.v.total) + ' · W ' + fmt(target.v.wins) + ' · ' + (target.wr*100).toFixed(1) +
-      '% WR da classe selecionada</small></div><div class="bscbc-minirow">' +
-      examples.map(function (n) {
-        var x=stats.bStats[n];
-        return brawlerCard(n, x ? x.p+' picks · '+(x.w/x.p*100).toFixed(1)+'% WR' : 'Sem picks');
-      }).join('') + '</div></div>';
+    var entries = Object.keys(stats.classMatchups).map(function (key) {
+      var pair=key.split('|'), value=stats.classMatchups[key];
+      if(pair[0]!==cls)return null;
+      var wr=value.total?value.wins/value.total:0;
+      return {name:pair[1],v:value,wr:wr,pr:stats.totalMatches?value.picks/stats.totalMatches*100:0};
+    }).filter(function(x){return x && x.v.total>=2 && (countered?x.wr<0.5:x.wr>0.5);})
+      .sort(function(a,b){return (countered?a.wr-b.wr:b.wr-a.wr)||b.v.total-a.v.total;});
+    var target=entries[0];
+    if(!target)return '<p class="bscbc-muted">'+(countered?'Sem evidência suficiente de uma classe que countera esta.':'Sem evidência suficiente de uma classe counterada por esta.')+'</p>';
+    var examples=(target.v.examples||[]).slice(0,3);
+    var safe=function(v){return esc(v||'Não informado');};
+    return '<div class="bscbc-matchup"><div class="bscbc-matchup-head"><strong>'+
+      (countered?'É counterada por ':'Countera ')+classBadgeHtml(target.name)+'</strong><small>'+
+      'PICKS '+fmt(target.v.picks)+' · PICKRATE '+target.pr.toFixed(1)+'% · WINS '+fmt(target.v.wins)+' · WIN RATE '+(target.wr*100).toFixed(1)+'%</small></div>'+
+      '<div class="bscbc-examples">'+examples.map(function(match,i){
+        return '<article class="bscbc-example"><div class="bscbc-example-top"><b>PARTIDA '+(i+1)+'</b><span class="'+(match.won?'is-win':'is-loss')+'">'+(match.won?'VITÓRIA':'DERROTA')+'</span></div>'+
+          '<div class="bscbc-example-meta">'+safe(match.mode)+' · '+safe(match.map)+(match.date?' · '+safe(match.date):'')+'</div>'+
+          '<div class="bscbc-example-sides"><div><small>CLASSE '+safe(cls)+' · '+safe(match.ownTeam)+'</small><strong>'+safe(match.ownPicks.join(', '))+'</strong></div>'+
+          '<div><small>CLASSE '+safe(target.name)+' · '+safe(match.enemyTeam)+'</small><strong>'+safe(match.enemyPicks.join(', '))+'</strong></div></div>'+
+          '<small class="bscbc-example-id">ID: '+safe(match.id)+'</small></article>';
+      }).join('')+'</div></div>';
   }
+
   function classSection(stats) {
     var names = Object.keys(classes).sort();
     if(!names.length)return '<p class="bscbc-muted">Nenhuma classe disponível no catálogo.</p>';
