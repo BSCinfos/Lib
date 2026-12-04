@@ -289,3 +289,11 @@
  .bscbc-brawler-identity .bscbc-stat{min-height:60px;padding:8px}
  .bscbc-stat-symbol{width:26px;height:26px;flex-basis:26px;font-size:13px}
 }
+
+/* Ícones de classe locais, sem dependência de CDN externo */
+.bscbc-class-symbol{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;flex:0 0 25px;border-radius:7px;background:linear-gradient(145deg,#193c66,#0d1d34);border:1px solid #426b9d;font-size:16px;line-height:1}
+.bscbc-class-badge .bscbc-class-symbol{width:22px;height:22px;flex-basis:22px;font-size:14px}
+.bscbc-sidebar-class .bscbc-class-symbol{width:18px;height:18px;flex-basis:18px;font-size:12px}
+.bscbc-class-card-icon{width:42px;height:42px;flex-basis:42px;font-size:24px}
+.map-class-ranking-item .bscbc-class-symbol{grid-row:1/4;width:28px;height:28px;flex-basis:28px}
+.bscbc-title-class .bscbc-class-symbol{width:24px;height:24px;flex-basis:24px}
