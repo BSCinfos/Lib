@@ -2,10 +2,14 @@ name: Bot Minerador do Brawl Stars
 
 on:
   schedule:
-    # Verifica a cada 5 min. A leitura só é liberada 20 min após a última conclusão registrada.
-    # O horário exato depende da disponibilidade do GitHub Actions; não há garantia de pontualidade.
-    - cron: '*/5 * * * *'
-  workflow_dispatch:   # também pode ser iniciado à mão (Actions > Run workflow) ou pelo botão da página admin.html
+    # Executa fora do início da hora para reduzir atrasos do agendador do GitHub.
+    # 07, 27 e 47 + gate de 20 min = leitura a cada 20 min quando o schedule é entregue.
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+  # Uma alteração no workflow também inicia uma leitura imediata para recuperar dados.
+  push:
+    paths:
+      - '.github/workflows/bot.yml'
 
 # Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
 concurrency:
