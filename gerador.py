@@ -13,9 +13,9 @@ from collections import Counter
 # Duas chaves da API pública do Brawl Stars, revezadas a cada execução.
 # Cadastre nos Secrets do repositório: BRAWL_STARS_API_KEY_1 e BRAWL_STARS_API_KEY_2
 # (BRAWL_STARS_API_KEY continua aceita como chave 1 por compatibilidade).
-# O workflow roda a cada INTERVALO_LEITURA_MIN minutos (15). Cada chave lê uma vez por ciclo
-# de 2 x 15 = 30 minutos — nunca mais do que 30 minutos entre duas leituras da mesma chave.
-INTERVALO_LEITURA_MIN = int(os.getenv("INTERVALO_LEITURA_MIN", "15") or 15)
+# O workflow verifica a cada 5 min e só inicia uma leitura quando passaram 20 min
+# desde a última leitura concluída. Com duas chaves, alterna a chave a cada leitura.
+INTERVALO_LEITURA_MIN = int(os.getenv("INTERVALO_LEITURA_MIN", "20") or 20)
 ARQUIVO_STATUS_BOT = "status_bot.json"
 CHAVES_API = [
     k for k in (
