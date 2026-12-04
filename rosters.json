@@ -747,12 +747,12 @@
     "regiao": "EA",
     "jogadores": [
       {
-        "tag": "#9GYP90VP",
-        "nome": "Ramen08"
-      },
-      {
         "tag": "#9VV8PQRU",
         "nome": "WWL | Jake"
+      },
+      {
+        "tag": "#8G982C80L",
+        "nome": "WWL | Gon"
       }
     ]
   },
@@ -843,12 +843,12 @@
     "regiao": "EA",
     "jogadores": [
       {
-        "tag": "#L0PQLCLY",
-        "nome": "Happy Giryun"
-      },
-      {
         "tag": "#LJ0288PRG",
         "nome": "TERRY"
+      },
+      {
+        "tag": "#L0PQLCLY",
+        "nome": "Happy Giryun"
       }
     ]
   },
