@@ -186,11 +186,12 @@
       '<span>' + esc(name) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
   }
   function classIconMarkup(cls, extraClass) {
-    var key=norm(cls), icons={
-      tank:'🛡️',assassin:'⚔️',support:'💚',controller:'🌀',
-      damagedealer:'💥',damage:'💥',marksman:'🎯',artillery:'🚀'
+    var key=norm(cls), files={
+      tank:'tank',assassin:'assassin',support:'support',controller:'controller',
+      damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'
     };
-    return '<span class="bscbc-class-symbol '+(extraClass||'')+'" role="img" aria-label="'+esc(cls)+'">'+(icons[key]||'◆')+'</span>';
+    var file=files[key]||'support';
+    return '<img class="bscbc-class-symbol '+(extraClass||'')+'" src="element/classes/'+file+'.svg" alt="'+esc(cls)+'" title="'+esc(cls)+'" loading="lazy">';
   }
   function classBadgeHtml(cls, extraClass) {
     return '<span class="bscbc-class-badge ' + (extraClass || '') + '">' +
