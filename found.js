@@ -48,7 +48,7 @@ function profileFromApi(data,tag){
 }
 async function consultarBrawlTools(tag){
  const clean=encodeURIComponent(tag.replace(/^#/,""));
- const urls=[BRAWLTOOLS_BASE+"/players/"+clean,BRAWLTOOLS_BASE+"/v1/players/"+clean];
+ const urls=[BRAWLTOOLS_BASE+"/players/"+clean,BRAWLTOOLS_BASE+"/v1/players/"+clean,BRAWLTOOLS_BASE+"/player/"+clean];
  let lastError=null;
  for(const url of urls){
   try{
