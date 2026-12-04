@@ -31,12 +31,19 @@ async function carregarBase(){
 }
 function procurar(tag){
  if(!foundDatabase)return null;
- const indexed=foundDatabase.players&&foundDatabase.players[tag];
+ const players=foundDatabase.players&&typeof foundDatabase.players==="object"?foundDatabase.players:{};
+ const alvo=normalizarTag(tag);
+ // Não depende da capitalização nem da forma como a tag foi serializada no JSON.
+ let indexed=players[tag]||players[alvo]||null;
+ if(!indexed){
+  const key=Object.keys(players).find(k=>normalizarTag(k)===alvo||normalizarTag(players[k]&&players[k].tag)===alvo);
+  if(key)indexed=players[key];
+ }
  if(indexed){
   return {
-   tag, nick:indexed.nick||tag, regiao:indexed.region||"",
-   totalPartidas:indexed.totalGames||0, vitoriasBSC:indexed.winsInBSC||0,
-   companheiros:Array.isArray(indexed.topPlayers)?indexed.topPlayers.slice(0,5):[],
+   tag:alvo, nick:indexed.nick||indexed.name||alvo, regiao:indexed.region||"",
+   totalPartidas:Number(indexed.totalGames)||0, vitoriasBSC:Number(indexed.winsInBSC)||0,
+   companheiros:Array.isArray(indexed.topPlayers)?indexed.topPlayers.slice().sort((a,b)=>(Number(b.games)||0)-(Number(a.games)||0)).slice(0,5):[],
    profile:indexed, mes:""
   };
  }
