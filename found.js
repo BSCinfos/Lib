@@ -34,15 +34,17 @@ function procurar(tag){
  return null;
 }
 function profileFromApi(data,tag){
- const p=data&&data.data?data.data:(data&&data.player?data.player:data);
+ const official=data&&data.official?data.official:null;
+ const community=data&&data.community?(data.community.data||data.community.player||data.community):null;
+ const p=official?Object.assign({},community||{},official):((data&&data.data)?data.data:(data&&data.player?data.player:data));
  if(!p||(!p.tag&&!p.name))return null;
- const ranked=p.ranked||p.rankedStats||p.rank||{};
+ const ranked=(community&&(community.ranked||community.rankedStats||community.rank))||p.ranked||p.rankedStats||p.rank||{};
  const icon=p.icon&&typeof p.icon==="object"?p.icon.id:p.icon;
  const tier=ranked.tierName||ranked.name||ranked.rankName||p.rankedTierName||p.rankedTier||p.rankName||"";
  const points=ranked.elo??ranked.points??ranked.rating??p.rankedElo??p.rankedPoints??p.elo??null;
  const tierIcon=ranked.iconUrl||ranked.imageUrl||ranked.icon?.imageUrl||ranked.icon?.url||p.rankedIconUrl||"";
  const three=p["3vs3Victories"]??p["3v3Victories"]??p.x3vs3Victories??p.teamVictories??p.threeVsThreeWins??null;
- return {tag:normalizarTag(p.tag||tag),nick:p.name||p.nick||tag,iconId:icon,iconUrl:p.iconUrl||p.icon?.imageUrl||p.icon?.url||"",rankName:String(tier||"Não informado"),rankPoints:points,rankIcon:tierIcon,threeWins:three,trophies:p.trophies??null,source:"BrawlTools",updatedAt:new Date().toISOString()};
+ return {tag:normalizarTag(p.tag||tag),nick:p.name||p.nick||tag,iconId:icon,iconUrl:p.iconUrl||p.icon?.imageUrl||p.icon?.url||"",rankName:String(tier||"Não informado"),rankPoints:points,rankIcon:tierIcon,threeWins:three,trophies:p.trophies??null,source:official?"API oficial + BrawlTools":"BrawlTools",updatedAt:new Date().toISOString()};
 }
 async function consultarBrawlTools(tag){
  const clean=encodeURIComponent(tag.replace(/^#/,""));
