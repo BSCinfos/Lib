@@ -1439,17 +1439,17 @@ function renderizarDetalhesBrawler(brawler) {
     (async function calcularDetalhes() {
         const rows = Array.isArray(dadosFiltrados) ? dadosFiltrados : [];
         const alvo = String(brawler || '').trim().toUpperCase();
-        const partidasDeste = [];
+        let totalPicks = 0;
         const idsAlvo = new Set();
         const mapasStats = Object.create(null);
         let wins = 0;
 
-        for (let inicio = 0; inicio < rows.length; inicio += 3000) {
-            const limite = Math.min(inicio + 3000, rows.length);
+        for (let inicio = 0; inicio < rows.length; inicio += 800) {
+            const limite = Math.min(inicio + 800, rows.length);
             for (let i = inicio; i < limite; i++) {
                 const r = rows[i];
                 if (String(r.pick || '').trim().toUpperCase() !== alvo) continue;
-                partidasDeste.push(r);
+                totalPicks++;
                 if (parseInt(r.win, 10) === 1) wins++;
                 const id = String(r.id_partida || '');
                 if (id) idsAlvo.add(id);
@@ -1459,10 +1459,11 @@ function renderizarDetalhesBrawler(brawler) {
                 if (parseInt(r.win, 10) === 1) mapasStats[mapa].wins++;
             }
             if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
+            if (painel) painel.innerHTML = `<div class="placeholder-text">Carregando estatísticas do Brawler... ${Math.round((limite / Math.max(1, rows.length)) * 30)}%</div>`;
+            if (painel) painel.innerHTML = `<div class="placeholder-text">Montando confrontos e sinergias... ${45 + Math.round((limite / Math.max(1, rows.length)) * 35)}%</div>`;
             if (limite < rows.length) await new Promise(resolve => setTimeout(resolve, 0));
         }
 
-        const totalPicks = partidasDeste.length;
         if (!totalPicks) {
             if (requestId === window.__BSC_BRAWLER_DETAIL_REQUEST && painel)
                 painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
@@ -1474,14 +1475,15 @@ function renderizarDetalhesBrawler(brawler) {
         let totalBans = 0;
         const jogosComBans = new Set();
         const bans = Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : [];
-        for (let inicio = 0; inicio < bans.length; inicio += 4000) {
-            const limite = Math.min(inicio + 4000, bans.length);
+        for (let inicio = 0; inicio < bans.length; inicio += 1000) {
+            const limite = Math.min(inicio + 1000, bans.length);
             for (let i = inicio; i < limite; i++) {
                 const r = bans[i];
                 if (String(r.brawler_banido || '').trim().toUpperCase() === alvo) totalBans++;
                 if (r.id_partida) jogosComBans.add(String(r.id_partida));
             }
             if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
+            if (painel) painel.innerHTML = `<div class="placeholder-text">Carregando estatísticas do Brawler... ${30 + Math.round((limite / Math.max(1, bans.length)) * 15)}%</div>`;
             if (limite < bans.length) await new Promise(resolve => setTimeout(resolve, 0));
         }
         const totalJogosComBans = jogosComBans.size;
@@ -1489,8 +1491,8 @@ function renderizarDetalhesBrawler(brawler) {
 
         // Segunda passagem apenas pelas partidas que realmente contêm o Brawler escolhido.
         const jogos = new Map();
-        for (let inicio = 0; inicio < rows.length; inicio += 4000) {
-            const limite = Math.min(inicio + 4000, rows.length);
+        for (let inicio = 0; inicio < rows.length; inicio += 800) {
+            const limite = Math.min(inicio + 800, rows.length);
             for (let i = inicio; i < limite; i++) {
                 const r = rows[i];
                 const id = String(r.id_partida || '');
@@ -1512,11 +1514,18 @@ function renderizarDetalhesBrawler(brawler) {
         // divididas em blocos: eram etapas síncronas que ainda podiam travar
         // a página depois das leituras principais.
         const confrontos = [];
-        const jogosLista = Array.from(jogos.values());
-        for (let inicio = 0; inicio < jogosLista.length; inicio += 700) {
-            const limite = Math.min(inicio + 700, jogosLista.length);
-            for (let i = inicio; i < limite; i++) {
-                const teams = jogosLista[i];
+        const jogosIterator = jogos.values();
+        let jogosProcessados = 0;
+        let lote;
+        while (true) {
+            lote = [];
+            for (let n = 0; n < 500; n++) {
+                const proximo = jogosIterator.next();
+                if (proximo.done) break;
+                lote.push(proximo.value);
+            }
+            if (!lote.length) break;
+            for (const teams of lote) {
                 const sides = Array.from(teams.values());
                 if (sides.length !== 2) continue;
                 for (let sideIndex = 0; sideIndex < sides.length; sideIndex++) {
@@ -1530,14 +1539,16 @@ function renderizarDetalhesBrawler(brawler) {
                     });
                 }
             }
+            jogosProcessados += lote.length;
             if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
-            if (limite < jogosLista.length) await new Promise(resolve => setTimeout(resolve, 0));
+            if (painel) painel.innerHTML = '<div class="placeholder-text">Finalizando confrontos e sinergias... ' + Math.min(90, 80 + Math.round((jogosProcessados / Math.max(1, jogos.size)) * 10)) + '%</div>';
+            await new Promise(resolve => setTimeout(resolve, 0));
         }
 
         const statsContra = Object.create(null);
         const statsSinergia = Object.create(null);
-        for (let inicio = 0; inicio < confrontos.length; inicio += 700) {
-            const limite = Math.min(inicio + 700, confrontos.length);
+        for (let inicio = 0; inicio < confrontos.length; inicio += 300) {
+            const limite = Math.min(inicio + 300, confrontos.length);
             for (let i = inicio; i < limite; i++) {
                 const confronto = confrontos[i];
                 for (const name of confronto.teammates) {
@@ -1553,6 +1564,7 @@ function renderizarDetalhesBrawler(brawler) {
                 }
             }
             if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
+            if (painel) painel.innerHTML = '<div class="placeholder-text">Calculando estatísticas finais... ' + (90 + Math.round((limite / Math.max(1, confrontos.length)) * 9)) + '%</div>';
             if (limite < confrontos.length) await new Promise(resolve => setTimeout(resolve, 0));
         }
         const matchups = Object.entries(statsContra).map(([nome, s]) => ({
