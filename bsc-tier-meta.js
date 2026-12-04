@@ -78,7 +78,7 @@
  }
  function injectCss(){if(d.getElementById('bsc-tier-meta-css'))return;var l=d.createElement('link');l.id='bsc-tier-meta-css';l.rel='stylesheet';l.href='bsc-tier-meta.css?v=20261204-tier-pickrate';d.head.appendChild(l);}
  function start(){
-  injectCss();ensureScreen();installNav();ensureApi(function(){render();});
+  injectCss();ensureScreen();installNav();ensureApi(function(){render();if(typeof w.renderizarMeta==='function')w.renderizarMeta();});
   var n=0,t=setInterval(function(){installNav();if(++n>40)clearInterval(t);},500);
   d.addEventListener('bscinfos:nav-ready',installNav);
  }
