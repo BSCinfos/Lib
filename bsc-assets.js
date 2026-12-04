@@ -162,9 +162,10 @@
     local.then(function () {
       if (cache) { Object.assign(B, cache.b || {}); Object.assign(M, cache.m || {}); Object.assign(G, cache.g || {}); }
       ready = true; agendar();
-      // Atualiza os ícones por API mesmo com cache, para migrar caches antigos
-      // que não armazenavam PINs nem imagens de modos.
-      carregarAPI();
+      // O catálogo válido de 24h evita repetir as três leituras externas
+      // (Brawlers, mapas e modos) em cada abertura de página/região.
+      var cacheCompleto = cache && Object.keys(B).length && Object.keys(M).length && Object.keys(G).length;
+      if (!cacheCompleto) carregarAPI();
     });
     new MutationObserver(agendar).observe(d.body, { childList: true, subtree: true });
   }
