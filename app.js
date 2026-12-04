@@ -1508,32 +1508,53 @@ function renderizarDetalhesBrawler(brawler) {
             if (limite < rows.length) await new Promise(resolve => setTimeout(resolve, 0));
         }
 
+        // A montagem dos confrontos e a soma de sinergias também são
+        // divididas em blocos: eram etapas síncronas que ainda podiam travar
+        // a página depois das leituras principais.
         const confrontos = [];
-        jogos.forEach(teams => {
-            const sides = Array.from(teams.values());
-            if (sides.length !== 2) return;
-            sides.forEach((own, sideIndex) => {
-                if (!own.picks.has(alvo)) return;
-                const enemy = sides[1 - sideIndex];
-                confrontos.push({
-                    won: own.win,
-                    teammates: Array.from(own.picks).filter(name => name !== alvo),
-                    enemies: Array.from(enemy.picks)
-                });
-            });
-        });
+        const jogosLista = Array.from(jogos.values());
+        for (let inicio = 0; inicio < jogosLista.length; inicio += 700) {
+            const limite = Math.min(inicio + 700, jogosLista.length);
+            for (let i = inicio; i < limite; i++) {
+                const teams = jogosLista[i];
+                const sides = Array.from(teams.values());
+                if (sides.length !== 2) continue;
+                for (let sideIndex = 0; sideIndex < sides.length; sideIndex++) {
+                    const own = sides[sideIndex];
+                    if (!own.picks.has(alvo)) continue;
+                    const enemy = sides[1 - sideIndex];
+                    confrontos.push({
+                        won: own.win,
+                        teammates: Array.from(own.picks).filter(name => name !== alvo),
+                        enemies: Array.from(enemy.picks)
+                    });
+                }
+            }
+            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
+            if (limite < jogosLista.length) await new Promise(resolve => setTimeout(resolve, 0));
+        }
 
-        let statsContra = {}, statsSinergia = {};
-        confrontos.forEach(confronto => {
-            confronto.teammates.forEach(name => {
-                const s = statsSinergia[name] || (statsSinergia[name] = { matches: 0, bwWins: 0 });
-                s.matches++; if (confronto.won) s.bwWins++;
-            });
-            confronto.enemies.forEach(name => {
-                const s = statsContra[name] || (statsContra[name] = { matches: 0, bwWins: 0, bwLosses: 0 });
-                s.matches++; if (confronto.won) s.bwWins++; else s.bwLosses++;
-            });
-        });
+        const statsContra = Object.create(null);
+        const statsSinergia = Object.create(null);
+        for (let inicio = 0; inicio < confrontos.length; inicio += 700) {
+            const limite = Math.min(inicio + 700, confrontos.length);
+            for (let i = inicio; i < limite; i++) {
+                const confronto = confrontos[i];
+                for (const name of confronto.teammates) {
+                    const s = statsSinergia[name] || (statsSinergia[name] = { matches: 0, bwWins: 0 });
+                    s.matches++;
+                    if (confronto.won) s.bwWins++;
+                }
+                for (const name of confronto.enemies) {
+                    const s = statsContra[name] || (statsContra[name] = { matches: 0, bwWins: 0, bwLosses: 0 });
+                    s.matches++;
+                    if (confronto.won) s.bwWins++;
+                    else s.bwLosses++;
+                }
+            }
+            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
+            if (limite < confrontos.length) await new Promise(resolve => setTimeout(resolve, 0));
+        }
         const matchups = Object.entries(statsContra).map(([nome, s]) => ({
             nome, matches: s.matches, wins: s.bwWins, losses: s.bwLosses,
             wr: (s.bwWins / s.matches) * 100, pr: (s.matches / Math.max(1, totalPicks)) * 100
