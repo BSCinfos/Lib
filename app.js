@@ -1125,6 +1125,17 @@ function anoMesDosFiltros() {
 
 function renderizarMeta() {
     const container = document.getElementById('conteudo-meta');
+    const classApi = window.BSC_BRAWLER_CLASS;
+    const selectedClass = window.BSC_META_CLASS_FILTER || 'all';
+    const metaRows = selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function'
+        ? dadosFiltrados
+        : dadosFiltrados.filter(row => classApi.classOf(row.pick) === selectedClass);
+    const classNames = classApi && typeof classApi.brawlers === 'function'
+        ? Array.from(new Set(classApi.brawlers().map(b => b && b.class && b.class.name).filter(Boolean))).sort()
+        : [];
+    const classIcon = selectedClass !== 'all' && classApi && classApi.classIconMarkup
+        ? classApi.classIconMarkup(selectedClass)
+        : '';
     let sMap = {}, sAll = {}, bMap = {}, bAll = {}, mSet = new Set(), pMap = {}, tPU = 0, jBMap = {}, jBT = new Set();
     let iS = document.getElementById('sample-picks-meta'), samplePicks = iS ? parseInt(iS.value) || 1 : 1;
     const _am = anoMesDosFiltros();
@@ -1134,7 +1145,7 @@ function renderizarMeta() {
     // Contagem por mapa (ids distintos) separada em amistosas, torneio e matcherino.
     const tiposMapa = {};
 
-    dadosFiltrados.forEach(row => {
+    metaRows.forEach(row => {
         let b = (row.pick || '').toUpperCase(), map = row.mapa || "Desconhecido", mode = row.modo || "Desconhecido";
         if(!b) return;
         
@@ -1155,7 +1166,7 @@ function renderizarMeta() {
         }
     });
 
-    dadosBansFiltrados.forEach(row => {
+    (selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function' ? dadosBansFiltrados : dadosBansFiltrados.filter(row => classApi.classOf(row.brawler_banido) === selectedClass)).forEach(row => {
         let b = (row.brawler_banido || '').toUpperCase(), map = row.mapa || 'Unknown', mode = row.modo || 'Unknown';
         if (!b) return;
         if (!bMap[mode]) bMap[mode] = {}; if (!bMap[mode][map]) bMap[mode][map] = {};
@@ -1206,7 +1217,7 @@ function renderizarMeta() {
             </div>`;
     };
 
-    let html = ``;
+    let html = `<div class="bsc-meta-class-filter"><div class="bsc-meta-class-filter-title"><strong>FILTRAR POR CLASSE</strong><small>As tabelas abaixo exibem somente Brawlers da classe escolhida</small></div><div class="bsc-meta-class-filter-control">${classIcon}<select id="bsc-meta-class-filter"><option value="all" ${selectedClass === 'all' ? 'selected' : ''}>Todas as classes</option>${classNames.map(name => `<option value="${name.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${selectedClass === name ? 'selected' : ''}>${name}</option>`).join('')}</select></div></div>`;
 
     // TOP 3 mapas mais jogados de cada modo (contagem de id_partida) — amistosas + torneio + matcherino.
     const ORDEM_MODOS = ['Brawl Ball', 'Gem Grab', 'Hot Zone', 'Heist', 'Bounty', 'Knockout'];
@@ -1284,7 +1295,14 @@ function renderizarMeta() {
                 </tbody>
             </table></div></div>`;
     }
-   if (container) container.innerHTML = html || `<p style="padding:20px; text-align:center;">Nenhum dado encontrado para os filtros atuais na ${_REGIAO}.</p>`;
+   if (container) {
+        container.innerHTML = html || `<p style="padding:20px; text-align:center;">Nenhum dado encontrado para os filtros atuais na ${_REGIAO}.</p>`;
+        const classSelect = document.getElementById('bsc-meta-class-filter');
+        if (classSelect) classSelect.addEventListener('change', function () {
+            window.BSC_META_CLASS_FILTER = this.value;
+            renderizarMeta();
+        });
+    }
 
     tornarTabelasOrdenaveis();
 }
