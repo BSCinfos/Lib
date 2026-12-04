@@ -38,13 +38,15 @@ function profileFromApi(data,tag){
  const community=data&&data.community?(data.community.data||data.community.player||data.community):null;
  const p=official?Object.assign({},community||{},official):((data&&data.data)?data.data:(data&&data.player?data.player:data));
  if(!p||(!p.tag&&!p.name))return null;
- const ranked=(community&&(community.ranked||community.rankedStats||community.rank))||p.ranked||p.rankedStats||p.rank||{};
+ const ranked=(community&&(community.ranked||community.rankedStats||community.rank||community.currentRanked))||p.ranked||p.rankedStats||p.rank||p.currentRanked||{};
+ const currentRank=ranked.current||ranked.currentRank||ranked.currentSeason||ranked;
+ const tier=currentRank.tierName||currentRank.rankName||currentRank.name||currentRank.tier?.name||ranked.tierName||ranked.name||p.rankedTierName||p.rankedTier||p.rankName||"";
+ const points=currentRank.elo??currentRank.points??currentRank.rating??currentRank.score??ranked.elo??ranked.points??p.rankedElo??p.rankedPoints??p.elo??null;
+ const rankId=currentRank.tier?.id??currentRank.tierId??currentRank.rankId??ranked.tierId??null;
+ const tierIcon=currentRank.iconUrl||currentRank.imageUrl||currentRank.icon?.imageUrl||currentRank.icon?.url||ranked.iconUrl||ranked.imageUrl||p.rankedIconUrl||"";
  const icon=p.icon&&typeof p.icon==="object"?p.icon.id:p.icon;
- const tier=ranked.tierName||ranked.name||ranked.rankName||p.rankedTierName||p.rankedTier||p.rankName||"";
- const points=ranked.elo??ranked.points??ranked.rating??p.rankedElo??p.rankedPoints??p.elo??null;
- const tierIcon=ranked.iconUrl||ranked.imageUrl||ranked.icon?.imageUrl||ranked.icon?.url||p.rankedIconUrl||"";
- const three=p["3vs3Victories"]??p["3v3Victories"]??p.x3vs3Victories??p.teamVictories??p.threeVsThreeWins??null;
- return {tag:normalizarTag(p.tag||tag),nick:p.name||p.nick||tag,iconId:icon,iconUrl:p.iconUrl||p.icon?.imageUrl||p.icon?.url||"",rankName:String(tier||"Não informado"),rankPoints:points,rankIcon:tierIcon,threeWins:three,trophies:p.trophies??null,source:official?"API oficial + BrawlTools":"BrawlTools",updatedAt:new Date().toISOString()};
+ const three=p["3vs3Victories"]??p["3v3Victories"]??p.x3vs3Victories??p.teamVictories??p.threeVsThreeWins??p.victories3v3??null;
+ return {tag:normalizarTag(p.tag||tag),nick:p.name||p.nick||tag,iconId:icon,iconUrl:p.iconUrl||p.icon?.imageUrl||p.icon?.url||"",rankName:String(tier||"Não informado"),rankPoints:points,rankIcon:tierIcon,rankId:rankId,threeWins:three,trophies:p.trophies??null,source:official?"API oficial + BrawlTools":"BrawlTools",updatedAt:new Date().toISOString()};
 }
 function listaDeBatalhas(payload){
  if(Array.isArray(payload))return payload;
