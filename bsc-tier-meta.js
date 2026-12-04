@@ -51,7 +51,7 @@
   var html='<header class="bsc-tier-header"><h2>BRAWL STARS TIER LIST</h2><p>PickRate de ALL MODES · Região '+esc(w.REGIAO_ATUAL||'SA')+' · PickRate = picks do Brawler ÷ total de picks</p></header>';
   order.forEach(function(t){
    var group=list.filter(function(x){return x.tier===t;});
-   html+='<section class="bsc-tier-row" style="--tier-color:'+colors[t]+'"><div class="bsc-tier-label">'+t+'</div><div class="bsc-tier-pins">'+
+   var ranges={S:'100% – 2,5%',A:'2,4% – 1,8%',B:'1,7% – 1,3%',C:'1,2% – 0,8%',D:'0,7% – 0,4%',E:'0,3% – 0%'};\n   html+='<section class="bsc-tier-row" style="--tier-color:'+colors[t]+'"><div class="bsc-tier-label"><strong>'+t+'</strong><small>'+ranges[t]+'</small></div><div class="bsc-tier-pins">'+
     (group.length?group.map(function(x){return '<article class="bsc-tier-brawler" title="'+esc(x.name)+' · '+x.pr.toFixed(2)+'% PickRate · '+x.wr.toFixed(1)+'% WR"><img src="'+esc(x.pin||'brawlers/default.png')+'" alt="'+esc(x.name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'"><span>'+esc(x.name)+'</span><small>'+x.pr.toFixed(2)+'% PR · '+x.picks+' picks</small></article>';}).join(''):'<span class="bsc-tier-empty">Sem Brawlers nesta faixa.</span>')+
    '</div></section>';
   });
