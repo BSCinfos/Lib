@@ -441,7 +441,7 @@
       var maps = Object.keys(stats.mapStats).filter(function(k){return k.indexOf(cls+'|')===0;})
         .map(function(k){return {name:k.slice(cls.length+1),n:stats.mapStats[k]};})
         .filter(function(x){
-          if(!activeRotation)return true;
+          if(!activeRotation)return false;
           var allowed = Object.keys(activeRotation).some(function(mode){
             return Array.isArray(activeRotation[mode]) && activeRotation[mode].some(function(map){return norm(map)===norm(x.name);});
           });
