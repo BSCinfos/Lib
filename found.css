@@ -51,3 +51,8 @@
 .found-player-chip small{font-size:9px}
 .found-card-source{overflow-wrap:anywhere}
 @media(max-width:600px){.found-extra-block{padding:9px}.found-mode-chip{padding:6px}.found-mode-icon{width:20px;height:20px}}
+
+/* Perfil ocupa a largura disponível, inclusive em telas estreitas. */
+.found-results{grid-template-columns:minmax(0,1fr)!important;width:100%}
+.found-profile-card{grid-template-columns:96px minmax(0,1fr);width:100%;max-width:none}
+@media(max-width:600px){.found-profile-card{grid-template-columns:68px minmax(0,1fr);width:100%}}
