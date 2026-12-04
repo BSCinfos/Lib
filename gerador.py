@@ -478,8 +478,35 @@ def gerar_base_found():
     print(f"[FOUND] Índice atualizado: {len(saida)} tags com partidas do histórico BSC.")
 
 
+def leitura_esta_pendente():
+    """Permite que o workflow verifique a cada 5 min, mas só inicia coleta após 20 min."""
+    if not os.path.exists(ARQUIVO_STATUS_BOT):
+        return True
+    try:
+        with open(ARQUIVO_STATUS_BOT, "r", encoding="utf-8") as arquivo:
+            status = json.load(arquivo)
+        ultima = str(status.get("ultima_leitura", "")).strip()
+        if not ultima:
+            return True
+        instante = datetime.fromisoformat(ultima.replace("Z", "+00:00"))
+        if instante.tzinfo is None:
+            instante = instante.replace(tzinfo=timezone.utc)
+        decorrido = (datetime.now(timezone.utc) - instante.astimezone(timezone.utc)).total_seconds()
+        restante = INTERVALO_LEITURA_MIN * 60 - decorrido
+        if restante > 0:
+            print(f"[AGENDA] Última leitura concluída há {int(decorrido // 60)} min. Nova coleta ainda não venceu; próxima tentativa em até 5 min.")
+            return False
+        return True
+    except Exception as erro:
+        # Status inválido nunca deve bloquear a coleta; registra e tenta recuperar.
+        print(f"[AGENDA] Não foi possível interpretar {ARQUIVO_STATUS_BOT}: {erro}. Iniciando leitura para recuperar.")
+        return True
+
+
 def minerar_dados():
     global MAPEAMENTO_PLAYERS, CHAVE_ATUAL_NUM, API_KEY
+    if not leitura_esta_pendente():
+        return
     if not API_KEY:
         raise RuntimeError("Nenhuma chave da API configurada. Cadastre BRAWL_STARS_API_KEY_1 (e BRAWL_STARS_API_KEY_2) nos Secrets do GitHub e disponibilize-as no workflow.")
     tags_torneio = set()
