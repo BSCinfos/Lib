@@ -34,10 +34,23 @@ function procurar(tag){
  return null;
 }
 function profileFromApi(data,tag){
- const official=data&&data.official?data.official:null;
- const community=data&&data.community?(data.community.data||data.community.player||data.community):null;
- const p=official?Object.assign({},community||{},official):((data&&data.data)?data.data:(data&&data.player?data.player:data));
- if(!p||(!p.tag&&!p.name))return null;
+ const unwrapPlayer=value=>{
+  let current=value;
+  for(let i=0;i<4&&current&&typeof current==="object";i++){
+   if(current.player&&typeof current.player==="object"){current=current.player;continue;}
+   if(current.profile&&typeof current.profile==="object"){current=current.profile;continue;}
+   if(current.data&&typeof current.data==="object"&&!current.tag&&!current.name){current=current.data;continue;}
+   break;
+  }
+  return current&&typeof current==="object"?current:null;
+ };
+ // A resposta comunitária é passada dentro de {community: ...}; antes o parser
+ // ignorava esse ramo ao escolher o objeto do jogador e sempre caía no histórico.
+ const community=unwrapPlayer(data&&data.community);
+ const official=unwrapPlayer(data&&data.official);
+ const root=unwrapPlayer(data);
+ const p=Object.assign({},community||{},official||(!community?root||{}:{}));
+ if(!p.tag&&!p.name&&!p.playerTag&&!p.nick)return null;
  const ranked=(community&&(community.ranked||community.rankedStats||community.rank||community.currentRanked))||p.ranked||p.rankedStats||p.rank||p.currentRanked||{};
  const currentRank=ranked.current||ranked.currentRank||ranked.currentSeason||ranked;
  const tier=currentRank.tierName||currentRank.rankName||currentRank.name||currentRank.tier?.name||ranked.tierName||ranked.name||p.rankedTierName||p.rankedTier||p.rankName||"";
@@ -46,7 +59,8 @@ function profileFromApi(data,tag){
  const tierIcon=currentRank.iconUrl||currentRank.imageUrl||currentRank.icon?.imageUrl||currentRank.icon?.url||ranked.iconUrl||ranked.imageUrl||p.rankedIconUrl||"";
  const icon=p.icon&&typeof p.icon==="object"?p.icon.id:p.icon;
  const three=p["3vs3Victories"]??p["3v3Victories"]??p.x3vs3Victories??p.teamVictories??p.threeVsThreeWins??p.victories3v3??null;
- return {tag:normalizarTag(p.tag||tag),nick:p.name||p.nick||tag,iconId:icon,iconUrl:p.iconUrl||p.icon?.imageUrl||p.icon?.url||"",rankName:String(tier||"Não informado"),rankPoints:points,rankIcon:tierIcon,rankId:rankId,threeWins:three,trophies:p.trophies??null,source:official?"API oficial + BrawlTools":"BrawlTools",updatedAt:new Date().toISOString()};
+ const playerTag=p.tag||p.playerTag||tag;
+ return {tag:normalizarTag(playerTag),nick:p.name||p.nick||p.username||tag,iconId:icon,iconUrl:p.iconUrl||p.icon?.imageUrl||p.icon?.url||"",rankName:String(tier||"Não informado"),rankPoints:points,rankIcon:tierIcon,rankId:rankId,threeWins:three,trophies:p.trophies??null,source:official?"API oficial + BrawlTools":"BrawlTools",updatedAt:new Date().toISOString()};
 }
 function listaDeBatalhas(payload){
  if(Array.isArray(payload))return payload;
