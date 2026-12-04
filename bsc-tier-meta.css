@@ -37,3 +37,8 @@
 .bsc-meta-class-filter-control{display:flex;align-items:center;gap:8px}
 .bsc-meta-class-filter-control img{width:28px;height:28px;object-fit:contain}
 #bsc-meta-class-filter{min-width:155px;max-width:220px;padding:9px 11px;background:#101d31;color:#fff;border:1px solid #35577e;border-radius:8px;font-weight:800}
+
+.bsc-tier-label{flex-direction:column;gap:3px}
+.bsc-tier-label strong{font-size:27px;line-height:1}
+.bsc-tier-label small{font-size:8px;font-weight:800;white-space:nowrap;color:rgba(255,255,255,.9)}
+.found-3v3-icon{width:25px;height:25px;object-fit:contain;display:inline-block;vertical-align:middle}
