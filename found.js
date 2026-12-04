@@ -97,11 +97,21 @@ function detalhesBatalhas(payload,tag){
  };
 }
 async function consultarBrawlTools(tag){
- const clean=encodeURIComponent(tag);
- const base=BRAWLTOOLS_BASE+"/players/"+clean;
- const response=await fetch(base,{headers:{"Accept":"application/json"},cache:"no-store"});
- if(!response.ok)throw new Error("BrawlTools player HTTP "+response.status);
- const data=await response.json();
+ // Algumas rotas comunitárias aceitam a tag com # e outras sem o prefixo.
+ // Tenta as duas formas, sem repetir a consulta quando a primeira funciona.
+ const candidates=[tag,String(tag||"").replace(/^#/,"")];
+ let data=null,base="";
+ let lastStatus="sem resposta";
+ for(const candidate of candidates){
+  if(!candidate)continue;
+  const url=BRAWLTOOLS_BASE+"/players/"+encodeURIComponent(candidate);
+  try{
+   const response=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"});
+   if(!response.ok){lastStatus="HTTP "+response.status;continue;}
+   data=await response.json();base=url;break;
+  }catch(e){lastStatus=e&&e.message||"falha de rede";}
+ }
+ if(!data)throw new Error("BrawlTools player "+lastStatus);
  const profile=profileFromApi({community:data},tag);
  if(!profile)throw new Error("A API comunitária não retornou um perfil válido.");
  try{
