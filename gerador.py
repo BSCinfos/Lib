@@ -373,6 +373,111 @@ def gravar_status_bot(novas_partidas=0):
     print(f"[STATUS] {ARQUIVO_STATUS_BOT} atualizado. Próxima leitura prevista: {dados['proxima_leitura']}")
 
 
+def gerar_base_found():
+    """
+    Publica um índice de FOUND a partir do histórico que o próprio bot já leu.
+    Não depende mais de APIs comunitárias externas para mostrar partidas,
+    modos e companheiros conhecidos pelo BSC.
+    """
+    if not os.path.exists(ARQUIVO_BRUTO):
+        print("[FOUND] Histórico ainda não existe; índice não foi gerado.")
+        return
+    try:
+        df = pd.read_csv(ARQUIVO_BRUTO, dtype=str).fillna("")
+    except Exception as e:
+        print(f"[FOUND] Não foi possível ler o histórico: {e}")
+        return
+    obrigatorias = {"id_partida", "player_tag", "player_name", "modo", "mapa"}
+    if df.empty or not obrigatorias.issubset(df.columns):
+        print("[FOUND] Histórico sem as colunas necessárias; índice preservado.")
+        return
+
+    jogadores = {}
+    for pid, grupo in df.groupby("id_partida", sort=False):
+        primeira = grupo.iloc[0]
+        tags = [x.strip().upper() for x in str(primeira.get("id_players", "")).split(";") if x.strip()]
+        nomes = [x.strip() for x in str(primeira.get("name_players", "")).split(";")]
+        if len(tags) != 6:
+            linhas = grupo.drop_duplicates(subset=["player_tag"], keep="last")
+            tags = [str(x).strip().upper() for x in linhas["player_tag"].tolist()[:6] if str(x).strip()]
+            nomes = [str(x).strip() for x in linhas["player_name"].tolist()[:6]]
+        if len(tags) != 6:
+            continue
+
+        modo = str(primeira.get("modo", "") or "Modo não identificado")
+        mapa = str(primeira.get("mapa", "") or "Mapa não identificado")
+        time_id = str(pid).split("_", 1)[0]
+        regiao = str(primeira.get("regiao", "") or "")
+        tipo = str(primeira.get("tipo", "") or "")
+        win_por_tag = {
+            str(row.get("player_tag", "")).strip().upper(): str(row.get("win", ""))
+            for _, row in grupo.iterrows()
+        }
+
+        for idx, tag in enumerate(tags):
+            if not tag.startswith("#"):
+                tag = "#" + tag
+            nome = nomes[idx] if idx < len(nomes) and nomes[idx] else tag
+            item = jogadores.setdefault(tag, {
+                "tag": tag, "nick": nome, "region": regiao,
+                "totalGames": 0, "winsInBSC": 0,
+                "modeCounts": {}, "teammates": {},
+                "recentMatch": None, "_latest": ""
+            })
+            item["totalGames"] += 1
+            item["nick"] = nome or item["nick"]
+            if regiao:
+                item["region"] = regiao
+            if win_por_tag.get(tag) == "1":
+                item["winsInBSC"] += 1
+            item["modeCounts"][modo] = item["modeCounts"].get(modo, 0) + 1
+
+            lado_inicio = 0 if idx < 3 else 3
+            for outro_idx in range(lado_inicio, lado_inicio + 3):
+                if outro_idx == idx or outro_idx >= len(tags):
+                    continue
+                outro_tag = tags[outro_idx]
+                if not outro_tag.startswith("#"):
+                    outro_tag = "#" + outro_tag
+                outro_nome = nomes[outro_idx] if outro_idx < len(nomes) and nomes[outro_idx] else outro_tag
+                companheiro = item["teammates"].setdefault(outro_tag, {"tag": outro_tag, "name": outro_nome, "games": 0})
+                companheiro["games"] += 1
+                companheiro["name"] = outro_nome or companheiro["name"]
+
+            if time_id >= item["_latest"]:
+                item["_latest"] = time_id
+                item["recentMatch"] = {
+                    "time": time_id, "mode": modo, "map": mapa,
+                    "result": "Vitória" if win_por_tag.get(tag) == "1" else ("Derrota" if win_por_tag.get(tag) == "0" else ""),
+                    "type": tipo
+                }
+
+    saida = {}
+    for tag, item in jogadores.items():
+        modes = [{"name": name, "count": count} for name, count in item["modeCounts"].items()]
+        modes.sort(key=lambda x: x["count"], reverse=True)
+        mates = list(item["teammates"].values())
+        mates.sort(key=lambda x: x["games"], reverse=True)
+        saida[tag] = {
+            "tag": tag, "nick": item["nick"], "region": item["region"],
+            "totalGames": item["totalGames"], "winsInBSC": item["winsInBSC"],
+            "topModes": modes[:5], "topPlayers": mates[:5],
+            "recentMatch": item["recentMatch"]
+        }
+
+    os.makedirs("api", exist_ok=True)
+    destino = "api/found_players.json"
+    temporario = destino + ".tmp"
+    with open(temporario, "w", encoding="utf-8") as arquivo:
+        json.dump({
+            "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "players": saida
+        }, arquivo, ensure_ascii=False, separators=(",", ":"))
+        arquivo.write("\n")
+    os.replace(temporario, destino)
+    print(f"[FOUND] Índice atualizado: {len(saida)} tags com partidas do histórico BSC.")
+
+
 def minerar_dados():
     global MAPEAMENTO_PLAYERS, CHAVE_ATUAL_NUM, API_KEY
     if not API_KEY:
@@ -687,6 +792,7 @@ def minerar_dados():
     # Portanto, ele não depende de mês/data e continua correto mesmo quando
     # a execução atual não adiciona partidas novas.
     atualizar_rosters_automaticos()
+    gerar_base_found()
 
     gravar_status_bot(stats.get('items_novos', 0))
 
