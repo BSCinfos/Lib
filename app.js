@@ -2451,44 +2451,46 @@ function tornarTabelasOrdenaveis() {
 function renderizarSidebarMapas() {
     const sidebar = document.getElementById('sidebar-mapas');
     if (!sidebar) return;
-    
-    // Identificar todos os modos e mapas disponíveis nos dados filtrados
-    let modosMapas = {};
-    dadosFiltrados.forEach(r => {
-        let modo = r.modo || "Desconhecido";
-        let mapa = r.mapa || "Desconhecido";
-        if(!modosMapas[modo]) modosMapas[modo] = new Set();
-        modosMapas[modo].add(mapa);
-    });
 
-    let html = `<h3 style="margin-bottom: 15px; color: var(--accent-hover, #fff);">MODOS E MAPAS</h3>`;
-    
-    Object.keys(modosMapas).sort().forEach(modo => {
-        let cleanMode = formatImg(modo);
-        html += `
-            <div style="margin-bottom: 15px;">
-                <div style="display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 14px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 4px;">
-                    <img src="element/modes/${cleanMode}.png" style="width: 20px;" onerror="fallbackImagem(this,'element/modes/default.png')">
-                    ${modo.toUpperCase()}
-                </div>
-                <div style="padding-left: 10px; margin-top: 5px;">
-        `;
-        
-        Array.from(modosMapas[modo]).sort().forEach(mapa => {
-            let cleanMap = formatImg(mapa);
-            html += `
-                <div class="sidebar-item" onclick="selecionarMapa('${modo}', '${mapa}')" style="display: flex; align-items: center; gap: 8px; padding: 6px; cursor: pointer; font-size: 13px;">
-                    <img src="element/maps/${cleanMap}.png" style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px;" onerror="fallbackImagem(this,'element/maps/default.png')">
-                    <span>${mapa}</span>
-                </div>
-            `;
-        });
-        html += `</div></div>`;
+    // dadosFiltrados já respeita os filtros de data e demais filtros ativos.
+    // Cada id_partida conta uma única vez por mapa, não uma vez por jogador.
+    const mapas = new Map();
+    (dadosFiltrados || []).forEach(row => {
+        const modo = row.modo || "Desconhecido";
+        const mapa = row.mapa || "Desconhecido";
+        if (mapa === "Desconhecido") return;
+        if (!mapas.has(mapa)) mapas.set(mapa, {count:0, modes:new Map(), seen:new Set()});
+        const item = mapas.get(mapa);
+        const id = String(row.id_partida || "");
+        if (id && !item.seen.has(id)) {
+            item.seen.add(id);
+            item.count++;
+            item.modes.set(modo, (item.modes.get(modo) || 0) + 1);
+        }
     });
-    
+    const top3 = Array.from(mapas.entries())
+        .map(([name,data]) => ({name,count:data.count,modes:data.modes}))
+        .sort((a,b) => b.count-a.count || a.name.localeCompare(b.name,'pt-BR'))
+        .slice(0,3);
+    if (!top3.length) {
+        sidebar.innerHTML = '<h3>TOP 3 MAPAS MAIS JOGADOS</h3><p>Sem mapas nos filtros atuais.</p>';
+        return;
+    }
+    const modeOrder = Array.from(new Set(top3.flatMap(x => Array.from(x.modes.keys())))).sort();
+    let html = '<h3 style="margin-bottom:15px;color:var(--accent-hover,#fff)">TOP 3 MAPAS MAIS JOGADOS</h3>';
+    modeOrder.forEach(modo => {
+        const maps = top3.filter(x => x.modes.has(modo));
+        if (!maps.length) return;
+        html += '<div style="margin-bottom:15px"><div style="display:flex;align-items:center;gap:10px;font-weight:bold;font-size:14px;background:rgba(255,255,255,.05);padding:8px;border-radius:4px"><img src="element/modes/' + formatImg(modo) + '.png" style="width:20px" onerror="fallbackImagem(this,\'element/modes/default.png\')">' + String(modo).toUpperCase() + '</div><div style="padding-left:10px;margin-top:5px">';
+        maps.forEach(item => {
+            const safeMode = String(modo).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+            const safeMap = String(item.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+            html += '<div class="sidebar-item" onclick="selecionarMapa(\'' + safeMode + '\',\'' + safeMap + '\')" style="display:flex;align-items:center;gap:8px;padding:6px;cursor:pointer;font-size:13px"><img src="element/maps/' + formatImg(item.name) + '.png" style="width:30px;height:30px;object-fit:cover;border-radius:4px" onerror="fallbackImagem(this,\'element/maps/default.png\')"><span>' + item.name + '</span><small style="margin-left:auto">' + item.count + ' partidas</small></div>';
+        });
+        html += '</div></div>';
+    });
     sidebar.innerHTML = html;
 }
-
 function selecionarMapa(modo, mapa) {
     mapaSelecionadoInfo = { modo, mapa };
     renderizarDetalhesMapa(modo, mapa);
