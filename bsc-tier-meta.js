@@ -14,11 +14,12 @@
  function classOf(name){try{return api()&&api().classOf?api().classOf(name):'';}catch(e){return '';}}
  function pin(name){try{return api()&&api().pin?api().pin(name):'';}catch(e){return '';}}
  function tierFor(pr){
-  if(pr>=2.5)return 'S';
-  if(pr>=1.8)return 'A';
-  if(pr>=1.3)return 'B';
-  if(pr>=0.8)return 'C';
-  if(pr>=0.4)return 'D';
+  var value=Number(pr.toFixed(1));
+  if(value>=2.5)return 'S';
+  if(value>=1.8)return 'A';
+  if(value>=1.3)return 'B';
+  if(value>=0.8)return 'C';
+  if(value>=0.4)return 'D';
   return 'E';
  }
  function ensureScreen(){
