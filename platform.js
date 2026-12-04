@@ -289,7 +289,7 @@
                 const previous = document.querySelector("script[data-bsc-brawler-class]");
                 if (previous) previous.remove();
                 const script = document.createElement("script");
-                script.src = "bsc-brawler-class.js?v=20261203-classfix1";
+                script.src = "bsc-brawler-class.js?v=20261204-classfix3";
                 script.dataset.bscBrawlerClass = "1";
                 script.onload = renderWhenReady;
                 script.onerror = function () {
@@ -314,6 +314,8 @@
                         event.preventDefault();
                         if (value === "class") {
                             openClassScreen();
+                        } else if (value === "tierlist" && window.BSC_TIER_LIST && typeof window.BSC_TIER_LIST.open === "function") {
+                            window.BSC_TIER_LIST.open();
                         } else if (typeof window.mudarTela === "function") {
                             window.mudarTela(value);
                         } else if (typeof mudarTela === "function") {
