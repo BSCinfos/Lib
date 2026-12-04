@@ -338,7 +338,7 @@
           Object.keys(enemy.classes).forEach(function (enemyClass) {
             if (ownClass === enemyClass) return;
             var key = ownClass + '|' + enemyClass;
-            var value = classMatchups[key] || (classMatchups[key] = {wins:0,total:0,picks:0,examples:[]});
+            var value = classMatchups[key] || (classMatchups[key] = {wins:0,total:0,picks:0,examples:[],winExamples:[],lossExamples:[]});
             value.total++;
             value.picks++;
             if (side.win) value.wins++;
