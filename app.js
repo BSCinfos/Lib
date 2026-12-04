@@ -1344,33 +1344,60 @@ function filtrarBrawlersSidebar() {
 }
 
 // Índice de confrontos reutilizável: construído uma vez por conjunto de filtros.
-function obterIndiceConfrontosBrawlers() {
-    if (!Array.isArray(dadosFiltrados)) return new Map();
-    const cache = window.__BSC_BRAWLER_MATCHUP_INDEX;
-    if (cache && cache.source === dadosFiltrados) return cache.index;
+function obterConfrontosBrawler(brawler) {
+    if (!Array.isArray(dadosFiltrados)) return [];
+    const alvo = String(brawler || '').trim().toUpperCase();
+    let cache = window.__BSC_BRAWLER_MATCHUP_INDEX;
+    if (!cache || cache.source !== dadosFiltrados) {
+        cache = { source: dadosFiltrados, index: new Map() };
+        window.__BSC_BRAWLER_MATCHUP_INDEX = cache;
+    }
+    if (cache.index.has(alvo)) return cache.index.get(alvo);
+
+    // Primeiro descobre apenas os IDs de partidas em que o Brawler foi escolhido.
+    const idsAlvo = new Set();
+    for (const row of dadosFiltrados) {
+        if (String(row.pick || '').trim().toUpperCase() !== alvo) continue;
+        const id = String(row.id_partida || '');
+        if (id) idsAlvo.add(id);
+    }
+    if (!idsAlvo.size) {
+        cache.index.set(alvo, []);
+        return [];
+    }
+
+    // Só monta os lados dessas partidas; não cria milhares de Maps/Sets para o
+    // restante do histórico. Isso evita o pico de memória que congelava a tela.
     const jogos = new Map();
-    dadosFiltrados.forEach(row => {
-        const id=String(row.id_partida||''), team=String(row.id_time||''), pick=String(row.pick||'').trim().toUpperCase();
-        if(!id||!team||!pick)return;
-        if(!jogos.has(id))jogos.set(id,new Map());
-        const teams=jogos.get(id);
-        if(!teams.has(team))teams.set(team,{picks:new Set(),win:parseInt(row.win,10)===1});
-        teams.get(team).picks.add(pick);
-    });
-    const index=new Map();
-    jogos.forEach(teams=>{
-        const sides=Array.from(teams.values());
-        if(sides.length!==2)return;
-        sides.forEach((own,sideIndex)=>{
-            const enemy=sides[1-sideIndex];
-            own.picks.forEach(name=>{
-                if(!index.has(name))index.set(name,[]);
-                index.get(name).push({won:own.win,teammates:Array.from(own.picks).filter(x=>x!==name),enemies:Array.from(enemy.picks)});
+    for (const row of dadosFiltrados) {
+        const id = String(row.id_partida || '');
+        if (!idsAlvo.has(id)) continue;
+        const team = String(row.id_time || '');
+        const pick = String(row.pick || '').trim().toUpperCase();
+        if (!team || !pick) continue;
+        let teams = jogos.get(id);
+        if (!teams) { teams = new Map(); jogos.set(id, teams); }
+        let side = teams.get(team);
+        if (!side) { side = { picks: new Set(), win: parseInt(row.win, 10) === 1 }; teams.set(team, side); }
+        side.picks.add(pick);
+    }
+
+    const confrontos = [];
+    jogos.forEach(teams => {
+        const sides = Array.from(teams.values());
+        if (sides.length !== 2) return;
+        sides.forEach((own, sideIndex) => {
+            if (!own.picks.has(alvo)) return;
+            const enemy = sides[1 - sideIndex];
+            confrontos.push({
+                won: own.win,
+                teammates: Array.from(own.picks).filter(name => name !== alvo),
+                enemies: Array.from(enemy.picks)
             });
         });
     });
-    window.__BSC_BRAWLER_MATCHUP_INDEX={source:dadosFiltrados,index};
-    return index;
+    cache.index.set(alvo, confrontos);
+    return confrontos;
 }
 
 function renderizarDetalhesBrawler(brawler) {
@@ -1406,7 +1433,7 @@ function renderizarDetalhesBrawler(brawler) {
     let topMapas = Object.entries(mapasStats).sort((a,b) => b[1].picks - a[1].picks).slice(0,3);
     // O índice é compartilhado entre Brawlers e filtros; o clique só percorre os jogos deste Brawler.
     let statsContra = {}, statsSinergia = {};
-    const confrontos = obterIndiceConfrontosBrawlers().get(String(brawler||'').toUpperCase()) || [];
+    const confrontos = obterConfrontosBrawler(brawler);
     confrontos.forEach(confronto=>{
         confronto.teammates.forEach(name=>{
             const s=statsSinergia[name]||(statsSinergia[name]={matches:0,bwWins:0});
