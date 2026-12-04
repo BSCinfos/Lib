@@ -122,8 +122,12 @@
       wrapped.__bscTierWrapped=true;w.processarDadosGlobais=wrapped;
     }
   }
+  function injectCss(){
+    if(d.getElementById('bsc-tier-meta-css'))return;
+    var link=d.createElement('link');link.id='bsc-tier-meta-css';link.rel='stylesheet';link.href='bsc-tier-meta.css?v=20261204-tier3';d.head.appendChild(link);
+  }
   function start(){
-    ensureTierScreen();installNav();wrapRefresh();
+    injectCss();ensureTierScreen();installNav();wrapRefresh();
     var wait=0,timer=setInterval(function(){
       wait++;installNav();wrapRefresh();
       if(wait>40){clearInterval(timer);}
