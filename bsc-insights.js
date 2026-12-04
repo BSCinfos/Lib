@@ -68,6 +68,21 @@
       }
     });
     r.scrims=calcScrims(raw);
+    // BATTLELOG/SCRIMS: cada Brawler conta no máximo uma vez por GAME (id_partida),
+    // não uma vez por linha/pick duplicado dentro do mesmo game.
+    var gamesByBrawler = {};
+    (raw || []).forEach(function(row){
+      var id=String(row.id_partida||''), name=String(row.pick||'').trim().toUpperCase();
+      if(!id || !name || name==='BUZZ LIGHTYEAR' || name==='BUZZLIGHTYEAR')return;
+      var key=id+'|'+name;
+      if(gamesByBrawler[key])return;
+      gamesByBrawler[key]=1;
+      var item=r.scrimBrawl && r.scrimBrawl[name];
+      if(!r.scrimBrawl)r.scrimBrawl={};
+      item=r.scrimBrawl[name] || (r.scrimBrawl[name]={p:0,w:0});
+      item.p++;
+      if(parseInt(row.win,10)===1)item.w++;
+    });
     r.rawSets=r.scrims.sets;
     r.tourn=r.scrims.tourn;
     return r;
@@ -145,7 +160,8 @@
     'tela-scrims': function (r) {
       var stats=r.scrims||{sets:0,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
       var n=stats.sets||0;
-      var tb=topBrawlers(r,10), pk=tb.pick[0], wr=tb.wr[0];
+      var gameRank={brawl:r.scrimBrawl||{}};
+      var tb=topBrawlers(gameRank,5), pk=tb.pick[0], wr=tb.wr[0];
       var modosPrincipais=['Brawl Ball','Gem Grab','Hot Zone','Heist','Bounty','Knockout'];
       var modosHtml='<div class="ins-modes-inline" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">'+modosPrincipais.map(function(m){
         var chave=Object.keys(stats.modos||{}).filter(function(k){return norm(k)===norm(m);})[0];
@@ -158,8 +174,8 @@
         kpi('Players',fmt(stats.players.size)) +
         kpi('Mapas diferentes',fmt(stats.mapas.size)) +
         kpi('Em torneio',pct(stats.tourn,n).toFixed(0)+'%',fmt(stats.tourn)+' sets') +
-        kpi('Maior win rate',brawlerMetric(wr),wr?pct(wr.o.w,wr.o.p).toFixed(1)+'% · '+fmt(wr.o.p)+' picks':'Sem amostra suficiente') +
-        kpi('Brawler mais pickado',brawlerMetric(pk),pk?fmt(pk.o.p)+' picks':'Sem picks no filtro') +
+        kpi('Melhor Brawler',brawlerMetric(wr),wr?pct(wr.o.w,wr.o.p).toFixed(1)+'% WR · '+fmt(wr.o.p)+' games':'Sem amostra suficiente') +
+        kpi('Brawler mais usado',brawlerMetric(pk),pk?fmt(pk.o.p)+' games':'Sem games no filtro') +
         kpi('Partidas por modo',modosHtml,'Contagem de partidas completas') +
       '</div>';
     }
