@@ -58,14 +58,17 @@ jobs:
           run = True
           if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and os.path.exists("status_bot.json"):
               try:
-                  prox = datetime.fromisoformat(json.load(open("status_bot.json"))["proxima_leitura"].replace("Z", "+00:00"))
-                  falta = prox.timestamp() - time.time()
-                  if falta > 60:
-                      print(f"Ainda faltam {int(falta)}s para a próxima leitura; nada a fazer agora.")
+                  with open("status_bot.json", encoding="utf-8") as arquivo:
+                      status = json.load(arquivo)
+                  ultima = datetime.fromisoformat(status["ultima_leitura"].replace("Z", "+00:00"))
+                  falta = ultima.timestamp() + 20 * 60 - time.time()
+                  if falta > 0:
+                      print(f"Ainda faltam {int(falta)}s desde a última leitura concluída.")
                       run = False
               except Exception as e:
-                  print("status_bot.json ilegível, executando por segurança:", e)
-          open(os.environ["GITHUB_OUTPUT"], "a").write(f"run={'true' if run else 'false'}\n")
+                  print("status_bot.json ilegível; executando para recuperar o agendamento:", e)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida:
+              saida.write(f"run={'true' if run else 'false'}\\n")
           PY
 
       - name: Validar chaves e proteção
