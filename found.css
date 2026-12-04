@@ -17,3 +17,20 @@
 .found-card-remove{position:absolute;top:9px;right:10px;border:0;background:transparent;color:#777783;cursor:pointer;font-size:16px}.found-card-remove:hover{color:#ff7070}
 .found-empty{grid-column:1/-1;text-align:center;padding:45px 20px;color:var(--texto-secundario,#a0a0b0);border:1px dashed #30303a;border-radius:12px}
 @media(max-width:600px){.found-page{width:calc(100% - 24px);padding-top:35px}.found-input-row{flex-direction:column}.found-input-row button{height:44px}.found-results-title{align-items:flex-start;flex-direction:column}}
+
+/* FOUND — perfil consultado nas APIs */
+.found-profile-card{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:14px;min-height:150px;padding:17px}
+.found-profile-icon{width:72px;height:72px;object-fit:contain;border-radius:14px;background:#0b1424;border:1px solid #344b6a;padding:5px}
+.found-profile-main{min-width:0}
+.found-profile-name{font-size:18px;font-weight:900;color:#f5f8ff;overflow-wrap:anywhere}
+.found-profile-tag{margin-top:4px;color:#92afd2;font-family:monospace;font-size:12px}
+.found-profile-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.found-stat{display:flex;flex-direction:column;gap:4px;min-width:100px;padding:8px 10px;background:#101d31;border:1px solid #263d5b;border-radius:8px}
+.found-stat>span{font-size:9px;letter-spacing:.08em;color:#8da9ca;font-weight:900}
+.found-stat strong{display:flex;align-items:center;gap:6px;color:#eef5ff;font-size:12px;flex-wrap:wrap}
+.found-stat small{font-size:10px;color:#9db6d3}
+.found-rank-icon{width:25px;height:25px;object-fit:contain}
+.found-rank-fallback{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 5px;background:#244c80;border:1px solid #6196d4;border-radius:7px;color:#fff;font-size:10px;font-weight:900}
+.found-3v3-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:7px;background:#173b5e;color:#8bcaff;font-size:19px}
+.found-card-source{grid-column:1/-1;line-height:1.45}
+@media(max-width:600px){.found-profile-card{grid-template-columns:58px minmax(0,1fr);gap:10px;padding:12px}.found-profile-icon{width:56px;height:56px}.found-profile-name{font-size:15px}.found-stat{min-width:88px;padding:7px}.found-stat strong{font-size:11px}}
