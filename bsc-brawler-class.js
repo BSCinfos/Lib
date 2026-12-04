@@ -285,7 +285,7 @@
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
     var regionIndex=teamRegionsIndex(), bStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {};
-    var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {}, allMatches = new Set();
+    var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {}, allMatches = new Set(), scopedMatches = new Set();
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
       if (!name || norm(name) === 'buzzlightyear') return;
@@ -295,6 +295,7 @@
       var matchId = String(r.id_partida || ''), teamId = String(r.id_time || '');
       var inScope=isRowInScope(r,regionIndex);
       if(matchId)allMatches.add(matchId);
+      if(matchId && inScope)scopedMatches.add(matchId);
 
       // Preserva os dois lados para calcular counters e recuperar partidas reais de exemplo.
       if (matchId && teamId) {
@@ -352,7 +353,7 @@
         });
       });
     });
-    return {bStats:bStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups,totalMatches:allMatches.size};
+    return {bStats:bStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups,totalMatches:scopedMatches.size || allMatches.size};
   }
 
   function brawlerUsage(stats, name) {
