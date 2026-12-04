@@ -34,3 +34,5 @@
 .found-3v3-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:7px;background:#173b5e;color:#8bcaff;font-size:19px}
 .found-card-source{grid-column:1/-1;line-height:1.45}
 @media(max-width:600px){.found-profile-card{grid-template-columns:58px minmax(0,1fr);gap:10px;padding:12px}.found-profile-icon{width:56px;height:56px}.found-profile-name{font-size:15px}.found-stat{min-width:88px;padding:7px}.found-stat strong{font-size:11px}}
+
+.found-api-credit{margin:8px 0 0;color:#7f94ae;font-size:9px;line-height:1.4;text-align:center}
