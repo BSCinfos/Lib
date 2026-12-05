@@ -137,9 +137,11 @@
       "#JVRCVJ9Q",
       "JVRCVJ9Q"
     ],
-    "image": "https://liquipedia.net/commons/images/thumb/f/f0/NS_Pekka.png/600px-NS_Pekka.png",
+    "image": null,
     "source": "https://liquipedia.net/brawlstars/Pekka",
-    "credit": "Liquipedia"
+    "credit": "Liquipedia",
+    "image_candidate": "https://liquipedia.net/commons/images/6/62/Pekka_at_LCQ25.png",
+    "image_license_status": "requires_permission_from_rights_holder"
   },
   "#2GV09VJJP": {
     "name": "AL|FireMurilø:D",
@@ -356,8 +358,10 @@
       "#9ULYPV8",
       "9ULYPV8"
     ],
-    "image": "https://liquipedia.net/commons/images/thumb/8/85/CR_Tensai.png/1200px-CR_Tensai.png",
+    "image": null,
     "source": "https://liquipedia.net/brawlstars/Tensai",
-    "credit": "Liquipedia"
+    "credit": "Liquipedia",
+    "image_candidate": "https://liquipedia.net/commons/images/a/a8/ZETA_Tensai.png",
+    "image_license_status": "requires_permission_from_rights_holder"
   }
 }
