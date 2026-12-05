@@ -651,3 +651,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 /* Navegação — página selecionada com destaque real */
 .bsc-side-nav .side-screen-link.active{color:#fff!important;background:linear-gradient(90deg,rgba(0,118,254,.24),rgba(0,118,254,.06))!important;border-color:rgba(58,151,255,.65)!important;box-shadow:inset 3px 0 0 #1685ff,0 0 14px rgba(0,118,254,.22)!important;text-shadow:0 0 9px rgba(75,164,255,.45)}
+
+.bsc-player-last-roster{display:flex;gap:4px;align-items:center;margin-top:4px}
+.bsc-player-last-roster .bsc-player-avatar{width:23px;height:23px;flex:0 0 23px;border-radius:50%;font-size:9px}
+.bsc-player-last-teams>div{flex-wrap:wrap}
+.bsc-player-last-teams>div .bsc-player-last-roster{flex-basis:100%;margin-left:39px}
+.bsc-team-overview-head{gap:12px!important;margin-bottom:16px!important;padding-bottom:12px!important}
+.bsc-team-overview-head>img{width:58px!important;height:58px!important}
+.bsc-team-overview-head h2{font-size:clamp(18px,2vw,24px)!important;line-height:1.1!important}
+.bsc-team-overview-meta{font-size:9px!important;line-height:1.35!important;white-space:nowrap!important;margin-top:3px!important}
+@media(max-width:520px){.bsc-team-overview-head{gap:8px!important}.bsc-team-overview-head>img{width:44px!important;height:44px!important}.bsc-team-overview-meta{font-size:8px!important;white-space:normal!important}}
