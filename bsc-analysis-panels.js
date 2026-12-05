@@ -37,7 +37,7 @@
   function playerAvatar(tag,name,large){
     var photo=photoFor(tag),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
     var fallback='<span class="'+size+' bsc-player-avatar-fallback">'+esc((name||tag||'?').trim().charAt(0).toUpperCase())+'</span>';
-    if(!photo||!photo.image)return fallback;
+    if(!photo||!photo.image||!large)return fallback;
     return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
   }
   function teamLogo(id,name){

@@ -303,7 +303,7 @@
             if (!activeRegion) return;
             const section = document.createElement("div");
             section.className = "side-nav-section side-current-region region-context region-" + activeRegion;
-            [["meta", "META"], ["brawlers", "BRAWLER"], ["class", "CLASS"], ["mapas", "MAPS"], ["counters", "COUNTERS"], ["bans", "BANS"], ["times", "TEAMS"], ["players", "PLAYERS"], ["head-to-head", "HEAD TO HEAD"], ["scrims", "BATTLELOG"]]
+            [["meta", "META"], ["brawlers", "BRAWLER"], ["class", "CLASS"], ["mapas", "MAPS"], ["times", "TEAMS"], ["players", "PLAYERS"], ["head-to-head", "HEAD TO HEAD"], ["scrims", "BATTLELOG"]]
                 .forEach(([value, label]) => {
                     const a = document.createElement("a");
                     a.href = "#";
@@ -316,7 +316,7 @@
                             openClassScreen();
                         } else if (value === "tierlist" && window.BSC_TIER_LIST && typeof window.BSC_TIER_LIST.open === "function") {
                             window.BSC_TIER_LIST.open();
-                        } else if (["counters", "bans", "players", "head-to-head"].includes(value) && window.BSC_ANALYSIS_PANELS) {
+                        } else if (["players", "head-to-head"].includes(value) && window.BSC_ANALYSIS_PANELS) {
                             window.BSC_ANALYSIS_PANELS.open(value);
                         } else if (typeof window.mudarTela === "function") {
                             window.mudarTela(value);

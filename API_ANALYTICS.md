@@ -16,6 +16,9 @@ A API calcula estatísticas a partir do histórico de partidas e dos registros d
 - `getBans(options?)`: bans, frequência, mapas e modos.
 - `getTeams(options?)`, `getPlayers(options?)`: estatísticas de equipes e jogadores.
 - `getHeadToHead(teamA, teamB, options?)`: histórico direto entre duas equipes.
+- `getBrawlerAnalysis(brawler, options?)`: picks, mapas, bans, counters e até três partidas de exemplo por matchup, com processamento assíncrono.
+- `getPlayerProfile(tag, options?)`: perfil individual, picks, parceiros, dupla mais frequente e partida mais recente.
+- `getHeadToHeadAnalysis(teamA, teamB, options?)`: vitórias por modo, desempenho acumulado, sequências e scrims recentes.
 - `getBattlelog(options?)`: sets recentes.
 - `snapshot(options?)`: resumo agregado.
 

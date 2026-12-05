@@ -1372,7 +1372,7 @@ function renderizarMeta() {
 // ==========================================
 function renderizarSidebarBrawlers() {
     let pickCounts = {};
-    dadosFiltrados.forEach(r => { let b = (r.pick||'').toUpperCase(); if(b) pickCounts[b] = (pickCounts[b] || 0) + 1; });
+    dadosFiltrados.forEach(r => { let b = (r.pick||'').trim().toUpperCase(); if(b && b !== 'BUZZ LIGHTYEAR' && b !== 'BUZZLIGHTYEAR') pickCounts[b] = (pickCounts[b] || 0) + 1; });
     listaBrawlers = Object.keys(pickCounts).filter(b => pickCounts[b] >= 1).sort();
 
     const sidebar = document.getElementById('lista-brawlers-sidebar');
@@ -1467,202 +1467,71 @@ function obterConfrontosBrawler(brawler) {
 
 function renderizarDetalhesBrawler(brawler) {
     const painel = document.getElementById('painel-info-brawler');
+    if (!painel) return;
     if (cacheDetalhesBrawlerFonte !== dadosFiltrados || cacheDetalhesBrawlerBansFonte !== dadosBansFiltrados) {
         cacheDetalhesBrawlerFonte = dadosFiltrados;
         cacheDetalhesBrawlerBansFonte = dadosBansFiltrados;
         cacheDetalhesBrawlerHtml.clear();
     }
     if (cacheDetalhesBrawlerHtml.has(brawler)) {
-        if (painel) painel.innerHTML = cacheDetalhesBrawlerHtml.get(brawler);
+        painel.innerHTML = cacheDetalhesBrawlerHtml.get(brawler);
+        if (window.BSC_ASSETS) window.BSC_ASSETS.decorar(painel);
         return;
     }
-
-    // O cálculo pesado é dividido em blocos para não congelar a interface em históricos grandes.
     const requestId = (window.__BSC_BRAWLER_DETAIL_REQUEST || 0) + 1;
     window.__BSC_BRAWLER_DETAIL_REQUEST = requestId;
-    if (painel) painel.innerHTML = '<div class="placeholder-text">Carregando estatísticas do Brawler...</div>';
-
-    (async function calcularDetalhes() {
-        const rows = Array.isArray(dadosFiltrados) ? dadosFiltrados : [];
-        const alvo = String(brawler || '').trim().toUpperCase();
-        let totalPicks = 0;
-        const idsAlvo = new Set();
-        const mapasStats = Object.create(null);
-        let wins = 0;
-
-        for (let inicio = 0; inicio < rows.length; inicio += 800) {
-            const limite = Math.min(inicio + 800, rows.length);
-            for (let i = inicio; i < limite; i++) {
-                const r = rows[i];
-                if (String(r.pick || '').trim().toUpperCase() !== alvo) continue;
-                totalPicks++;
-                if (parseInt(r.win, 10) === 1) wins++;
-                const id = String(r.id_partida || '');
-                if (id) idsAlvo.add(id);
-                const mapa = String(r.mapa || 'Mapa não identificado');
-                if (!mapasStats[mapa]) mapasStats[mapa] = { picks: 0, wins: 0 };
-                mapasStats[mapa].picks++;
-                if (parseInt(r.win, 10) === 1) mapasStats[mapa].wins++;
-            }
-            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
-            if (painel) painel.innerHTML = `<div class="placeholder-text">Carregando estatísticas do Brawler... ${Math.round((limite / Math.max(1, rows.length)) * 30)}%</div>`;
-            if (painel) painel.innerHTML = `<div class="placeholder-text">Montando confrontos e sinergias... ${45 + Math.round((limite / Math.max(1, rows.length)) * 35)}%</div>`;
-            if (limite < rows.length) await new Promise(resolve => setTimeout(resolve, 0));
-        }
-
-        if (!totalPicks) {
-            if (requestId === window.__BSC_BRAWLER_DETAIL_REQUEST && painel)
-                painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
+    painel.innerHTML = '<div class="placeholder-text" style="padding:18px;">Preparando análise de ' + brawler + '…</div>';
+    const api = window.BSC_ANALYSIS_API;
+    if (!api || typeof api.getBrawlerAnalysis !== 'function') {
+        painel.innerHTML = '<div class="placeholder-text">A API analítica ainda está inicializando. Tente novamente em instantes.</div>';
+        return;
+    }
+    const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function renderCounter(item, positive) {
+        const examples = (item.examples || []).slice(0, 3).map(ex =>
+            '<span><b>' + esc(ex.result) + '</b> · ' + esc(ex.mode) + ' / ' + esc(ex.map) +
+            ' · ' + esc(ex.date || ex.id) + ' · ' + esc(ex.team) + ' × ' + esc(ex.opponent) + '</span>'
+        ).join('');
+        return '<article class="bsc-brawler-counter-row ' + (positive ? 'is-positive' : 'is-negative') + '">' +
+            '<div class="bsc-brawler-counter-main"><img src="brawlers/' + formatImg(item.name) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
+            '<strong>' + esc(item.name) + '</strong><span>' + item.matches + ' jogos</span><b>' + item.winRate.toFixed(1) + '% WR</b></div>' +
+            '<details><summary>Ver até 3 partidas de exemplo</summary><div class="bsc-brawler-counter-examples">' +
+            (examples || '<span>Sem exemplos disponíveis.</span>') + '</div></details></article>';
+    }
+    api.getBrawlerAnalysis(brawler).then(data => {
+        if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST || !painel.isConnected) return;
+        if (!data || !data.totalPicks) {
+            painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
             return;
         }
-        const wrGeral = ((wins / totalPicks) * 100).toFixed(1) + '%';
-        const topMapas = Object.entries(mapasStats).sort((a, b) => b[1].picks - a[1].picks).slice(0, 3);
-
-        let totalBans = 0;
-        const jogosComBans = new Set();
-        const bans = Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : [];
-        for (let inicio = 0; inicio < bans.length; inicio += 1000) {
-            const limite = Math.min(inicio + 1000, bans.length);
-            for (let i = inicio; i < limite; i++) {
-                const r = bans[i];
-                if (String(r.brawler_banido || '').trim().toUpperCase() === alvo) totalBans++;
-                if (r.id_partida) jogosComBans.add(String(r.id_partida));
-            }
-            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
-            if (painel) painel.innerHTML = `<div class="placeholder-text">Carregando estatísticas do Brawler... ${30 + Math.round((limite / Math.max(1, bans.length)) * 15)}%</div>`;
-            if (limite < bans.length) await new Promise(resolve => setTimeout(resolve, 0));
-        }
-        const totalJogosComBans = jogosComBans.size;
-        const brPct = totalJogosComBans > 0 ? ((totalBans / totalJogosComBans) * 100).toFixed(1) : '0.0';
-
-        // Segunda passagem apenas pelas partidas que realmente contêm o Brawler escolhido.
-        const jogos = new Map();
-        for (let inicio = 0; inicio < rows.length; inicio += 800) {
-            const limite = Math.min(inicio + 800, rows.length);
-            for (let i = inicio; i < limite; i++) {
-                const r = rows[i];
-                const id = String(r.id_partida || '');
-                if (!idsAlvo.has(id)) continue;
-                const team = String(r.id_time || '');
-                const pick = String(r.pick || '').trim().toUpperCase();
-                if (!team || !pick) continue;
-                let teams = jogos.get(id);
-                if (!teams) { teams = new Map(); jogos.set(id, teams); }
-                let side = teams.get(team);
-                if (!side) { side = { picks: new Set(), win: parseInt(r.win, 10) === 1 }; teams.set(team, side); }
-                side.picks.add(pick);
-            }
-            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
-            if (limite < rows.length) await new Promise(resolve => setTimeout(resolve, 0));
-        }
-
-        // A montagem dos confrontos e a soma de sinergias também são
-        // divididas em blocos: eram etapas síncronas que ainda podiam travar
-        // a página depois das leituras principais.
-        const confrontos = [];
-        const jogosIterator = jogos.values();
-        let jogosProcessados = 0;
-        let lote;
-        const totalJogos = Math.max(1, jogos.size);
-        const cederThread = () => new Promise(resolve => setTimeout(resolve, 0));
-        const atualizarProgressoBrawler = (mensagem, percentual) => {
-            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST || !painel) return false;
-            painel.innerHTML = '<div class="placeholder-text">' + mensagem + ' ' + Math.max(0, Math.min(99, percentual)) + '%</div>';
-            return true;
-        };
-
-        // Lotes curtos evitam bloquear a interface quando há muitas partidas.
-        while (true) {
-            lote = [];
-            for (let n = 0; n < 160; n++) {
-                const proximo = jogosIterator.next();
-                if (proximo.done) break;
-                lote.push(proximo.value);
-            }
-            if (!lote.length) break;
-
-            for (const teams of lote) {
-                const sides = Array.from(teams.values());
-                if (sides.length !== 2) continue;
-                for (let sideIndex = 0; sideIndex < sides.length; sideIndex++) {
-                    const own = sides[sideIndex];
-                    if (!own.picks.has(alvo)) continue;
-                    const enemy = sides[1 - sideIndex];
-                    confrontos.push({
-                        won: own.win,
-                        teammates: Array.from(own.picks).filter(name => name !== alvo),
-                        enemies: Array.from(enemy.picks)
-                    });
-                }
-            }
-            jogosProcessados += lote.length;
-            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
-            atualizarProgressoBrawler(
-                'Finalizando confrontos e sinergias...',
-                80 + Math.round((jogosProcessados / totalJogos) * 8)
-            );
-            await cederThread();
-        }
-
-        const statsContra = Object.create(null);
-        const statsSinergia = Object.create(null);
-        const totalConfrontos = confrontos.length;
-        for (let inicio = 0; inicio < totalConfrontos; inicio += 160) {
-            const limite = Math.min(inicio + 160, totalConfrontos);
-            for (let i = inicio; i < limite; i++) {
-                const confronto = confrontos[i];
-                for (const name of confronto.teammates) {
-                    const s = statsSinergia[name] || (statsSinergia[name] = { matches: 0, bwWins: 0 });
-                    s.matches++;
-                    if (confronto.won) s.bwWins++;
-                }
-                for (const name of confronto.enemies) {
-                    const s = statsContra[name] || (statsContra[name] = { matches: 0, bwWins: 0, bwLosses: 0 });
-                    s.matches++;
-                    if (confronto.won) s.bwWins++;
-                    else s.bwLosses++;
-                }
-            }
-            if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST) return;
-            atualizarProgressoBrawler(
-                'Calculando estatísticas finais...',
-                90 + Math.round((limite / Math.max(1, totalConfrontos)) * 8)
-            );
-            await cederThread();
-        }
-
-        atualizarProgressoBrawler('Organizando resultados...', 99);
-        await cederThread();
-        if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST || !painel) return;
-
-        const matchups = Object.entries(statsContra).map(([nome, s]) => ({
-            nome, matches: s.matches, wins: s.bwWins, losses: s.bwLosses,
-            wr: (s.bwWins / s.matches) * 100, pr: (s.matches / Math.max(1, totalPicks)) * 100
-        })).filter(m => m.matches >= 1);
-        const countersTop = [...matchups].filter(m => m.wr >= 50).sort((a, b) => b.matches - a.matches).slice(0, 5);
-        const counteradosTop = [...matchups].filter(m => m.wr < 50).sort((a, b) => b.matches - a.matches).slice(0, 5);
-        const sinergiasTop = Object.entries(statsSinergia).map(([nome, s]) => ({
-            nome, matches: s.matches, wins: s.bwWins,
-            wr: (s.bwWins / s.matches) * 100, pr: (s.matches / Math.max(1, totalPicks)) * 100
-        })).filter(m => m.matches >= 1).sort((a, b) => b.matches - a.matches).slice(0, 5);
-
-        if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST || !painel) return;
-        painel.innerHTML = `
-        <div class="brawler-profile-header"><img src="brawlers/${formatImg(brawler)}.png" class="brawler-large-avatar" onerror="fallbackImagem(this,'brawlers/default.png')"><div><h2 style="font-size:28px;">${brawler}</h2><p style="color:var(--texto-secundario); font-size:14px; font-weight:bold; margin-top:5px;">PICKS: <span style="color:#fff">${totalPicks}</span> | W: <span style="color:#fff">${wins}</span> | WR%: <span class="winrate-cell">${wrGeral}</span> ${totalJogosComBans > 0 ? ` | B: <span style="color:#b06aff">${totalBans}</span> | BR%: <span style="color:#b06aff">${brPct}%</span>` : ''}</p></div></div>
-        <h3 style="color:var(--accent-purple); font-size:16px; margin-bottom:15px;">TOP 3 MAPAS (DO BRAWLER)</h3>
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:15px; margin-bottom:30px;">
-            ${topMapas.map(([m, s]) => `<div style="background:var(--bg-cards); padding:15px; border-radius:8px; border:1px solid var(--borda-destaque); text-align:center;"><img src="element/maps/${formatImg(m)}.png" style="width:100%; max-width:220px; height:100px; object-fit:cover; border-radius:6px; margin-bottom:10px; border:1px solid var(--borda-suave);" onerror="fallbackImagem(this,'element/maps/default.png')"><div style="font-weight:900; font-size:14px; margin-bottom:8px;">${m}</div><div style="font-size:13px; color:var(--texto-secundario); display:flex; justify-content:center; gap:10px;"><span>P: <strong style="color:#fff">${s.picks}</strong></span><span>PR: <strong style="color:#fff">${((s.picks/totalPicks)*100).toFixed(1)}%</strong></span></div><div style="font-size:13px; color:var(--texto-secundario); display:flex; justify-content:center; gap:10px; margin-top:5px;"><span>W: <strong style="color:#fff">${s.wins}</strong></span><span>WR: <strong class="winrate-cell">${((s.wins/s.picks)*100).toFixed(1)}%</strong></span></div></div>`).join('')}
-        </div>
-        <div class="synergy-grid">
-            <div class="synergy-box"><h3 style="color:var(--winrate-color); margin-bottom:15px; font-size:14px;">BOM CONTRA (Adversários)</h3>${countersTop.map(c => `<div class="synergy-item"><div style="display:flex; align-items:center;"><img src="brawlers/${formatImg(c.nome)}.png" onerror="fallbackImagem(this,'brawlers/default.png')"><span style="font-weight:bold; font-size:13px;">${c.nome}</span></div><div style="text-align:right; font-size:12px; display:flex; gap:10px; font-weight:bold;"><div style="display:flex; flex-direction:column; color:var(--texto-secundario);"><span>P: ${c.matches}</span><span>PR%: ${c.pr.toFixed(1)}%</span></div><div style="display:flex; flex-direction:column;"><span>W: <span style="color:#fff">${c.wins}</span></span><span style="color:var(--winrate-color);">WR%: ${c.wr.toFixed(1)}%</span></div></div></div>`).join('') || '<p style="font-size:12px; color:var(--texto-secundario);">Sem dados</p>'}</div>
-            <div class="synergy-box"><h3 style="color:var(--loss-color); margin-bottom:15px; font-size:14px;">RUIM CONTRA (Adversários)</h3>${counteradosTop.map(c => `<div class="synergy-item"><div style="display:flex; align-items:center;"><img src="brawlers/${formatImg(c.nome)}.png" onerror="fallbackImagem(this,'brawlers/default.png')"><span style="font-weight:bold; font-size:13px;">${c.nome}</span></div><div style="text-align:right; font-size:12px; display:flex; gap:10px; font-weight:bold;"><div style="display:flex; flex-direction:column; color:var(--texto-secundario);"><span>P: ${c.matches}</span><span>PR%: ${c.pr.toFixed(1)}%</span></div><div style="display:flex; flex-direction:column;"><span>L: <span style="color:#fff">${c.losses}</span></span><span style="color:var(--loss-color);">WR%: ${c.wr.toFixed(1)}%</span></div></div></div>`).join('') || '<p style="font-size:12px; color:var(--texto-secundario);">Sem dados</p>'}</div>
-            <div class="synergy-box" style="grid-column: 1 / -1;"><h3 style="color:var(--synergy-color); margin-bottom:15px; font-size:14px;">TOP 5 SINERGIAS (Brawlers Juntos)</h3><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:15px;">${sinergiasTop.map(c => `<div style="background:var(--bg-paineis); padding:15px; border-radius:8px; text-align:center; border:1px solid var(--borda-suave);"><img src="brawlers/${formatImg(c.nome)}.png" style="width:40px; height:40px; border-radius:6px; margin-bottom:8px; object-fit:cover;" onerror="fallbackImagem(this,'brawlers/default.png')"><div style="font-weight:900; font-size:14px; margin-bottom:5px;">${c.nome}</div><div style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">P: ${c.matches} | PR%: ${c.pr.toFixed(1)}%</div><div style="font-size:12px; color:var(--texto-secundario); font-weight:bold; margin-top:2px;">W: <span style="color:#fff">${c.wins}</span> | <span style="color:var(--winrate-color)">WR%: ${c.wr.toFixed(1)}%</span></div></div>`).join('') || '<p style="font-size:12px; color:var(--texto-secundario);">Sem dados</p>'}</div></div>
-        </div>
-        `;
+        const maps = (data.maps || []).map(m =>
+            '<article class="bsc-brawler-map-card"><img src="element/maps/' + formatImg(m.map) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'element/maps/default.png\')">' +
+            '<strong>' + esc(m.map) + '</strong><div><span>' + m.picks + ' picks</span><span>' + m.pickRate.toFixed(1) + '% PR</span></div>' +
+            '<small>' + m.wins + ' vitórias · ' + m.winRate.toFixed(1) + '% WR</small></article>'
+        ).join('');
+        const counters = (data.countersTop || []).map(x => renderCounter(x, true)).join('') ||
+            '<p class="bsc-analysis-empty">Sem counters favoráveis com a amostra atual.</p>';
+        const counterados = (data.counteradosTop || []).map(x => renderCounter(x, false)).join('') ||
+            '<p class="bsc-analysis-empty">Sem matchups desfavoráveis com a amostra atual.</p>';
+        const synergies = (data.synergiesTop || []).map(x =>
+            '<article class="bsc-brawler-synergy-card"><img src="brawlers/' + formatImg(x.name) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
+            '<strong>' + esc(x.name) + '</strong><span>' + x.matches + ' jogos juntos</span><b>' + x.winRate.toFixed(1) + '% WR</b></article>'
+        ).join('') || '<p class="bsc-analysis-empty">Sem dados suficientes de sinergia.</p>';
+        painel.innerHTML =
+            '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">Brawler analytics</span><h2>' + esc(brawler) + '</h2><p>' +
+            '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
+            (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
+            '</p></div></header>' +
+            '<section class="bsc-brawler-detail-section"><h3>TOP 3 MAPAS</h3><div class="bsc-brawler-maps-grid">' + (maps || '<p class="bsc-analysis-empty">Sem dados de mapas.</p>') + '</div></section>' +
+            '<div class="bsc-brawler-counters-grid"><section class="bsc-brawler-detail-section"><h3>COUNTERS FAVORÁVEIS</h3>' + counters + '</section>' +
+            '<section class="bsc-brawler-detail-section"><h3>COUNTERADO POR</h3>' + counterados + '</section></div>' +
+            '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
-    })().catch(error => {
+        if (window.BSC_ASSETS) window.BSC_ASSETS.decorar(painel);
+    }).catch(error => {
         console.error('[BRAWLERS] Falha ao calcular detalhes:', error);
-        if (requestId === window.__BSC_BRAWLER_DETAIL_REQUEST && painel) painel.innerHTML = '<div class="placeholder-text">Não foi possível carregar os detalhes. Tente novamente.</div>';
+        if (requestId === window.__BSC_BRAWLER_DETAIL_REQUEST && painel.isConnected)
+            painel.innerHTML = '<div class="placeholder-text">Não foi possível carregar os detalhes. Tente novamente.</div>';
     });
 }
 
@@ -1818,7 +1687,7 @@ function renderizarDetalhesTime(time) {
         let pJ = partidasDoTime.filter(r => r.player_tag === jogador.tag), pT = pJ.length, bJ = {};
         pJ.forEach(r => { let b = (r.pick||'').toUpperCase(); if(b) bJ[b] = (bJ[b] || 0) + 1; });
         let top5 = Object.entries(bJ).sort((a,b) => b[1] - a[1]).slice(0,5);
-        html += `<div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque);"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;"><h4 style="color:var(--accent-purple); font-size:18px;">${jogador.nick}</h4><span style="font-size:10px; background:#000; padding:3px 6px; border-radius:4px; color:var(--texto-secundario);">${jogador.tag}</span></div><p style="color:var(--texto-secundario); font-size:12px; margin-bottom:20px; font-weight:bold;">Total de Picks: ${pT}</p><div style="display:flex; flex-direction:column; gap:8px;">${top5.length > 0 ? top5.map(([b, qtd], idx) => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave);"><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:900; color:var(--texto-secundario); font-size:11px;">#${idx+1}</span><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-size:13px; font-weight:bold;">${b}</span></div><span style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">${qtd}</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:12px;">Sem picks no filtro.</span>'}</div></div>`;
+        html += `<div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque);"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;"><button type="button" class="bsc-team-player-link" data-player-tag="${encodeURIComponent(jogador.tag || "")}">${jogador.nick}</button><span style="font-size:10px; background:#000; padding:3px 6px; border-radius:4px; color:var(--texto-secundario);">${jogador.tag}</span></div><p style="color:var(--texto-secundario); font-size:12px; margin-bottom:20px; font-weight:bold;">Total de Picks: ${pT}</p><div style="display:flex; flex-direction:column; gap:8px;">${top5.length > 0 ? top5.map(([b, qtd], idx) => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave);"><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:900; color:var(--texto-secundario); font-size:11px;">#${idx+1}</span><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-size:13px; font-weight:bold;">${b}</span></div><span style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">${qtd}</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:12px;">Sem picks no filtro.</span>'}</div></div>`;
     });
     // Fecha a grade dos três jogadores antes de inserir as estatísticas.
     // Assim os jogadores ficam alinhados em uma linha e as abas ocupam a linha abaixo.
@@ -1979,7 +1848,14 @@ function renderizarDetalhesTime(time) {
         .team-analytics{width:100%;min-width:0;box-sizing:border-box;margin:26px 0 24px;color:var(--texto,#f5f5f7)}.team-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--borda-destaque,#30313a);margin-bottom:14px}.team-tab{background:var(--bg-paineis,#17181e);color:#c9c9d6;border:1px solid var(--borda-destaque,#30313a);padding:11px 15px;border-radius:9px 9px 0 0;font-weight:800;cursor:pointer}.team-tab.active{background:#8500dc;color:#fff;border-color:#b72bff}.team-tab-panel{display:none}.team-tab-panel.active{display:block}.team-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.team-mode-stat,.team-map-box,.team-battles-box{background:var(--bg-cards,#15161c);border:1px solid var(--borda-destaque,#30313a);border-radius:10px;padding:14px}.team-mode-title{display:flex;align-items:center;gap:8px;text-transform:uppercase;font-size:12px}.team-mode-chart{width:94px;height:94px;border-radius:50%;margin:14px auto;background:conic-gradient(#47df91 0 var(--win-pct),#ff5277 var(--win-pct) 100%);display:grid;place-items:center}.team-mode-chart>div{width:67px;height:67px;border-radius:50%;background:var(--bg-cards,#15161c);display:flex;flex-direction:column;align-items:center;justify-content:center}.team-mode-chart strong{font-size:21px}.team-mode-chart small{font-size:10px;color:#aaa}.team-mode-numbers{display:grid;gap:7px;font-size:12px}.team-mode-numbers span{display:flex;justify-content:space-between}.team-map-columns,.team-map-row{display:grid;grid-template-columns:minmax(150px,2fr) 42px 52px minmax(90px,1fr);gap:8px;align-items:center}.team-map-columns{font-size:10px;color:#aaa;padding:5px 0 10px}.team-map-row{padding:9px 0;border-top:1px solid #282a33;font-size:12px}.team-map-name{display:flex;align-items:center;gap:8px;min-width:0}.team-map-name>span{overflow-wrap:anywhere}.team-map-name small{display:flex;align-items:center;color:#9a9aaa;font-size:10px;margin-top:3px}.team-map-mode-logo img{width:20px!important;height:20px!important}.team-map-row i{display:block;height:4px;background:#292b35;border-radius:5px;margin-top:5px;overflow:hidden}.team-map-row em{display:block;height:100%;background:#47df91}.team-battles-box{overflow-x:auto}.team-battle-row{min-width:900px;display:grid;grid-template-columns:105px 32px 115px minmax(95px,1fr) 42px 24px 42px minmax(95px,1fr) 72px;gap:7px;align-items:center;padding:10px 0;border-bottom:1px solid #282a33;font-size:11px}.team-battle-date{color:#aaa}.team-battle-mode,.team-battle-map{display:flex;align-items:center;gap:6px}.team-battle-mode small,.team-battle-map small{overflow-wrap:anywhere}.team-battle-picks>small{display:block;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}.team-battle-picks>span{display:flex;gap:3px}.team-battle-row>.team-battle-picks:nth-child(4){justify-self:end}.team-battle-row>.team-battle-picks:nth-child(4)>span{justify-content:flex-end}.team-battle-vs{color:#aaa;text-align:center}.team-battle-team-logo{width:38px;height:38px;object-fit:contain;border-radius:6px;background:#101116;border:1px solid #30313a;padding:3px;box-sizing:border-box;justify-self:center}.team-battle-result{font-size:10px;text-align:center;padding:5px 3px;border-radius:5px}.team-battle-result.is-win{color:#47df91;border:1px solid #16834e}.team-battle-result.is-loss{color:#ff5277;border:1px solid #a32d49}.team-empty{color:#999;font-size:12px;padding:12px 0}.team-mode-stat-clickable{cursor:pointer;transition:transform .15s,border-color .15s}.team-mode-stat-clickable:hover,.team-mode-stat-clickable:focus{transform:translateY(-2px);border-color:#b72bff;outline:none}.team-mode-open-hint{margin-left:auto;font-size:9px;color:#aaa;white-space:nowrap}.team-mode-detail{margin-top:14px;padding:16px;background:var(--bg-cards,#15161c);border:1px solid var(--accent-purple,#8500dc);border-radius:10px}.team-mode-detail[hidden]{display:none}.team-mode-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.team-mode-detail-head h3{display:flex;align-items:center;gap:8px;margin:0;text-transform:uppercase}.team-mode-detail-head h3 img{width:28px;height:28px;object-fit:contain}.team-mode-detail-head button{background:transparent;color:#c9c9d6;border:1px solid #555;padding:7px 10px;border-radius:6px;cursor:pointer}.team-mode-detail-stats,.team-mode-detail-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.team-mode-detail-stats>div,.team-mode-detail-picks>section{padding:12px;border:1px solid #30313a;border-radius:8px;min-width:0}.team-mode-detail-stats small{display:block;color:#aaa;margin-bottom:8px}.team-mode-detail-stats strong{display:flex;align-items:center;gap:7px}.team-mode-detail-stats strong img{width:32px;height:32px;object-fit:cover;border-radius:4px}.team-mode-detail-stats span{display:block;color:#aaa;font-size:11px;margin-top:6px}.team-mode-detail-picks h4,.team-mode-detail-recent h4{font-size:12px;color:#c9a0ff;margin:0 0 10px}.team-pick-stat-row{display:grid;grid-template-columns:minmax(100px,1fr) auto auto 48px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #282a33;font-size:10px}.team-pick-stat-name{display:flex;align-items:center;gap:5px;min-width:0}.team-pick-stat-name img{width:26px;height:26px;object-fit:contain}.team-pick-stat-name strong{overflow:hidden;text-overflow:ellipsis}.team-mode-detail-recent{margin-top:15px}.team-mode-detail-recent .team-battles-box{padding:0;border:0}.team-mode-detail-recent .team-battle-row{min-width:900px}@media(max-width:700px){.team-mode-detail-stats,.team-mode-detail-picks{grid-template-columns:minmax(0,1fr)}.team-pick-stat-row{grid-template-columns:minmax(90px,1fr) auto 42px}.team-pick-stat-row>span:nth-child(3){display:none}}@media(max-width:1000px){.team-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.team-mode-grid{grid-template-columns:minmax(0,1fr)}.team-tab{font-size:10px;padding:9px 8px}}
     </style><section class="team-analytics"><nav class="team-tabs"><button class="team-tab active" onclick="window.bscTeamTab(this,'team-modes-${chaveImagem(time.id_time)}')">ESTATÍSTICAS POR MODO</button><button class="team-tab" onclick="window.bscTeamTab(this,'team-best-${chaveImagem(time.id_time)}')">MELHORES MAPAS</button><button class="team-tab" onclick="window.bscTeamTab(this,'team-worst-${chaveImagem(time.id_time)}')">PIORES MAPAS</button><button class="team-tab" onclick="window.bscTeamTab(this,'team-picks-${chaveImagem(time.id_time)}')">MELHORES PICKS</button><button class="team-tab" onclick="window.bscTeamTab(this,'team-recent-${chaveImagem(time.id_time)}')">RECENT BATTLES</button></nav><div id="team-modes-${chaveImagem(time.id_time)}" class="team-tab-panel active"><div class="team-mode-grid">${modoCards || '<p class="team-empty">Sem partidas registradas por modo.</p>'}</div>${modeDetailPanels}</div><div id="team-best-${chaveImagem(time.id_time)}" class="team-tab-panel"><div class="team-map-box"><h3>🏆 MELHORES MAPAS</h3><div class="team-map-columns"><span>MAPA / MODO</span><span>SETS</span><span>GANHOS</span><span>APROVEITAMENTO</span></div>${mapaRows(true)}</div></div><div id="team-worst-${chaveImagem(time.id_time)}" class="team-tab-panel"><div class="team-map-box"><h3>📉 PIORES MAPAS</h3><div class="team-map-columns"><span>MAPA / MODO</span><span>SETS</span><span>GANHOS</span><span>APROVEITAMENTO</span></div>${mapaRows(false)}</div></div><div id="team-picks-${chaveImagem(time.id_time)}" class="team-tab-panel"><div class="team-mode-detail-picks"><section><h3>🏆 MELHORES FIRST PICKS</h3>${pickStatsRows(jogos,0)}</section><section><h3>🏆 MELHORES LAST PICKS</h3>${pickStatsRows(jogos,2)}</section></div><p class="team-empty">Cálculo baseado no primeiro e no terceiro pick registrados por partida, preservando a ordem dos dados de origem.</p></div><div id="team-recent-${chaveImagem(time.id_time)}" class="team-tab-panel"><div class="team-battles-box"><h3>RECENT BATTLES</h3>${recentRows}</div></div></section>`;
 
-    if(painel) painel.innerHTML = html + `</div>`;
+    if(painel) {
+        painel.innerHTML = html + `</div>`;
+        painel.querySelectorAll('.bsc-team-player-link').forEach(button => {
+            button.addEventListener('click', () => {
+                if (window.BSC_ANALYSIS_PANELS) window.BSC_ANALYSIS_PANELS.openPlayer(decodeURIComponent(button.dataset.playerTag || ''));
+            });
+        });
+    }
 }
 
 window.bscToggleTeamScrim = function(button) {
