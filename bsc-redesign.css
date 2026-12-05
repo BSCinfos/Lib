@@ -780,3 +780,37 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .ins-list li{min-height:36px!important;grid-template-columns:18px 27px minmax(0,1fr) auto!important;gap:5px!important}
  .ins-list li>.ins-img{width:25px!important;height:25px!important}
 }
+
+/* Ajusta os elementos internos dos exemplos: evita que o estilo legado de <span> transforme cada metadado em um card separado. */
+.bsc-brawler-counter-examples .bsc-brawler-example,
+.bsc-brawler-counter-examples .bsc-brawler-example span,
+.bsc-brawler-counter-examples .bsc-brawler-example small,
+.bsc-brawler-counter-examples .bsc-brawler-example strong{
+  box-sizing:border-box;
+}
+.bsc-brawler-counter-examples .bsc-brawler-example span{
+  display:inline-flex!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.bsc-brawler-counter-examples .bsc-brawler-example .bsc-brawler-example-roster{
+  display:flex!important;
+  align-items:flex-start!important;
+  padding-top:5px!important;
+}
+.bsc-brawler-counter-examples .bsc-brawler-example .bsc-brawler-example-player{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  width:38px!important;
+}
+.bsc-brawler-counter-examples .bsc-brawler-example .bsc-brawler-example-meta{
+  display:flex!important;
+  padding:0!important;
+}
+@media(max-width:700px){
+ .bsc-brawler-counter-examples .bsc-brawler-example .bsc-brawler-example-player{width:32px!important}
+}
