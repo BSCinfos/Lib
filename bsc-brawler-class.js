@@ -287,7 +287,7 @@
   }
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
-    var regionIndex=teamRegionsIndex(), bStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {};
+    var regionIndex=teamRegionsIndex(), bStats = {}, brawlerUsageStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {};
     var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {}, allMatches = new Set(), scopedMatches = new Set();
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
@@ -314,6 +314,15 @@
 
       var bs = bStats[name] || (bStats[name] = {p:0,w:0,cls:cls});
       bs.p++; if (win) bs.w++;
+      var usageKey=norm(name),usage=brawlerUsageStats[usageKey]||(brawlerUsageStats[usageKey]={name:name,picks:0,wins:0,modes:{},maps:{},players:{}});
+      usage.picks++;if(win)usage.wins++;
+      var usageMode=String(r.modo||'Unknown'),usageMap=String(r.mapa||'Unknown');
+      var usageModeKey=matchId+'|'+usageMode,usageMapKey=matchId+'|'+usageMap;
+      if(!usage._modes)usage._modes={};if(!usage._maps)usage._maps={};
+      if(!usage._modes[usageModeKey]){usage._modes[usageModeKey]=1;usage.modes[usageMode]=(usage.modes[usageMode]||0)+1;}
+      if(!usage._maps[usageMapKey]){usage._maps[usageMapKey]=1;usage.maps[usageMap]=(usage.maps[usageMap]||0)+1;}
+      var playerTag=String(r.player_tag||'').trim().toUpperCase(),playerName=String(r.player_name||playerTag||'Player').trim();
+      if(playerTag){var player=usage.players[playerTag]||(usage.players[playerTag]={tag:playerTag,name:playerName,picks:0,wins:0});player.picks++;if(win)player.wins++;if(playerName)player.name=playerName;}
       if (teamId && !isUnknownTeam(teamId, r.nome_time)) {
         var totalKey=matchId+'|'+teamId;
         var total=teamTotals[teamId] || (teamTotals[teamId]={id:teamId,name:r.nome_time||teamId,n:0});
@@ -356,7 +365,7 @@
         });
       });
     });
-    return {bStats:bStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups,totalMatches:scopedMatches.size || allMatches.size};
+    return {bStats:bStats,brawlerUsageStats:brawlerUsageStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups,totalMatches:scopedMatches.size || allMatches.size};
   }
 
   function brawlerUsage(stats, name) {
@@ -422,6 +431,20 @@
       }).join('')+'</div></div>';
   }
 
+
+  function brawlerUsageSection(name,rows) {
+    var stats=aggregate(rows),usage=stats.brawlerUsageStats[norm(name)];
+    if(!usage)return '<section class="bscbc-details bscbc-usage-details"><h3>USO COMPETITIVO</h3><p class="bscbc-muted">Sem dados deste Brawler no filtro atual.</p></section>';
+    var top=function(obj,limit){return Object.keys(obj||{}).map(function(k){return {name:k,n:obj[k]};}).sort(function(a,b){return b.n-a.n||a.name.localeCompare(b.name);}).slice(0,limit);};
+    var modes=top(usage.modes,5),maps=top(usage.maps,5);
+    var players=Object.keys(usage.players).map(function(k){return usage.players[k];}).sort(function(a,b){return b.picks-a.picks||(b.wins/Math.max(1,b.picks))-(a.wins/Math.max(1,a.picks));}).slice(0,5);
+    var row=function(x,i){return '<div class="bscbc-usage-row"><b>'+(i+1)+'.</b><span>'+esc(x.name)+'</span><strong>'+fmt(x.n)+'</strong></div>';};
+    var playerRows=players.map(function(x,i){return '<div class="bscbc-usage-row"><b>'+(i+1)+'.</b><span>'+esc(x.name)+' <small>'+esc(x.tag)+'</small></span><strong>'+fmt(x.picks)+' picks · '+(x.picks?(x.wins/x.picks*100).toFixed(1):'0')+'% WR</strong></div>';}).join('');
+    return '<section class="bscbc-usage-details"><header><h3>USO COMPETITIVO</h3><small>'+fmt(usage.picks)+' picks · '+(usage.picks?(usage.wins/usage.picks*100).toFixed(1):'0')+'% WR</small></header><div class="bscbc-usage-grid">'+
+      '<section><h4>MODOS MAIS USADOS</h4>'+(modes.length?modes.map(row).join(''):'<p class="bscbc-muted">Sem dados.</p>')+'</section>'+
+      '<section><h4>MAPAS MAIS USADOS</h4>'+(maps.length?maps.map(row).join(''):'<p class="bscbc-muted">Sem dados.</p>')+'</section>'+
+      '<section class="bscbc-usage-players"><h4>PLAYERS QUE MAIS USAM</h4>'+(playerRows||'<p class="bscbc-muted">Sem jogadores identificados.</p>')+'</section></div></section>';
+  }
   function classSection(stats) {
     var names = Object.keys(classes).sort();
     if(!names.length)return '<p class="bscbc-muted">Nenhuma classe disponível no catálogo.</p>';
@@ -571,7 +594,7 @@
     details.className = 'bscbc-details';
     details.dataset.brawler = key;
     details.innerHTML = '<div class="bscbc-heading"><div>'+classBadgeHtml(cls)+'</div><small>Matchups calculados pelo histórico filtrado</small></div>' +
-      renderBrawlerClassMatchups(name,currentRows());
+      renderBrawlerClassMatchups(name,currentRows()); + brawlerUsageSection(name,currentRows());
     panel.appendChild(details);
   }
 
