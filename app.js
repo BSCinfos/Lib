@@ -404,7 +404,7 @@ function nomearLineupMisto(partida, lado, tags, idMisto) {
     let nome = escolhido.nome;
     const nomeNormalizado = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const nomeJaUsado = Array.from(_BSC_MIXED_TEAM_NAMES.values()).some(v => {
-        const base = String(v).replace(/\s+\+\d+.*$/i, '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        const base = String(v).replace(/\s+\+\d+.*$/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         return base === nomeNormalizado;
     });
     if (nomeJaUsado) nome += ' [' + escolhido.tag.slice(-4) + ']';
