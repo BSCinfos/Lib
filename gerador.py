@@ -503,9 +503,11 @@ def leitura_esta_pendente():
         return True
 
 
-def minerar_dados():
+def minerar_dados(forcar=False):
     global MAPEAMENTO_PLAYERS, CHAVE_ATUAL_NUM, API_KEY
-    if not leitura_esta_pendente():
+    if forcar:
+        print("[AGENDA] Leitura manual forçada; ignorando o intervalo mínimo.")
+    elif not leitura_esta_pendente():
         return
     if not API_KEY:
         raise RuntimeError("Nenhuma chave da API configurada. Cadastre BRAWL_STARS_API_KEY_1 (e BRAWL_STARS_API_KEY_2) nos Secrets do GitHub e disponibilize-as no workflow.")
@@ -851,4 +853,15 @@ def minerar_dados():
     print("==============================================\n")
 
 if __name__ == "__main__":
-    minerar_dados()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Leitor automático de partidas do Brawl Stars.")
+    parser.add_argument(
+        "--forcar",
+        "--force",
+        action="store_true",
+        dest="forcar",
+        help="Executa a leitura imediatamente, ignorando o intervalo mínimo de 20 minutos."
+    )
+    argumentos = parser.parse_args()
+    minerar_dados(forcar=argumentos.forcar)

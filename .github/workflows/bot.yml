@@ -7,6 +7,12 @@ on:
     # recuperada na próxima verificação.
     - cron: '3-59/5 * * * *'
   workflow_dispatch:
+    inputs:
+      forcar_leitura:
+        description: "Ignorar o intervalo de 20 minutos e ler agora"
+        required: false
+        type: boolean
+        default: true
   # Uma alteração no workflow também inicia uma leitura imediata para recuperar dados.
   push:
     branches: [main]
@@ -65,12 +71,15 @@ jobs:
           import json, os, time
           from datetime import datetime
           run = True
-          if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and os.path.exists("status_bot.json"):
+          evento = os.environ.get("GITHUB_EVENT_NAME", "")
+          print(f"[AGENDA] Evento: {evento}; intervalo configurado: {os.environ.get('INTERVALO_LEITURA_MIN', '20')} min.")
+          if evento == "schedule" and os.path.exists("status_bot.json"):
               try:
                   with open("status_bot.json", encoding="utf-8") as arquivo:
                       status = json.load(arquivo)
                   ultima = datetime.fromisoformat(status["ultima_leitura"].replace("Z", "+00:00"))
-                  falta = ultima.timestamp() + 20 * 60 - time.time()
+                  intervalo = int(status.get("intervalo_minutos") or os.environ.get("INTERVALO_LEITURA_MIN", "20"))
+                  falta = ultima.timestamp() + intervalo * 60 - time.time()
                   if falta > 0:
                       print(f"Ainda faltam {int(falta)}s desde a última leitura concluída; este ciclo será apenas uma verificação.")
                       run = False
@@ -103,11 +112,28 @@ jobs:
 
       - name: Rodando o Gerador (Bot)
         if: steps.gate.outputs.run == 'true'
-        run: python -u gerador.py
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "${{ inputs.forcar_leitura }}" = "true" ]; then
+            echo "Leitura manual forçada: ignorando o intervalo mínimo de 20 minutos."
+            python -u gerador.py --forcar
+          else
+            python -u gerador.py
+          fi
 
       - name: Protegendo o histórico novamente
         if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py criptografar
+
+      - name: Backup criptografado para recuperação
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: historico-protegido-${{ github.run_id }}-${{ github.run_attempt }}
+          path: historico_bruto.enc
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Mesclando e publicando os dados sem rebase de arquivos binários
         if: steps.gate.outputs.run == 'true'
