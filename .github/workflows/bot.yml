@@ -109,29 +109,140 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py criptografar
 
-      - name: Salvando as alterações no GitHub
+      - name: Mesclando e publicando os dados sem rebase de arquivos binários
         if: steps.gate.outputs.run == 'true'
         shell: bash
         run: |
-          # historico_bruto.csv (texto puro) NUNCA é commitado: está no .gitignore.
-          git add historico_bruto.enc rosters.json status_bot.json api/found_players.json api/
+          set -euo pipefail
 
-          if git diff --cached --quiet; then
-            echo "Sem mudanças para atualizar"
-            exit 0
-          fi
+          # O CSV em texto puro fica apenas no runner e NUNCA entra no Git.
+          # Guardamos a saída desta leitura para poder reaplicá-la sobre a main
+          # mais recente se outro bot/commit publicar dados enquanto esta execução roda.
+          mkdir -p /tmp/bscinfos-bot
+          cp historico_bruto.csv /tmp/bscinfos-bot/historico_gerado.csv
+          cp status_bot.json /tmp/bscinfos-bot/status_gerado.json
+          trap 'rm -f historico_bruto.csv historico_bruto.csv.tmp' EXIT
 
-          git commit -m "🤖 Atualização Automática de Partidas e Rosters"
-
-          # Re tenta publicação caso outro workflow/commit avance main durante a leitura.
           for tentativa in 1 2 3 4 5; do
-            if git push origin HEAD:main; then
-              echo "Leitura e status publicados."
+            echo "Publicação sincronizada: tentativa $tentativa/5"
+            rm -f /tmp/bscinfos-bot/historico_alterado
+
+            # Em vez de rebasear .enc/JSON, parte sempre do estado remoto atual.
+            git fetch origin main
+            git reset --hard origin/main
+
+            # Abre a versão mais recente do histórico que já está no GitHub.
+            python proteger_dados.py descriptografar
+
+            python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          import pandas as pd
+
+          gerado_path = Path("/tmp/bscinfos-bot/historico_gerado.csv")
+          local_status_path = Path("/tmp/bscinfos-bot/status_gerado.json")
+          historico_path = Path("historico_bruto.csv")
+          status_path = Path("status_bot.json")
+
+          if not gerado_path.exists():
+              raise SystemExit("A cópia temporária do histórico gerado não existe.")
+          if not historico_path.exists():
+              raise SystemExit("O histórico atual não pôde ser descriptografado.")
+
+          remoto = pd.read_csv(historico_path, dtype=str, keep_default_na=False)
+          gerado = pd.read_csv(gerado_path, dtype=str, keep_default_na=False)
+
+          def ler_status(path):
+              try:
+                  return json.loads(Path(path).read_text(encoding="utf-8"))
+              except Exception:
+                  return {}
+
+          def instante(status):
+              valor = str(status.get("ultima_leitura", "")).strip()
+              if not valor:
+                  return datetime.min.replace(tzinfo=timezone.utc)
+              try:
+                  data = datetime.fromisoformat(valor.replace("Z", "+00:00"))
+                  return data.replace(tzinfo=timezone.utc) if data.tzinfo is None else data.astimezone(timezone.utc)
+              except Exception:
+                  return datetime.min.replace(tzinfo=timezone.utc)
+
+          status_remoto = ler_status(status_path)
+          status_gerado = ler_status(local_status_path)
+          leitura_local_mais_nova = instante(status_gerado) > instante(status_remoto)
+
+          # O snapshot com a leitura concluída mais recentemente é a base:
+          # preserva correções de resultados e adiciona partidas que só chegaram
+          # ao outro snapshot. A chave é uma linha por partida/jogador.
+          base, complemento = (gerado, remoto) if leitura_local_mais_nova else (remoto, gerado)
+          colunas = list(dict.fromkeys(list(base.columns) + list(complemento.columns)))
+          base = base.reindex(columns=colunas, fill_value="").fillna("").astype(str)
+          complemento = complemento.reindex(columns=colunas, fill_value="").fillna("").astype(str)
+          combinado = pd.concat([base, complemento], ignore_index=True)
+
+          ids = combinado.get("id_partida", pd.Series([""] * len(combinado))).astype(str).str.strip()
+          tags = combinado.get("player_tag", pd.Series([""] * len(combinado))).astype(str).str.strip().str.upper()
+          fallback = pd.util.hash_pandas_object(combinado[colunas], index=False).astype(str)
+          chaves = ids + "\x1f" + tags.where(tags.ne(""), "LINHA:" + fallback)
+          combinado = combinado.loc[~chaves.duplicated(keep="first")].reset_index(drop=True)
+
+          remoto_com_colunas = remoto.reindex(columns=colunas, fill_value="").fillna("").astype(str).reset_index(drop=True)
+          historico_alterado = not combinado.equals(remoto_com_colunas)
+
+          if historico_alterado:
+              temporario = historico_path.with_suffix(".csv.tmp")
+              combinado.to_csv(temporario, index=False)
+              temporario.replace(historico_path)
+              print(
+                  f"[HISTÓRICO] Mescladas {len(combinado):,} linhas "
+                  f"(base mais recente: {'leitura atual' if leitura_local_mais_nova else 'GitHub'})."
+              )
+
+              # Os dois JSONs são derivados do histórico completo mesclado.
+              # Regerá-los evita conflitos e garante que reflitam os dois snapshots.
+              import gerador
+              gerador.atualizar_rosters_automaticos()
+              gerador.gerar_base_found()
+              Path("/tmp/bscinfos-bot/historico_alterado").write_text("1", encoding="utf-8")
+          else:
+              print("[HISTÓRICO] Nenhuma linha nova/corrigida; mantendo o arquivo criptografado remoto.")
+
+          # O status mais recente controla também a rotação correta das API Keys.
+          if leitura_local_mais_nova:
+              status_path.write_text(
+                  json.dumps(status_gerado, ensure_ascii=False, indent=2) + "\n",
+                  encoding="utf-8"
+              )
+              print("[STATUS] Mantido o status da leitura mais recente.")
+          else:
+              print("[STATUS] Mantido o status remoto, que é mais recente ou igual.")
+          PY
+
+            # Só cifra novamente se o conteúdo do histórico realmente mudou.
+            # Evita trocar o IV e criar commits artificiais quando o gerador não coletou.
+            if [ -f /tmp/bscinfos-bot/historico_alterado ]; then
+              python proteger_dados.py criptografar
+            fi
+
+            # O CSV puro está ignorado e nunca é adicionado. Não use git add api/
+            # porque outros workflows publicam arquivos independentes nessa pasta.
+            git add historico_bruto.enc rosters.json status_bot.json api/found_players.json
+
+            if git diff --cached --quiet; then
+              echo "Nenhuma alteração nova após sincronizar com a main."
               exit 0
             fi
-            echo "Push concorrente; sincronizando main (tentativa $tentativa/5)."
-            git fetch origin main
-            git rebase origin/main
+
+            git commit -m "🤖 Atualização Automática de Partidas e Rosters"
+            if git push origin HEAD:main; then
+              echo "Leitura publicada sem rebase e sem sobrescrever arquivos concorrentes."
+              exit 0
+            fi
+
+            echo "A main avançou durante o push; será mesclada novamente na próxima tentativa."
           done
 
           echo "Não foi possível publicar os dados após 5 tentativas."
