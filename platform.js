@@ -449,9 +449,32 @@
         }
 
         function readVisibleTeamRecords() {
-            // Cada login consulta somente os próprios cadastros, inclusive admin.
-            return readCreatedTeams().map(function (team, index) {
-                return { owner: getCurrentUsername(), team: team, index: index };
+            const currentOwner = getCurrentUsername().trim().toLowerCase();
+            if (!isAdminLogin()) {
+                return readCreatedTeams().map(function (team, index) {
+                    return { owner: currentOwner, team: team, index: index };
+                });
+            }
+            // O administrador lista os cadastros de todos os logins presentes neste navegador.
+            // Cada usuário continua podendo excluir apenas os próprios times.
+            const records = [];
+            const owners = new Set();
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i) || "";
+                    if (key.indexOf(TEAM_STORAGE_PREFIX) !== 0) continue;
+                    const owner = key.slice(TEAM_STORAGE_PREFIX.length).trim().toLowerCase();
+                    if (owner) owners.add(owner);
+                }
+            } catch (e) {}
+            owners.forEach(function (owner) {
+                readTeamsForUser(owner).forEach(function (team, index) {
+                    records.push({ owner: owner, team: team, index: index });
+                });
+            });
+            return records.sort(function (a, b) {
+                const byOwner = a.owner.localeCompare(b.owner, "pt-BR");
+                return byOwner || String(a.team && a.team.name || "").localeCompare(String(b.team && b.team.name || ""), "pt-BR");
             });
         }
 
