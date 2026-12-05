@@ -22,23 +22,25 @@
     node=d.createElement('section');node.id='tela-'+key;node.className='tela-secao tela-oculta';
     parent.appendChild(node);return node;
   }
+  function photoTag(tag){return String(tag||'').trim().toUpperCase().replace(/^#+/,'').replace(/[^A-Z0-9]/g,'');}
   function loadPhotos(){
     if(photoPromise)return photoPromise;
-    photoPromise=fetch('api/player_photos.json?v=20261205-playerphotos1',{cache:'force-cache'})
-      .then(function(r){if(!r.ok)throw new Error('photos');return r.json();})
-      .then(function(j){photoMap=j&&typeof j==='object'?j:{};return photoMap;})
-      .catch(function(){photoMap={};return photoMap;});
+    photoPromise=fetch('./api/player_photos.json?v=20261205-corestats-headshots2',{cache:'force-cache'})
+      .then(function(r){if(!r.ok)throw new Error('photos HTTP '+r.status);return r.json();})
+      .then(function(j){
+        photoMap={};
+        if(j&&typeof j==='object')Object.keys(j).forEach(function(k){var key=photoTag(k);if(key&&j[k]&&j[k].image)photoMap[key]=j[k];});
+        return photoMap;
+      })
+      .catch(function(err){console.warn('[BSC PLAYERS] Não foi possível carregar o índice de fotos:',err);photoMap={};return photoMap;});
     return photoPromise;
   }
-  function photoFor(tag){
-    var raw=String(tag||'').toUpperCase();
-    return photoMap[raw]||photoMap[raw.replace(/[^A-Z0-9]/g,'')]||null;
-  }
+  function photoFor(tag){return photoMap[photoTag(tag)]||null;}
   function playerAvatar(tag,name,large){
     var photo=photoFor(tag),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
     var fallback='<span class="'+size+' bsc-player-avatar-fallback">'+esc((name||tag||'?').trim().charAt(0).toUpperCase())+'</span>';
     if(!photo||!photo.image||!large)return fallback;
-    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
+    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
   }
   function teamLogo(id,name){
     var safe=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
