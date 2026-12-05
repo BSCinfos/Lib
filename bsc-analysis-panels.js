@@ -25,7 +25,7 @@
   function photoTag(tag){return String(tag||'').trim().toUpperCase().replace(/^#+/,'').replace(/[^A-Z0-9]/g,'');}
   function loadPhotos(){
     if(photoPromise)return photoPromise;
-    photoPromise=fetch('./api/player_photos.json?v=20261205-corestats-headshots2',{cache:'force-cache'})
+    photoPromise=fetch('./api/player_photos.json?v=20261205-corestats-headshots4',{cache:'force-cache'})
       .then(function(r){if(!r.ok)throw new Error('photos HTTP '+r.status);return r.json();})
       .then(function(j){
         photoMap={};
