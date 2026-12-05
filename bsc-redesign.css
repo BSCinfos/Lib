@@ -717,3 +717,66 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bsc-player-photo-lookup small{color:#829bb8}
 .bsc-player-photo-lookup a{color:#65adff;font-weight:800;text-decoration:none}
 .bsc-player-photo-lookup a:hover{text-decoration:underline}
+
+/* BRAWLERS — exemplos por partida com times e jogadores */
+.bsc-brawler-counter-examples{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+.bsc-brawler-example{min-width:0;padding:9px;background:#0c1a2b;border:1px solid #28415f;border-radius:9px}
+.bsc-brawler-example-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:9px;color:#a9c0dc;font-size:10px;font-weight:800}
+.bsc-brawler-example-meta>span:first-child{display:inline-flex;align-items:center;gap:5px}
+.bsc-brawler-example-meta>span:first-child img{width:20px;height:20px;object-fit:contain}
+.bsc-brawler-example-meta>b{margin-left:auto;font-size:10px}
+.bsc-brawler-example-meta .is-win{color:#49dc9a}
+.bsc-brawler-example-meta .is-loss{color:#ff8297}
+.bsc-brawler-example-sides{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:start;gap:7px}
+.bsc-brawler-example-side{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:5px;min-width:0}
+.bsc-brawler-example-team-logo{width:28px;height:28px;object-fit:contain;border-radius:6px;background:#101d30}
+.bsc-brawler-example-side>strong{min-width:0;color:#e4efff;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.bsc-brawler-example-roster{grid-column:1/-1;display:flex;align-items:flex-start;gap:5px;min-height:42px;padding-top:5px}
+.bsc-brawler-example-player{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;width:38px}
+.bsc-brawler-example-player img,.bsc-brawler-example-player i{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid #41658b;background:#142842}
+.bsc-brawler-example-player i{display:grid;place-items:center;color:#d8eaff;font-size:12px;font-style:normal;font-weight:900}
+.bsc-brawler-example-player small{max-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9fb6d2;font-size:8px;text-align:center}
+.bsc-brawler-example-vs{align-self:center;color:#6e8bac;font-size:9px;font-weight:950;text-align:center}
+.bsc-brawler-example-date{display:block;margin-top:5px;color:#7088a6;font-size:8px}
+@media(max-width:700px){
+ .bsc-brawler-example-sides{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:3px}
+ .bsc-brawler-example-side{grid-template-columns:24px minmax(0,1fr);gap:4px}
+ .bsc-brawler-example-team-logo{width:23px;height:23px}
+ .bsc-brawler-example-player{width:32px}
+ .bsc-brawler-example-player img,.bsc-brawler-example-player i{width:25px;height:25px}
+ .bsc-brawler-example-player small{max-width:34px;font-size:7px}
+ .bsc-brawler-counter-row details{margin-left:0!important}
+}
+/* BRAWLERS — resumo superior compacto */
+.bsc-brawler-detail-head{gap:11px!important;margin-bottom:12px!important;padding:10px 13px!important;border-radius:11px!important}
+.bsc-brawler-detail-head>img{width:48px!important;height:48px!important}
+.bsc-brawler-detail-head h2{font-size:20px!important;line-height:1.1!important}
+.bsc-brawler-detail-head p{margin-top:4px!important;font-size:10px!important;line-height:1.35}
+.bsc-brawler-detail-section{margin-top:10px!important;padding:12px!important}
+.bsc-brawler-detail-section h3{margin-bottom:8px!important}
+.bsc-brawler-maps-grid{gap:7px!important}
+.bsc-brawler-map-card{padding:7px!important}
+.bsc-brawler-map-card>img{width:100%!important;height:60px!important;object-fit:cover}
+.bsc-brawler-counter-row{margin:5px 0!important;padding:8px!important}
+.bsc-brawler-counter-row details{margin-top:6px!important}
+@media(max-width:700px){
+ .bsc-brawler-detail-head{padding:8px!important}
+ .bsc-brawler-detail-head>img{width:40px!important;height:40px!important}
+ .bsc-brawler-detail-head h2{font-size:18px!important}
+ .bsc-brawler-map-card>img{height:72px!important}
+}
+/* Insights de BRAWLERS — rankings em linha compacta */
+.ins-cols{align-items:start!important}
+.ins-list{align-self:start!important;padding:12px!important}
+.ins-list ol{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;align-content:start!important}
+.ins-list li{display:grid!important;grid-template-columns:18px 30px minmax(0,1fr) auto!important;align-items:center!important;gap:7px!important;flex:0 0 auto!important;height:auto!important;min-height:40px!important;padding:5px 3px!important;line-height:1.15!important}
+.ins-list li::before{font-size:10px!important}
+.ins-list li>.ins-img{width:28px!important;height:28px!important}
+.ins-list .ins-nome{min-width:0;font-size:10px!important}
+.ins-list .ins-val{white-space:nowrap!important;font-size:10px!important}
+@media(max-width:600px){
+ .ins-cols{grid-template-columns:minmax(0,1fr)!important}
+ .ins-list{padding:10px!important}
+ .ins-list li{min-height:36px!important;grid-template-columns:18px 27px minmax(0,1fr) auto!important;gap:5px!important}
+ .ins-list li>.ins-img{width:25px!important;height:25px!important}
+}
