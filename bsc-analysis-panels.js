@@ -142,7 +142,7 @@
       })
       .then(function(payload){
         var image=playerImageUrlFrom(payload),iconId=playerIconIdFrom(payload);
-        if(!image&&iconId)image='https://cdn.brawlify.com/profile/'+iconId+'.png?v=1';
+        if(!image&&iconId)image='https://cdn.brawlify.com/profile-icons/regular/'+iconId+'.png';
         if(!image){
           remotePhotoCacheWrite(task.key,null,true);
           task.resolve(null);
@@ -269,11 +269,11 @@
     var photo=photoFor(tag,name),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
     var initial=esc((name||tag||'?').trim().charAt(0).toUpperCase());
     var fallback='<span class="'+size+' bsc-player-avatar-fallback bsc-player-avatar-pending" data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name||tag)+'">'+initial+'</span>';
-    var loadedFallback='<span class="bsc-player-avatar-fallback" data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name||tag)+'">'+initial+'</span>';
+    var loadedFallback='<span class="bsc-player-avatar-fallback">'+initial+'</span>';
     if(!photo||!photo.image){
       return photo&&photo.source?'<a class="bsc-player-photo-source-link" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer" title="Ver perfil do jogador">'+fallback+'</a>':fallback;
     }
-    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\');if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)">'+loadedFallback+'</span>';
+    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\');var f=this.parentNode.querySelector(\'.bsc-player-avatar-fallback\');if(f){f.setAttribute(\'data-bsc-remote-photo-tag\',\''+esc(tag)+'\');f.setAttribute(\'data-bsc-remote-photo-name\',\''+esc(name||tag)+'\')}if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)">'+loadedFallback+'</span>';
   }
   w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
   w.BSC_PLAYER_PHOTO_FOR=function(tag,name){return photoFor(tag,name);};
