@@ -126,10 +126,18 @@
     "credit": "Liquipedia"
   },
   "#JVRCVJ9Q": {
-    "name": "OS|Pekka",
+    "name": "Pekka",
     "image": "https://liquipedia.net/commons/images/6/62/Pekka_at_LCQ25.png",
     "source": "https://liquipedia.net/brawlstars/Pekka",
-    "credit": "Liquipedia"
+    "credit": "Liquipedia",
+    "aliases": [
+      "Pekka",
+      "FUT|Pekka",
+      "OS|Pekka"
+    ],
+    "tags": [
+      "#JVRCVJ9Q"
+    ]
   },
   "#2GV09VJJP": {
     "name": "AL|FireMurilø:D",
@@ -334,5 +342,19 @@
     "image": "https://corestats.pro/headshots/82GG2RLQG.webp?crop=shoulders-bc4d33bd34ba",
     "source": "https://corestats.pro/player/24-zeyrox",
     "credit": "Corestats"
+  },
+  "#9ULYPV8": {
+    "name": "Tensai",
+    "aliases": [
+      "Tensai",
+      "CR|Tensai"
+    ],
+    "tags": [
+      "#9ULYPV8"
+    ],
+    "image": null,
+    "source": "https://liquipedia.net/brawlstars/Tensai",
+    "credit": "Liquipedia",
+    "image_status": "profile_verified_image_reuse_license_not_checked"
   }
 }
