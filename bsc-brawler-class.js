@@ -445,7 +445,7 @@
     var row=function(x,i){return '<div class="bscbc-usage-row"><b>'+(i+1)+'.</b><span>'+esc(x.name)+'</span><strong>'+fmt(x.n)+'</strong></div>';};
     var playerCard=function(x,i){
       var photo=null,avatar='';
-      try{photo=w.BSC_PLAYER_PHOTO_FOR?w.BSC_PLAYER_PHOTO_FOR(x.tag):null;}catch(e){}
+      try{photo=w.BSC_PLAYER_PHOTO_FOR?w.BSC_PLAYER_PHOTO_FOR(x.tag,x.name):null;}catch(e){}
       var playerName=x.name&&x.name!==x.tag?x.name:String(photo&&photo.name||x.name||x.tag||'Player');
       try{avatar=w.BSC_PLAYER_AVATAR?w.BSC_PLAYER_AVATAR(x.tag,playerName):'';}catch(e){}
       if(!avatar)avatar='<span class="bscbc-player-initial">'+esc((playerName||x.tag||'?').charAt(0).toUpperCase())+'</span>';
