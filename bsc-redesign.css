@@ -712,3 +712,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .bsc-analysis-team-selects{grid-template-columns:1fr!important}
  .bsc-player-profile-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+.bsc-player-photo-lookup{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:6px;font-size:10px}
+.bsc-player-photo-lookup small{color:#829bb8}
+.bsc-player-photo-lookup a{color:#65adff;font-weight:800;text-decoration:none}
+.bsc-player-photo-lookup a:hover{text-decoration:underline}
