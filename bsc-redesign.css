@@ -535,3 +535,36 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .bsc-h2h-scrim .bsc-player-team-logo{width:24px;height:24px;flex-basis:24px}
   .bsc-h2h-scrim strong{font-size:8px}
 }
+
+
+/* BATTLELOG: restaura também os cartões de análise e listas para os valores do tema anterior. */
+#tela-scrims .bsc-insights{margin:0 0 22px!important}
+#tela-scrims .ins-kpis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))!important;gap:12px!important}
+#tela-scrims .ins-kpi{
+  display:flex!important;flex-direction:column!important;gap:4px!important;min-height:0!important;
+  padding:13px 15px!important;border-radius:var(--raio,14px)!important;
+  background:linear-gradient(180deg,var(--bsc-surface-2,#131e35),var(--bsc-surface,#0e1627))!important;
+  border:1px solid var(--bsc-line,#1d2c49)!important;box-shadow:var(--sombra,0 10px 30px -12px rgba(0,0,0,.65))!important;
+}
+#tela-scrims .ins-kpi:after{display:none!important}
+#tela-scrims .ins-k-l{color:#7f93bb!important;font-size:10.5px!important;font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important}
+#tela-scrims .ins-k-v{font-size:20px!important;font-weight:900!important;line-height:1.15!important;color:#fff!important;overflow-wrap:anywhere!important}
+#tela-scrims .ins-k-s{color:var(--bsc-blue-2,#4da3ff)!important;font-size:11px!important;font-weight:700!important}
+#tela-scrims .ins-brawler-metric{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;font-size:inherit!important}
+#tela-scrims .ins-brawler-metric .ins-pin{width:30px!important;height:30px!important;flex:0 0 30px!important;object-fit:contain!important;border-radius:7px!important;background:rgba(255,255,255,.06)!important}
+#tela-scrims .ins-brawler-metric span{overflow-wrap:anywhere}
+#tela-scrims .ins-cols{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))!important;gap:14px!important;margin:0!important}
+#tela-scrims .ins-list{
+  min-width:0!important;padding:14px 16px!important;border-radius:var(--raio,14px)!important;
+  background:linear-gradient(180deg,var(--bsc-surface-2,#131e35),var(--bsc-surface,#0e1627))!important;
+  border:1px solid var(--bsc-line,#1d2c49)!important;box-shadow:var(--sombra,0 10px 30px -12px rgba(0,0,0,.65))!important;
+}
+#tela-scrims .ins-list h4{margin:0 0 10px!important;color:var(--bsc-blue-2,#4da3ff)!important;font-size:11px!important;font-weight:900!important;letter-spacing:.09em!important;text-transform:uppercase!important}
+#tela-scrims .ins-list ol{list-style:none!important;margin:0!important;padding:0!important;display:grid!important;gap:7px!important;counter-reset:i!important}
+#tela-scrims .ins-list li{counter-increment:i!important;display:grid!important;grid-template-columns:18px 34px minmax(0,1fr) auto!important;align-items:center!important;gap:10px!important;padding:0!important;border-bottom:0!important;font-size:13px!important}
+#tela-scrims .ins-list li:before{content:counter(i)!important;color:#5f7298!important;font-weight:800!important;font-size:11px!important}
+#tela-scrims .ins-img{width:32px!important;height:32px!important;object-fit:contain!important;border-radius:8px!important}
+#tela-scrims .ins-img.ins-map{object-fit:cover!important}
+#tela-scrims .ins-nome{font-weight:800!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#tela-scrims .ins-val{color:#4ade80!important;font-weight:800!important;font-variant-numeric:tabular-nums!important}
+#tela-scrims .ins-vazio{color:var(--bsc-muted,#8aa0cc)!important;font-size:12px!important}
