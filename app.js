@@ -470,7 +470,7 @@ function criarPainelFiltrosAvancados() {
         <div class="bsc-filter-divider"></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-region">Região</label><select class="bsc-filter-control" id="bsc-f-region"><option value="">Região da página</option><option>SA</option><option>NA</option><option>EMEA</option><option>EA</option><option>CN</option><option>ALL</option></select></div>
         <div class="bsc-filter-group" id="bsc-f-class-group"><label class="bsc-filter-label" for="bsc-f-class">Classe</label><div style="display:flex;align-items:center;gap:9px"><span id="bsc-f-class-icon" style="display:flex;align-items:center;justify-content:center;min-width:30px"></span><select class="bsc-filter-control" id="bsc-f-class"><option value="all">Todas as classes</option></select></div></div>
-        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-type">Tipo de partida</label><select class="bsc-filter-control" id="bsc-f-type"><option value="todos">Todos</option><option value="scrim">Scrim</option><option value="tournament">Tournament</option></select></div>
+        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-type">Tipo de partida</label><select class="bsc-filter-control" id="bsc-f-type"><option value="todos">Todos</option><option value="scrim">Scrim</option><option value="tournament">Tournament</option><option value="matcherino">Matcherino</option></select></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-team">Time</label><select class="bsc-filter-control" id="bsc-f-team"><option value="">Todos os times</option></select></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-player">Player</label><select class="bsc-filter-control" id="bsc-f-player"><option value="">Todos os players</option></select></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-mode">Modo</label><select class="bsc-filter-control" id="bsc-f-mode"><option value="">Todos os modos</option></select></div>
@@ -494,7 +494,7 @@ function criarPainelFiltrosAvancados() {
     toggle.onclick=abrir; overlay.onclick=fechar; drawer.querySelector('#bsc-filter-close').onclick=fechar;
     const ids={data:'bsc-f-date',inicio:'bsc-f-start',fim:'bsc-f-end',regiao:'bsc-f-region',time:'bsc-f-team',player:'bsc-f-player',modo:'bsc-f-mode',mapa:'bsc-f-map',game:'bsc-f-game',set:'bsc-f-set'};
     Object.entries(ids).forEach(([key,id])=>{if(key!=='set')document.getElementById(id).addEventListener('change',e=>{FILTROS_AVANCADOS[key]=e.target.value;processarDadosGlobais();});});
-    document.getElementById('bsc-f-type').addEventListener('change',e=>{const legacy=document.getElementById('select-tipo');if(legacy)legacy.value=e.target.value;processarDadosGlobais();});
+    document.getElementById('bsc-f-type').addEventListener('change',e=>{const legacy=document.getElementById('select-tipo');if(legacy){legacy.value=e.target.value;legacy.dispatchEvent(new Event('change',{bubbles:true}));}processarDadosGlobais();});
     document.getElementById('bsc-f-class').addEventListener('change',e=>{
       window.BSC_META_CLASS_FILTER=e.target.value||'all';
       FILTROS_AVANCADOS.classe=window.BSC_META_CLASS_FILTER==='all'?'':window.BSC_META_CLASS_FILTER;
@@ -505,7 +505,7 @@ function criarPainelFiltrosAvancados() {
     drawer.querySelector('#bsc-filter-clear').onclick=()=>{
       Object.keys(FILTROS_AVANCADOS).forEach(k=>FILTROS_AVANCADOS[k]='');
       Object.entries(ids).forEach(([k,id])=>document.getElementById(id).value='');
-      const tipo=document.getElementById('select-tipo'); if(tipo) tipo.value='todos'; const tipoPainel=document.getElementById('bsc-f-type');if(tipoPainel)tipoPainel.value='todos'; const classPainel=document.getElementById('bsc-f-class');if(classPainel)classPainel.value='all';window.BSC_META_CLASS_FILTER='all';
+      const tipo=document.getElementById('select-tipo'); if(tipo){tipo.value='todos';tipo.dispatchEvent(new Event('change',{bubbles:true}));} const tipoPainel=document.getElementById('bsc-f-type');if(tipoPainel)tipoPainel.value='todos'; const classPainel=document.getElementById('bsc-f-class');if(classPainel)classPainel.value='all';window.BSC_META_CLASS_FILTER='all';
       atualizarContadorFiltros(); processarDadosGlobais();
     };
 }
@@ -1105,7 +1105,8 @@ function processarDadosGlobais() {
 
     atualizarContadorFiltros();
     let estruturado = estruturarMD3(dadosRaw);
-    dadosFiltrados = estruturado.dadosCondensados; 
+    dadosFiltrados = estruturado.dadosCondensados;
+    window.BSC_ALL_FILTERED_ROWS = dadosFiltrados;
 
     renderizarMeta();
     renderizarSidebarBrawlers();
@@ -1122,6 +1123,7 @@ function processarDadosGlobais() {
 
     // Mantém os painéis analíticos sincronizados com os filtros e dados já processados.
     try {
+        window.dispatchEvent(new CustomEvent("bscinfos:filters-applied"));
         window.dispatchEvent(new CustomEvent("bscinfos:data-ready", {
             detail: { region: String(typeof _REGIAO !== "undefined" ? _REGIAO : "ALL") }
         }));
