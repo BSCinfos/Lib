@@ -89,7 +89,7 @@
   function playerProfileMarkup(p){
     var photo=photoFor(p.tag);
     var photoCredit=photo&&photo.source?'<a class="bsc-player-photo-credit" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer">Fonte da foto ↗</a>':'';
-    var photoLookup=(!photo||!photo.image)?'<div class="bsc-player-photo-lookup"><small>Foto não disponível no índice:</small> '+(photo&&photo.source?'<a href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer">Ver perfil Liquipedia ↗</a>':'<a href="https://liquipedia.net/brawlstars/Special:Search?search='+encodeURIComponent(p.name||p.tag)+'" target="_blank" rel="noopener noreferrer">Buscar na Liquipedia ↗</a>')+'</div>':'';
+    var photoLookup=(!photo||!photo.image)?'<div class="bsc-player-photo-lookup"><small>'+(photo&&photo.image_license_status==='requires_permission_from_rights_holder'?'Foto identificada; falta autorização do titular para reutilizar.':'Foto ainda não cadastrada.')+'</small> '+(photo&&photo.source?'<a href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer">Ver perfil Liquipedia ↗</a>':'<a href="https://liquipedia.net/brawlstars/Special:Search?search='+encodeURIComponent(p.name||p.tag)+'" target="_blank" rel="noopener noreferrer">Buscar na Liquipedia ↗</a>')+'</div>':'';
     var picks=(p.topPicks||[]).map(function(x,i){
       return '<div class="bsc-player-pick-row"><span class="bsc-player-pick-rank">'+(i+1)+'</span>'+brawlerPin(x.brawler)+'<strong>'+esc(x.brawler)+'</strong><span>'+pct(x.pickRate)+' PR</span><span>'+fmt(x.picks)+' picks</span><b>'+pct(x.winRate)+' WR</b></div>';
     }).join('')||'<div class="bsc-analysis-empty">Sem picks registrados no filtro atual.</div>';
