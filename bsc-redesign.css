@@ -814,3 +814,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){
  .bsc-brawler-counter-examples .bsc-brawler-example .bsc-brawler-example-player{width:32px!important}
 }
+
+/* Links para perfis de jogadores quando há página fonte, mas a foto não tem licença externa confirmada */
+.bsc-player-photo-source-link,.bsc-brawler-example-player-source{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
+.bsc-player-photo-source-link:hover,.bsc-brawler-example-player-source:hover{filter:brightness(1.15);outline:1px solid rgba(92,164,244,.42);outline-offset:2px;border-radius:50%}
+.bsc-brawler-example-player-source{border-radius:8px}
