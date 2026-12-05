@@ -310,7 +310,7 @@
     var target=text(name).toUpperCase(),source=rows(options);
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
-      var totalPicks=0,wins=0,mapStats={},against={},synergies={};
+      var totalPicks=0,wins=0,mapStats={},against={},synergies={},playerStats={};
       function rosterPlayers(team){
         var players={};
         (team.rows||[]).forEach(function(row){
@@ -341,6 +341,12 @@
             totalPicks++;if(n(r.win)===1)wins++;
             var map=text(r.mapa)||set.map||'Unknown',m=mapStats[map]||(mapStats[map]={map:map,picks:0,wins:0});
             m.picks++;if(n(r.win)===1)m.wins++;
+            var tag=text(r.player_tag||r.tag).toUpperCase();
+            if(tag){
+              var player=playerStats[tag]||(playerStats[tag]={tag:tag,name:text(r.player_name||r.nome_jogador)||tag,picks:0,wins:0});
+              player.picks++;if(n(r.win)===1)player.wins++;
+              if(text(r.player_name||r.nome_jogador))player.name=text(r.player_name||r.nome_jogador);
+            }
           });
           if(!set.winner)continue;
           var won=set.winner===own.id;
@@ -367,9 +373,13 @@
         var st=against[k];return {name:st.name,matches:st.matches,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),examples:st.examples};
       }).sort(function(a,b){return b.matches-a.matches;});
       var synergiesTop=Object.keys(synergies).map(function(k){var st=synergies[k];return {name:st.name,matches:st.matches,wins:st.wins,winRate:pct(st.wins,st.matches)};}).sort(function(a,b){return b.matches-a.matches;}).slice(0,5);
+      var playerList=Object.keys(playerStats).map(function(k){var p=playerStats[k];return {tag:p.tag,name:p.name,picks:p.picks,wins:p.wins,winRate:pct(p.wins,p.picks)};});
+      var bestPlayers=playerList.filter(function(p){return p.picks>=5;}).sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks;}).slice(0,5);
+      var mostUsedPlayers=playerList.slice().sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,5);
       var totalBanSets=buildSetsCachedForBanCount(source);
       return {
         brawler:name,totalPicks:totalPicks,wins:wins,winRate:pct(wins,totalPicks),
+        bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,
         bans:banCount,banSets:banSets.size,banRate:pct(banSets.size,totalBanSets),
         maps:Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,picks:m.picks,wins:m.wins,winRate:pct(m.wins,m.picks),pickRate:pct(m.picks,totalPicks)};}).sort(function(a,b){return b.picks-a.picks;}).slice(0,3),
         countersTop:matchups.filter(function(m){return m.winRate>=50;}).slice(0,5),
