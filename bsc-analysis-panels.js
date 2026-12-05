@@ -107,16 +107,16 @@
     }
     return walk(data,0);
   }
-  function requestBrawlToolsPlayer(tag,name){
+  function requestBrawlToolsPlayer(tag,name,force){
     var key=photoTag(tag);
     if(!key)return Promise.resolve(null);
     var known=photoMap[key];
-    if(known&&known.image)return Promise.resolve(known);
+    if(known&&known.image&&(!force||known.imageType))return Promise.resolve(known);
     if(remotePhotoPending[key])return remotePhotoPending[key];
     var stored=remotePhotoCache[key]||remotePhotoCacheRead(tag);
     if(stored){
       remotePhotoCache[key]=stored;
-      if(stored.record){photoMap[key]=stored.record;return Promise.resolve(stored.record);}
+      if(stored.record&&(!force||stored.record.imageType)){photoMap[key]=stored.record;return Promise.resolve(stored.record);}
       if(stored.missing)return Promise.resolve(null);
     }
     var promise=new Promise(function(resolve){
@@ -182,7 +182,12 @@
       avatarImage.title=record.credit||'Ícone de perfil do jogo';
       avatarImage.loading='lazy';
       avatarImage.decoding='async';
-      avatarImage.onerror=function(){this.style.display='none';};
+      avatarImage.onerror=function(){
+        var fallback=d.createElement('i');
+        fallback.textContent=initial;
+        fallback.className='bsc-brawler-example-player-initial';
+        if(this.parentNode)this.parentNode.replaceChild(fallback,this);
+      };
       node.parentNode.replaceChild(avatarImage,node);
       return;
     }
@@ -212,8 +217,8 @@
     if(force&&remotePhotoObserver)remotePhotoObserver.unobserve(node);
     node.dataset.bscPhotoObserved='1';
     var tag=node.getAttribute('data-bsc-remote-photo-tag'),name=node.getAttribute('data-bsc-remote-photo-name')||tag;
-    if(remotePhotoObserver){remotePhotoObserver.observe(node);return;}
-    requestBrawlToolsPlayer(tag,name).then(function(record){applyRemotePhotoToNode(node,record);});
+    if(remotePhotoObserver&&!force){remotePhotoObserver.observe(node);return;}
+    requestBrawlToolsPlayer(tag,name,force).then(function(record){applyRemotePhotoToNode(node,record);});
   }
   function hydrateRemotePhotoNodes(root,force){
     if(!root)return;
@@ -254,7 +259,7 @@
     if(!photo||!photo.image){
       return photo&&photo.source?'<a class="bsc-player-photo-source-link" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer" title="Ver perfil do jogador">'+fallback+'</a>':fallback;
     }
-    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\');if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode)">'+loadedFallback+'</span>';
+    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\');if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)">'+loadedFallback+'</span>';
   }
   w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
   w.BSC_PLAYER_PHOTO_FOR=function(tag,name){return photoFor(tag,name);};
