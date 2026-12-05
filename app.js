@@ -1526,10 +1526,10 @@ function renderizarDetalhesBrawler(brawler) {
             const name = rowName && rowName !== tag ? rowName : String(photo && photo.name || rowName || tag || 'Player');
             const initial = esc((name.trim().charAt(0) || '?').toUpperCase());
             const image = photo && photo.image
-                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' 
+                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\';if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode)">' 
                 : '';
             const avatar = '<span class="bsc-brawler-example-player">' + image +
-                '<i' + (image ? ' style="display:none"' : '') + '>' + initial + '</i><small>' + esc(name) + '</small></span>';
+                '<i' + (image ? ' style="display:none"' : '') + ' data-bsc-remote-photo-tag="' + esc(tag) + '" data-bsc-remote-photo-name="' + esc(name) + '">' + initial + '</i><small>' + esc(name) + '</small></span>';
             return photo && photo.source && !photo.image
                 ? '<a class="bsc-brawler-example-player-source" href="' + esc(photo.source) + '" target="_blank" rel="noopener noreferrer" title="Ver perfil e foto na Liquipedia">' + avatar + '</a>'
                 : avatar;
