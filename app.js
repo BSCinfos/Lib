@@ -2031,6 +2031,7 @@ function resumoVisualScrim(scrim) {
 }
 
 function renderizarListaScrims(scrimsOriginais) {
+    window.__BSC_LAST_SCRIMS = scrimsOriginais;
     const lista = document.getElementById('scrims-lista'), detalhe = document.getElementById('scrims-detalhe');
     if(!lista || !detalhe) return;
     lista.style.display='grid';
@@ -2989,3 +2990,5 @@ function aplicarCoresTabelaMeta() {
         }
     });
 }
+
+window.addEventListener('bscinfos:player-photos-ready',function(){if(Array.isArray(window.__BSC_LAST_SCRIMS))renderizarListaScrims(window.__BSC_LAST_SCRIMS);});
