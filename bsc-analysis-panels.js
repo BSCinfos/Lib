@@ -39,9 +39,11 @@
   function playerAvatar(tag,name,large){
     var photo=photoFor(tag),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
     var fallback='<span class="'+size+' bsc-player-avatar-fallback">'+esc((name||tag||'?').trim().charAt(0).toUpperCase())+'</span>';
-    if(!photo||!photo.image||!large)return fallback;
+    if(!photo||!photo.image)return fallback;
     return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
   }
+  w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
+  w.BSC_PLAYER_PHOTO_FOR=function(tag){return photoFor(tag);};
   function teamLogo(id,name){
     var safe=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
     if(!safe)safe='unknow';
@@ -69,9 +71,9 @@
       return '<div class="bsc-player-pick-row"><span class="bsc-player-pick-rank">'+(i+1)+'</span>'+brawlerPin(x.brawler)+'<strong>'+esc(x.brawler)+'</strong><span>'+pct(x.pickRate)+' PR</span><span>'+fmt(x.picks)+' picks</span><b>'+pct(x.winRate)+' WR</b></div>';
     }).join('')||'<div class="bsc-analysis-empty">Sem picks registrados no filtro atual.</div>';
     var teams=(p.previousTeams||[]).map(function(x){return teamLogo(x.id,x.name);}).join('')||'<span class="bsc-analysis-muted">Sem histórico de equipes.</span>';
-    var partners=(p.recentPartners||[]).map(function(x){return '<span class="bsc-player-partner">'+esc(x.name||x.tag)+'<small>'+esc(x.tag)+'</small></span>';}).join('')||'<span class="bsc-analysis-muted">Sem parceiros identificados na última partida.</span>';
+    var partners=(p.recentPartners||[]).map(function(x){return '<span class="bsc-player-partner">'+playerAvatar(x.tag,x.name||x.tag,false)+'<span>'+esc(x.name||x.tag)+'<small>'+esc(x.tag)+'</small></span></span>';}).join('')||'<span class="bsc-analysis-muted">Sem parceiros identificados na última partida.</span>';
     var duo=p.bestDuo;
-    var bestDuo=duo?'<div class="bsc-player-duo-members">'+duo.players.map(function(x){return '<span>'+esc(x.name||x.tag)+'<small>'+esc(x.tag)+'</small></span>';}).join('')+'</div><div class="bsc-player-duo-stats"><b>'+fmt(duo.sets)+'</b><small>partidas juntos</small><strong>'+pct(duo.winRate)+' WR</strong></div>':'<div class="bsc-analysis-empty">Não há amostra suficiente para definir uma dupla frequente.</div>';
+    var bestDuo=duo?'<div class="bsc-player-duo-members">'+duo.players.map(function(x){return '<span>'+playerAvatar(x.tag,x.name||x.tag,false)+'<span>'+esc(x.name||x.tag)+'<small>'+esc(x.tag)+'</small></span></span>';}).join('')+'</div><div class="bsc-player-duo-stats"><b>'+fmt(duo.sets)+'</b><small>partidas juntos</small><strong>'+pct(duo.winRate)+' WR</strong></div>':'<div class="bsc-analysis-empty">Não há amostra suficiente para definir uma dupla frequente.</div>';
     var last=p.lastMatch;
     var lastHtml=last?'<div class="bsc-player-last-match"><div class="bsc-player-last-teams"><div>'+teamLogo(last.teamA.id,last.teamA.name)+'<strong>'+esc(last.teamA.name)+'</strong></div><b>VS</b><div>'+teamLogo(last.teamB.id,last.teamB.name)+'<strong>'+esc(last.teamB.name)+'</strong></div></div><div class="bsc-player-last-meta">'+modeIcon(last.mode)+'<span>'+esc(last.mode)+'</span><span>·</span><span>'+esc(last.map)+'</span><span>·</span><span>'+esc(dateText(last.date))+'</span></div><div class="bsc-player-last-result '+(last.won?'is-win':'is-loss')+'">'+(last.won?'VITÓRIA':'DERROTA')+'</div></div>':'<div class="bsc-analysis-empty">Nenhuma partida encontrada.</div>';
     return '<section class="bsc-player-profile"><header class="bsc-player-profile-head">'+playerAvatar(p.tag,p.name,true)+'<div><span class="bsc-analysis-eyebrow">Player profile</span><h3>'+esc(p.name)+'</h3><p>'+esc(p.tag)+'</p>'+photoCredit+'</div><div class="bsc-player-profile-kpis"><div><b>'+fmt(p.matches)+'</b><small>partidas</small></div><div><b>'+fmt(p.wins)+'</b><small>vitórias</small></div><div><b>'+pct(p.winRate)+'</b><small>win rate</small></div><div><b>'+fmt(p.totalPicks)+'</b><small>picks</small></div></div></header>'+
