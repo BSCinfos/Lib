@@ -9,7 +9,7 @@
   var n=function(v){var x=Number(v);return Number.isFinite(x)?x:0;};
   var pct=function(a,b){return b?+(a/b*100).toFixed(2):0;};
   var unique=function(a){return Array.from(new Set(a));};
-  var setsCache=new WeakMap();
+  var setsCache=new WeakMap(),playersCache=new WeakMap(),teamsCache=new WeakMap();
   var yieldUI=function(){return new Promise(function(resolve){setTimeout(resolve,0);});};
   function isTrackedTeam(team){
     if(!team)return false;
@@ -191,7 +191,9 @@
     return Object.keys(stats).map(function(k){var o=stats[k];return {mode:o.mode,map:o.map,sets:o.sets,teams:o.teams.size};}).sort(function(a,b){return b.sets-a.sets;});
   }
   function teams(options){
-    var source=rows(options),stats={},seen=new Set();
+    var source=rows(options),cached=teamsCache.get(source);
+    if(cached)return cached;
+    var stats={},seen=new Set();
     source.forEach(function(r){
       var id=text(r.id_partida),teamId=text(r.id_time);
       if(!id||!teamId)return;
@@ -202,18 +204,24 @@
       if(!seen.has(key)){seen.add(key);o.sets++;if(n(r.win)===1)o.wins++;}
       if(r.player_tag)o.players.add(text(r.player_tag).toUpperCase());
     });
-    return Object.keys(stats).map(function(k){var o=stats[k];return {id:o.id,name:o.name,sets:o.sets,wins:o.wins,losses:o.sets-o.wins,winRate:pct(o.wins,o.sets),players:o.players.size};}).sort(function(a,b){return b.sets-a.sets;});
+    var result=Object.keys(stats).map(function(k){var o=stats[k];return {id:o.id,name:o.name,sets:o.sets,wins:o.wins,losses:o.sets-o.wins,winRate:pct(o.wins,o.sets),players:o.players.size};}).sort(function(a,b){return b.sets-a.sets;});
+    teamsCache.set(source,result);
+    return result;
   }
   function players(options){
+    var source=rows(options),cached=playersCache.get(source);
+    if(cached)return cached;
     var stats={};
-    rows(options).forEach(function(r){
+    source.forEach(function(r){
       var id=text(r.player_tag).toUpperCase();if(!id)return;
       var o=stats[id]||(stats[id]={tag:id,name:text(r.player_name)||id,team:text(r.nome_time)||text(r.id_time),picks:0,wins:0,sets:new Set()});
       o.picks++;o.wins+=n(r.win)===1?1:0;if(r.id_partida)o.sets.add(text(r.id_partida));
       if(r.player_name)o.name=text(r.player_name);
       if(r.nome_time)o.team=text(r.nome_time);
     });
-    return Object.keys(stats).map(function(k){var o=stats[k];return {tag:o.tag,name:o.name,team:o.team,picks:o.picks,sets:o.sets.size,wins:o.wins,winRate:pct(o.wins,o.picks)};}).sort(function(a,b){return b.picks-a.picks;});
+    var result=Object.keys(stats).map(function(k){var o=stats[k];return {tag:o.tag,name:o.name,team:o.team,picks:o.picks,sets:o.sets.size,wins:o.wins,winRate:pct(o.wins,o.picks)};}).sort(function(a,b){return b.picks-a.picks;});
+    playersCache.set(source,result);
+    return result;
   }
   function counters(brawler,options){
     var target=text(brawler).toUpperCase(),sets=buildSets(rows(options)),stats={};
