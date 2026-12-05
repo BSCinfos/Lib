@@ -96,7 +96,6 @@
     if (st.modo && m.modo !== st.modo) return false;
     if (st.mapa && m.mapa !== st.mapa) return false;
     if (st.tipo !== 'todos' && st.tipo !== 'matcherino' && m.tipo !== st.tipo) return false;
-    if (st.tipo !== 'todos' && st.tipo !== 'matcherino' && m.tipo !== st.tipo) return false;
     if (st.player) {
       var q = st.player.toLowerCase();
       if (!m.players.some(function (p) { return p.indexOf(q) !== -1; })) return false;
