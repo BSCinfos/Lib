@@ -364,6 +364,16 @@
         });
         nav.appendChild(regionsSection);
 
+        // Realça somente a seção atualmente aberta; não deixa PLAYERS fixo como ativo.
+        nav.addEventListener("click", function (event) {
+            const link = event.target.closest(".side-screen-link");
+            if (!link) return;
+            nav.querySelectorAll(".side-screen-link").forEach(function (item) {
+                item.classList.toggle("active", item === link);
+            });
+        });
+
+
         function showComingSoon() {
             let overlay = document.querySelector(".bsc-coming-soon-overlay");
             if (!overlay) {
