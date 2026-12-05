@@ -333,3 +333,23 @@
 .bscbc-usage-row small{display:block;color:#7f9ab8;font-size:9px}
 .bscbc-usage-players{grid-column:1/-1}
 @media(max-width:620px){.bscbc-usage-grid{grid-template-columns:1fr}.bscbc-usage-players{grid-column:auto}.bscbc-usage-details{padding:10px}}
+
+/* Player stats do Brawler: retratos, volume de picks e win rate */
+.bscbc-usage-players{grid-column:1/-1}
+.bscbc-usage-players>h4{margin-bottom:9px}
+.bscbc-usage-player{display:grid;grid-template-columns:19px 34px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;padding:7px 3px;border-bottom:1px solid rgba(130,165,205,.12)}
+.bscbc-usage-player:last-child{border-bottom:0}
+.bscbc-usage-rank{color:#7d9cbc;font-size:10px}
+.bscbc-usage-player .bsc-player-avatar,.bscbc-usage-player .bsc-player-avatar-large,.bscbc-usage-player .bsc-player-photo-wrap,.bscbc-player-initial{width:32px;height:32px;flex:0 0 32px;border-radius:50%;overflow:hidden}
+.bscbc-usage-player .bsc-player-photo-wrap img{width:32px;height:32px;object-fit:cover}
+.bscbc-player-initial{display:grid;place-items:center;background:#17314f;border:1px solid #42658b;color:#e3efff;font-size:12px;font-weight:900}
+.bscbc-usage-player-name,.bscbc-usage-player-stats{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bscbc-usage-player-name strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e6f1ff;font-size:11px}
+.bscbc-usage-player-name small,.bscbc-usage-player-stats small{color:#819bb9;font-size:9px}
+.bscbc-usage-player-stats{text-align:right}
+.bscbc-usage-player-stats strong{color:#8dc4ff;font-size:10px;white-space:nowrap}
+@media(max-width:620px){
+ .bscbc-usage-player{grid-template-columns:16px 30px minmax(0,1fr) auto;gap:6px}
+ .bscbc-usage-player .bsc-player-avatar,.bscbc-usage-player .bsc-player-photo-wrap,.bscbc-usage-player .bsc-player-photo-wrap img,.bscbc-player-initial{width:28px;height:28px;flex-basis:28px}
+ .bscbc-usage-player-stats strong{font-size:9px}
+}
