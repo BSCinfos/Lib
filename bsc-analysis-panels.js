@@ -57,7 +57,8 @@
       var raw=localStorage.getItem(remotePhotoStoragePrefix+photoTag(tag));
       if(!raw)return null;
       var value=JSON.parse(raw);
-      if(!value||!value.at||Date.now()-value.at>7*24*60*60*1000)return null;
+      var maxAge=value&&value.missing?6*60*60*1000:7*24*60*60*1000;
+      if(!value||!value.at||Date.now()-value.at>maxAge)return null;
       return value;
     }catch(e){return null;}
   }
@@ -111,12 +112,13 @@
     var key=photoTag(tag);
     if(!key)return Promise.resolve(null);
     var known=photoMap[key];
-    if(known&&known.image&&(!force||known.imageType))return Promise.resolve(known);
+    if(known&&known.image&&!force)return Promise.resolve(known);
+    if(force&&known&&known.imageType==='game-profile-icon')return Promise.resolve(null);
     if(remotePhotoPending[key])return remotePhotoPending[key];
     var stored=remotePhotoCache[key]||remotePhotoCacheRead(tag);
-    if(stored){
+    if(stored&&!force){
       remotePhotoCache[key]=stored;
-      if(stored.record&&(!force||stored.record.imageType)){photoMap[key]=stored.record;return Promise.resolve(stored.record);}
+      if(stored.record){photoMap[key]=stored.record;return Promise.resolve(stored.record);}
       if(stored.missing)return Promise.resolve(null);
     }
     var promise=new Promise(function(resolve){
