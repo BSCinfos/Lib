@@ -571,14 +571,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 /* BATTLELOG: isolação final dos componentes interativos para reproduzir o visual anterior. */
 #tela-scrims .scrim-card{
-  background-color:var(--bg-cards)!important;
-  border:1px solid var(--borda-destaque)!important;
-  border-radius:8px!important;
+  border-radius:var(--raio,14px)!important;
+  background:linear-gradient(180deg,var(--bsc-surface-2,#131e35),var(--bsc-surface,#0e1627))!important;
+  border-color:var(--bsc-line,#1d2c49)!important;
   box-shadow:none!important;
+  transition:border-color .15s,transform .15s!important;
 }
 #tela-scrims .scrim-card:hover{
-  border-color:var(--accent-purple)!important;
-  transform:scale(1.02)!important;
+  border-color:#2f6fd6!important;
+  transform:translateY(-1px)!important;
   box-shadow:none!important;
 }
 #tela-scrims .scrim-round-btn{
