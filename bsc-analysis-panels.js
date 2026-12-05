@@ -33,7 +33,7 @@
   }
   function loadPhotos(){
     if(photoPromise)return photoPromise;
-    photoPromise=fetch('./api/player_photos.json?v=20261205-liquipedia-corestats5',{cache:'force-cache'})
+    photoPromise=fetch('./api/player_photos.json?v=20261205-uploaded-photo-links6',{cache:'force-cache'})
       .then(function(r){if(!r.ok)throw new Error('photos HTTP '+r.status);return r.json();})
       .then(function(j){
         photoMap={};photoNameMap={};
@@ -147,7 +147,7 @@
   function applyRemotePhotoToNode(node,record){
     if(!node||!node.isConnected||!record||!record.image||!node.classList||!node.classList.contains('bsc-player-avatar-pending'))return;
     var tag=node.getAttribute('data-bsc-remote-photo-tag')||'',name=node.getAttribute('data-bsc-remote-photo-name')||tag;
-    var wrapper=d.createElement('span');wrapper.className=(node.classList.contains('bsc-player-avatar-large')?'bsc-player-avatar-large':'bsc-player-avatar')+' bsc-player-photo-wrap bsc-player-avatar-remote'+(photoTag(tag)==='JVRCVJ9Q'?' bsc-player-photo-pekka':'');
+    var wrapper=d.createElement('span');wrapper.className=(node.classList.contains('bsc-player-avatar-large')?'bsc-player-avatar-large':'bsc-player-avatar')+' bsc-player-photo-wrap bsc-player-avatar-remote'+(photoTag(tag)==='JVRCVJ9Q'?' bsc-player-photo-pekka':'')+(photoTag(tag)==='CQLR0Y80'?' bsc-player-photo-tufa':'');
     var img=d.createElement('img');img.src=record.image;img.alt=name;img.title=record.credit||'Ícone de perfil do jogo';img.loading='lazy';img.decoding='async';
     img.onload=function(){wrapper.classList.add('photo-loaded');};img.onerror=function(){wrapper.classList.add('photo-failed');};
     var fallback=d.createElement('span');fallback.className='bsc-player-avatar-fallback';fallback.textContent=(name.trim().charAt(0)||'?').toUpperCase();
@@ -183,7 +183,7 @@
 
   function playerAvatar(tag,name,large){
     var photo=photoFor(tag,name),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
-    var isPekka=photoTag(tag)==='JVRCVJ9Q',pekkaClass=isPekka?' bsc-player-photo-pekka':'';
+    var pekkaClass=photoTag(tag)==='JVRCVJ9Q'?' bsc-player-photo-pekka':'',tufaClass=photoTag(tag)==='CQLR0Y80'?' bsc-player-photo-tufa':'';
     var initial=esc((name||tag||'?').trim().charAt(0).toUpperCase());
     var fallback='<span class="'+size+' bsc-player-avatar-fallback bsc-player-avatar-pending" data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name||tag)+'">'+initial+'</span>';
     scheduleRemotePhotoHydration();
@@ -191,7 +191,7 @@
       return photo&&photo.source?'<a class="bsc-player-photo-source-link" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer" title="Ver perfil do jogador">'+fallback+'</a>':fallback;
     }
     var loadedFallback='<span class="bsc-player-avatar-fallback">'+initial+'</span>';
-    return '<span class="'+size+' bsc-player-photo-wrap'+pekkaClass+'"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+loadedFallback+'</span>'
+    return '<span class="'+size+' bsc-player-photo-wrap '+pekkaClass+' '+tufaClass+'"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+loadedFallback+'</span>'
   }
   w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
   w.BSC_PLAYER_PHOTO_FOR=function(tag,name){return photoFor(tag,name);};
