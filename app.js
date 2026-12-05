@@ -1522,14 +1522,17 @@ function renderizarDetalhesBrawler(brawler) {
             const tag = String(player && player.tag || '').trim().toUpperCase();
             const rowName = String(player && player.name || '').trim();
             let photo = null;
-            try { photo = window.BSC_PLAYER_PHOTO_FOR && window.BSC_PLAYER_PHOTO_FOR(tag); } catch (_) {}
+            try { photo = window.BSC_PLAYER_PHOTO_FOR && window.BSC_PLAYER_PHOTO_FOR(tag, rowName); } catch (_) {}
             const name = rowName && rowName !== tag ? rowName : String(photo && photo.name || rowName || tag || 'Player');
             const initial = esc((name.trim().charAt(0) || '?').toUpperCase());
             const image = photo && photo.image
                 ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' 
                 : '';
-            return '<span class="bsc-brawler-example-player">' + image +
+            const avatar = '<span class="bsc-brawler-example-player">' + image +
                 '<i' + (image ? ' style="display:none"' : '') + '>' + initial + '</i><small>' + esc(name) + '</small></span>';
+            return photo && photo.source && !photo.image
+                ? '<a class="bsc-brawler-example-player-source" href="' + esc(photo.source) + '" target="_blank" rel="noopener noreferrer" title="Ver perfil e foto na Liquipedia">' + avatar + '</a>'
+                : avatar;
         };
         const sideMarkup = (name, id, players) => {
             const safeId = String(id || '').replace(/[^a-z0-9_-]/gi, '');
