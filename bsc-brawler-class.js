@@ -594,7 +594,7 @@
     details.className = 'bscbc-details';
     details.dataset.brawler = key;
     details.innerHTML = '<div class="bscbc-heading"><div>'+classBadgeHtml(cls)+'</div><small>Matchups calculados pelo histórico filtrado</small></div>' +
-      renderBrawlerClassMatchups(name,currentRows()); + brawlerUsageSection(name,currentRows());
+      renderBrawlerClassMatchups(name,currentRows()) + brawlerUsageSection(name,currentRows());
     panel.appendChild(details);
   }
 
