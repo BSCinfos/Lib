@@ -95,6 +95,7 @@
     if (st.time && !m.teams.has(st.time)) return false;
     if (st.modo && m.modo !== st.modo) return false;
     if (st.mapa && m.mapa !== st.mapa) return false;
+    if (st.tipo !== 'todos' && st.tipo !== 'matcherino' && m.tipo !== st.tipo) return false;
     if (st.player) {
       var q = st.player.toLowerCase();
       if (!m.players.some(function (p) { return p.indexOf(q) !== -1; })) return false;
@@ -104,7 +105,7 @@
 
   function ids() {
     if (!temAtivo()) return null;
-    var chave = JSON.stringify([st.data, st.de, st.ate, st.time, st.player, st.modo, st.mapa, st.game, st.set]);
+    var chave = JSON.stringify([st.data, st.de, st.ate, st.time, st.player, st.modo, st.mapa, st.game, st.set, st.tipo]);
     if (chave === cacheChave) return cacheIds;
     var out = new Set();
     if (st.set) out.add(st.set);
@@ -207,7 +208,7 @@
     cacheChave = null;
     // sincroniza com os controles antigos (ficam ocultos, mas o app.js ainda os lê)
     var selTipo = d.getElementById('select-tipo');
-    if (selTipo) selTipo.value = st.tipo;
+    if (selTipo) { selTipo.value = st.tipo; selTipo.dispatchEvent(new Event('change', { bubbles: true })); }
     var amostra = d.getElementById('sample-picks-meta');
     if (amostra) amostra.value = String(st.amostra || '1');
     atualizarListas();
@@ -287,7 +288,7 @@
     ui.game = mk('select'); ui.set = mk('select'); ui.tipo = mk('select');
     ui.player = mk('input', '', { type: 'text', 'data-i18n-ph': 'Digite o nick ou a tag', placeholder: T('Digite o nick ou a tag'), autocomplete: 'off' });
     ui.amostra = mk('input', '', { type: 'number', min: '1', step: '1' });
-    [['todos', 'Todos'], ['scrim', 'Scrim'], ['tournament', 'Tournament']].forEach(function (o) {
+    [['todos', 'Todos'], ['scrim', 'Scrim'], ['tournament', 'Tournament'], ['matcherino', 'Matcherino']].forEach(function (o) {
       var e = d.createElement('option'); e.value = o[0]; e.textContent = o[1]; ui.tipo.appendChild(e);
     });
     ui.dicaLista = mk('small', 'bsc-f-dica'); ui.dicaLista.textContent = 'Refine os filtros para listar'; ui.dicaLista.hidden = true;
