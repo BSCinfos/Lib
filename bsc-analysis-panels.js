@@ -165,6 +165,7 @@
     var ta=list.find(function(x){return x.id===av;})||{id:av,name:av},tb=list.find(function(x){return x.id===bv;})||{id:bv,name:bv};
     var request=++h2hRequest;
     node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Calculando histórico do confronto…</div>');
+    bindSelectors();
     api.getHeadToHeadAnalysis(av,bv).then(function(r){
       if(request!==h2hRequest||!node.isConnected)return;
       if(!r||!r.sets){
