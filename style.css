@@ -1167,3 +1167,6 @@ body.side-nav-closed .side-nav-backdrop { display: none !important; }
     .scrim-mode-line img { width: 13px; height: 13px; }
     .map-middle-scrim > strong { margin-top: 2px; font-size: 8px; }
 }
+
+/* Ajuste individual do enquadramento do retrato de Pekka */
+.bsc-player-photo-pekka>img{object-position:center 68%!important}
