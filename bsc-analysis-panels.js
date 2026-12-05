@@ -192,6 +192,20 @@
       return;
     }
     if(node.classList&&node.classList.contains('bsc-player-avatar-fallback')){
+      var parent=node.parentNode;
+      var isRootPlaceholder=node.classList.contains('bsc-player-avatar-pending')||node.classList.contains('bsc-player-avatar')||node.classList.contains('bsc-player-avatar-large');
+      if(!isRootPlaceholder&&parent&&parent.classList&&parent.classList.contains('bsc-player-photo-wrap')){
+        var existingImage=parent.querySelector('img');
+        if(existingImage){
+          parent.classList.remove('photo-loaded','photo-failed');
+          existingImage.src=record.image;
+          existingImage.alt=name;
+          existingImage.title=record.credit||'Ícone de perfil do jogo';
+          existingImage.onload=function(){parent.classList.add('photo-loaded');};
+          existingImage.onerror=function(){parent.classList.add('photo-failed');};
+          return;
+        }
+      }
       node.classList.remove('bsc-player-avatar-fallback','bsc-player-avatar-pending');
       node.classList.add('bsc-player-photo-wrap','bsc-player-avatar-remote');
       node.title=record.credit||'Ícone de perfil do jogo';
