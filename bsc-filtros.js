@@ -85,7 +85,7 @@
   }
 
   function temAtivo() {
-    return !!(st.data || st.de || st.ate || st.time || st.player || st.modo || st.mapa || st.game || st.set);
+    return !!(st.data || st.de || st.ate || st.time || st.player || st.modo || st.mapa || st.game || st.set || (st.tipo !== 'todos' && st.tipo !== 'matcherino'));
   }
 
   function casa(m) {
@@ -95,6 +95,7 @@
     if (st.time && !m.teams.has(st.time)) return false;
     if (st.modo && m.modo !== st.modo) return false;
     if (st.mapa && m.mapa !== st.mapa) return false;
+    if (st.tipo !== 'todos' && st.tipo !== 'matcherino' && m.tipo !== st.tipo) return false;
     if (st.tipo !== 'todos' && st.tipo !== 'matcherino' && m.tipo !== st.tipo) return false;
     if (st.player) {
       var q = st.player.toLowerCase();
@@ -215,6 +216,7 @@
     atualizarBadge();
     atualizarTitulo();
     if (typeof w.processarDadosGlobais === 'function') w.processarDadosGlobais();
+    w.dispatchEvent(new CustomEvent('bscinfos:filters-applied'));
   }
   function agendar() { clearTimeout(timer); timer = setTimeout(aplicar, 250); }
 
