@@ -408,7 +408,6 @@ function nomearLineupMisto(partida, lado, tags, idMisto) {
         return base === nomeNormalizado;
     });
     if (nomeJaUsado) nome += ' [' + escolhido.tag.slice(-4) + ']';
-    const quantidade = Math.max(0, tags.length - 1);
     const nomeTime = nome + ' +2';
     _BSC_MIXED_PLAYER_NAME_OWNER.set(escolhido.tag, idMisto);
     _BSC_MIXED_TEAM_NAMES.set(idMisto, nomeTime);
