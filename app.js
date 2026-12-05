@@ -1119,6 +1119,15 @@ function processarDadosGlobais() {
     if (window.BSC_INSIGHTS) window.BSC_INSIGHTS.atualizar(dadosFiltrados, dadosRaw);
     if (window.BSC_ROSTER) window.BSC_ROSTER.atualizar(dadosRaw);
     if (window.BSC_SELECT) window.BSC_SELECT.atualizar();
+
+    // Mantém os painéis analíticos sincronizados com os filtros e dados já processados.
+    try {
+        window.dispatchEvent(new CustomEvent("bscinfos:data-ready", {
+            detail: { region: String(typeof _REGIAO !== "undefined" ? _REGIAO : "ALL") }
+        }));
+    } catch (error) {
+        console.warn("[BSC ANALYTICS] Não foi possível notificar a atualização dos dados.", error);
+    }
 }
 
 // ==========================================
