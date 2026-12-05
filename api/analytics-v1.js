@@ -9,6 +9,11 @@
   var n=function(v){var x=Number(v);return Number.isFinite(x)?x:0;};
   var pct=function(a,b){return b?+(a/b*100).toFixed(2):0;};
   var unique=function(a){return Array.from(new Set(a));};
+  function isTrackedTeam(team){
+    if(!team)return false;
+    var id=text(team.id).toUpperCase(),name=norm(team.name);
+    return !(/^MIX_|^UNK|^OPONENTE_/).test(id)&&name!=='lineupmista'&&name!=='unknown'&&name.indexOf('unknow')!==0;
+  }
   function readLexical(name){
     try{
       if(name==='rows'&&typeof dadosBrutos!=='undefined'&&Array.isArray(dadosBrutos))return dadosBrutos;
@@ -68,7 +73,7 @@
         sides.get(key).push(r);
       });
       var teamList=Array.from(sides.entries());
-      if(teamList.length<2)return;
+      if(teamList.length!==2)return;
       var team=function(entry){
         var rs=entry[1],wins=rs.filter(function(r){return n(r.win)===1;}).length;
         var picks=unique(rs.map(function(r){return text(r.pick);}).filter(Boolean));
@@ -81,7 +86,8 @@
       var a=team(teamList[0]),b=team(teamList[1]);
       if(!a.picks.length||!b.picks.length)return;
       var first=list[0]||{};
-      var winner=a.wins&&!b.wins?a.id:(b.wins&&!a.wins?b.id:(n(first.win)===1?a.id:b.id));
+      // Sem um lado vencedor inequívoco, o resultado não entra em counters.
+      var winner=a.wins&&!b.wins?a.id:(b.wins&&!a.wins?b.id:null);
       sets.push({
         id:id,teamA:a,teamB:b,winner:winner,
         mode:text(first.modo)||'Unknown',map:text(first.mapa)||'Unknown',
@@ -100,7 +106,8 @@
   function overview(options){
     var source=rows(options),sets=buildSets(source),teams=new Set(),players=new Set(),maps=new Set(),modes={};
     sets.forEach(function(s){
-      teams.add(s.teamA.id);teams.add(s.teamB.id);
+      if(isTrackedTeam(s.teamA))teams.add(s.teamA.id);
+      if(isTrackedTeam(s.teamB))teams.add(s.teamB.id);
       s.rows.forEach(function(r){if(r.player_tag)players.add(text(r.player_tag).toUpperCase());});
       if(s.map&&s.map!=='Unknown')maps.add(s.map);
       modes[s.mode]=(modes[s.mode]||0)+1;
@@ -132,6 +139,7 @@
     var sets=buildSets(rows(options)),stats={};
     sets.forEach(function(s){
       [s.teamA,s.teamB].forEach(function(t){
+        if(!isTrackedTeam(t))return;
         var o=stats[t.id]||(stats[t.id]={id:t.id,name:t.name,sets:0,wins:0,players:new Set()});
         o.sets++;if(s.winner===t.id)o.wins++;
         t.players.forEach(function(p){o.players.add(p);});
@@ -162,6 +170,7 @@
       });
     }
     sets.forEach(function(s){
+      if(!s.winner)return;
       var hasA=s.teamA.picks.some(function(p){return p.toUpperCase()===target;});
       var hasB=s.teamB.picks.some(function(p){return p.toUpperCase()===target;});
       if(hasA&&!hasB)add(s.teamA,s.teamB,s.winner===s.teamA.id,s);
@@ -182,6 +191,7 @@
       });
     }
     sets.forEach(function(s){
+      if(!s.winner)return;
       var ca=unique(s.teamA.picks.map(function(p){return api.classOf(p);}).filter(Boolean));
       var cb=unique(s.teamB.picks.map(function(p){return api.classOf(p);}).filter(Boolean));
       if(ca.indexOf(target)>=0)addClass(s.teamA,s.teamB,s.winner===s.teamA.id,s);
