@@ -135,29 +135,27 @@
     screen.dataset.matcherinoInstalled = '1';
     installStyles();
 
-    const tabs = document.createElement('div');
-    tabs.id = 'battlelog-source-tabs';
-    tabs.innerHTML = '<button type="button" data-kind="scrim" class="active">SCRIMS</button><button type="button" data-kind="tournament">TORNEIOS</button><button type="button" data-kind="matcherino">MATCHERINOS</button>';
-    screen.insertBefore(tabs, list);
-
     const panel = document.createElement('section');
     panel.id = 'matcherino-public-panel';
     detail.insertAdjacentElement('afterend', panel);
 
+    if (typeSelect && !Array.from(typeSelect.options).some(option => option.value === 'matcherino')) {
+      const option = document.createElement('option');
+      option.value = 'matcherino';
+      option.textContent = 'Matcherino';
+      typeSelect.appendChild(option);
+    }
+
     function selectKind(kind) {
-      tabs.querySelectorAll('button').forEach(button => button.classList.toggle('active', button.dataset.kind === kind));
-      if (typeSelect && kind !== 'matcherino') {
-        typeSelect.value = kind;
-        typeSelect.dispatchEvent(new Event('change', { bubbles: true }));
-      }
       panel.style.display = kind === 'matcherino' ? 'block' : 'none';
       list.style.display = kind === 'matcherino' ? 'none' : 'grid';
       detail.style.display = kind === 'matcherino' ? 'none' : '';
     }
-    tabs.addEventListener('click', event => {
-      const button = event.target.closest('button[data-kind]');
-      if (button) selectKind(button.dataset.kind);
-    });
+    if (typeSelect) {
+      typeSelect.addEventListener('change', function () {
+        selectKind(this.value === 'matcherino' ? 'matcherino' : 'matches');
+      });
+    }
 
     loadEvents().then(data => {
       window.__BSC_MATCHERINO_UPDATED = data.updated_at || '';
@@ -165,7 +163,7 @@
     }).catch(error => {
       panel.innerHTML = '<div class="matcherino-public-empty">Não foi possível carregar o catálogo armazenado. ' + esc(error.message) + '</div>';
     });
-    selectKind('scrim');
+    selectKind(typeSelect && typeSelect.value === 'matcherino' ? 'matcherino' : 'matches');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
