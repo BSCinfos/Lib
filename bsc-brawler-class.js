@@ -434,16 +434,29 @@
 
   function brawlerUsageSection(name,rows) {
     var stats=aggregate(rows),usage=stats.brawlerUsageStats[norm(name)];
-    if(!usage)return '<section class="bscbc-details bscbc-usage-details"><h3>USO COMPETITIVO</h3><p class="bscbc-muted">Sem dados deste Brawler no filtro atual.</p></section>';
+    if(!usage)return '<section class="bscbc-usage-details"><h3>USO COMPETITIVO</h3><p class="bscbc-muted">Sem dados deste Brawler no filtro atual.</p></section>';
     var top=function(obj,limit){return Object.keys(obj||{}).map(function(k){return {name:k,n:obj[k]};}).sort(function(a,b){return b.n-a.n||a.name.localeCompare(b.name);}).slice(0,limit);};
     var modes=top(usage.modes,5),maps=top(usage.maps,5);
-    var players=Object.keys(usage.players).map(function(k){return usage.players[k];}).sort(function(a,b){return b.picks-a.picks||(b.wins/Math.max(1,b.picks))-(a.wins/Math.max(1,a.picks));}).slice(0,5);
+    var players=Object.keys(usage.players).map(function(k){return usage.players[k];});
+    var mostUsed=players.slice().sort(function(a,b){return b.picks-a.picks||(b.wins/Math.max(1,b.picks))-(a.wins/Math.max(1,a.picks));}).slice(0,5);
+    var bestUsers=players.filter(function(x){return x.picks>=10;}).sort(function(a,b){
+      return (b.wins/Math.max(1,b.picks))-(a.wins/Math.max(1,a.picks))||b.picks-a.picks;
+    }).slice(0,5);
     var row=function(x,i){return '<div class="bscbc-usage-row"><b>'+(i+1)+'.</b><span>'+esc(x.name)+'</span><strong>'+fmt(x.n)+'</strong></div>';};
-    var playerRows=players.map(function(x,i){return '<div class="bscbc-usage-row"><b>'+(i+1)+'.</b><span>'+esc(x.name)+' <small>'+esc(x.tag)+'</small></span><strong>'+fmt(x.picks)+' picks · '+(x.picks?(x.wins/x.picks*100).toFixed(1):'0')+'% WR</strong></div>';}).join('');
+    var playerCard=function(x,i){
+      var avatar='';
+      try{avatar=w.BSC_PLAYER_AVATAR?w.BSC_PLAYER_AVATAR(x.tag,x.name):'';}catch(e){}
+      if(!avatar)avatar='<span class="bscbc-player-initial">'+esc((x.name||x.tag||'?').charAt(0).toUpperCase())+'</span>';
+      var wr=x.picks?(x.wins/x.picks*100).toFixed(1):'0.0';
+      return '<div class="bscbc-usage-player"><b class="bscbc-usage-rank">'+(i+1)+'</b>'+avatar+'<span class="bscbc-usage-player-name"><strong>'+esc(x.name)+'</strong><small>'+esc(x.tag)+'</small></span><span class="bscbc-usage-player-stats"><strong>'+fmt(x.picks)+' picks</strong><small>'+fmt(x.wins)+' vitórias · '+wr+'% WR</small></span></div>';
+    };
+    var mostHtml=mostUsed.map(playerCard).join('');
+    var bestHtml=bestUsers.map(playerCard).join('');
     return '<section class="bscbc-usage-details"><header><h3>USO COMPETITIVO</h3><small>'+fmt(usage.picks)+' picks · '+(usage.picks?(usage.wins/usage.picks*100).toFixed(1):'0')+'% WR</small></header><div class="bscbc-usage-grid">'+
       '<section><h4>MODOS MAIS USADOS</h4>'+(modes.length?modes.map(row).join(''):'<p class="bscbc-muted">Sem dados.</p>')+'</section>'+
       '<section><h4>MAPAS MAIS USADOS</h4>'+(maps.length?maps.map(row).join(''):'<p class="bscbc-muted">Sem dados.</p>')+'</section>'+
-      '<section class="bscbc-usage-players"><h4>PLAYERS QUE MAIS USAM</h4>'+(playerRows||'<p class="bscbc-muted">Sem jogadores identificados.</p>')+'</section></div></section>';
+      '<section class="bscbc-usage-players"><h4>PLAYERS QUE MAIS USAM</h4>'+(mostHtml||'<p class="bscbc-muted">Sem jogadores identificados.</p>')+'</section>'+
+      '<section class="bscbc-usage-players"><h4>PLAYERS COM MELHOR WIN RATE (MÍN. 10 PICKS)</h4>'+(bestHtml||'<p class="bscbc-muted">Sem amostra de 10 picks para calcular este ranking.</p>')+'</section></div></section>';
   }
   function classSection(stats) {
     var names = Object.keys(classes).sort();
@@ -593,8 +606,8 @@
     var details = d.createElement('div');
     details.className = 'bscbc-details';
     details.dataset.brawler = key;
-    details.innerHTML = '<div class="bscbc-heading"><div>'+classBadgeHtml(cls)+'</div><small>Matchups calculados pelo histórico filtrado</small></div>' +
-      renderBrawlerClassMatchups(name,currentRows()) + brawlerUsageSection(name,currentRows());
+    details.innerHTML = '<div class="bscbc-heading"><div>'+classBadgeHtml(cls)+'</div><small>Estatísticas de uso calculadas pelo histórico filtrado</small></div>' +
+      brawlerUsageSection(name,currentRows());
     panel.appendChild(details);
   }
 
