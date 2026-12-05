@@ -196,7 +196,7 @@
     if(node.classList&&node.classList.contains('bsc-player-avatar-fallback')){
       var parent=node.parentNode;
       var isRootPlaceholder=node.classList.contains('bsc-player-avatar-pending')||node.classList.contains('bsc-player-avatar')||node.classList.contains('bsc-player-avatar-large');
-      if(!isRootPlaceholder&&parent&&parent.classList&&parent.classList.contains('bsc-player-photo-wrap')){
+      if(!isRootPlaceholder&&parent&&parent.classList&&(parent.classList.contains('bsc-player-photo-wrap')||parent.classList.contains('scrim-player-photo-wrap'))){
         var existingImage=parent.querySelector('img');
         if(existingImage){
           parent.classList.remove('photo-loaded','photo-failed');
