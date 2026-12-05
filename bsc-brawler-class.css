@@ -316,3 +316,20 @@
 .bscbc-example-sides strong{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 .bscbc-example-id{display:block;margin-top:8px;opacity:.75;overflow-wrap:anywhere}
 .bscbc-matchup-head small{display:block;line-height:1.6}
+
+
+/* Estatísticas específicas de cada Brawler */
+.bscbc-usage-details{margin-top:16px;padding:16px;border:1px solid rgba(87,145,207,.25);border-radius:12px;background:rgba(10,24,42,.72)}
+.bscbc-usage-details>header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.bscbc-usage-details h3,.bscbc-usage-details h4{margin:0;font-weight:900}
+.bscbc-usage-details>header small{color:#7ebcff;font-weight:800}
+.bscbc-usage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bscbc-usage-grid>section{min-width:0;padding:12px;border-radius:9px;background:rgba(255,255,255,.025)}
+.bscbc-usage-grid h4{font-size:11px;letter-spacing:.06em;margin-bottom:9px;color:#91b9e4}
+.bscbc-usage-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:7px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(130,165,205,.12);font-size:12px}
+.bscbc-usage-row:last-child{border-bottom:0}
+.bscbc-usage-row>span{min-width:0;overflow-wrap:anywhere}
+.bscbc-usage-row>strong{font-size:11px;text-align:right}
+.bscbc-usage-row small{display:block;color:#7f9ab8;font-size:9px}
+.bscbc-usage-players{grid-column:1/-1}
+@media(max-width:620px){.bscbc-usage-grid{grid-template-columns:1fr}.bscbc-usage-players{grid-column:auto}.bscbc-usage-details{padding:10px}}
