@@ -444,11 +444,13 @@
     }).slice(0,5);
     var row=function(x,i){return '<div class="bscbc-usage-row"><b>'+(i+1)+'.</b><span>'+esc(x.name)+'</span><strong>'+fmt(x.n)+'</strong></div>';};
     var playerCard=function(x,i){
-      var avatar='';
-      try{avatar=w.BSC_PLAYER_AVATAR?w.BSC_PLAYER_AVATAR(x.tag,x.name):'';}catch(e){}
-      if(!avatar)avatar='<span class="bscbc-player-initial">'+esc((x.name||x.tag||'?').charAt(0).toUpperCase())+'</span>';
+      var photo=null,avatar='';
+      try{photo=w.BSC_PLAYER_PHOTO_FOR?w.BSC_PLAYER_PHOTO_FOR(x.tag):null;}catch(e){}
+      var playerName=x.name&&x.name!==x.tag?x.name:String(photo&&photo.name||x.name||x.tag||'Player');
+      try{avatar=w.BSC_PLAYER_AVATAR?w.BSC_PLAYER_AVATAR(x.tag,playerName):'';}catch(e){}
+      if(!avatar)avatar='<span class="bscbc-player-initial">'+esc((playerName||x.tag||'?').charAt(0).toUpperCase())+'</span>';
       var wr=x.picks?(x.wins/x.picks*100).toFixed(1):'0.0';
-      return '<div class="bscbc-usage-player"><b class="bscbc-usage-rank">'+(i+1)+'</b>'+avatar+'<span class="bscbc-usage-player-name"><strong>'+esc(x.name)+'</strong><small>'+esc(x.tag)+'</small></span><span class="bscbc-usage-player-stats"><strong>'+fmt(x.picks)+' picks</strong><small>'+fmt(x.wins)+' vitórias · '+wr+'% WR</small></span></div>';
+      return '<div class="bscbc-usage-player"><b class="bscbc-usage-rank">'+(i+1)+'</b>'+avatar+'<span class="bscbc-usage-player-name"><strong>'+esc(playerName)+'</strong><small>'+esc(x.tag)+'</small></span><span class="bscbc-usage-player-stats"><strong>'+fmt(x.picks)+' picks</strong><small>'+fmt(x.wins)+' vitórias · '+wr+'% WR</small></span></div>';
     };
     var mostHtml=mostUsed.map(playerCard).join('');
     var bestHtml=bestUsers.map(playerCard).join('');
