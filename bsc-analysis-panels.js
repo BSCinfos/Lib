@@ -188,7 +188,7 @@
       if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(node);
     }).catch(function(error){
       console.error('[BSC H2H] Falha na comparação:',error);
-      if(request===h2hRequest)node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Não foi possível calcular o confronto. Tente novamente.</div>');
+      if(request===h2hRequest){node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Não foi possível calcular o confronto. Tente novamente.</div>');bindSelectors();}
     });
   }
   var renderers={players:renderPlayers,'head-to-head':renderH2H};
