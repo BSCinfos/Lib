@@ -24,7 +24,7 @@
   }
   function photoTag(tag){return String(tag||'').trim().toUpperCase().replace(/O/g,'0').replace(/^#+/,'').replace(/[^A-Z0-9]/g,'');}
   function photoNameKey(name){
-    return String(name||'').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+    return String(name||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
   }
   function addPhotoName(name,record){
     var key=photoNameKey(name);if(!key)return;
