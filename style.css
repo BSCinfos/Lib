@@ -1169,4 +1169,24 @@ body.side-nav-closed .side-nav-backdrop { display: none !important; }
 }
 
 /* Ajuste individual do enquadramento do retrato de Pekka */
-.bsc-player-photo-pekka>img{object-position:center 24%!important}
+.bsc-player-photo-pekka>img{object-position:center 0%!important}
+
+/* BRAWLERS: destaques de jogadores */
+.bsc-brawler-player-leaders-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.bsc-brawler-player-leaders-grid>div{min-width:0;background:var(--bg-paineis,#101a2b);border:1px solid var(--borda-destaque,#30445e);border-radius:10px;padding:12px}
+.bsc-brawler-player-leaders-grid h4{margin:0 0 10px;font-size:11px;color:var(--texto-secundario,#9ca3af)}
+.bsc-brawler-player-leader{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--borda-suave,#263448);min-width:0}
+.bsc-brawler-player-leader:last-child{border-bottom:0}
+.bsc-brawler-player-leader .bsc-player-avatar,.bsc-brawler-player-leader .bsc-player-avatar-large{width:34px;height:34px;flex:0 0 34px}
+.bsc-brawler-player-leader>span:not(.bsc-player-avatar){display:flex;flex:1;flex-direction:column;min-width:0}
+.bsc-brawler-player-leader strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-brawler-player-leader small{font-size:10px;color:var(--texto-secundario,#9ca3af)}
+.bsc-brawler-player-leader>b{font-size:12px;color:var(--winrate-color,#55d6a2);white-space:nowrap}
+.bsc-player-compare{margin-top:18px}
+.bsc-player-compare>p{font-size:12px;color:var(--texto-secundario,#9ca3af);margin:0 0 12px}
+.bsc-player-compare-result{margin-top:16px}
+.bsc-player-compare-result .bsc-h2h-hero article{min-width:0}
+.bsc-player-compare-result .bsc-h2h-hero .bsc-player-avatar-large{width:58px;height:58px;margin:0 auto 8px}
+.bsc-player-compare-result .bsc-h2h-scrim>div{min-width:0}
+.bsc-player-compare-result .bsc-h2h-scrim>div strong{overflow-wrap:anywhere}
+@media(max-width:700px){.bsc-brawler-player-leaders-grid{grid-template-columns:1fr}}
