@@ -365,6 +365,20 @@
         nav.appendChild(regionsSection);
 
         // Realça somente a seção atualmente aberta; não deixa PLAYERS fixo como ativo.
+        const syncActiveScreen = function () {
+            const active = document.querySelector(".tela-secao.tela-ativa");
+            const screen = active && active.id ? active.id.replace(/^tela-/, "") : "";
+            nav.querySelectorAll(".side-screen-link").forEach(function (item) {
+                item.classList.toggle("active", item.dataset.screen === screen);
+            });
+        };
+        const mainForNav = document.querySelector(".main-container");
+        if (mainForNav && window.MutationObserver) {
+            const activeObserver = new MutationObserver(syncActiveScreen);
+            activeObserver.observe(mainForNav, { subtree: true, attributes: true, attributeFilter: ["class"] });
+        }
+        syncActiveScreen();
+
         nav.addEventListener("click", function (event) {
             const link = event.target.closest(".side-screen-link");
             if (!link) return;
