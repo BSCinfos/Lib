@@ -2058,6 +2058,22 @@ function renderizarListaScrims(scrimsOriginais) {
         var corA=aGanhou?'var(--winrate-color, #2ecc71)':'#fff';
         var corB=bGanhou?'var(--winrate-color, #2ecc71)':'#fff';
         var resumo=resumoVisualScrim(scrim);
+        var rosterBadges=function(side){
+            var key=side==='A'?'t0Full':'t1Full', seen=new Set(), players=[];
+            jogosOrdenados.forEach(function(set){
+                (Array.isArray(set[key])?set[key]:[]).forEach(function(p){
+                    var tag=String(p.player_tag||p.tag||'').trim().toUpperCase();
+                    var name=String(p.player_name||p.name||tag||'?').trim();
+                    var id=tag||name.toLowerCase();
+                    if(!seen.has(id)&&players.length<3){seen.add(id);players.push({tag:tag,name:name});}
+                });
+            });
+            return '<div class="scrim-team-players">'+players.map(function(p){
+                var photo=null;try{photo=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(p.tag);}catch(e){}
+                var initial=(p.name||'?').charAt(0).toUpperCase();
+                return photo&&photo.image?'<img class="scrim-player-avatar" src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+p.name.replace(/["<>]/g,'')+'" title="'+p.name.replace(/["<>]/g,'')+'" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'scrim-player-avatar scrim-player-initial\',textContent:'+JSON.stringify(initial)+'}))">':'<span class="scrim-player-avatar scrim-player-initial" title="'+p.name.replace(/["<>]/g,'')+'">'+initial+'</span>';
+            }).join('')+'</div>';
+        };
         var div=document.createElement('div');
         div.className='scrim-card';
         div.style.cssText='position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:20px 17px 14px;cursor:pointer;';
@@ -2066,12 +2082,12 @@ function renderizarListaScrims(scrimsOriginais) {
           '<div class="scrim-card-scoreline">'+
             '<div class="scrim-team-info" style="display:flex;align-items:center;gap:9px;min-width:0;">'+
               '<img src="'+teamLogoUrl(scrim.tAId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tAId)+'">'+
-              '<span style="font-weight:900;font-size:14px;color:'+corA+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tANome+'">'+scrim.tANome+'</span>'+
+              '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:14px;color:'+corA+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tANome+'">'+scrim.tANome+'</span>'+rosterBadges('A')+'</div>'+
             '</div>'+
             '<div class="scrim-score" style="font-size:25px;font-weight:900;white-space:nowrap;text-align:center;"><span style="color:'+corA+';">'+scrim.scoreA+'</span> <span style="color:var(--texto-secundario);">-</span> <span style="color:'+corB+';">'+scrim.scoreB+'</span></div>'+
             '<div class="scrim-team-info" style="display:flex;flex-direction:row-reverse;align-items:center;gap:9px;min-width:0;">'+
               '<img src="'+teamLogoUrl(scrim.tBId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tBId)+'">'+
-              '<span style="font-weight:900;font-size:14px;color:'+corB+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tBNome+'">'+scrim.tBNome+'</span>'+
+              '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:14px;color:'+corB+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tBNome+'">'+scrim.tBNome+'</span>'+rosterBadges('B')+'</div>'+
             '</div>'+
           '</div>'+
           '<div class="scrim-stats-strip">'+
