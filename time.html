@@ -12,6 +12,9 @@
     <script src="users.js"></script>
     <script src="auth.js"></script>
     <script src="platform.js" defer></script>
+    <script src="bsc-dados.js?v=20261204" defer></script>
+    <script src="bsc-custom-team.js?v=20261204" defer></script>
+    <link rel="stylesheet" href="bsc-custom-team.css?v=20261204">
     <link rel="stylesheet" href="brand.css?v=20261101-blue">
     <link rel="stylesheet" href="bsc-extras.css?v=20261125">
     <link rel="stylesheet" href="bsc-theme.css?v=20261201">
@@ -41,8 +44,8 @@
             if (!owner) throw new Error("O proprietário deste time não foi informado no endereço.");
             const currentUser = String(typeof window.BSC_USER === "function" ? (window.BSC_USER() || "") : "").trim().toLowerCase();
             if (!currentUser) throw new Error("Você precisa entrar na sua conta para acessar este time.");
-            if (currentUser !== owner && currentUser !== "admin") {
-                throw new Error("Acesso restrito: somente o proprietário do time e o login admin podem visualizar esta página.");
+            if (currentUser !== owner) {
+                throw new Error("Acesso restrito: somente o login que criou este time pode visualizar seus dados.");
             }
             const key = "bscinfos_custom_teams_" + owner;
             const teams = JSON.parse(localStorage.getItem(key) || "[]");
@@ -85,7 +88,12 @@
                 card.append(label, value);
                 details.appendChild(card);
             });
-            container.replaceChildren(heading, details);
+            const analytics = document.createElement("section");
+            analytics.id = "customTeamAnalytics";
+            analytics.className = "custom-team-analytics";
+            analytics.innerHTML = '<div class="custom-team-loading">Conectando o ID ao histórico automático do gerador…</div>';
+            container.replaceChildren(heading, details, analytics);
+            window.BSC_CUSTOM_TEAM_CONTEXT = { team: team, owner: owner, container: container };
         } catch (error) {
             showError(error && error.message ? error.message : "Não foi possível carregar este time.");
         }

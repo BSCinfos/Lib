@@ -176,11 +176,14 @@
           '<div><strong>' + esc(x.name) + '</strong><p>' + esc(x.description || 'Descrição não disponível.') + '</p></div></div>';
       }).join('') : '<p class="bscbc-muted">Sem dados disponíveis.</p>') + '</section>';
   }
+  function brawlerLogoMarkup(name) {
+    var slug = norm(name);
+    return '<img class="bscbc-brawler-logo" src="brawlers/' + esc(slug) + '.png" alt="' + esc(name) +
+      '" title="' + esc(name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
+  }
   function brawlerCard(name, sub) {
-    var b = catalog[norm(name)];
-    var image = pinUrl(b);
-    return '<div class="bscbc-mini"><img src="' + esc(image) + '" alt="PIN de ' + esc(name) + '" loading="lazy" onerror="this.src=\'brawlers/default.png\'">' +
-      '<span>' + esc(name) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
+    return '<div class="bscbc-mini bscbc-brawler-logo-card" title="' + esc(name) + '">' +
+      brawlerLogoMarkup(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
   }
   function classIconMarkup(cls, extraClass) {
     var key=norm(cls), files={
@@ -301,7 +304,7 @@
       if (matchId && teamId) {
         if (!byMatch[matchId]) byMatch[matchId] = {teams:{},map:String(r.mapa||''),mode:String(r.modo||''),date:String(r.data_adicao||'')};
         var match=byMatch[matchId];
-        var side = match.teams[teamId] || (match.teams[teamId] = {classes:{},picks:[],win:win,inScope:false,teamName:String(r.nome_time||teamId)});
+        var side = match.teams[teamId] || (match.teams[teamId] = {id:teamId,classes:{},picks:[],win:win,inScope:false,teamName:String(r.nome_time||teamId)});
         side.classes[cls] = 1;
         side.picks.push(name);
         side.win = win;
@@ -344,7 +347,7 @@
             value.picks++;
             if (side.win) value.wins++;
             var example={id:id,won:side.win,map:match.map,mode:match.mode,date:match.date,
-              ownTeam:side.teamName,enemyTeam:enemy.teamName,
+              ownTeam:side.teamName,enemyTeam:enemy.teamName,ownTeamId:side.id,enemyTeamId:enemy.id,
               ownPicks:side.picks.slice(),enemyPicks:enemy.picks.slice()};
             if(value.examples.length<6)value.examples.push(example);
             var outcomeList=side.win?value.winExamples:value.lossExamples;
@@ -380,7 +383,8 @@
   }
   function teamLogo(t) {
     var id=esc(String(t.id || '').toLowerCase());
-    return "<img class=\"bscbc-team-logo\" src=\"element/teams/"+id+".png\" alt=\"\" loading=\"lazy\" onerror=\"this.onerror=null;this.src='element/teams/unknow.png'\">";
+    var label=esc(String(t.name || t.id || 'Time'));
+    return "<img class=\"bscbc-team-logo\" src=\"element/teams/"+id+".png\" alt=\""+label+"\" title=\""+label+"\" loading=\"lazy\" onerror=\"this.onerror=null;this.src='element/teams/unknow.png'\">";
   }
   function mapMini(x) {
     var mapName=esc(x.name), mapFile=esc(norm(x.name));
@@ -410,8 +414,10 @@
       '<div class="bscbc-examples">'+examples.map(function(match,i){
         return '<article class="bscbc-example"><div class="bscbc-example-top"><b>PARTIDA '+(i+1)+'</b><span class="'+(match.won?'is-win':'is-loss')+'">'+(match.won?'VITÓRIA':'DERROTA')+'</span></div>'+
           '<div class="bscbc-example-meta">'+safe(match.mode)+' · '+safe(match.map)+(match.date?' · '+safe(match.date):'')+'</div>'+
-          '<div class="bscbc-example-sides"><div><small>CLASSE '+safe(cls)+' · '+safe(match.ownTeam)+'</small><strong>'+safe(match.ownPicks.join(', '))+'</strong></div>'+
-          '<div><small>CLASSE '+safe(target.name)+' · '+safe(match.enemyTeam)+'</small><strong>'+safe(match.enemyPicks.join(', '))+'</strong></div></div>'+
+          '<div class="bscbc-example-sides"><div><small>CLASSE '+safe(cls)+'</small><div class="bscbc-example-logos">'+
+            teamLogo({id:match.ownTeamId,name:match.ownTeam})+match.ownPicks.map(brawlerLogoMarkup).join('')+'</div></div>'+
+          '<div><small>CLASSE '+safe(target.name)+'</small><div class="bscbc-example-logos">'+
+            teamLogo({id:match.enemyTeamId,name:match.enemyTeam})+match.enemyPicks.map(brawlerLogoMarkup).join('')+'</div></div></div>'+
           '<small class="bscbc-example-id">ID: '+safe(match.id)+'</small></article>';
       }).join('')+'</div></div>';
   }
@@ -463,10 +469,10 @@
       });
       var classWR=classPicks?(classWins/classPicks*100):0;
       var teamsHtml = teams.length ? teams.slice(0,3).map(function(t){
-        return '<div class="bscbc-team-row">'+teamLogo(t)+'<span>'+esc(t.name)+'</span><b>'+t.n+'</b></div>';
+        return '<div class="bscbc-team-row" title="'+esc(t.name)+'">'+teamLogo(t)+'<b>'+t.n+'</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       var leastHtml = teams.length ? teams.slice(-3).reverse().map(function(t){
-        return '<div class="bscbc-team-row">'+teamLogo(t)+'<span>'+esc(t.name)+'</span><b>'+t.n+'</b></div>';
+        return '<div class="bscbc-team-row" title="'+esc(t.name)+'">'+teamLogo(t)+'<b>'+t.n+'</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       html += '<article class="bscbc-class-card'+(norm(cls)===norm(activeName)?' is-active':'')+'" id="bsc-class-'+norm(cls)+'" data-class-panel="'+esc(norm(cls))+'">' +
         '<header><span class="bscbc-class-icon">'+classIconMarkup(cls,'bscbc-class-card-icon')+'</span>' +

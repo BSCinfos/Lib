@@ -449,28 +449,9 @@
         }
 
         function readVisibleTeamRecords() {
-            if (!isAdminLogin()) {
-                return readCreatedTeams().map(function (team, index) {
-                    return { owner: getCurrentUsername(), team: team, index: index };
-                });
-            }
-
-            const records = [];
-            try {
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    if (!key || !key.startsWith(TEAM_STORAGE_PREFIX)) continue;
-                    const owner = key.slice(TEAM_STORAGE_PREFIX.length);
-                    let parsed;
-                    try { parsed = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { parsed = []; }
-                    if (!Array.isArray(parsed)) continue;
-                    parsed.slice(0, 3).forEach(function (team, index) {
-                        records.push({ owner: owner, team: team, index: index });
-                    });
-                }
-            } catch (e) {}
-            return records.sort(function (a, b) {
-                return a.owner.localeCompare(b.owner) || String(a.team.name || "").localeCompare(String(b.team.name || ""));
+            // Cada login consulta somente os próprios cadastros, inclusive admin.
+            return readCreatedTeams().map(function (team, index) {
+                return { owner: getCurrentUsername(), team: team, index: index };
             });
         }
 
@@ -533,7 +514,7 @@
                     ownerLabel.textContent = "Login: " + record.owner;
                     info.appendChild(ownerLabel);
                 }
-                const canManage = isAdminLogin() || record.owner === getCurrentUsername().trim().toLowerCase();
+                const canManage = record.owner === getCurrentUsername().trim().toLowerCase();
                 if (canManage) {
                     const remove = document.createElement("button");
                     remove.type = "button";
@@ -592,7 +573,7 @@
                         return;
                     }
                     const name = form.elements.teamName.value.trim();
-                    const playerTag = form.elements.playerTag.value.trim();
+                    const playerTag = form.elements.playerTag.value.trim().toUpperCase();
                     const abbreviation = form.elements.teamAbbreviation.value.trim();
                     const file = form.elements.teamLogo.files && form.elements.teamLogo.files[0];
                     if (!name || !playerTag || !abbreviation || !file) {

@@ -21,6 +21,9 @@
 .bscbc-minirow{display:flex;flex-wrap:wrap;gap:7px}
 .bscbc-mini{display:flex;align-items:center;gap:6px;padding:5px 7px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:7px;font-size:10px;font-weight:800}
 .bscbc-mini img{width:31px;height:31px;object-fit:contain}
+.bscbc-mini.bscbc-brawler-logo-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;gap:4px}
+.bscbc-mini.bscbc-brawler-logo-card img{width:44px;height:44px}
+.bscbc-mini.bscbc-brawler-logo-card small{text-align:center}
 .bscbc-mini small{color:var(--texto-secundario,#999);font-size:9px;font-weight:700}
 .bscbc-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .bscbc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin:12px 0}
@@ -84,12 +87,14 @@
 .bscbc-class-block{margin-top:8px;padding-top:9px;border-top:1px solid rgba(255,255,255,.055)}
 .bscbc-class-block h4{margin:0 0 8px;color:#69adff;font-size:10px;letter-spacing:.08em}
 .bscbc-team-row{
-  display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
   min-height:34px;padding:4px 7px;margin:4px 0;background:rgba(255,255,255,.035);
   border:1px solid rgba(255,255,255,.055);border-radius:8px
 }
-.bscbc-team-logo{width:25px;height:25px;object-fit:contain;border-radius:5px}
-.bscbc-team-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:800;color:#e8effb}
+.bscbc-team-logo{width:36px;height:36px;object-fit:contain;border-radius:5px}
+.bscbc-example-logos{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:5px}
+.bscbc-example-logos .bscbc-team-logo{width:36px;height:36px;margin-right:5px}
+.bscbc-example-logos .bscbc-brawler-logo{width:34px;height:34px;object-fit:contain;border-radius:5px;background:rgba(255,255,255,.04)}
 .bscbc-team-row b{font-size:10px;color:#69dca2}
 .bscbc-map-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .bscbc-map-mini{
@@ -220,7 +225,7 @@
 .bscbc-class-card .bscbc-map-mini img{height:62px}
 .bscbc-class-card .bscbc-mode-chip{padding:7px 10px;font-size:10px}
 .bscbc-class-card .bscbc-team-row{min-height:40px;padding:6px 9px}
-.bscbc-class-card .bscbc-team-logo{width:29px;height:29px}
+.bscbc-class-card .bscbc-team-logo{width:40px;height:40px}
 .bscbc-brawler-top-layout{grid-template-columns:minmax(280px,.92fr) minmax(390px,1.3fr);gap:16px}
 .bscbc-brawler-identity,.bscbc-brawler-abilities{
   padding:17px;background:linear-gradient(145deg,#172942,#0b1421);
