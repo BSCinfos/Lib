@@ -1526,7 +1526,7 @@ function renderizarDetalhesBrawler(brawler) {
             const name = rowName && rowName !== tag ? rowName : String(photo && photo.name || rowName || tag || 'Player');
             const initial = esc((name.trim().charAt(0) || '?').toUpperCase());
             const image = photo && photo.image
-                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' 
+                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' 
                 : '';
             const avatar = '<span class="bsc-brawler-example-player">' + image +
                 '<i' + (image ? ' style="display:none"' : '') + '>' + initial + '</i><small>' + esc(name) + '</small></span>';
