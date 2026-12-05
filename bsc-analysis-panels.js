@@ -1,91 +1,188 @@
-/* BSCinfos · painéis analíticos complementares (API local v1). */
+/* BSCinfos · Players e Head-to-Head
+   Dados calculados a partir do histórico local carregado pelo app.js. */
 (function(w,d){
   'use strict';
   var API=function(){return w.BSC_ANALYSIS_API;};
   var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var fmt=function(v){return Number(v||0).toLocaleString('pt-BR');};
   var pct=function(v){return Number(v||0).toFixed(1)+'%';};
-  var current='';
-  var screens=['counters','bans','players','head-to-head'];
+  var current='',selectedPlayerTag='',playerQuery='',playerRequest=0,h2hRequest=0;
+  var photoMap={},photoPromise=null,eventsInstalled={};
   function main(){return d.querySelector('.main-container');}
-  function heading(k,title,desc,controls){
+  function heading(title,desc,controls){
     return '<header class="bsc-analysis-heading"><div><span class="bsc-analysis-eyebrow">BSCinfos / Competitive analysis</span><h2>'+title+'</h2><p>'+desc+'</p></div>'+(controls||'')+'</header>';
   }
-  function wrap(k,body){
-    return '<div class="bsc-analysis-screen" data-analysis-screen="'+k+'">'+body+'<div class="bsc-analysis-source">Fonte: histórico e registros de ban já carregados pelo BSCinfos. As métricas respeitam os filtros ativos da região.</div></div>';
+  function wrap(key,body){
+    return '<div class="bsc-analysis-screen" data-analysis-screen="'+key+'">'+body+'<div class="bsc-analysis-source">Fonte: histórico e registros de partidas do BSCinfos. As métricas respeitam os filtros ativos da região.</div></div>';
   }
-  function ensure(k){
-    var node=d.getElementById('tela-'+k);if(node)return node;
+  function ensure(key){
+    var node=d.getElementById('tela-'+key);if(node)return node;
     var parent=main();if(!parent)return null;
-    node=d.createElement('section');node.id='tela-'+k;node.className='tela-secao tela-oculta';
+    node=d.createElement('section');node.id='tela-'+key;node.className='tela-secao tela-oculta';
     parent.appendChild(node);return node;
   }
-  function table(headers,rows){
-    if(!rows.length)return '<div class="bsc-analysis-empty">Ainda não há amostra suficiente para este filtro.</div>';
-    return '<div class="bsc-analysis-table-wrap"><table class="bsc-analysis-table"><thead><tr>'+headers.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+  function loadPhotos(){
+    if(photoPromise)return photoPromise;
+    photoPromise=fetch('api/player_photos.json?v=20261205-playerphotos1',{cache:'force-cache'})
+      .then(function(r){if(!r.ok)throw new Error('photos');return r.json();})
+      .then(function(j){photoMap=j&&typeof j==='object'?j:{};return photoMap;})
+      .catch(function(){photoMap={};return photoMap;});
+    return photoPromise;
   }
-  function exampleDetails(examples){
-    if(!examples||!examples.length)return '';
-    return '<details class="bsc-analysis-detail"><summary>Ver até 3 partidas de exemplo</summary><div class="bsc-analysis-examples">'+examples.map(function(x){
-      return '<span><b>'+esc(x.result)+'</b> · '+esc(x.mode)+' / '+esc(x.map)+' · '+esc(x.date||x.id)+' · '+esc(x.team)+' × '+esc(x.opponent)+'</span>';
-    }).join('')+'</div></details>';
+  function photoFor(tag){
+    var raw=String(tag||'').toUpperCase();
+    return photoMap[raw]||photoMap[raw.replace(/[^A-Z0-9]/g,'')]||null;
   }
-  function renderCounters(node){
-    var api=API(),meta=api?api.getMeta():[],selected=d.getElementById('bsc-api-counter-brawler');
-    var value=selected&&selected.value?selected.value:(meta[0]&&meta[0].brawler)||'';
-    var opts=meta.slice(0,120).map(function(x){return '<option value="'+esc(x.brawler)+'" '+(x.brawler===value?'selected':'')+'>'+esc(x.brawler)+'</option>';}).join('');
-    var control='<div class="bsc-analysis-controls"><label>Brawler<select id="bsc-api-counter-brawler">'+(opts||'<option value="">Sem dados</option>')+'</select></label></div>';
-    var matchups=value&&api?api.getCounters(value):[];
-    var enough=matchups.filter(function(x){return x.matches>=3;});
-    var strong=enough.slice().sort(function(a,b){return b.winRate-a.winRate;}).slice(0,8);
-    var weak=enough.slice().sort(function(a,b){return a.winRate-b.winRate;}).slice(0,8);
-    var html=heading('counters','Counters e matchups','Compare o desempenho do Brawler selecionado contra escolhas adversárias.',control);
-    if(!value||!matchups.length)return node.innerHTML=wrap('counters',html+'<div class="bsc-analysis-empty">Não existem confrontos suficientes para o Brawler selecionado.</div>');
-    var rowsStrong=strong.map(function(x){return '<tr><td><b>'+esc(x.opponent)+'</b>'+exampleDetails(x.examples)+'</td><td>'+fmt(x.matches)+'</td><td class="bsc-analysis-positive">'+fmt(x.wins)+'</td><td>'+fmt(x.losses)+'</td><td><b>'+pct(x.winRate)+'</b></td></tr>';});
-    var rowsWeak=weak.map(function(x){return '<tr><td><b>'+esc(x.opponent)+'</b>'+exampleDetails(x.examples)+'</td><td>'+fmt(x.matches)+'</td><td>'+fmt(x.wins)+'</td><td class="bsc-analysis-negative">'+fmt(x.losses)+'</td><td><b>'+pct(x.winRate)+'</b></td></tr>';});
-    node.innerHTML=wrap('counters',html+'<div class="bsc-analysis-grid"><section class="bsc-analysis-panel"><h3>Melhores matchups · mínimo 3 jogos</h3>'+table(['Adversário','Jogos','Vitórias','Derrotas','Win rate'],rowsStrong)+'</section><section class="bsc-analysis-panel"><h3>Matchups difíceis · mínimo 3 jogos</h3>'+table(['Adversário','Jogos','Vitórias','Derrotas','Win rate'],rowsWeak)+'</section></div>');
-    var sel=d.getElementById('bsc-api-counter-brawler');if(sel)sel.addEventListener('change',function(){renderCounters(node);});
+  function playerAvatar(tag,name,large){
+    var photo=photoFor(tag),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
+    var fallback='<span class="'+size+' bsc-player-avatar-fallback">'+esc((name||tag||'?').trim().charAt(0).toUpperCase())+'</span>';
+    if(!photo||!photo.image)return fallback;
+    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
   }
-  function renderBans(node){
-    var api=API(),data=api?api.getBans():[],sets=api?api.getOverview().sets:0,total=data.reduce(function(a,x){return a+x.bans;},0);
-    var body=heading('bans','Bans','Brawlers mais banidos e frequência dos bans na amostra atual.')+
-      '<div class="bsc-analysis-kpis"><div class="bsc-analysis-kpi"><span>Bans registrados</span><strong>'+fmt(total)+'</strong></div><div class="bsc-analysis-kpi"><span>Sets no filtro</span><strong>'+fmt(sets)+'</strong></div><div class="bsc-analysis-kpi"><span>Brawlers banidos</span><strong>'+fmt(data.length)+'</strong></div><div class="bsc-analysis-kpi"><span>Fonte</span><strong>Matcherino</strong></div></div>'+
-      table(['Brawler','Bans','Ban rate¹','Mapa mais frequente','Modo mais frequente'],data.slice(0,60).map(function(x){
-        var top=function(obj){return Object.keys(obj||{}).sort(function(a,b){return obj[b]-obj[a];})[0]||'—';};
-        return '<tr><td><b>'+esc(x.brawler)+'</b></td><td>'+fmt(x.bans)+'</td><td>'+pct(x.banRate)+'</td><td>'+esc(top(x.maps))+'</td><td>'+esc(top(x.modes))+'</td></tr>';
-      }));
-    node.innerHTML=wrap('bans',body+'<p class="bsc-analysis-source">¹ Ban rate = registros de ban ÷ sets no filtro × 100. Um set pode conter mais de um ban.</p>');
+  function teamLogo(id,name){
+    var safe=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
+    if(!safe)safe='unknow';
+    return '<img class="bsc-player-team-logo" src="element/teams/'+safe+'.png" alt="'+esc(name||id)+'" title="'+esc(name||id)+'" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
+  }
+  function brawlerPin(name){
+    var src='';
+    try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.pin==='function')src=w.BSC_ASSETS.pin(name);}catch(e){}
+    if(!src)src='brawlers/'+norm(name)+'.png';
+    return '<img class="bsc-pin-image" data-brawler="'+esc(name)+'" src="'+esc(src)+'" alt="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
+  }
+  function modeIcon(mode){
+    return '<img class="bsc-h2h-mode-icon" src="element/modes/'+norm(mode)+'.png" alt="" title="'+esc(mode)+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
+  }
+  function dateText(value){
+    if(!value)return 'Data indisponível';
+    var dte=new Date(value);
+    if(!Number.isNaN(dte.getTime())&&String(value).indexOf('/')<0)return dte.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    return String(value);
+  }
+  function playerProfileMarkup(p){
+    var photo=photoFor(p.tag);
+    var photoCredit=photo&&photo.source?'<a class="bsc-player-photo-credit" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer">Fonte da foto ↗</a>':'';
+    var picks=(p.topPicks||[]).map(function(x,i){
+      return '<div class="bsc-player-pick-row"><span class="bsc-player-pick-rank">'+(i+1)+'</span>'+brawlerPin(x.brawler)+'<strong>'+esc(x.brawler)+'</strong><span>'+pct(x.pickRate)+' PR</span><span>'+fmt(x.picks)+' picks</span><b>'+pct(x.winRate)+' WR</b></div>';
+    }).join('')||'<div class="bsc-analysis-empty">Sem picks registrados no filtro atual.</div>';
+    var teams=(p.previousTeams||[]).map(function(x){return teamLogo(x.id,x.name);}).join('')||'<span class="bsc-analysis-muted">Sem histórico de equipes.</span>';
+    var partners=(p.recentPartners||[]).map(function(x){return '<span class="bsc-player-partner">'+esc(x.name||x.tag)+'<small>'+esc(x.tag)+'</small></span>';}).join('')||'<span class="bsc-analysis-muted">Sem parceiros identificados na última partida.</span>';
+    var duo=p.bestDuo;
+    var bestDuo=duo?'<div class="bsc-player-duo-members">'+duo.players.map(function(x){return '<span>'+esc(x.name||x.tag)+'<small>'+esc(x.tag)+'</small></span>';}).join('')+'</div><div class="bsc-player-duo-stats"><b>'+fmt(duo.sets)+'</b><small>partidas juntos</small><strong>'+pct(duo.winRate)+' WR</strong></div>':'<div class="bsc-analysis-empty">Não há amostra suficiente para definir uma dupla frequente.</div>';
+    var last=p.lastMatch;
+    var lastHtml=last?'<div class="bsc-player-last-match"><div class="bsc-player-last-teams"><div>'+teamLogo(last.teamA.id,last.teamA.name)+'<strong>'+esc(last.teamA.name)+'</strong></div><b>VS</b><div>'+teamLogo(last.teamB.id,last.teamB.name)+'<strong>'+esc(last.teamB.name)+'</strong></div></div><div class="bsc-player-last-meta">'+modeIcon(last.mode)+'<span>'+esc(last.mode)+'</span><span>·</span><span>'+esc(last.map)+'</span><span>·</span><span>'+esc(dateText(last.date))+'</span></div><div class="bsc-player-last-result '+(last.won?'is-win':'is-loss')+'">'+(last.won?'VITÓRIA':'DERROTA')+'</div></div>':'<div class="bsc-analysis-empty">Nenhuma partida encontrada.</div>';
+    return '<section class="bsc-player-profile"><header class="bsc-player-profile-head">'+playerAvatar(p.tag,p.name,true)+'<div><span class="bsc-analysis-eyebrow">Player profile</span><h3>'+esc(p.name)+'</h3><p>'+esc(p.tag)+'</p>'+photoCredit+'</div><div class="bsc-player-profile-kpis"><div><b>'+fmt(p.matches)+'</b><small>partidas</small></div><div><b>'+fmt(p.wins)+'</b><small>vitórias</small></div><div><b>'+pct(p.winRate)+'</b><small>win rate</small></div><div><b>'+fmt(p.totalPicks)+'</b><small>picks</small></div></div></header>'+
+      '<div class="bsc-player-profile-grid"><section class="bsc-analysis-panel bsc-player-panel-wide"><h3>TOP 5 PICKS</h3>'+picks+'</section>'+
+      '<section class="bsc-analysis-panel"><h3>TIMES ANTERIORES</h3><div class="bsc-player-team-history">'+teams+'</div><small class="bsc-player-hint">Passe o cursor sobre a logo para ver o nome do time.</small></section>'+
+      '<section class="bsc-analysis-panel"><h3>PARCEIROS MAIS RECENTES</h3><div class="bsc-player-partners">'+partners+'</div></section>'+
+      '<section class="bsc-analysis-panel"><h3>MELHOR DUPLA</h3>'+bestDuo+'</section>'+
+      '<section class="bsc-analysis-panel bsc-player-panel-wide"><h3>PARTIDA MAIS RECENTE</h3>'+lastHtml+'</section></div></section>';
+  }
+  function renderPlayerProfile(node,tag){
+    var target=String(tag||'').toUpperCase();if(!target)return;
+    var api=API(),request=++playerRequest,box=node.querySelector('#bsc-player-profile');
+    if(!box||!api||typeof api.getPlayerProfile!=='function')return;
+    box.innerHTML='<div class="bsc-analysis-empty">Carregando histórico do jogador sem bloquear a navegação…</div>';
+    api.getPlayerProfile(target).then(function(profile){
+      if(request!==playerRequest||selectedPlayerTag!==target||!box.isConnected)return;
+      if(!profile||!profile.matches){box.innerHTML='<div class="bsc-analysis-empty">Não encontrei partidas deste jogador com os filtros atuais.</div>';return;}
+      box.innerHTML=playerProfileMarkup(profile);
+      if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(box);
+    }).catch(function(err){
+      console.error('[BSC PLAYERS] Falha ao carregar perfil:',err);
+      if(request===playerRequest&&box.isConnected)box.innerHTML='<div class="bsc-analysis-empty">Não foi possível montar o perfil. Tente novamente.</div>';
+    });
   }
   function renderPlayers(node){
     var api=API(),data=api?api.getPlayers():[];
-    var body=heading('players','Player rankings','Volume de picks, sets e vitórias por jogador no histórico filtrado.')+
-      '<div class="bsc-analysis-kpis"><div class="bsc-analysis-kpi"><span>Players</span><strong>'+fmt(data.length)+'</strong></div><div class="bsc-analysis-kpi"><span>Picks registrados</span><strong>'+fmt(data.reduce(function(a,x){return a+x.picks;},0))+'</strong></div></div>'+
-      table(['Player','Equipe registrada','Tag','Picks','Sets','Vitórias','Win rate'],data.slice(0,100).map(function(x){
-        return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.team||'—')+'</td><td>'+esc(x.tag)+'</td><td>'+fmt(x.picks)+'</td><td>'+fmt(x.sets)+'</td><td>'+fmt(x.wins)+'</td><td class="'+(x.winRate>=50?'bsc-analysis-positive':'bsc-analysis-negative')+'">'+pct(x.winRate)+'</td></tr>';
-      }));
+    var query=norm(playerQuery),filtered=data.filter(function(x){return !query||norm(x.name).indexOf(query)>=0||norm(x.tag).indexOf(query)>=0;});
+    var totalPicks=filtered.reduce(function(a,x){return a+x.picks;},0);
+    var input='<div class="bsc-player-search"><span>#</span><input id="bsc-player-search" type="search" autocomplete="off" placeholder="Pesquisar por nome ou #tag do jogador" value="'+esc(playerQuery)+'"><small>'+fmt(filtered.length)+' jogadores</small></div>';
+    var cards=filtered.slice(0,120).map(function(x){
+      return '<button type="button" class="bsc-player-card '+(selectedPlayerTag===x.tag?'is-selected':'')+'" data-player-tag="'+esc(x.tag)+'">'+playerAvatar(x.tag,x.name,false)+'<span class="bsc-player-card-main"><strong>'+esc(x.name)+'</strong><small>'+esc(x.tag)+'</small><em>'+esc(x.team||'Equipe não identificada')+'</em></span><span class="bsc-player-card-stats"><b>'+fmt(x.picks)+'</b><small>picks</small><strong>'+pct(x.winRate)+'</strong><small>WR</small></span></button>';
+    }).join('')||'<div class="bsc-analysis-empty">Nenhum jogador encontrado para essa pesquisa.</div>';
+    var body=heading('Players','Pesquise por nickname ou pela tag do jogador e abra o cartão para ver o histórico individual.')+
+      '<div class="bsc-analysis-kpis"><div class="bsc-analysis-kpi"><span>Jogadores no filtro</span><strong>'+fmt(data.length)+'</strong></div><div class="bsc-analysis-kpi"><span>Picks no resultado</span><strong>'+fmt(totalPicks)+'</strong></div></div>'+
+      input+'<div class="bsc-player-layout"><section class="bsc-player-results"><div class="bsc-player-card-list">'+cards+'</div></section><section id="bsc-player-profile">'+(selectedPlayerTag?'<div class="bsc-analysis-empty">Carregando perfil…</div>':'<div class="bsc-analysis-empty">Selecione um jogador para abrir suas estatísticas completas.</div>')+'</section></div>';
     node.innerHTML=wrap('players',body);
+    var search=d.getElementById('bsc-player-search');
+    if(search)search.addEventListener('input',function(){
+      playerQuery=this.value;
+      var oldTag=selectedPlayerTag;
+      if(oldTag&&!data.some(function(x){return x.tag===oldTag&&(!norm(playerQuery)||norm(x.name).indexOf(norm(playerQuery))>=0||norm(x.tag).indexOf(norm(playerQuery))>=0);}))selectedPlayerTag='';
+      var value=this.value,pos=this.selectionStart;
+      renderPlayers(node);
+      var next=d.getElementById('bsc-player-search');if(next){next.focus();try{next.setSelectionRange(pos,pos);}catch(e){}}
+    });
+    node.querySelectorAll('.bsc-player-card').forEach(function(card){
+      card.addEventListener('click',function(){
+        selectedPlayerTag=card.getAttribute('data-player-tag')||'';
+        renderPlayers(node);
+      });
+    });
+    if(selectedPlayerTag)renderPlayerProfile(node,selectedPlayerTag);
+    if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(node);
+  }
+  function trendSvg(points,nameA,nameB){
+    if(!points||points.length<1)return '<div class="bsc-analysis-empty">Sem histórico suficiente para desenhar a evolução.</div>';
+    var width=720,height=230,left=42,right=20,top=18,bottom=32,innerW=width-left-right,innerH=height-top-bottom;
+    var series=points.slice(-40),count=series.length;
+    var xy=function(v,i){
+      var x=left+(count===1?innerW/2:i/(count-1)*innerW),n=Math.max(0,Math.min(100,Number(v)||0));
+      return [x,top+(100-n)/100*innerH];
+    };
+    var path=function(key){return series.map(function(p,i){var q=xy(p[key],i);return (i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);}).join(' ');};
+    var grid=[0,50,100].map(function(v){var y=top+(100-v)/100*innerH;return '<line x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'" class="bsc-h2h-grid"/><text x="7" y="'+(y+4)+'" class="bsc-h2h-axis">'+v+'%</text>';}).join('');
+    return '<div class="bsc-h2h-chart"><div class="bsc-h2h-legend"><span><i class="team-a"></i>'+esc(nameA)+'</span><span><i class="team-b"></i>'+esc(nameB)+'</span><small>Win rate acumulado por partida</small></div><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Evolução do win rate acumulado entre as equipes">'+grid+'<path d="'+path('winRateA')+'" class="bsc-h2h-line-a"/><path d="'+path('winRateB')+'" class="bsc-h2h-line-b"/><text x="'+left+'" y="'+(height-8)+'" class="bsc-h2h-axis">Início</text><text x="'+(width-right)+'" y="'+(height-8)+'" text-anchor="end" class="bsc-h2h-axis">Mais recente</text></svg></div>';
   }
   function renderH2H(node){
     var api=API(),list=api?api.getTeams():[];
-    var a=d.getElementById('bsc-api-h2h-a'),b=d.getElementById('bsc-api-h2h-b');
-    var av=a&&a.value?a.value:(list[0]&&list[0].id)||'';
-    var bv=b&&b.value?b.value:(list[1]&&list[1].id)||'';
-    var options=list.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+fmt(x.sets)+' sets</option>';}).join('');
-    var control='<div class="bsc-analysis-controls bsc-analysis-team-selects"><label>Equipe A<select id="bsc-api-h2h-a">'+(options||'<option value="">Sem equipes</option>')+'</select></label><label>Equipe B<select id="bsc-api-h2h-b">'+(options||'<option value="">Sem equipes</option>')+'</select></label></div>';
-    var html=heading('head-to-head','Head to head','Histórico direto entre duas equipes, usando os sets presentes no histórico.',control);
-    if(!av||!bv||av===bv)return node.innerHTML=wrap('head-to-head',html+'<div class="bsc-analysis-empty">Selecione duas equipes diferentes que tenham partidas registradas.</div>');
-    var r=api.getHeadToHead(av,bv),ta=list.find(function(x){return x.id===av;}),tb=list.find(function(x){return x.id===bv;});
-    var versus='<div class="bsc-analysis-versus"><article><strong>'+esc(ta?ta.name:av)+'</strong><b>'+fmt(r.winsA)+'</b><small>'+pct(r.winRateA)+' de vitórias</small></article><span class="bsc-analysis-vs">VS</span><article><strong>'+esc(tb?tb.name:bv)+'</strong><b>'+fmt(r.winsB)+'</b><small>'+pct(r.winRateB)+' de vitórias</small></article></div>';
-    var history=r.history.slice().sort(function(x,y){return y.timestamp-x.timestamp;}).map(function(s){
-      var left=s.teamA.id===av?s.teamA:s.teamB,right=s.teamA.id===bv?s.teamA:s.teamB,winner=s.winner;
-      return '<tr><td>'+esc(s.date||s.id)+'</td><td>'+esc(s.mode)+'</td><td>'+esc(s.map)+'</td><td>'+esc(left.name)+'</td><td>'+esc(right.name)+'</td><td class="'+(winner===av?'bsc-analysis-positive':'bsc-analysis-negative')+'">'+(winner===av?'Vitória A':'Vitória B')+'</td></tr>';
+    var oldA=d.getElementById('bsc-api-h2h-a'),oldB=d.getElementById('bsc-api-h2h-b');
+    var av=oldA&&oldA.value?oldA.value:(list[0]&&list[0].id)||'';
+    var bv=oldB&&oldB.value?oldB.value:(list[1]&&list[1].id)||'';
+    var opts=list.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+fmt(x.sets)+' sets</option>';}).join('');
+    var controls='<div class="bsc-analysis-controls bsc-analysis-team-selects"><label>Equipe A<select id="bsc-api-h2h-a">'+(opts||'<option value="">Sem equipes</option>')+'</select></label><label>Equipe B<select id="bsc-api-h2h-b">'+(opts||'<option value="">Sem equipes</option>')+'</select></label></div>';
+    var body=heading('Head to head','Comparação histórica de duas equipes, por resultado geral, modo e sequência de vitórias.',controls);
+    if(!av||!bv||av===bv){
+      node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Selecione duas equipes diferentes para comparar.</div>');
+      return;
+    }
+    var ta=list.find(function(x){return x.id===av;})||{id:av,name:av},tb=list.find(function(x){return x.id===bv;})||{id:bv,name:bv};
+    var request=++h2hRequest;
+    node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Calculando histórico do confronto…</div>');
+    api.getHeadToHeadAnalysis(av,bv).then(function(r){
+      if(request!==h2hRequest||!node.isConnected)return;
+      if(!r||!r.sets){
+        node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Não há partidas registradas entre essas equipes com os filtros atuais.</div>');
+      }else{
+        var maxMode=Math.max(1,...r.modeStats.map(function(x){return Math.max(x.winsA,x.winsB);}));
+        var modeRows=r.modeStats.map(function(m){
+          return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+(m.winsA/maxMode*100)+'%"></span><span class="bsc-h2h-bar-b" style="width:'+(m.winsB/maxMode*100)+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+m.winsA+'</b><i>:</i><b>'+m.winsB+'</b></span></div>';
+        }).join('')||'<div class="bsc-analysis-empty">Sem resultado por modo.</div>';
+        var scrims=r.recentScrims.map(function(s){
+          var a=s.teamA.id===av?s.teamA:s.teamB,b=s.teamA.id===bv?s.teamA:s.teamB;
+          var result=s.winner===av?'Vitória '+ta.name:(s.winner===bv?'Vitória '+tb.name:'Sem resultado');
+          return '<article class="bsc-h2h-scrim"><div>'+teamLogo(a.id,a.name)+'<strong>'+esc(a.name)+'</strong></div><b class="'+(s.winner===av?'bsc-analysis-positive':(s.winner===bv?'bsc-analysis-negative':''))+'">'+esc(result)+'</b><div>'+teamLogo(b.id,b.name)+'<strong>'+esc(b.name)+'</strong></div><small>'+modeIcon(s.mode)+esc(s.mode)+' · '+esc(s.map)+' · '+esc(dateText(s.date))+'</small></article>';
+        }).join('')||'<div class="bsc-analysis-empty">Não há scrims registradas entre essas equipes no período filtrado.</div>';
+        var bodyStats= '<div class="bsc-h2h-hero"><article>'+teamLogo(av,ta.name)+'<strong>'+esc(ta.name)+'</strong><b>'+fmt(r.winsA)+'</b><small>'+pct(r.winRateA)+' de vitórias</small></article><span>VS</span><article>'+teamLogo(bv,tb.name)+'<strong>'+esc(tb.name)+'</strong><b>'+fmt(r.winsB)+'</b><small>'+pct(r.winRateB)+' de vitórias</small></article></div>'+
+          '<div class="bsc-analysis-kpis bsc-h2h-kpis"><div class="bsc-analysis-kpi"><span>Games no H2H</span><strong>'+fmt(r.sets)+'</strong></div><div class="bsc-analysis-kpi"><span>Maior sequência · '+esc(ta.name)+'</span><strong>'+fmt(r.bestStreakA)+'</strong></div><div class="bsc-analysis-kpi"><span>Maior sequência · '+esc(tb.name)+'</span><strong>'+fmt(r.bestStreakB)+'</strong></div><div class="bsc-analysis-kpi"><span>Saldo de vitórias</span><strong>'+fmt(r.winsA)+' : '+fmt(r.winsB)+'</strong></div></div>'+
+          '<div class="bsc-analysis-grid"><section class="bsc-analysis-panel"><h3>VITÓRIAS POR MODO</h3><div class="bsc-h2h-mode-legend"><span><i class="team-a"></i>'+esc(ta.name)+'</span><span><i class="team-b"></i>'+esc(tb.name)+'</span></div>'+modeRows+'</section><section class="bsc-analysis-panel"><h3>DESEMPENHO AO LONGO DO CONFRONTO</h3>'+trendSvg(r.trend,ta.name,tb.name)+'</section></div>'+
+          '<section class="bsc-analysis-panel bsc-h2h-scrims-panel"><h3>SCRIMS MAIS RECENTES ENTRE AS EQUIPES</h3>'+scrims+'</section>';
+        node.innerHTML=wrap('head-to-head',body+bodyStats);
+      }
+      var a=d.getElementById('bsc-api-h2h-a'),b=d.getElementById('bsc-api-h2h-b');
+      [a,b].forEach(function(sel){if(sel)sel.addEventListener('change',function(){renderH2H(node);});});
+      if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(node);
+    }).catch(function(error){
+      console.error('[BSC H2H] Falha na comparação:',error);
+      if(request===h2hRequest)node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Não foi possível calcular o confronto. Tente novamente.</div>');
     });
-    node.innerHTML=wrap('head-to-head',html+versus+'<section class="bsc-analysis-panel"><h3>Confrontos registrados · '+fmt(r.sets)+' sets</h3>'+table(['Data','Modo','Mapa','Equipe A','Equipe B','Resultado'],history)+'</section>');
-    [d.getElementById('bsc-api-h2h-a'),d.getElementById('bsc-api-h2h-b')].forEach(function(sel){if(sel)sel.addEventListener('change',function(){renderH2H(node);});});
   }
-  var renderers={counters:renderCounters,bans:renderBans,players:renderPlayers,'head-to-head':renderH2H};
-  function open(key){
-    if(!screens.includes(key))return;
+  var renderers={players:renderPlayers,'head-to-head':renderH2H};
+  function open(key,focusTag){
+    if(key==='players'&&focusTag){selectedPlayerTag=String(focusTag).toUpperCase();playerQuery=selectedPlayerTag;}
+    if(!renderers[key])return;
     var node=ensure(key);if(!node)return;
     d.querySelectorAll('.tela-secao').forEach(function(x){x.classList.remove('tela-ativa');x.classList.add('tela-oculta');});
     node.classList.remove('tela-oculta');node.classList.add('tela-ativa');
@@ -94,9 +191,14 @@
     if(menu)menu.textContent=String(region).toUpperCase()+' ▼ ('+key.toUpperCase()+')';
     d.querySelectorAll('.side-screen-link').forEach(function(x){x.classList.toggle('active',x.dataset.screen===key);});
     if(API())renderers[key](node);
-    else node.innerHTML=wrap(key,heading(key,'Carregando análise','A API local está inicializando.')+'<div class="bsc-analysis-empty">Aguardando o histórico de partidas.</div>');
+    else node.innerHTML=wrap(key,heading('Carregando análise','A API local está inicializando.')+'<div class="bsc-analysis-empty">Aguardando o histórico de partidas.</div>');
+    if(key==='players')loadPhotos().then(function(){if(current==='players')renderPlayers(node);});
   }
-  w.BSC_ANALYSIS_PANELS={open:open,refresh:function(){if(current)open(current);}};
-  w.addEventListener('bscinfos:data-ready',function(){if(current)open(current);});
-  w.addEventListener('bscinfos:analytics-api-ready',function(){if(current)open(current);});
+  w.BSC_ANALYSIS_PANELS={
+    open:open,
+    openPlayer:function(tag){open('players',tag);},
+    refresh:function(){if(current&&renderers[current])open(current);}
+  };
+  w.addEventListener('bscinfos:data-ready',function(){if(current&&renderers[current])open(current);});
+  w.addEventListener('bscinfos:analytics-api-ready',function(){if(current&&renderers[current])open(current);});
 })(window,document);
