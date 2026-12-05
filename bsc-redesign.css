@@ -429,6 +429,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bsc-player-photo-wrap{position:relative}
 .bsc-player-photo-wrap>img{display:block;width:100%;height:100%;object-fit:cover}
 .bsc-player-photo-wrap>.bsc-player-avatar-fallback{display:none;position:absolute;inset:0}
+.bsc-player-photo-wrap:not(.photo-loaded):not(.photo-failed)>.bsc-player-avatar-fallback{display:flex}
 .bsc-player-photo-wrap.photo-failed>img{display:none}
 .bsc-player-photo-wrap.photo-failed>.bsc-player-avatar-fallback{display:flex}
 .bsc-player-profile{min-width:0;padding:16px;background:linear-gradient(150deg,#12223a,#0b1728);border:1px solid #294563;border-radius:15px}
