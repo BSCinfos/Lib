@@ -16,7 +16,7 @@
       if(name==='bans'&&typeof dadosBans!=='undefined'&&Array.isArray(dadosBans))return dadosBans;
       if(name==='filteredBans'&&typeof dadosBansFiltrados!=='undefined'&&Array.isArray(dadosBansFiltrados))return dadosBansFiltrados;
     }catch(e){}
-    return [];
+    return null;
   }
   function region(){
     return text(w.REGIAO_ATUAL||(document.body.className.match(/region-theme-([A-Z]+)/)||[])[1]||'ALL').toUpperCase();
@@ -24,7 +24,9 @@
   function rows(options){
     options=options||{};
     var source=options.filtered===false?readLexical('rows'):readLexical('filtered');
-    if(!source.length)source=Array.isArray(w.BSC_ALL_RAW_ROWS)?w.BSC_ALL_RAW_ROWS:[];
+    // Um array vazio filtrado é um resultado legítimo: nunca deve voltar aos dados sem filtro.
+    if(!Array.isArray(source))source=readLexical('rows');
+    if(!Array.isArray(source))source=Array.isArray(w.BSC_ALL_RAW_ROWS)?w.BSC_ALL_RAW_ROWS:[];
     var reg=String(options.region||region()).toUpperCase();
     if(reg!=='ALL')source=source.filter(function(r){return String(r.regiao||'').toUpperCase()===reg;});
     if(options.type)source=source.filter(function(r){return norm(r.tipo)===norm(options.type);});
@@ -32,14 +34,22 @@
     if(options.map)source=source.filter(function(r){return norm(r.mapa)===norm(options.map);});
     if(options.team)source=source.filter(function(r){return text(r.id_time)===text(options.team)||norm(r.nome_time)===norm(options.team);});
     if(options.player)source=source.filter(function(r){return norm(r.player_tag)===norm(options.player)||norm(r.player_name)===norm(options.player);});
+    if(options.from){var from=dateValue(options.from);source=source.filter(function(r){return dateValue(r.data_adicao)>=from;});}
+    if(options.to){var to=dateValue(options.to);source=source.filter(function(r){return dateValue(r.data_adicao)<=to;});}
     return source;
   }
   function banRows(options){
     options=options||{};
     var source=options.filtered===false?readLexical('bans'):readLexical('filteredBans');
-    if(!source.length)source=Array.isArray(w.BSC_ALL_BANS)?w.BSC_ALL_BANS:[];
+    if(!Array.isArray(source))source=readLexical('bans');
+    if(!Array.isArray(source))source=Array.isArray(w.BSC_ALL_BANS)?w.BSC_ALL_BANS:[];
     var reg=String(options.region||region()).toUpperCase();
     if(reg!=='ALL')source=source.filter(function(r){return !r.regiao||String(r.regiao).toUpperCase()===reg;});
+    if(options.mode)source=source.filter(function(r){return norm(r.modo)===norm(options.mode);});
+    if(options.map)source=source.filter(function(r){return norm(r.mapa)===norm(options.map);});
+    if(options.team)source=source.filter(function(r){return text(r.id_time)===text(options.team)||norm(r.nome_time)===norm(options.team);});
+    if(options.from){var from=dateValue(options.from);source=source.filter(function(r){return dateValue(r.data_adicao)>=from;});}
+    if(options.to){var to=dateValue(options.to);source=source.filter(function(r){return dateValue(r.data_adicao)<=to;});}
     return source;
   }
   function buildSets(source){
@@ -106,7 +116,8 @@
     });
     return Object.keys(stats).map(function(k){
       var o=stats[k];
-      return {brawler:o.brawler,picks:o.picks,wins:o.wins,sets:o.sets.size,winRate:pct(o.wins,o.picks),pickRate:pct(o.picks,totalSets)};
+      var pickRate=pct(o.picks,totalSets),winRate=pct(o.wins,o.picks);
+      return {brawler:o.brawler,picks:o.picks,wins:o.wins,sets:o.sets.size,winRate:winRate,pickRate:pickRate,metaScore:+(pickRate*winRate/24).toFixed(2)};
     }).sort(function(a,b){return b.picks-a.picks;});
   }
   function maps(options){

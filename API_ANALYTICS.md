@@ -9,7 +9,7 @@ A API calcula estatísticas a partir do histórico de partidas e dos registros d
 ## Métodos
 
 - `getOverview(options?)`: sets, equipes, players, mapas e modos.
-- `getMeta(options?)`: picks, pick rate e win rate por Brawler.
+- `getMeta(options?)`: picks, pick rate, win rate e Meta Score por Brawler.
 - `getMaps(options?)`: volume por modo/mapa.
 - `getCounters(brawler, options?)`: confrontos entre o Brawler escolhido e escolhas adversárias, com até três partidas de exemplo.
 - `getClassCounters(className, options?)`: resultados por classe, quando o catálogo de classes estiver carregado.
@@ -19,4 +19,4 @@ A API calcula estatísticas a partir do histórico de partidas e dos registros d
 - `getBattlelog(options?)`: sets recentes.
 - `snapshot(options?)`: resumo agregado.
 
-A opção `{ filtered: false }` consulta o histórico bruto carregado; por padrão, os métodos respeitam os filtros ativos da página. As taxas são calculadas no conjunto atualmente disponível, sem inventar Elo ou estatísticas oficiais que não existam nos dados locais.
+As opções `region`, `type`, `mode`, `map`, `team`, `player`, `from` e `to` refinam a consulta; `{ filtered: false }` consulta o histórico bruto carregado. Por padrão, os métodos respeitam os filtros ativos da página. As taxas são calculadas no conjunto atualmente disponível, sem inventar Elo ou estatísticas oficiais que não existam nos dados locais.
