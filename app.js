@@ -359,30 +359,59 @@ function encontrarTimePorRoster(tagsArray) {
 }
 
 // ========================================================
-// HELPER: valida se os 3 titulares de um time cadastrado
-// realmente estao jogando a partida (exige 3/3, nao 2/3).
-// Usado para so contar uma partida como "scrim do time"
-// quando o roster completo esta em campo.
-// Times "UNKxx" gerados automaticamente ja nascem com os
-// 3 tags batendo (ver processarTimesDesconhecidos), entao
-// sao aceitos diretamente.
+// CoreStats considera uma equipe identificada quando pelo menos
+// 2 dos 3 jogadores da partida pertencem ao roster acompanhado.
+// O terceiro pode ser substituto. IDs UNK/OPONENTE são tratados
+// como lineups mistos, não como equipes profissionais conhecidas.
 // ========================================================
 function timeRosterCompleto(tagsDaPartida, idTime) {
     if (!idTime) return false;
-    if (idTime.toUpperCase().startsWith('UNK')) return true;
+    const id = String(idTime).trim().toUpperCase();
+    if (!id || id.startsWith('UNK') || id.startsWith('OPONENTE_') || id.startsWith('MIX_')) return false;
+    const tagsJogo = new Set((tagsDaPartida || []).map(t => String(t || '').trim().toUpperCase()).filter(Boolean));
     for (let reg in CONFIGURACAO_MANUAL_TIMES) {
         for (let tier in CONFIGURACAO_MANUAL_TIMES[reg]) {
             if (tier === "TIER ?") continue;
-            let time = CONFIGURACAO_MANUAL_TIMES[reg][tier].find(t => t.id_time === idTime);
+            let time = CONFIGURACAO_MANUAL_TIMES[reg][tier].find(t => String(t.id_time || '').trim().toUpperCase() === id);
             if (time) {
-                let tagsRoster = time.jogadores.map(j => j.tag).filter(t => t && t !== '#');
-                if (tagsRoster.length < 3) return false;
-                let matchCount = tagsDaPartida.filter(t => tagsRoster.includes(t)).length;
-                return matchCount === 3;
+                let tagsRoster = (Array.isArray(time.jogadores) ? time.jogadores : [])
+                    .map(j => String(j && j.tag || '').trim().toUpperCase())
+                    .filter(t => t && t !== '#');
+                if (tagsRoster.length < 2) return false;
+                let matchCount = tagsRoster.filter(t => tagsJogo.has(t)).length;
+                return matchCount >= 2;
             }
         }
     }
     return false;
+}
+
+// Converte o lado sem 2/3 jogadores de um roster acompanhado em lineup
+// mista. A assinatura mantém lineups diferentes separados na listagem.
+function marcarLadoMisto(partida, lado) {
+    const ladoA = lado === 'A';
+    const tags = (ladoA ? partida.tagsA : partida.tagsB).map(t => String(t || '').trim().toUpperCase()).filter(Boolean);
+    const assinatura = tags.slice().sort().map(t => t.replace(/[^A-Z0-9]/g, '')).join('_') || 'SEM_TAGS';
+    const idAntigo = ladoA ? partida.tAId : partida.tBId;
+    const idMisto = 'MIX_' + assinatura;
+    const nomeMisto = 'Lineup mista';
+    const pertence = new Set(tags);
+
+    if (ladoA) {
+        partida.tAId = idMisto;
+        partida.tANome = nomeMisto;
+        partida.t0Full = partida.t0Full.map(r => ({ ...r, id_time: idMisto, nome_time: nomeMisto }));
+    } else {
+        partida.tBId = idMisto;
+        partida.tBNome = nomeMisto;
+        partida.t1Full = partida.t1Full.map(r => ({ ...r, id_time: idMisto, nome_time: nomeMisto }));
+    }
+    if (partida.vencedor === idAntigo) partida.vencedor = idMisto;
+    partida.linhasOriginais = partida.linhasOriginais.map(r =>
+        pertence.has(String(r.player_tag || '').trim().toUpperCase())
+            ? ({ ...r, id_time: idMisto, nome_time: nomeMisto })
+            : ({ ...r })
+    );
 }
 
 function parseDateBR(dataStr) {
@@ -940,17 +969,20 @@ function estruturarMD3(dadosPeriodo) {
 
     const scrims = [];
     partidasEstruturadas.sort((a,b) => a.timestamp - b.timestamp).forEach(partida => {
-        // Scrims comuns continuam exigindo roster completo para evitar atribuir
-        // partidas de substitutos ao time errado. Partidas de torneio, porém,
-        // podem vir com adversários temporários (OPONENTE_T0 / DESCONHECIDO T0)
-        // e não devem ser descartadas por não existir um roster cadastrado.
+        // Scrims: pelo menos um lado precisa ser uma equipe acompanhada
+        // (2/3 jogadores do roster). O adversário pode ser lineup mista,
+        // assim como no CoreStats; nesse caso ele recebe uma assinatura própria.
         const tipoPartida = String(partida.tipo || '').trim().toLowerCase();
-        const ehTorneio = tipoPartida === 'tournament' ||
-            String(partida.tAId || '').toUpperCase().startsWith('OPONENTE_') ||
-            String(partida.tBId || '').toUpperCase().startsWith('OPONENTE_');
-        if (!ehTorneio &&
-            (!timeRosterCompleto(partida.tagsA, partida.tAId) ||
-             !timeRosterCompleto(partida.tagsB, partida.tBId))) return;
+        const ehTorneio = tipoPartida === 'tournament';
+        if (!ehTorneio) {
+            const timeAReconhecido = timeRosterCompleto(partida.tagsA, partida.tAId);
+            const timeBReconhecido = timeRosterCompleto(partida.tagsB, partida.tBId);
+            // Sem pelo menos um lado identificado como equipe acompanhada,
+            // não há evidência suficiente para classificar como scrim pro.
+            if (!timeAReconhecido && !timeBReconhecido) return;
+            if (!timeAReconhecido) marcarLadoMisto(partida, 'A');
+            if (!timeBReconhecido) marcarLadoMisto(partida, 'B');
+        }
 
         const chaveTimes = [partida.tAId, partida.tBId].sort().join(' VS ');
         const scrimExistente = scrims.find(s => s.chave === chaveTimes &&
@@ -992,16 +1024,21 @@ function estruturarMD3(dadosPeriodo) {
                 tANome: scrim.tANome, tBNome: scrim.tBNome,
                 firstSet
             });
-            firstSet.linhasOriginais.forEach(linha => {
-                dadosMD3Condensados.push({
-                    ...linha,
-                    win: linha.id_time === vencedorRound ? '1' : '0'
+            // Inclui todas as partidas do round; anteriormente apenas as
+            // linhas do primeiro set eram repassadas às estatísticas condensadas.
+            setsDoRound.forEach(set => {
+                (set.linhasOriginais || []).forEach(linha => {
+                    dadosMD3Condensados.push({
+                        ...linha,
+                        win: linha.id_time === vencedorRound ? '1' : '0'
+                    });
                 });
             });
         };
 
         scrim.sets.forEach(set => {
-            if (currentSets.length && currentSets[0].mapa !== set.mapa) {
+            if (currentSets.length &&
+                (currentSets[0].mapa !== set.mapa || currentSets[0].modo !== set.modo)) {
                 fecharRound(currentSets); currentSets = []; winsA = 0; winsB = 0;
             }
             currentSets.push(set);
