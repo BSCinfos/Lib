@@ -1580,11 +1580,23 @@ function renderizarDetalhesBrawler(brawler) {
             '<article class="bsc-brawler-synergy-card"><img src="brawlers/' + formatImg(x.name) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
             '<strong>' + esc(x.name) + '</strong><span>' + x.matches + ' jogos juntos</span><b>' + x.winRate.toFixed(1) + '% WR</b></article>'
         ).join('') || '<p class="bsc-analysis-empty">Sem dados suficientes de sinergia.</p>';
+        const playerLeaderCards = (items, label) => (items || []).map(player => {
+            let avatar = '';
+            try { avatar = window.BSC_PLAYER_AVATAR ? window.BSC_PLAYER_AVATAR(player.tag, player.name) : ''; } catch (_) {}
+            return '<article class="bsc-brawler-player-leader">' + avatar +
+                '<span><strong>' + esc(player.name) + '</strong><small>' + player.picks + ' picks · ' + player.wins + ' vitórias</small></span>' +
+                '<b>' + player.winRate.toFixed(1) + '% WR</b></article>';
+        }).join('') || '<p class="bsc-analysis-empty">Sem jogadores com dados suficientes.</p>';
+        const playerLeaders = '<section class="bsc-brawler-detail-section"><h3>JOGADORES DE DESTAQUE</h3>' +
+            '<div class="bsc-brawler-player-leaders-grid"><div><h4>MELHOR DESEMPENHO (mín. 5 picks)</h4>' +
+            playerLeaderCards(data.bestPlayers, 'wr') + '</div><div><h4>MAIS UTILIZARAM</h4>' +
+            playerLeaderCards(data.mostUsedPlayers, 'picks') + '</div></div></section>';
         painel.innerHTML =
             '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">Brawler analytics</span><h2>' + esc(brawler) + '</h2><p>' +
             '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
             (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
             '</p></div></header>' +
+            playerLeaders +
             '<section class="bsc-brawler-detail-section"><h3>TOP 3 MAPAS</h3><div class="bsc-brawler-maps-grid">' + (maps || '<p class="bsc-analysis-empty">Sem dados de mapas.</p>') + '</div></section>' +
             '<div class="bsc-brawler-counters-grid"><section class="bsc-brawler-detail-section"><h3>COUNTERS FAVORÁVEIS</h3>' + counters + '</section>' +
             '<section class="bsc-brawler-detail-section"><h3>COUNTERADO POR</h3>' + counterados + '</section></div>' +
