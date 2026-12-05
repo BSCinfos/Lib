@@ -89,7 +89,7 @@
   if(api()&&api().load){Promise.resolve(api().load()).then(done);return;}
   var existing=d.querySelector('script[data-bsc-brawler-class]');
   if(existing){existing.addEventListener('load',function(){if(api())api().load().then(done);});return;}
-  var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261205-brawler-usage-players5';s.dataset.bscBrawlerClass='1';s.onload=function(){if(api())api().load().then(done);};s.onerror=function(){var b=d.getElementById('bsc-tier-view');if(b)b.textContent='Não foi possível carregar o catálogo de Brawlers.';};d.head.appendChild(s);
+  var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261205-brawler-player-data6';s.dataset.bscBrawlerClass='1';s.onload=function(){if(api())api().load().then(done);};s.onerror=function(){var b=d.getElementById('bsc-tier-view');if(b)b.textContent='Não foi possível carregar o catálogo de Brawlers.';};d.head.appendChild(s);
  }
  function open(){
   var s=ensureScreen();d.querySelectorAll('.tela-secao').forEach(function(x){x.classList.remove('tela-ativa');x.classList.add('tela-oculta');});
