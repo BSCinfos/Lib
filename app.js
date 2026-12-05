@@ -386,6 +386,35 @@ function timeRosterCompleto(tagsDaPartida, idTime) {
     return false;
 }
 
+// Nomes de lineups mistos: um nickname identifica um único lineup.
+const _BSC_MIXED_TEAM_NAMES = new Map();
+const _BSC_MIXED_PLAYER_NAME_OWNER = new Map();
+
+function nomearLineupMisto(partida, lado, tags, idMisto) {
+    if (_BSC_MIXED_TEAM_NAMES.has(idMisto)) return _BSC_MIXED_TEAM_NAMES.get(idMisto);
+    const ladoRows = lado === 'A' ? (partida.t0Full || []) : (partida.t1Full || []);
+    const origem = ladoRows.concat(partida.linhasOriginais || []);
+    const jogadores = tags.map(tag => {
+        const row = origem.find(r => String(r.player_tag || r.tag || '').trim().toUpperCase() === tag);
+        const nome = String(row && (row.player_name || row.nick || row.name || row.nome) || tag).trim();
+        return { tag, nome: nome || tag };
+    });
+    let escolhido = jogadores.find(p => !_BSC_MIXED_PLAYER_NAME_OWNER.has(p.tag)) || jogadores[0];
+    if (!escolhido) return 'Player +2';
+    let nome = escolhido.nome;
+    const nomeNormalizado = nome.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+    const nomeJaUsado = Array.from(_BSC_MIXED_TEAM_NAMES.values()).some(v => {
+        const base = String(v).replace(/\\s+\\+\\d+.*$/i, '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        return base === nomeNormalizado;
+    });
+    if (nomeJaUsado) nome += ' [' + escolhido.tag.slice(-4) + ']';
+    const quantidade = Math.max(0, tags.length - 1);
+    const nomeTime = nome + ' +' + quantidade;
+    _BSC_MIXED_PLAYER_NAME_OWNER.set(escolhido.tag, idMisto);
+    _BSC_MIXED_TEAM_NAMES.set(idMisto, nomeTime);
+    return nomeTime;
+}
+
 // Converte o lado sem 2/3 jogadores de um roster acompanhado em lineup
 // mista. A assinatura mantém lineups diferentes separados na listagem.
 function marcarLadoMisto(partida, lado) {
@@ -394,7 +423,7 @@ function marcarLadoMisto(partida, lado) {
     const assinatura = tags.slice().sort().map(t => t.replace(/[^A-Z0-9]/g, '')).join('_') || 'SEM_TAGS';
     const idAntigo = ladoA ? partida.tAId : partida.tBId;
     const idMisto = 'MIX_' + assinatura;
-    const nomeMisto = 'Lineup mista';
+    const nomeMisto = nomearLineupMisto(partida, lado, tags, idMisto);
     const pertence = new Set(tags);
 
     if (ladoA) {
