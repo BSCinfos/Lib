@@ -158,7 +158,7 @@
     };
     bindSelectors();
     if(!av||!bv||av===bv){
-      node.querySelector('.bsc-analysis-content').insertAdjacentHTML('beforeend','<div class="bsc-analysis-empty">Selecione duas equipes diferentes para comparar.</div>');
+      node.querySelector('.bsc-analysis-screen').insertAdjacentHTML('beforeend','<div class="bsc-analysis-empty">Selecione duas equipes diferentes para comparar.</div>');
       return;
     }
     var ta=list.find(function(x){return x.id===av;})||{id:av,name:av},tb=list.find(function(x){return x.id===bv;})||{id:bv,name:bv};
