@@ -149,8 +149,16 @@
     var opts=list.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+fmt(x.sets)+' sets</option>';}).join('');
     var controls='<div class="bsc-analysis-controls bsc-analysis-team-selects"><label>Equipe A<select id="bsc-api-h2h-a">'+(opts||'<option value="">Sem equipes</option>')+'</select></label><label>Equipe B<select id="bsc-api-h2h-b">'+(opts||'<option value="">Sem equipes</option>')+'</select></label></div>';
     var body=heading('Head to head','Comparação histórica de duas equipes, por resultado geral, modo e sequência de vitórias.',controls);
+    node.innerHTML=wrap('head-to-head',body);
+    var bindSelectors=function(){
+      var a=d.getElementById('bsc-api-h2h-a'),b=d.getElementById('bsc-api-h2h-b');
+      if(a)a.value=av;
+      if(b)b.value=bv;
+      [a,b].forEach(function(sel){if(sel&&!sel.dataset.h2hBound){sel.dataset.h2hBound='1';sel.addEventListener('change',function(){renderH2H(node);});}});
+    };
+    bindSelectors();
     if(!av||!bv||av===bv){
-      node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Selecione duas equipes diferentes para comparar.</div>');
+      node.querySelector('.bsc-analysis-content').insertAdjacentHTML('beforeend','<div class="bsc-analysis-empty">Selecione duas equipes diferentes para comparar.</div>');
       return;
     }
     var ta=list.find(function(x){return x.id===av;})||{id:av,name:av},tb=list.find(function(x){return x.id===bv;})||{id:bv,name:bv};
@@ -176,8 +184,7 @@
           '<section class="bsc-analysis-panel bsc-h2h-scrims-panel"><h3>SCRIMS MAIS RECENTES ENTRE AS EQUIPES</h3>'+scrims+'</section>';
         node.innerHTML=wrap('head-to-head',body+bodyStats);
       }
-      var a=d.getElementById('bsc-api-h2h-a'),b=d.getElementById('bsc-api-h2h-b');
-      [a,b].forEach(function(sel){if(sel)sel.addEventListener('change',function(){renderH2H(node);});});
+      bindSelectors();
       if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(node);
     }).catch(function(error){
       console.error('[BSC H2H] Falha na comparação:',error);
