@@ -127,17 +127,19 @@
   },
   "#JVRCVJ9Q": {
     "name": "Pekka",
-    "image": "https://liquipedia.net/commons/images/6/62/Pekka_at_LCQ25.png",
-    "source": "https://liquipedia.net/brawlstars/Pekka",
-    "credit": "Liquipedia",
     "aliases": [
       "Pekka",
       "FUT|Pekka",
-      "OS|Pekka"
+      "OS|Pekka",
+      "Gustavo Sandoval"
     ],
     "tags": [
-      "#JVRCVJ9Q"
-    ]
+      "#JVRCVJ9Q",
+      "JVRCVJ9Q"
+    ],
+    "image": "https://liquipedia.net/commons/images/thumb/f/f0/NS_Pekka.png/600px-NS_Pekka.png",
+    "source": "https://liquipedia.net/brawlstars/Pekka",
+    "credit": "Liquipedia"
   },
   "#2GV09VJJP": {
     "name": "AL|FireMurilø:D",
@@ -347,14 +349,15 @@
     "name": "Tensai",
     "aliases": [
       "Tensai",
-      "CR|Tensai"
+      "CR|Tensai",
+      "てんさい"
     ],
     "tags": [
-      "#9ULYPV8"
+      "#9ULYPV8",
+      "9ULYPV8"
     ],
-    "image": null,
+    "image": "https://liquipedia.net/commons/images/thumb/8/85/CR_Tensai.png/1200px-CR_Tensai.png",
     "source": "https://liquipedia.net/brawlstars/Tensai",
-    "credit": "Liquipedia",
-    "image_status": "profile_verified_image_reuse_license_not_checked"
+    "credit": "Liquipedia"
   }
 }
