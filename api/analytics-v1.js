@@ -208,8 +208,18 @@
     teamsCache.set(source,result);
     return result;
   }
+  function playerRows(options){
+    var source=rows(options);
+    // Se o recorte avançado ficar temporariamente vazio, não deixe a tela PLAYERS
+    // desaparecer: recalcule a lista usando o histórico bruto da região atual.
+    // O fallback só é usado quando o recorte não contém nenhuma tag de jogador.
+    var hasPlayers=source.some(function(r){return text(r.player_tag).length>0;});
+    if(hasPlayers)return source;
+    var fallback=rows({filtered:false,region:(options&&options.region)||region()});
+    return fallback.some(function(r){return text(r.player_tag).length>0;})?fallback:source;
+  }
   function players(options){
-    var source=rows(options),cached=playersCache.get(source);
+    var source=playerRows(options),cached=playersCache.get(source);
     if(cached)return cached;
     var stats={};
     source.forEach(function(r){
@@ -374,7 +384,7 @@
     return ids.size;
   }
   function playerProfile(tag,options){
-    var target=text(tag).toUpperCase(),source=rows(options);
+    var target=text(tag).toUpperCase(),source=playerRows(options);
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
       var totalMatches=0,wins=0,totalPicks=0,pickStats={},teamStats={},duos={},last=null,recent=[];
