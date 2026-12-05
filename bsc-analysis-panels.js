@@ -280,7 +280,7 @@
   }
   function playerProfileMarkup(p){
     var photo=photoFor(p.tag);
-    var photoCredit=photo&&photo.source?'<a class="bsc-player-photo-credit" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer">Fonte da foto ↗</a>':'';
+    var photoCredit=photo&&photo.image&&photo.source?'<a class="bsc-player-photo-credit" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer">Fonte da foto ↗</a>':'';
     var playerTagPath=encodeURIComponent(String(p.tag||'').replace(/^#+/,''));
     var photoLookup=(!photo||!photo.image)?'<div class="bsc-player-photo-lookup"><small>'+(photo&&photo.image_license_status==='requires_permission_from_rights_holder'?'Retrato identificado; falta autorização para reutilizar.':'Sem retrato real cadastrado; procurando ícone público da conta pela tag.')+'</small> <a href="https://corestats.pro/player/'+playerTagPath+'" target="_blank" rel="noopener noreferrer">Corestats ↗</a><a href="https://api.brawltools.net/player/'+playerTagPath+'" target="_blank" rel="noopener noreferrer">BrawlTools ↗</a>'+(photo&&photo.source?'<a href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer">Liquipedia ↗</a>':'<a href="https://liquipedia.net/brawlstars/Special:Search?search='+encodeURIComponent(p.name||p.tag)+'" target="_blank" rel="noopener noreferrer">Buscar Liquipedia ↗</a>')+'</div>':'';
     var picks=(p.topPicks||[]).map(function(x,i){
