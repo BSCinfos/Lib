@@ -1490,10 +1490,38 @@ function renderizarDetalhesBrawler(brawler) {
     }
     const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     function renderCounter(item, positive) {
-        const examples = (item.examples || []).slice(0, 3).map(ex =>
-            '<span><b>' + esc(ex.result) + '</b> · ' + esc(ex.mode) + ' / ' + esc(ex.map) +
-            ' · ' + esc(ex.date || ex.id) + ' · ' + esc(ex.team) + ' × ' + esc(ex.opponent) + '</span>'
-        ).join('');
+        const photoAvatar = player => {
+            const tag = String(player && player.tag || '').trim().toUpperCase();
+            const name = String(player && player.name || tag || 'Player');
+            let photo = null;
+            try { photo = window.BSC_PLAYER_PHOTO_FOR && window.BSC_PLAYER_PHOTO_FOR(tag); } catch (_) {}
+            const initial = esc((name.trim().charAt(0) || '?').toUpperCase());
+            const image = photo && photo.image
+                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' 
+                : '';
+            return '<span class="bsc-brawler-example-player">' + image +
+                '<i' + (image ? ' style="display:none"' : '') + '>' + initial + '</i><small>' + esc(name) + '</small></span>';
+        };
+        const sideMarkup = (name, id, players) => {
+            const safeId = String(id || '').replace(/[^a-z0-9_-]/gi, '');
+            const logo = '<img class="bsc-brawler-example-team-logo" src="element/teams/' + safeId.toLowerCase() + '.png" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
+            const roster = (players || []).slice(0, 3).map(photoAvatar).join('');
+            return '<div class="bsc-brawler-example-side">' + logo + '<strong>' + esc(name || 'Equipe não identificada') + '</strong>' +
+                '<div class="bsc-brawler-example-roster">' + (roster || '<small>Players não identificados</small>') + '</div></div>';
+        };
+        const examples = (item.examples || []).slice(0, 3).map(ex => {
+            const modeImage = (() => {
+                try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.modoUrl === 'function') return window.BSC_ASSETS.modoUrl(ex.mode); } catch (_) {}
+                return 'element/modes/' + formatImg(ex.mode) + '.png';
+            })();
+            return '<article class="bsc-brawler-example">' +
+                '<header class="bsc-brawler-example-meta"><span><img src="' + esc(modeImage) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' + esc(ex.mode || 'Modo não informado') +
+                '</span><span>' + esc(ex.map || 'Mapa não informado') + '</span><b class="' + (ex.result === 'Vitória' ? 'is-win' : 'is-loss') + '">' + esc(ex.result || 'Resultado indisponível') + '</b></header>' +
+                '<div class="bsc-brawler-example-sides">' +
+                sideMarkup(ex.team, ex.teamId, ex.teamPlayers) + '<span class="bsc-brawler-example-vs">VS</span>' +
+                sideMarkup(ex.opponent, ex.opponentId, ex.opponentPlayers) + '</div>' +
+                '<small class="bsc-brawler-example-date">' + esc(ex.date || ex.id || '') + '</small></article>';
+        }).join('');
         return '<article class="bsc-brawler-counter-row ' + (positive ? 'is-positive' : 'is-negative') + '">' +
             '<div class="bsc-brawler-counter-main"><img src="brawlers/' + formatImg(item.name) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
             '<strong>' + esc(item.name) + '</strong><span>' + item.matches + ' jogos</span><b>' + item.winRate.toFixed(1) + '% WR</b></div>' +
