@@ -145,7 +145,7 @@
     if(remotePhotoQueue.length)setTimeout(pumpRemotePhotoQueue,260);
   }
   function applyRemotePhotoToNode(node,record){
-    if(!node||!node.isConnected||!record||!record.image||!node.classList||!node.classList.contains('bsc-player-avatar-fallback'))return;
+    if(!node||!node.isConnected||!record||!record.image||!node.classList||!node.classList.contains('bsc-player-avatar-pending'))return;
     var tag=node.getAttribute('data-bsc-remote-photo-tag')||'',name=node.getAttribute('data-bsc-remote-photo-name')||tag;
     var wrapper=d.createElement('span');wrapper.className=(node.classList.contains('bsc-player-avatar-large')?'bsc-player-avatar-large':'bsc-player-avatar')+' bsc-player-photo-wrap bsc-player-avatar-remote'+(photoTag(tag)==='JVRCVJ9Q'?' bsc-player-photo-pekka':'');
     var img=d.createElement('img');img.src=record.image;img.alt=name;img.title=record.credit||'Ícone de perfil do jogo';img.loading='lazy';img.decoding='async';
@@ -156,8 +156,8 @@
   function hydrateRemotePhotoNodes(root,force){
     if(!root)return;
     var nodes=[];
-    if(root.nodeType===1&&root.matches&&root.matches('[data-bsc-remote-photo-tag]'))nodes.push(root);
-    if(root.querySelectorAll)Array.prototype.push.apply(nodes,root.querySelectorAll('[data-bsc-remote-photo-tag]'));
+    if(root.nodeType===1&&root.classList&&root.classList.contains('bsc-player-avatar-pending'))nodes.push(root);
+    if(root.querySelectorAll)Array.prototype.push.apply(nodes,root.querySelectorAll('.bsc-player-avatar-pending[data-bsc-remote-photo-tag]'));
     nodes.forEach(function(node){
       if(node.dataset.bscPhotoObserved)return;
       node.dataset.bscPhotoObserved='1';
@@ -190,8 +190,8 @@
     if(!photo||!photo.image){
       return photo&&photo.source?'<a class="bsc-player-photo-source-link" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer" title="Ver perfil do jogador">'+fallback+'</a>':fallback;
     }
-    var loadedFallback='<span class="bsc-player-avatar-fallback" data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name||tag)+'">'+initial+'</span>';
-    return '<span class="'+size+' bsc-player-photo-wrap'+pekkaClass+'"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\');if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)">'+loadedFallback+'</span>';
+    var loadedFallback='<span class="bsc-player-avatar-fallback">'+initial+'</span>';
+    return '<span class="'+size+' bsc-player-photo-wrap'+pekkaClass+'"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+loadedFallback+'</span>'
   }
   w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
   w.BSC_PLAYER_PHOTO_FOR=function(tag,name){return photoFor(tag,name);};
