@@ -8,9 +8,9 @@
   'use strict';
 
   var LANGS = [
-    ['pt-BR', 'Português (Brasil)'], ['pt-PT', 'Português (Portugal)'],
-    ['en-US', 'English (United States)'], ['en-GB', 'English (United Kingdom)'],
-    ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['ja', '日本語']
+    ['pt-BR', 'Português (Brasil)', '🇧🇷'], ['pt-PT', 'Português (Portugal)', '🇵🇹'],
+    ['en-US', 'English (United States)', '🇺🇸'], ['en-GB', 'English (United Kingdom)', '🇬🇧'],
+    ['es', 'Español', '🇪🇸'], ['fr', 'Français', '🇫🇷'], ['de', 'Deutsch', '🇩🇪'], ['ja', '日本語', '🇯🇵']
   ];
   var KEY = 'bsc_lang';
 
@@ -170,7 +170,7 @@
     sel.className = 'bsc-lang-select';
     sel.setAttribute('aria-label', 'Language');
     LANGS.forEach(function (l) {
-      var o = d.createElement('option'); o.value = l[0]; o.textContent = l[1]; sel.appendChild(o);
+      var o = d.createElement('option'); o.value = l[0]; o.textContent = l[2] + ' ' + l[1]; sel.appendChild(o);
     });
     sel.value = current();
     sel.addEventListener('change', function () { set(sel.value); });
@@ -179,6 +179,26 @@
   }
 
   d.documentElement.setAttribute('lang', current());
+
+  // Traduza também os painéis inseridos depois do carregamento inicial.
+  // O observador acompanha apenas novos nós; alterações de texto feitas por walk()
+  // não geram ciclos de atualização.
+  function observeDynamicContent() {
+    if (!d.body || typeof MutationObserver === 'undefined' || d.body.__bscI18nObserver) return;
+    var observer = new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        Array.prototype.forEach.call(record.addedNodes || [], function (node) {
+          if (node.nodeType === 1) walk(node);
+          else if (node.nodeType === 3 && node.parentNode) walk(node.parentNode);
+        });
+      });
+    });
+    observer.observe(d.body, {childList:true,subtree:true});
+    d.body.__bscI18nObserver = observer;
+    walk(d.body);
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', observeDynamicContent);
+  else observeDynamicContent();
 
   w.BSC_I18N = {
     langs: LANGS, current: current, set: set, t: t, locale: locale,
