@@ -33,7 +33,7 @@
   }
   function loadPhotos(){
     if(photoPromise)return photoPromise;
-    photoPromise=fetch('./api/player_photos.json?v=20261205-render-fix2',{cache:'force-cache'})
+    photoPromise=fetch('./api/player_photos.json?v=20261205-brawltools-player-fallback2',{cache:'force-cache'})
       .then(function(r){if(!r.ok)throw new Error('photos HTTP '+r.status);return r.json();})
       .then(function(j){
         photoMap={};photoNameMap={};
@@ -234,7 +234,7 @@
       },{rootMargin:'180px 0px'});
     }
     if('MutationObserver' in w){
-      remotePhotoMutationObserver=new MutationObserver(function(records){
+      remotePhotoMutationObserver=new w.MutationObserver(function(records){
         records.forEach(function(record){
           Array.prototype.forEach.call(record.addedNodes||[],function(node){
             if(node.nodeType===1)hydrateRemotePhotoNodes(node);
