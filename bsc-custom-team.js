@@ -11,7 +11,7 @@ function timestamp(v){
  var n=Date.parse(s);return Number.isFinite(n)?n:0;
 }
 function empty(box,msg){box.innerHTML='<div class="custom-team-empty">'+esc(msg)+'</div>';}
-function brawlerImg(name){return '<img src="brawlers/'+esc(assetKey(name))+'.png" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\\'brawlers/default.png\\'">';}
+function brawlerImg(name){return '<img src="brawlers/'+esc(assetKey(name))+'.png" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';}
 function collect(rows,playerTag){
  var wanted=tagKey(playerTag),players=new Map();
  (rows||[]).forEach(function(r){if(!r||tagKey(r.player_tag)!==wanted)return;var id=String(r.id_partida||'').trim();if(id&&!players.has(id))players.set(id,r);});
@@ -55,7 +55,7 @@ function render(box,team,owner,rows){
  var maphtml=st.maps.map(function(x){return '<div class="custom-team-stat-line"><span>'+esc(x.map)+'<small>'+esc(x.mode)+'</small></span><b>'+x.played+' · '+(x.played?((x.wins/x.played)*100).toFixed(1):'0.0')+'% WR</b></div>';}).join('');
  var recent=st.games.slice(0,10).map(function(g){
   var ownLogo=team.logo?'<img class="custom-team-battle-logo" src="'+esc(team.logo)+'" alt="'+esc(team.name||'Seu time')+'">':'<img class="custom-team-battle-logo" src="element/teams/unknow.png" alt="Seu time">';
-  var enemyLogo='<img class="custom-team-battle-logo" src="element/teams/'+esc(assetKey(g.enemyId))+'.png" alt="'+esc(g.enemyName)+'" onerror="this.onerror=null;this.src=\\'element/teams/unknow.png\\'">';
+  var enemyLogo='<img class="custom-team-battle-logo" src="element/teams/'+esc(assetKey(g.enemyId))+'.png" alt="'+esc(g.enemyName)+'" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
   var when=g.ts?new Date(g.ts).toLocaleString('pt-BR'):g.date||'Data não informada';
   return '<article class="custom-team-battle"><div class="custom-team-battle-head"><div>'+ownLogo+'<span>'+esc(team.name||'Seu time')+'</span></div><b class="'+(g.won?'is-win':'is-loss')+'">'+(g.won?'VITÓRIA':'DERROTA')+'</b><div>'+enemyLogo+'<span>'+esc(g.enemyName)+'</span></div></div><p>'+esc(g.mode)+' · '+esc(g.map)+' · '+esc(when)+'</p><div class="custom-team-battle-picks"><div>'+g.ownPicks.map(brawlerImg).join('')+'</div><div>'+g.enemyPicks.map(brawlerImg).join('')+'</div></div></article>';
  }).join('');
