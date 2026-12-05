@@ -7,7 +7,7 @@
  var colors={S:'#073b8c',A:'#0756ad',B:'#0876c9',C:'#2699e3',D:'#63b9ed',E:'#a8dcfa'};
  function api(){return w.BSC_BRAWLER_CLASS;}
  function rows(){
-  var data=Array.isArray(w.BSC_ALL_RAW_ROWS)?w.BSC_ALL_RAW_ROWS:(Array.isArray(w.dadosBrutos)?w.dadosBrutos:[]);
+  var data=Array.isArray(w.BSC_ALL_FILTERED_ROWS)?w.BSC_ALL_FILTERED_ROWS:(Array.isArray(w.BSC_ALL_RAW_ROWS)?w.BSC_ALL_RAW_ROWS:[]);
   if(w.BSC_REGION&&typeof w.BSC_REGION.includesRow==='function')data=data.filter(function(r){return w.BSC_REGION.includesRow(r);});
   if(w.BSC_FILTROS&&typeof w.BSC_FILTROS.ids==='function'){
    var allowed=w.BSC_FILTROS.ids();
