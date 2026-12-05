@@ -744,5 +744,17 @@
     classIconMarkup:function(name){return classIconMarkup(name);},
     brawlers:function(){return Object.keys(catalog).map(function(key){return catalog[key];});}
   };
+  // Quando o índice de retratos termina de carregar, atualiza os rankings do Brawler aberto.
+  w.addEventListener('bscinfos:player-photos-ready', function () {
+    var panel = d.getElementById('painel-info-brawler');
+    var title = panel && panel.querySelector('.brawler-profile-header h2');
+    if (!title) return;
+    var nameNode = Array.prototype.find.call(title.childNodes, function (node) {
+      return node.nodeType === 3 && String(node.textContent || '').trim();
+    });
+    var name = nameNode ? nameNode.textContent.trim() : title.textContent.trim();
+    if (name) renderBrawlerExtras(name, true);
+  });
+
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);
