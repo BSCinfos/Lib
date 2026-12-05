@@ -9,6 +9,10 @@
  function rows(){
   var data=Array.isArray(w.BSC_ALL_RAW_ROWS)?w.BSC_ALL_RAW_ROWS:(Array.isArray(w.dadosBrutos)?w.dadosBrutos:[]);
   if(w.BSC_REGION&&typeof w.BSC_REGION.includesRow==='function')data=data.filter(function(r){return w.BSC_REGION.includesRow(r);});
+  if(w.BSC_FILTROS&&typeof w.BSC_FILTROS.ids==='function'){
+   var allowed=w.BSC_FILTROS.ids();
+   if(allowed instanceof Set)data=data.filter(function(r){return allowed.has(r.id_partida);});
+  }
   return data;
  }
  function classOf(name){try{return api()&&api().classOf?api().classOf(name):'';}catch(e){return '';}}
@@ -58,7 +62,9 @@
   if(icon)icon.innerHTML=selected!=='all'&&api().classIconMarkup?api().classIconMarkup(selected):'';
   if(!sel.dataset.bscIconListener){
    sel.addEventListener('change',function(){
+    w.BSC_META_CLASS_FILTER=this.value||'all';
     if(icon)icon.innerHTML=this.value!=='all'&&api().classIconMarkup?api().classIconMarkup(this.value):'';
+    render();
    });
    sel.dataset.bscIconListener='1';
   }
@@ -105,5 +111,6 @@
   d.addEventListener('bscinfos:nav-ready',installNav);
  }
  w.BSC_TIER_LIST={open:open,render:render};
+ w.addEventListener('bscinfos:filters-applied',function(){var screen=d.getElementById('tela-tierlist');if(screen&&screen.classList.contains('tela-ativa'))render();});
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start);else start();
 })(window,document);
