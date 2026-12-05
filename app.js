@@ -1520,9 +1520,10 @@ function renderizarDetalhesBrawler(brawler) {
     function renderCounter(item, positive) {
         const photoAvatar = player => {
             const tag = String(player && player.tag || '').trim().toUpperCase();
-            const name = String(player && player.name || tag || 'Player');
+            const rowName = String(player && player.name || '').trim();
             let photo = null;
             try { photo = window.BSC_PLAYER_PHOTO_FOR && window.BSC_PLAYER_PHOTO_FOR(tag); } catch (_) {}
+            const name = rowName && rowName !== tag ? rowName : String(photo && photo.name || rowName || tag || 'Player');
             const initial = esc((name.trim().charAt(0) || '?').toUpperCase());
             const image = photo && photo.image
                 ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' 
