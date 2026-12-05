@@ -381,7 +381,10 @@
     "tags": [
       "#89VC2CGCJ",
       "89VC2CGCJ"
-    ]
+    ],
+    "image": "https://corestats.pro/headshots/89VC2CGCJ.webp?crop=shoulders-d978b74b0b0a",
+    "source": "https://corestats.pro/player/81-subeme",
+    "credit": "Corestats"
   },
   "#2QG9LQQC8Y": {
     "name": "Derrp",
@@ -473,7 +476,10 @@
     "tags": [
       "#PJPL0QY9",
       "PJPL0QY9"
-    ]
+    ],
+    "image": "https://corestats.pro/headshots/PJPL0QY9.webp?crop=shoulders-96550dee19c6",
+    "source": "https://corestats.pro/player/205-bradbari",
+    "credit": "Corestats"
   },
   "#P8RQ90UY9": {
     "name": "VitorKingBS👑",
@@ -527,12 +533,16 @@
   "#CQLR0Y80": {
     "name": "Tufa",
     "aliases": [
-      "Tufa"
+      "Tufa",
+      "FX|Tufa"
     ],
     "tags": [
       "#CQLR0Y80",
       "CQLR0Y80"
-    ]
+    ],
+    "image": "https://liquipedia.net/commons/images/thumb/6/64/QLS_Tufa.png/600px-QLS_Tufa.png",
+    "source": "https://liquipedia.net/brawlstars/Tufa",
+    "credit": "Liquipedia"
   },
   "#2JGP0LYV2Q": {
     "name": "Rdz",
