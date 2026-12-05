@@ -402,9 +402,9 @@ function nomearLineupMisto(partida, lado, tags, idMisto) {
     let escolhido = jogadores.find(p => !_BSC_MIXED_PLAYER_NAME_OWNER.has(p.tag)) || jogadores[0];
     if (!escolhido) return 'Player +2';
     let nome = escolhido.nome;
-    const nomeNormalizado = nome.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+    const nomeNormalizado = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const nomeJaUsado = Array.from(_BSC_MIXED_TEAM_NAMES.values()).some(v => {
-        const base = String(v).replace(/\\s+\\+\\d+.*$/i, '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        const base = String(v).replace(/\s+\+\d+.*$/i, '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
         return base === nomeNormalizado;
     });
     if (nomeJaUsado) nome += ' [' + escolhido.tag.slice(-4) + ']';
@@ -1593,6 +1593,15 @@ function renderizarDetalhesBrawler(brawler) {
             painel.innerHTML = '<div class="placeholder-text">Não foi possível carregar os detalhes. Tente novamente.</div>';
     });
 }
+
+// Atualiza os retratos dos exemplos depois de carregar o índice de fotos.
+window.addEventListener('bscinfos:player-photos-ready', function () {
+    if (!brawlerSelecionado) return;
+    if (cacheDetalhesBrawlerHtml && typeof cacheDetalhesBrawlerHtml.clear === 'function') {
+        cacheDetalhesBrawlerHtml.clear();
+    }
+    renderizarDetalhesBrawler(brawlerSelecionado);
+});
 
 // ==========================================
 // 7. TELA TIMES
