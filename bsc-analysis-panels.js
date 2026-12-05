@@ -8,7 +8,7 @@
   var fmt=function(v){return Number(v||0).toLocaleString('pt-BR');};
   var pct=function(v){return Number(v||0).toFixed(1)+'%';};
   var current='',selectedPlayerTag='',playerQuery='',playerRequest=0,h2hRequest=0;
-  var photoMap={},photoPromise=null,eventsInstalled={};
+  var photoMap={},photoNameMap={},photoPromise=null,eventsInstalled={};
   function main(){return d.querySelector('.main-container');}
   function heading(title,desc,controls){
     return '<header class="bsc-analysis-heading"><div><span class="bsc-analysis-eyebrow">BSCinfos / Competitive analysis</span><h2>'+title+'</h2><p>'+desc+'</p></div>'+(controls||'')+'</header>';
@@ -23,27 +23,49 @@
     parent.appendChild(node);return node;
   }
   function photoTag(tag){return String(tag||'').trim().toUpperCase().replace(/^#+/,'').replace(/[^A-Z0-9]/g,'');}
+  function photoNameKey(name){
+    return String(name||'').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+  }
+  function addPhotoName(name,record){
+    var key=photoNameKey(name);if(!key)return;
+    if(Object.prototype.hasOwnProperty.call(photoNameMap,key)&&photoNameMap[key]!==record)photoNameMap[key]=null;
+    else if(photoNameMap[key]!==null)photoNameMap[key]=record;
+  }
   function loadPhotos(){
     if(photoPromise)return photoPromise;
-    photoPromise=fetch('./api/player_photos.json?v=20261205-corestats-headshots4',{cache:'force-cache'})
+    photoPromise=fetch('./api/player_photos.json?v=20261205-liquipedia-id-index2',{cache:'force-cache'})
       .then(function(r){if(!r.ok)throw new Error('photos HTTP '+r.status);return r.json();})
       .then(function(j){
-        photoMap={};
-        if(j&&typeof j==='object')Object.keys(j).forEach(function(k){var key=photoTag(k);if(key&&j[k]&&j[k].image)photoMap[key]=j[k];});
+        photoMap={};photoNameMap={};
+        if(j&&typeof j==='object')Object.keys(j).forEach(function(k){
+          var record=j[k];if(!record||typeof record!=='object')return;
+          var key=photoTag(k);
+          if(key&&(record.image||record.source))photoMap[key]=record;
+          (Array.isArray(record.tags)?record.tags:[]).forEach(function(tag){var tagKey=photoTag(tag);if(tagKey)photoMap[tagKey]=record;});
+          addPhotoName(record.name,record);
+          (Array.isArray(record.aliases)?record.aliases:[]).forEach(function(alias){addPhotoName(alias,record);});
+        });
         return photoMap;
       })
-      .catch(function(err){console.warn('[BSC PLAYERS] Não foi possível carregar o índice de fotos:',err);photoMap={};return photoMap;});
+      .catch(function(err){console.warn('[BSC PLAYERS] Não foi possível carregar o índice de fotos:',err);photoMap={};photoNameMap={};return photoMap;});
     return photoPromise;
   }
-  function photoFor(tag){return photoMap[photoTag(tag)]||null;}
+  function photoFor(tag,name){
+    var byTag=photoMap[photoTag(tag)];
+    if(byTag)return byTag;
+    var byName=photoNameKey(name);
+    return byName&&photoNameMap[byName]||null;
+  }
   function playerAvatar(tag,name,large){
-    var photo=photoFor(tag),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
+    var photo=photoFor(tag,name),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
     var fallback='<span class="'+size+' bsc-player-avatar-fallback">'+esc((name||tag||'?').trim().charAt(0).toUpperCase())+'</span>';
-    if(!photo||!photo.image)return fallback;
+    if(!photo||!photo.image){
+      return photo&&photo.source?'<a class="bsc-player-photo-source-link" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer" title="Ver perfil e foto na Liquipedia">'+fallback+'</a>':fallback;
+    }
     return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
   }
   w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
-  w.BSC_PLAYER_PHOTO_FOR=function(tag){return photoFor(tag);};
+  w.BSC_PLAYER_PHOTO_FOR=function(tag,name){return photoFor(tag,name);};
   function teamLogo(id,name){
     var safe=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
     if(!safe)safe='unknow';
