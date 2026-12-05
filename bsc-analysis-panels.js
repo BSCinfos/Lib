@@ -206,17 +206,19 @@
       node.appendChild(fallback);
     }
   }
-  function watchRemotePhotoNode(node){
-    if(!node||!node.getAttribute||!node.getAttribute('data-bsc-remote-photo-tag')||node.dataset.bscPhotoObserved)return;
+  function watchRemotePhotoNode(node,force){
+    if(!node||!node.getAttribute||!node.getAttribute('data-bsc-remote-photo-tag'))return;
+    if(node.dataset.bscPhotoObserved&&!force)return;
+    if(force&&remotePhotoObserver)remotePhotoObserver.unobserve(node);
     node.dataset.bscPhotoObserved='1';
     var tag=node.getAttribute('data-bsc-remote-photo-tag'),name=node.getAttribute('data-bsc-remote-photo-name')||tag;
     if(remotePhotoObserver){remotePhotoObserver.observe(node);return;}
     requestBrawlToolsPlayer(tag,name).then(function(record){applyRemotePhotoToNode(node,record);});
   }
-  function hydrateRemotePhotoNodes(root){
+  function hydrateRemotePhotoNodes(root,force){
     if(!root)return;
-    if(root.nodeType===1&&root.matches&&root.matches('[data-bsc-remote-photo-tag]'))watchRemotePhotoNode(root);
-    if(root.querySelectorAll)root.querySelectorAll('[data-bsc-remote-photo-tag]').forEach(watchRemotePhotoNode);
+    if(root.nodeType===1&&root.matches&&root.matches('[data-bsc-remote-photo-tag]'))watchRemotePhotoNode(root,force);
+    if(root.querySelectorAll)root.querySelectorAll('[data-bsc-remote-photo-tag]').forEach(function(node){watchRemotePhotoNode(node,force);});
   }
   function installRemotePhotoObserver(){
     if(!d.body||d.body.__bscRemotePhotoObserver)return;
