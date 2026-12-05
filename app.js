@@ -2157,9 +2157,9 @@ function renderizarListaScrims(scrimsOriginais) {
             return '<div class="scrim-team-players">'+players.map(function(p){
                 var photo=null;try{photo=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(p.tag,p.name);}catch(e){}
                 var initial=(p.name||'?').charAt(0).toUpperCase(),safeTag=esc(p.tag||''),safeName=esc(p.name||p.tag||'Player');
-                var fallback='<span class="scrim-player-avatar scrim-player-initial bsc-player-avatar-fallback" data-bsc-remote-photo-tag="'+safeTag+'" data-bsc-remote-photo-name="'+safeName+'" title="'+safeName+'">'+initial+'</span>';
+                var fallback='<span class="scrim-player-avatar scrim-player-initial bsc-player-avatar-fallback bsc-player-avatar-pending" data-bsc-remote-photo-tag="'+safeTag+'" data-bsc-remote-photo-name="'+safeName+'" title="'+safeName+'">'+initial+'</span>';
                 if(!photo||!photo.image)return fallback;
-                return '<span class="scrim-player-photo-wrap"><img class="scrim-player-avatar" src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+safeName+'" title="'+safeName+'" loading="lazy" onerror="this.style.display=&#39;none&#39;;var f=this.nextElementSibling;f.style.display=&#39;flex&#39;;f.classList.add(&#39;bsc-player-avatar-fallback&#39;);f.setAttribute(&#39;data-bsc-remote-photo-tag&#39;,&#39;'+safeTag+'&#39;);f.setAttribute(&#39;data-bsc-remote-photo-name&#39;,&#39;'+safeName+'&#39;);if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)"><span class="scrim-player-avatar scrim-player-initial" style="display:none">'+initial+'</span></span>';
+                return '<span class="scrim-player-photo-wrap"><img class="scrim-player-avatar" src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+safeName+'" title="'+safeName+'" loading="lazy" onerror="this.style.display=&#39;none&#39;;var f=this.nextElementSibling;f.style.display=&#39;flex&#39;;f.classList.add(&#39;bsc-player-avatar-fallback&#39;);f.classList.add(&#39;bsc-player-avatar-pending&#39;);f.setAttribute(&#39;data-bsc-remote-photo-tag&#39;,&#39;'+safeTag+'&#39;);f.setAttribute(&#39;data-bsc-remote-photo-name&#39;,&#39;'+safeName+'&#39;);if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)"><span class="scrim-player-avatar scrim-player-initial" style="display:none">'+initial+'</span></span>';
             }).join('')+'</div>';
         };
         var div=document.createElement('div');
@@ -2187,6 +2187,7 @@ function renderizarListaScrims(scrimsOriginais) {
           '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Rounds: '+(scrim.roundsMD3||[]).length+'</b></div>';
         div.onclick=function(){renderizarDetalheScrim(scrim);};
         lista.appendChild(div);
+        if (window.BSC_HYDRATE_PLAYER_PHOTOS) window.BSC_HYDRATE_PLAYER_PHOTOS(div);
     });
 }
 
