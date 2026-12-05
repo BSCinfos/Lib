@@ -2074,7 +2074,7 @@ function renderizarListaScrims(scrimsOriginais) {
             return '<div class="scrim-team-players">'+players.map(function(p){
                 var photo=null;try{photo=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(p.tag);}catch(e){}
                 var initial=(p.name||'?').charAt(0).toUpperCase();
-                return photo&&photo.image?'<span class="scrim-player-photo-wrap"><img class="scrim-player-avatar" src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+p.name.replace(/["<>]/g,'')+'" title="'+p.name.replace(/["<>]/g,'')+'" loading="lazy" onerror="this.style.display=\\'none\\';this.nextElementSibling.style.display=\\'flex\\'"><span class="scrim-player-avatar scrim-player-initial" style="display:none">'+initial+'</span></span>':'<span class="scrim-player-avatar scrim-player-initial" title="'+p.name.replace(/["<>]/g,'')+'">'+initial+'</span>';
+                return photo&&photo.image?'<span class="scrim-player-photo-wrap"><img class="scrim-player-avatar" src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+p.name.replace(/["<>]/g,'')+'" title="'+p.name.replace(/["<>]/g,'')+'" loading="lazy" onerror="this.style.display=&#39;none&#39;;this.nextElementSibling.style.display=&#39;flex&#39;"><span class="scrim-player-avatar scrim-player-initial" style="display:none">'+initial+'</span></span>':'<span class="scrim-player-avatar scrim-player-initial" title="'+p.name.replace(/["<>]/g,'')+'">'+initial+'</span>';
             }).join('')+'</div>';
         };
         var div=document.createElement('div');
