@@ -301,6 +301,26 @@
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
       var totalPicks=0,wins=0,mapStats={},against={},synergies={};
+      function rosterPlayers(team){
+        var players={};
+        (team.rows||[]).forEach(function(row){
+          var tag=text(row.player_tag||row.tag).toUpperCase();
+          if(!tag)return;
+          var player=players[tag]||(players[tag]={tag:tag,name:text(row.player_name||row.nome_jogador)||tag,picks:0,wins:0});
+          player.picks++;
+          if(n(row.win)===1)player.wins++;
+          if(text(row.player_name||row.nome_jogador))player.name=text(row.player_name||row.nome_jogador);
+        });
+        return Object.keys(players).map(function(tag){return players[tag];}).slice(0,3);
+      }
+      function matchupExample(own,opp,won,set){
+        return {
+          id:set.id,date:set.date,mode:set.mode,map:set.map,
+          result:won?'Vitória':'Derrota',team:own.name,opponent:opp.name,
+          teamId:own.id,opponentId:opp.id,
+          teamPlayers:rosterPlayers(own),opponentPlayers:rosterPlayers(opp)
+        };
+      }
       for(var si=0;si<sets.length;si++){
         var set=sets[si],sides=[set.teamA,set.teamB];
         for(var sideIndex=0;sideIndex<2;sideIndex++){
@@ -317,7 +337,7 @@
           opp.picks.forEach(function(enemy){
             var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,examples:[]});
             st.matches++;if(won)st.wins++;else st.losses++;
-            if(st.examples.length<3)st.examples.push({id:set.id,date:set.date,mode:set.mode,map:set.map,result:won?'Vitória':'Derrota',team:own.name,opponent:opp.name});
+            if(st.examples.length<3)st.examples.push(matchupExample(own,opp,won,set));
           });
           own.picks.forEach(function(ally){
             if(ally.toUpperCase()===target)return;
