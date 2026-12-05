@@ -614,3 +614,40 @@ button:disabled{opacity:.45;cursor:not-allowed}
   border:2px solid var(--borda-destaque)!important;
   border-radius:8px!important;
 }
+
+
+/* Battlelog — roster de três jogadores por equipe */
+#tela-scrims .scrim-team-name-wrap{display:flex;flex-direction:column;align-items:inherit;gap:5px;min-width:0;flex:1}
+#tela-scrims .scrim-team-players{display:flex;align-items:center;gap:4px;min-height:23px}
+#tela-scrims .scrim-player-avatar{display:inline-flex;width:22px;height:22px;flex:0 0 22px;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;border:1px solid #426080;background:#172b43;color:#dcecff;font-size:10px;font-weight:900;object-fit:cover}
+#tela-scrims .scrim-player-initial{font-style:normal}
+#tela-scrims .scrim-card-scoreline .scrim-team-info{align-items:center!important}
+#tela-scrims .scrim-card-scoreline .scrim-team-info:last-child .scrim-team-name-wrap{align-items:flex-end;text-align:right}
+
+/* Players — fotos pequenas ao lado dos parceiros e integrantes da melhor dupla */
+.bsc-player-partner{flex-direction:row!important;align-items:center!important;gap:8px!important}
+.bsc-player-partner>.bsc-player-avatar,.bsc-player-duo-members .bsc-player-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;font-size:11px}
+.bsc-player-partner>span:last-child,.bsc-player-duo-members>span>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bsc-player-duo-members>span{display:flex;flex-direction:row;align-items:center;gap:8px}
+.bsc-player-duo-members .bsc-player-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;font-size:11px}
+
+/* TEAMS — compacta os indicadores superiores para manterem uma única linha */
+#tela-times .team-stats,#tela-times .team-kpis,#tela-times .team-stats-grid,
+#tela-times .bsc-team-stats,#tela-times .bsc-team-kpis,#tela-times .team-overview-stats{
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;min-width:0!important
+}
+#tela-times .team-stats>*,#tela-times .team-kpis>*,#tela-times .team-stats-grid>*,
+#tela-times .bsc-team-stats>*,#tela-times .bsc-team-kpis>*,#tela-times .team-overview-stats>*{
+  min-width:0!important;flex:1 1 0!important;padding:7px 8px!important
+}
+#tela-times .team-stats strong,#tela-times .team-kpis strong,#tela-times .team-stats-grid strong,
+#tela-times .bsc-team-stats strong,#tela-times .bsc-team-kpis strong{font-size:clamp(11px,1.2vw,16px)!important}
+#tela-times .team-stats small,#tela-times .team-kpis small,#tela-times .team-stats-grid small,
+#tela-times .bsc-team-stats small,#tela-times .bsc-team-kpis small{font-size:8px!important;white-space:nowrap!important}
+@media(max-width:600px){
+ #tela-times .team-stats,#tela-times .team-kpis,#tela-times .team-stats-grid,#tela-times .bsc-team-stats,#tela-times .bsc-team-kpis{gap:3px!important}
+ #tela-times .team-stats>*,#tela-times .team-kpis>*,#tela-times .team-stats-grid>*,#tela-times .bsc-team-stats>*,#tela-times .bsc-team-kpis>*{padding:5px 4px!important}
+}
+
+/* Navegação — página selecionada com destaque real */
+.bsc-side-nav .side-screen-link.active{color:#fff!important;background:linear-gradient(90deg,rgba(0,118,254,.24),rgba(0,118,254,.06))!important;border-color:rgba(58,151,255,.65)!important;box-shadow:inset 3px 0 0 #1685ff,0 0 14px rgba(0,118,254,.22)!important;text-shadow:0 0 9px rgba(75,164,255,.45)}
