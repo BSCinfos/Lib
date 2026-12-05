@@ -2035,6 +2035,7 @@ window.registrarTimeCustom = function(idAntigo) {
 // ==========================================
 
 function processarScrimesMD3(scrims) {
+    scrims = Array.isArray(scrims) ? scrims : [];
     window.currentScrims = scrims;
     
     let selectFiltro = document.getElementById('scrims-team-filter');
@@ -2191,10 +2192,13 @@ function renderizarListaScrims(scrimsOriginais) {
 
 function renderizarDetalheScrim(scrim) {
     const lista = document.getElementById('scrims-lista'), detalhe = document.getElementById('scrims-detalhe');
+    if (!lista || !detalhe || !scrim) return;
+    scrim.sets = Array.isArray(scrim.sets) ? scrim.sets : [];
+    scrim.roundsMD3 = Array.isArray(scrim.roundsMD3) ? scrim.roundsMD3 : [];
     lista.style.display = 'none'; detalhe.style.display = 'block';
 
-    let playersA = [...new Set(scrim.sets.flatMap(r => r.t0Full.map(p => p.player_name)))].slice(0,3);
-    let playersB = [...new Set(scrim.sets.flatMap(r => r.t1Full.map(p => p.player_name)))].slice(0,3);
+    let playersA = [...new Set(scrim.sets.flatMap(r => (Array.isArray(r.t0Full) ? r.t0Full : []).map(p => p && p.player_name).filter(Boolean)))].slice(0,3);
+    let playersB = [...new Set(scrim.sets.flatMap(r => (Array.isArray(r.t1Full) ? r.t1Full : []).map(p => p && p.player_name).filter(Boolean)))].slice(0,3);
 
     let aGanhou = scrim.scoreA > scrim.scoreB, bGanhou = scrim.scoreB > scrim.scoreA;
     let corA = aGanhou ? 'var(--winrate-color, #2ecc71)' : '#fff';
@@ -2247,16 +2251,21 @@ function renderizarDetalheScrim(scrim) {
         <div id="round-view-container" style="margin-top: 25px;"></div>
     `;
     window.scrimAtual = scrim; 
-    window.selecionarRoundMD3(0, detalhe.querySelector('.scrim-round-btn'));
+    if (scrim.roundsMD3.length) window.selecionarRoundMD3(0, detalhe.querySelector('.scrim-round-btn'));
+    else detalhe.querySelector('#round-view-container').innerHTML = '<div class="bsc-analysis-empty">Não há rounds completos disponíveis para esta série.</div>';
 }
 
 window.selecionarRoundMD3 = function(index, btnElement) {
     document.querySelectorAll('.scrim-round-btn').forEach(b => b.classList.remove('active'));
     if(btnElement) btnElement.classList.add('active');
-
+    if (!window.scrimAtual || !Array.isArray(window.scrimAtual.roundsMD3)) return;
     let roundMD3 = window.scrimAtual.roundsMD3[index];
-    let firstSet = roundMD3.firstSet; 
+    if (!roundMD3 || !roundMD3.firstSet) return;
+    let firstSet = roundMD3.firstSet;
+    firstSet.t0Full = Array.isArray(firstSet.t0Full) ? firstSet.t0Full : [];
+    firstSet.t1Full = Array.isArray(firstSet.t1Full) ? firstSet.t1Full : [];
     const container = document.getElementById('round-view-container');
+    if (!container) return;
 
     let venceuA = roundMD3.vencedor === window.scrimAtual.tAId;
     let corSetA = venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff';
