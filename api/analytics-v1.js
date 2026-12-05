@@ -12,7 +12,7 @@
   function readLexical(name){
     try{
       if(name==='rows'&&typeof dadosBrutos!=='undefined'&&Array.isArray(dadosBrutos))return dadosBrutos;
-      if(name==='filtered'&&typeof dadosRawFiltradosAvancados!=='undefined'&&Array.isArray(dadosRawFiltradosAvancados))return dadosRawFiltradosAvancados;
+      if(name==='filtered'&&Array.isArray(w.dadosRawFiltradosAvancados))return w.dadosRawFiltradosAvancados;
       if(name==='bans'&&typeof dadosBans!=='undefined'&&Array.isArray(dadosBans))return dadosBans;
       if(name==='filteredBans'&&typeof dadosBansFiltrados!=='undefined'&&Array.isArray(dadosBansFiltrados))return dadosBansFiltrados;
     }catch(e){}
@@ -188,7 +188,7 @@
       o.maps[map]=(o.maps[map]||0)+1;o.modes[mode]=(o.modes[mode]||0)+1;
     });
     var total=buildSets(rows(options)).length;
-    return Object.keys(stats).map(function(k){var o=stats[k];return {brawler:o.brawler,bans:o.bans,banRate:pct(o.bans,total),maps:o.maps,modes:o.modes};}).sort(function(a,b){return b.bans-a.bans;});
+    return Object.keys(stats).map(function(k){var o=stats[k];return {brawler:o.brawler,bans:o.bans,banRate:pct(setIds.size,total),maps:o.maps,modes:o.modes};}).sort(function(a,b){return b.bans-a.bans;});
   }
   function headToHead(teamA,teamB,options){
     var a=text(teamA),b=text(teamB),sets=buildSets(rows(options)).filter(function(s){
