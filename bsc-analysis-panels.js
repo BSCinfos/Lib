@@ -50,19 +50,209 @@
       .catch(function(err){console.warn('[BSC PLAYERS] Não foi possível carregar o índice de fotos:',err);photoMap={};photoNameMap={};return photoMap;});
     return photoPromise;
   }
-  function photoFor(tag,name){
-    var byTag=photoMap[photoTag(tag)];
-    if(byTag)return byTag;
-    var byName=photoNameKey(name);
-    return byName&&photoNameMap[byName]||null;
+  var remotePhotoCache={},remotePhotoPending={},remotePhotoQueue=[],remotePhotoActive=0,remotePhotoNextStart=0,remotePhotoObserver=null,remotePhotoMutationObserver=null;
+  var remotePhotoStoragePrefix='bscinfos_brawltools_player_icon_v1:';
+  function remotePhotoCacheRead(tag){
+    try{
+      var raw=localStorage.getItem(remotePhotoStoragePrefix+photoTag(tag));
+      if(!raw)return null;
+      var value=JSON.parse(raw);
+      if(!value||!value.at||Date.now()-value.at>7*24*60*60*1000)return null;
+      return value;
+    }catch(e){return null;}
   }
+  function remotePhotoCacheWrite(tag,record,missing){
+    var value={at:Date.now(),record:record||null,missing:!!missing};
+    remotePhotoCache[photoTag(tag)]=value;
+    try{localStorage.setItem(remotePhotoStoragePrefix+photoTag(tag),JSON.stringify(value));}catch(e){}
+  }
+  function playerImageUrlFrom(data){
+    var found='',seen=[];
+    function walk(obj,depth){
+      if(!obj||typeof obj!=='object'||depth>4||seen.indexOf(obj)>=0)return '';
+      seen.push(obj);
+      var keys=['headshotUrl','headshot_url','portraitUrl','portrait_url','photoUrl','photo_url','avatarUrl','avatar_url','profileImageUrl','profile_image_url','imageUrl','image_url'];
+      for(var i=0;i<keys.length;i++){
+        var v=obj[keys[i]];
+        if(typeof v==='string'&&/^https?:\/\//i.test(v))return v;
+        if(v&&typeof v==='object'){
+          var nested=v.url||v.imageUrl||v.image_url||v.src;
+          if(typeof nested==='string'&&/^https?:\/\//i.test(nested))return nested;
+        }
+      }
+      var next=['player','data','official','community','profile','result','account'];
+      for(var j=0;j<next.length;j++){found=walk(obj[next[j]],depth+1);if(found)return found;}
+      return '';
+    }
+    return walk(data,0);
+  }
+  function playerIconIdFrom(data){
+    var found=0,seen=[];
+    function valid(v){var n=Number(v);return Number.isFinite(n)&&n>=28000000&&n<29000000?n:0;}
+    function walk(obj,depth){
+      if(!obj||typeof obj!=='object'||depth>5||seen.indexOf(obj)>=0)return 0;
+      seen.push(obj);
+      var iconKeys=['icon','profileIcon','profile_icon','playerIcon','player_icon','avatar'];
+      for(var i=0;i<iconKeys.length;i++){
+        var icon=obj[iconKeys[i]],id=0;
+        if(icon&&typeof icon==='object')id=valid(icon.id||icon.iconId||icon.icon_id);
+        else id=valid(icon);
+        if(id)return id;
+      }
+      var direct=valid(obj.iconId||obj.icon_id||obj.profileIconId||obj.profile_icon_id);
+      if(direct)return direct;
+      var next=['player','data','official','community','profile','result','account'];
+      for(var j=0;j<next.length;j++){found=walk(obj[next[j]],depth+1);if(found)return found;}
+      return 0;
+    }
+    return walk(data,0);
+  }
+  function requestBrawlToolsPlayer(tag,name){
+    var key=photoTag(tag);
+    if(!key)return Promise.resolve(null);
+    var known=photoMap[key];
+    if(known&&known.image)return Promise.resolve(known);
+    if(remotePhotoPending[key])return remotePhotoPending[key];
+    var stored=remotePhotoCache[key]||remotePhotoCacheRead(tag);
+    if(stored){
+      remotePhotoCache[key]=stored;
+      if(stored.record){photoMap[key]=stored.record;return Promise.resolve(stored.record);}
+      if(stored.missing)return Promise.resolve(null);
+    }
+    var promise=new Promise(function(resolve){
+      remotePhotoQueue.push({key:key,tag:key,name:name||key,resolve:resolve});
+      pumpRemotePhotoQueue();
+    });
+    remotePhotoPending[key]=promise;
+    promise.then(function(){delete remotePhotoPending[key];},function(){delete remotePhotoPending[key];});
+    return promise;
+  }
+  function pumpRemotePhotoQueue(){
+    if(remotePhotoActive>=2||!remotePhotoQueue.length)return;
+    var wait=Math.max(0,remotePhotoNextStart-Date.now());
+    if(wait){setTimeout(pumpRemotePhotoQueue,wait);return;}
+    var task=remotePhotoQueue.shift();
+    remotePhotoActive++;
+    remotePhotoNextStart=Date.now()+260;
+    var url='https://api.brawltools.net/players/'+encodeURIComponent(task.key);
+    fetch(url,{headers:{Accept:'application/json'},credentials:'omit',cache:'force-cache'})
+      .then(function(response){
+        if(!response.ok)throw new Error('BrawlTools HTTP '+response.status);
+        return response.json();
+      })
+      .then(function(payload){
+        var image=playerImageUrlFrom(payload),iconId=playerIconIdFrom(payload);
+        if(!image&&iconId)image='https://cdn.brawlify.com/profile/'+iconId+'.png?v=1';
+        if(!image){
+          remotePhotoCacheWrite(task.key,null,true);
+          task.resolve(null);
+          return;
+        }
+        var record={
+          name:task.name,
+          image:image,
+          source:'https://api.brawltools.net/player/'+encodeURIComponent(task.key),
+          credit:iconId?'BrawlTools / Brawlify · ícone oficial do jogo':'BrawlTools · imagem de perfil',
+          imageType:iconId?'game-profile-icon':'player-profile-image'
+        };
+        photoMap[task.key]=record;
+        remotePhotoCacheWrite(task.key,record,false);
+        task.resolve(record);
+      })
+      .catch(function(error){
+        console.warn('[BSC PLAYERS] Não foi possível resolver a tag '+task.key+' no BrawlTools:',error);
+        task.resolve(null);
+      })
+      .then(function(){
+        remotePhotoActive--;
+        pumpRemotePhotoQueue();
+      });
+    if(remotePhotoQueue.length)setTimeout(pumpRemotePhotoQueue,260);
+  }
+  function applyRemotePhotoToNode(node,record){
+    if(!node||!node.isConnected||!record||!record.image)return;
+    var tag=node.getAttribute('data-bsc-remote-photo-tag')||'';
+    var name=node.getAttribute('data-bsc-remote-photo-name')||tag;
+    var initial=(name.trim().charAt(0)||'?').toUpperCase();
+    if(node.tagName&&node.tagName.toLowerCase()==='i'){
+      var avatarImage=d.createElement('img');
+      avatarImage.className='bsc-brawler-example-player-remote-photo';
+      avatarImage.src=record.image;
+      avatarImage.alt=name;
+      avatarImage.title=record.credit||'Ícone de perfil do jogo';
+      avatarImage.loading='lazy';
+      avatarImage.decoding='async';
+      avatarImage.onerror=function(){this.style.display='none';};
+      node.parentNode.replaceChild(avatarImage,node);
+      return;
+    }
+    if(node.classList&&node.classList.contains('bsc-player-avatar-fallback')){
+      node.classList.remove('bsc-player-avatar-fallback','bsc-player-avatar-pending');
+      node.classList.add('bsc-player-photo-wrap','bsc-player-avatar-remote');
+      node.title=record.credit||'Ícone de perfil do jogo';
+      var image=d.createElement('img');
+      image.src=record.image;
+      image.alt=name;
+      image.title=record.credit||'Ícone de perfil do jogo';
+      image.loading='lazy';
+      image.decoding='async';
+      image.onload=function(){node.classList.add('photo-loaded');};
+      image.onerror=function(){node.classList.add('photo-failed');};
+      var fallback=d.createElement('span');
+      fallback.className='bsc-player-avatar-fallback';
+      fallback.textContent=initial;
+      node.textContent='';
+      node.appendChild(image);
+      node.appendChild(fallback);
+    }
+  }
+  function watchRemotePhotoNode(node){
+    if(!node||!node.getAttribute||!node.getAttribute('data-bsc-remote-photo-tag')||node.dataset.bscPhotoObserved)return;
+    node.dataset.bscPhotoObserved='1';
+    var tag=node.getAttribute('data-bsc-remote-photo-tag'),name=node.getAttribute('data-bsc-remote-photo-name')||tag;
+    if(remotePhotoObserver){remotePhotoObserver.observe(node);return;}
+    requestBrawlToolsPlayer(tag,name).then(function(record){applyRemotePhotoToNode(node,record);});
+  }
+  function hydrateRemotePhotoNodes(root){
+    if(!root)return;
+    if(root.nodeType===1&&root.matches&&root.matches('[data-bsc-remote-photo-tag]'))watchRemotePhotoNode(root);
+    if(root.querySelectorAll)root.querySelectorAll('[data-bsc-remote-photo-tag]').forEach(watchRemotePhotoNode);
+  }
+  function installRemotePhotoObserver(){
+    if(!d.body||d.body.__bscRemotePhotoObserver)return;
+    d.body.__bscRemotePhotoObserver=true;
+    if('IntersectionObserver' in w){
+      remotePhotoObserver=new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if(!entry.isIntersecting)return;
+          remotePhotoObserver.unobserve(entry.target);
+          var target=entry.target,tag=target.getAttribute('data-bsc-remote-photo-tag'),name=target.getAttribute('data-bsc-remote-photo-name')||tag;
+          requestBrawlToolsPlayer(tag,name).then(function(record){applyRemotePhotoToNode(target,record);});
+        });
+      },{rootMargin:'180px 0px'});
+    }
+    if('MutationObserver' in w){
+      remotePhotoMutationObserver=new MutationObserver(function(records){
+        records.forEach(function(record){
+          Array.prototype.forEach.call(record.addedNodes||[],function(node){
+            if(node.nodeType===1)hydrateRemotePhotoNodes(node);
+          });
+        });
+      });
+      remotePhotoMutationObserver.observe(d.body,{childList:true,subtree:true});
+    }
+    hydrateRemotePhotoNodes(d.body);
+  }
+  w.BSC_HYDRATE_PLAYER_PHOTOS=hydrateRemotePhotoNodes;
   function playerAvatar(tag,name,large){
     var photo=photoFor(tag,name),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
-    var fallback='<span class="'+size+' bsc-player-avatar-fallback">'+esc((name||tag||'?').trim().charAt(0).toUpperCase())+'</span>';
+    var initial=esc((name||tag||'?').trim().charAt(0).toUpperCase());
+    var fallback='<span class="'+size+' bsc-player-avatar-fallback bsc-player-avatar-pending" data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name||tag)+'">'+initial+'</span>';
+    var loadedFallback='<span class="bsc-player-avatar-fallback" data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name||tag)+'">'+initial+'</span>';
     if(!photo||!photo.image){
-      return photo&&photo.source?'<a class="bsc-player-photo-source-link" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer" title="Ver perfil e foto na Liquipedia">'+fallback+'</a>':fallback;
+      return photo&&photo.source?'<a class="bsc-player-photo-source-link" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer" title="Ver perfil do jogador">'+fallback+'</a>':fallback;
     }
-    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
+    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\');if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode)">'+loadedFallback+'</span>';
   }
   w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
   w.BSC_PLAYER_PHOTO_FOR=function(tag,name){return photoFor(tag,name);};
