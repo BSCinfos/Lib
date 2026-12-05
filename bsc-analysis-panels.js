@@ -40,7 +40,7 @@
     var photo=photoFor(tag),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
     var fallback='<span class="'+size+' bsc-player-avatar-fallback">'+esc((name||tag||'?').trim().charAt(0).toUpperCase())+'</span>';
     if(!photo||!photo.image)return fallback;
-    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
+    return '<span class="'+size+' bsc-player-photo-wrap"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\')" onerror="this.parentNode.classList.add(\'photo-failed\')">'+fallback+'</span>';
   }
   w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
   w.BSC_PLAYER_PHOTO_FOR=function(tag){return photoFor(tag);};
