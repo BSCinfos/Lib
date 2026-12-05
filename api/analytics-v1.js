@@ -200,16 +200,19 @@
     return Object.keys(stats).map(function(k){var o=stats[k];return {className:o.className,matches:o.matches,wins:o.wins,losses:o.losses,winRate:pct(o.wins,o.matches),examples:o.examples};}).sort(function(a,b){return b.matches-a.matches;});
   }
   function bans(options){
-    var source=banRows(options),stats={},setIds=new Set();
+    var source=banRows(options),stats={};
     source.forEach(function(r){
       var name=text(r.brawler_banido);if(!name)return;
-      var k=name.toUpperCase(),o=stats[k]||(stats[k]={brawler:name,bans:0,maps:{},modes:{}});
-      o.bans++;if(r.id_partida)setIds.add(text(r.id_partida));
+      var k=name.toUpperCase(),o=stats[k]||(stats[k]={brawler:name,bans:0,maps:{},modes:{},sets:new Set()});
+      o.bans++;if(r.id_partida)o.sets.add(text(r.id_partida));
       var map=text(r.mapa)||'Unknown',mode=text(r.modo)||'Unknown';
       o.maps[map]=(o.maps[map]||0)+1;o.modes[mode]=(o.modes[mode]||0)+1;
     });
     var total=buildSets(rows(options)).length;
-    return Object.keys(stats).map(function(k){var o=stats[k];return {brawler:o.brawler,bans:o.bans,banRate:pct(setIds.size,total),maps:o.maps,modes:o.modes};}).sort(function(a,b){return b.bans-a.bans;});
+    return Object.keys(stats).map(function(k){
+      var o=stats[k];
+      return {brawler:o.brawler,bans:o.bans,sets:o.sets.size,banRate:pct(o.sets.size,total),maps:o.maps,modes:o.modes};
+    }).sort(function(a,b){return b.bans-a.bans;});
   }
   function headToHead(teamA,teamB,options){
     var a=text(teamA),b=text(teamB),sets=buildSets(rows(options)).filter(function(s){
