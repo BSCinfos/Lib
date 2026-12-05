@@ -22,7 +22,7 @@
     node=d.createElement('section');node.id='tela-'+key;node.className='tela-secao tela-oculta';
     parent.appendChild(node);return node;
   }
-  function photoTag(tag){return String(tag||'').trim().toUpperCase().replace(/^#+/,'').replace(/[^A-Z0-9]/g,'');}
+  function photoTag(tag){return String(tag||'').trim().toUpperCase().replace(/O/g,'0').replace(/^#+/,'').replace(/[^A-Z0-9]/g,'');}
   function photoNameKey(name){
     return String(name||'').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'');
   }
