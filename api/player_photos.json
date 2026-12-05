@@ -511,12 +511,18 @@
   "#PR0P8QVQ": {
     "name": "kristian",
     "aliases": [
-      "kristian"
+      "kristian",
+      "Kristian",
+      "Kr",
+      "SKC|Kristian"
     ],
     "tags": [
       "#PR0P8QVQ",
       "PR0P8QVQ"
-    ]
+    ],
+    "image": "https://corestats.pro/headshots/PR0P8QVQ.webp?crop=shoulders-d9c7fb74d640",
+    "source": "https://corestats.pro/player/72-kr",
+    "credit": "Corestats"
   },
   "#CQLR0Y80": {
     "name": "Tufa",
