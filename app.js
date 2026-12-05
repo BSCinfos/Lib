@@ -409,7 +409,7 @@ function nomearLineupMisto(partida, lado, tags, idMisto) {
     });
     if (nomeJaUsado) nome += ' [' + escolhido.tag.slice(-4) + ']';
     const quantidade = Math.max(0, tags.length - 1);
-    const nomeTime = nome + ' +' + quantidade;
+    const nomeTime = nome + ' +2';
     _BSC_MIXED_PLAYER_NAME_OWNER.set(escolhido.tag, idMisto);
     _BSC_MIXED_TEAM_NAMES.set(idMisto, nomeTime);
     return nomeTime;
@@ -1526,7 +1526,7 @@ function renderizarDetalhesBrawler(brawler) {
             try { photo = window.BSC_PLAYER_PHOTO_FOR && window.BSC_PLAYER_PHOTO_FOR(tag); } catch (_) {}
             const initial = esc((name.trim().charAt(0) || '?').toUpperCase());
             const image = photo && photo.image
-                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' 
+                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' 
                 : '';
             return '<span class="bsc-brawler-example-player">' + image +
                 '<i' + (image ? ' style="display:none"' : '') + '>' + initial + '</i><small>' + esc(name) + '</small></span>';
