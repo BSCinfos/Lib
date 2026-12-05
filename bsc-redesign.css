@@ -568,3 +568,47 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #tela-scrims .ins-nome{font-weight:800!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 #tela-scrims .ins-val{color:#4ade80!important;font-weight:800!important;font-variant-numeric:tabular-nums!important}
 #tela-scrims .ins-vazio{color:var(--bsc-muted,#8aa0cc)!important;font-size:12px!important}
+
+/* BATTLELOG: isolação final dos componentes interativos para reproduzir o visual anterior. */
+#tela-scrims .scrim-card{
+  background-color:var(--bg-cards)!important;
+  border:1px solid var(--borda-destaque)!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+}
+#tela-scrims .scrim-card:hover{
+  border-color:var(--accent-purple)!important;
+  transform:scale(1.02)!important;
+  box-shadow:none!important;
+}
+#tela-scrims .scrim-round-btn{
+  background:var(--bg-cards)!important;
+  border:1px solid var(--borda-suave)!important;
+  border-radius:8px!important;
+  transform:none!important;
+}
+#tela-scrims .scrim-round-btn:hover{
+  background:var(--bg-cards)!important;
+  border-color:var(--borda-suave)!important;
+  transform:none!important;
+}
+#tela-scrims .scrim-round-btn.active{
+  border-color:var(--accent-purple)!important;
+  background:var(--borda-suave)!important;
+}
+#tela-scrims .round-details-view{
+  background:var(--bg-cards)!important;
+  padding:20px!important;
+  border-radius:12px!important;
+  border:1px solid var(--borda-destaque)!important;
+}
+#tela-scrims .pick-row{
+  background:var(--bg-paineis)!important;
+  padding:8px!important;
+  border-radius:6px!important;
+  border:1px solid var(--borda-suave)!important;
+}
+#tela-scrims .map-middle-scrim img{
+  border:2px solid var(--borda-destaque)!important;
+  border-radius:8px!important;
+}
