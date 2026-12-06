@@ -37,7 +37,7 @@
       if(resolved.indexOf(wanted)>=0)return true;
     }
     // regiao no CSV é a união das regiões presentes na partida (ex.: CN/SA).
-    return String(row&&row.regiao||'').toUpperCase().split('/').map(function(part){return part.trim();}).indexOf(wanted)>=0;
+    return String(row&&row.regiao||'').toUpperCase().split(/[\/|,;\s]+/).map(function(part){return part.trim();}).indexOf(wanted)>=0;
   }
   function rowsForRegionMatches(source,code){
     var ids=new Set(),loose=[];
