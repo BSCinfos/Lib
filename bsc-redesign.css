@@ -884,3 +884,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .bsc-example-brawler-pin.is-teammate{width:14px;height:14px}
   .bsc-brawler-icon-cluster{gap:2px}.bsc-brawler-example-versus-icons{gap:4px}
 }
+
+
+/* BRAWLERS — espaço extra para os ícones e separação dos pins dos jogadores */
+.bsc-brawler-counter-examples{width:100%!important;min-width:0!important}
+.bsc-brawler-example{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.bsc-brawler-example-sides{
+  grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr)!important;
+  gap:10px!important;
+}
+.bsc-brawler-example-vs{min-width:190px!important}
+.bsc-brawler-icon-cluster{display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important}
+.bsc-brawler-icon-cluster.is-left{justify-content:flex-end!important}
+.bsc-brawler-icon-cluster.is-right{justify-content:flex-start!important}
+.bsc-brawler-icon-cluster.is-left .bsc-brawler-icon-extras{order:0!important}
+.bsc-brawler-icon-cluster.is-left>.bsc-example-brawler-pin.is-primary{order:1!important}
+.bsc-brawler-icon-cluster.is-right>.bsc-example-brawler-pin.is-primary{order:0!important}
+.bsc-brawler-icon-cluster.is-right .bsc-brawler-icon-extras{order:1!important}
+.bsc-brawler-example-versus-icons{gap:9px!important}
+.bsc-brawler-example-side{grid-template-columns:28px minmax(0,1fr)!important}
+.bsc-brawler-example-roster{width:100%;max-width:100%;overflow:visible}
+@media(max-width:700px){
+  .bsc-brawler-example-sides{grid-template-columns:minmax(0,1fr) 128px minmax(0,1fr)!important;gap:4px!important}
+  .bsc-brawler-example-vs{min-width:128px!important}
+  .bsc-brawler-example-versus-icons{gap:4px!important}
+}
