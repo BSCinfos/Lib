@@ -378,7 +378,12 @@ function timeRosterCompleto(tagsDaPartida, idTime) {
                 const tagsRoster = (Array.isArray(time.jogadores) ? time.jogadores : [])
                     .map(j => String(j && j.tag || '').trim().toUpperCase())
                     .filter(t => t && t !== '#');
-                if (tagsRoster.length >= 2 && tagsRoster.filter(t => tagsJogo.has(t)).length >= 2) return true;
+                const correspondencias = tagsRoster.filter(t => tagsJogo.has(t)).length;
+                // Roster completo continua exigindo 2/3 jogadores. Se o cadastro
+                // ainda não tem companheiros, um jogador principal acompanhado
+                // já identifica a equipe e evita descartar scrims regionais (ex.: CN).
+                const minimo = tagsRoster.length >= 3 ? 2 : 1;
+                if (tagsRoster.length >= 1 && correspondencias >= minimo) return true;
             }
         }
     }
