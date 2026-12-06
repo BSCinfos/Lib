@@ -823,3 +823,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 /* Retrato de Tufa: manter o rosto centralizado */
 .bsc-player-photo-tufa>img{object-position:50% 50%!important}
+
+
+/* PLAYERS: logo pequena ao lado do nome da equipe */
+.bsc-player-card-team{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.bsc-player-card-team .bsc-player-team-logo{width:17px;height:17px;flex:0 0 17px;padding:2px;border-radius:4px;background:#091526;border:1px solid #2a4361;object-fit:contain}
+.bsc-player-card-team em{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#839bb9;font-size:9px;font-style:normal}
+/* BRAWLERS: confronto com os dois brawlers enquadrados ao redor do VS */
+.bsc-brawler-example-sides{display:grid;grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr);align-items:center;gap:7px}
+.bsc-brawler-example-vs{display:flex;align-items:center;justify-content:center;gap:3px;min-width:88px;align-self:center;color:#d7e6fa;font-size:9px;font-weight:950;text-align:center}
+.bsc-brawler-example-vs img{display:block;width:25px;height:25px;flex:0 0 25px;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+.bsc-brawler-example-vs b{font-size:9px;letter-spacing:.3px}
+.bsc-brawler-example-side{min-width:0}
+.bsc-brawler-example-roster{min-width:0;flex-wrap:wrap}
+@media(max-width:700px){
+ .bsc-brawler-example-sides{grid-template-columns:minmax(0,1fr) 68px minmax(0,1fr);gap:3px}
+ .bsc-brawler-example-vs{min-width:68px;gap:1px}
+ .bsc-brawler-example-vs img{width:20px;height:20px;flex-basis:20px}
+ .bsc-player-card-team .bsc-player-team-logo{width:15px;height:15px;flex-basis:15px}
+}
