@@ -28,6 +28,28 @@
   function region(){
     return text(w.REGIAO_ATUAL||(document.body.className.match(/region-theme-([A-Z]+)/)||[])[1]||'ALL').toUpperCase();
   }
+  function rowBelongsToRegion(row,code){
+    var wanted=String(code||'').toUpperCase();
+    if(!wanted||wanted==='ALL')return true;
+    var regionApi=w.BSC_REGION;
+    if(regionApi&&typeof regionApi.regionsForRow==='function'){
+      var resolved=regionApi.regionsForRow(row)||[];
+      if(resolved.indexOf(wanted)>=0)return true;
+    }
+    // regiao no CSV é a união das regiões presentes na partida (ex.: CN/SA).
+    return String(row&&row.regiao||'').toUpperCase().split(/[\\/|,;\\s]+/).indexOf(wanted)>=0;
+  }
+  function rowsForRegionMatches(source,code){
+    var ids=new Set(),loose=[];
+    (source||[]).forEach(function(row){
+      var id=text(row.id_partida);
+      if(rowBelongsToRegion(row,code)){if(id)ids.add(id);else loose.push(row);}
+    });
+    return (source||[]).filter(function(row){
+      var id=text(row.id_partida);
+      return id?ids.has(id):loose.indexOf(row)>=0;
+    });
+  }
   function rows(options){
     options=options||{};
     var source=options.filtered===false?readLexical('rows'):readLexical('filtered');
@@ -35,8 +57,8 @@
     if(!Array.isArray(source))source=readLexical('rows');
     if(!Array.isArray(source))source=Array.isArray(w.BSC_ALL_RAW_ROWS)?w.BSC_ALL_RAW_ROWS:[];
     var reg=String(options.region||region()).toUpperCase();
-    // O filtro padrão do app já entrega dados regionais prontos; preserve a referência do array para cache.
-    if((options.region||options.filtered===false)&&reg!=='ALL')source=source.filter(function(r){return String(r.regiao||'').toUpperCase()===reg;});
+    // Mantém as seis linhas do jogo: a região define quais partidas entram, não remove o adversário.
+    if((options.region||options.filtered===false)&&reg!=='ALL')source=rowsForRegionMatches(source,reg);
     if(options.type)source=source.filter(function(r){return norm(r.tipo)===norm(options.type);});
     if(options.mode)source=source.filter(function(r){return norm(r.modo)===norm(options.mode);});
     if(options.map)source=source.filter(function(r){return norm(r.mapa)===norm(options.map);});
@@ -219,17 +241,25 @@
     return fallback.some(function(r){return text(r.player_tag).length>0;})?fallback:source;
   }
   function players(options){
-    var source=playerRows(options),cached=playersCache.get(source);
+    options=options||{};
+    var source=playerRows(options);
+    var regionApi=w.BSC_REGION;
+    var selected=String(options.region||(regionApi&&typeof regionApi.pageRegion==='function'?regionApi.pageRegion():region())||'ALL').toUpperCase();
+    // O catálogo lista apenas cada jogador pertencente à região aberta; os adversários continuam disponíveis nas partidas analíticas.
+    if(selected!=='ALL')source=source.filter(function(r){return rowBelongsToRegion(r,selected)&&
+      (regionApi&&typeof regionApi.regionsForRow==='function'?(regionApi.regionsForRow(r)||[]).indexOf(selected)>=0:true);});
+    var cached=playersCache.get(source);
     if(cached)return cached;
     var stats={};
     source.forEach(function(r){
       var id=text(r.player_tag).toUpperCase();if(!id)return;
-      var o=stats[id]||(stats[id]={tag:id,name:text(r.player_name)||id,team:text(r.nome_time)||text(r.id_time),picks:0,wins:0,sets:new Set()});
+      var o=stats[id]||(stats[id]={tag:id,name:text(r.player_name)||id,team:text(r.nome_time)||text(r.id_time),teamId:text(r.id_time),picks:0,wins:0,sets:new Set()});
       o.picks++;o.wins+=n(r.win)===1?1:0;if(r.id_partida)o.sets.add(text(r.id_partida));
       if(r.player_name)o.name=text(r.player_name);
       if(r.nome_time)o.team=text(r.nome_time);
+      if(r.id_time)o.teamId=text(r.id_time);
     });
-    var result=Object.keys(stats).map(function(k){var o=stats[k];return {tag:o.tag,name:o.name,team:o.team,picks:o.picks,sets:o.sets.size,wins:o.wins,winRate:pct(o.wins,o.picks)};}).sort(function(a,b){return b.picks-a.picks;});
+    var result=Object.keys(stats).map(function(k){var o=stats[k];return {tag:o.tag,name:o.name,team:o.team,teamId:o.teamId,picks:o.picks,sets:o.sets.size,wins:o.wins,winRate:pct(o.wins,o.picks)};}).sort(function(a,b){return b.picks-a.picks;});
     playersCache.set(source,result);
     return result;
   }
@@ -351,9 +381,17 @@
           if(!set.winner)continue;
           var won=set.winner===own.id;
           opp.picks.forEach(function(enemy){
-            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,examples:[]});
+            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,winExamples:[],lossExamples:[]});
             st.matches++;if(won)st.wins++;else st.losses++;
-            if(st.examples.length<3)st.examples.push(matchupExample(own,opp,won,set));
+            var list=won?st.winExamples:st.lossExamples;
+            if(list.length<3&&!list.some(function(example){return String(example.id)===String(set.id);})){
+              var example=matchupExample(own,opp,won,set);
+              example.targetBrawler=name;
+              example.counterBrawler=enemy;
+              example.ownPicks=own.picks.slice();
+              example.enemyPicks=opp.picks.slice();
+              list.push(example);
+            }
           });
           own.picks.forEach(function(ally){
             if(ally.toUpperCase()===target)return;
@@ -370,11 +408,13 @@
         if(bi>0&&bi%1200===0)await yieldUI();
       }
       var matchups=Object.keys(against).map(function(k){
-        var st=against[k];return {name:st.name,matches:st.matches,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),examples:st.examples};
+        var st=against[k];
+        return {name:st.name,matches:st.matches,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),winExamples:st.winExamples,lossExamples:st.lossExamples};
       }).sort(function(a,b){return b.matches-a.matches;});
       var synergiesTop=Object.keys(synergies).map(function(k){var st=synergies[k];return {name:st.name,matches:st.matches,wins:st.wins,winRate:pct(st.wins,st.matches)};}).sort(function(a,b){return b.matches-a.matches;}).slice(0,5);
       var playerList=Object.keys(playerStats).map(function(k){var p=playerStats[k];return {tag:p.tag,name:p.name,picks:p.picks,wins:p.wins,winRate:pct(p.wins,p.picks)};});
-      var bestPlayers=playerList.filter(function(p){return p.picks>=5;}).sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks;}).slice(0,5);
+      var bestPlayers=playerList.filter(function(p){return p.picks>=3;}).sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks;}).slice(0,5);
+      if(!bestPlayers.length)bestPlayers=playerList.slice().sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks;}).slice(0,5);
       var mostUsedPlayers=playerList.slice().sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,5);
       var totalBanSets=buildSetsCachedForBanCount(source);
       return {
@@ -382,8 +422,8 @@
         bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,
         bans:banCount,banSets:banSets.size,banRate:pct(banSets.size,totalBanSets),
         maps:Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,picks:m.picks,wins:m.wins,winRate:pct(m.wins,m.picks),pickRate:pct(m.picks,totalPicks)};}).sort(function(a,b){return b.picks-a.picks;}).slice(0,3),
-        countersTop:matchups.filter(function(m){return m.winRate>=50;}).slice(0,5),
-        counteradosTop:matchups.filter(function(m){return m.winRate<50;}).slice(0,5),
+        countersTop:matchups.filter(function(m){return m.winRate>50;}).map(function(m){return Object.assign({},m,{examples:m.winExamples});}).slice(0,5),
+        counteradosTop:matchups.filter(function(m){return m.winRate<50;}).map(function(m){return Object.assign({},m,{examples:m.lossExamples});}).slice(0,5),
         matchups:matchups,synergiesTop:synergiesTop
       };
     });
