@@ -646,7 +646,9 @@ function regioesDaLinhaHistorico(row,mapaTimes){
     if(!id || /^UNK|^OPONENTE_|^MIX_/i.test(id))return porTag?Array.from(porTag):[];
     const regs=mapaTimes&&mapaTimes[id];
     if(regs&&regs.size===1)return Array.from(regs);
-    return porTag?Array.from(porTag):[];
+    // Tags associadas a mais de uma região não entram no catálogo regional
+    // sem um ID de equipe que resolva a região de forma única.
+    return [];
 }
 function partidaNoEscopoRegional(rows,regiao,mapaTimes){
     if(!regiao||regiao==='ALL')return true;
@@ -967,6 +969,7 @@ function estruturarMD3(dadosPeriodo) {
     });
     porPartida.forEach((porTag, id) => porPartida.set(id, Array.from(porTag.values())));
 
+    const mapaRegioesEstruturacao = mapaRegioesDosTimes();
     const partidasEstruturadas = [];
     porPartida.forEach((linhas, idPartida) => {
         const porTime = new Map();
@@ -981,7 +984,7 @@ function estruturarMD3(dadosPeriodo) {
 
         // Determina qual time pertence à região selecionada, sem excluir
         // previamente as três linhas do adversário.
-        if (!FILTROS_AVANCADOS.regiao && _REGIAO !== 'ALL' && !lados.some(lado => isTimeDaRegiaoAtual(lado.id))) return;
+        if (!FILTROS_AVANCADOS.regiao && _REGIAO !== 'ALL' && !partidaNoEscopoRegional(linhas, _REGIAO, mapaRegioesEstruturacao)) return;
 
         // Mantém ordem original dos jogadores dentro de cada lado.
         const [ladoA, ladoB] = lados;
