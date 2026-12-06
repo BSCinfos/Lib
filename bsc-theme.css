@@ -311,9 +311,12 @@ body.has-side-navigation.side-nav-open .bsc-social-footer { padding-left: calc(v
 .scrim-stat-mode small{display:inline;color:#9bb0ca;font-size:8px;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scrim-stat-brawler{min-width:0;display:flex;align-items:center;gap:7px}
 .scrim-stat-brawler>img{width:34px;height:34px;object-fit:contain;flex:0 0 34px;border-radius:7px;background:rgba(255,255,255,.045)}
-.scrim-stat-brawler>span{min-width:0;display:flex;flex-direction:column;gap:3px}
-.scrim-stat-brawler b{font-size:10px;color:#eef5ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.scrim-stat-brawler small{font-size:9px;color:#9db1cb;white-space:nowrap}
+.scrim-stat-brawler-info{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.scrim-stat-brawler b{display:block;max-width:100%;font-size:10px;color:#eef5ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scrim-stat-brawler small{display:block;max-width:100%;font-size:8px;line-height:1.2;color:#9db1cb;white-space:normal;overflow-wrap:anywhere}
+.scrim-stat-brawler-wr{color:#dbeaff!important;font-weight:900}
+.scrim-stat-brawler-games{color:#9db1cb!important;font-weight:750}
+.scrim-stat-brawler-picks{color:#9db1cb!important}
 .scrim-stat-empty{color:#8999ae;font-size:10px}
 .scrim-card-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#8494aa;font-size:9px;font-weight:750;min-width:0}
 .scrim-card-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
