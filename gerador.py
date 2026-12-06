@@ -99,7 +99,7 @@ MAPEAMENTO_PLAYERS = {
         "#8UL0U08V": {"id_time": "UTP", "nome_time": "UTOPIA", "regiao": "NA"},
         "#VJUQ0Y": {"id_time": "AMN", "nome_time": "AMNESIA", "regiao": "NA"},
         "#R80QRP0G": {"id_time": "PFZ", "nome_time": "PFZ", "regiao": "NA"},
-        #"#": {"nome": "", "id_time": "", "nome_time": "", "regiao": "NA"},
+        #"#TAG": {"id_time": "", "nome_time": "", "regiao": "NA"},
 # EMEA
         "#P2808PRC": {"id_time": "FUT", "nome_time": "FUT ESPORTS", "regiao": "EMEA"},
         "#2VJCCCQGP": {"id_time": "NAVI", "nome_time": "NAVI", "regiao": "EMEA"},
@@ -130,7 +130,7 @@ MAPEAMENTO_PLAYERS = {
         "#80YVJGRY": {"id_time": "INS", "nome_time": "INSOMNIA", "regiao": "EA"},
         "#89UUQLJCC": {"id_time": "FZ", "nome_time": "FRENZY", "regiao": "EA"},
         "#8G982C80L": {"id_time": "WWL", "nome_time": "WWL", "regiao": "EA"}, 
-        #"#": {"nome": "", "id_time": "", "nome_time": "", "regiao": "EA"},
+        #"#TAG": {"id_time": "", "nome_time": "", "regiao": "EA"},
 # CN
         "#2V9P902P99": {"id_time": "AXR", "nome_time": "ACE XERO", "regiao": "CN"},
         "#2V9PP02U98": {"id_time": "TOC", "nome_time": "TOC", "regiao": "CN"},
