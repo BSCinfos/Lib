@@ -1588,7 +1588,16 @@ function renderizarDetalhesBrawler(brawler) {
                 '" alt="' + esc(name) + '" title="' + esc(name) +
                 '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
         };
-        const examples = (item.examples || []).slice(0, 3).map(ex => {
+        const exemplosUnicos = [];
+        const idsExemplos = new Set();
+        (item.examples || []).forEach(ex => {
+            const idExemplo = String(ex && ex.id || '');
+            if (idExemplo && !idsExemplos.has(idExemplo) && exemplosUnicos.length < 3) {
+                idsExemplos.add(idExemplo);
+                exemplosUnicos.push(ex);
+            }
+        });
+        const examples = exemplosUnicos.map(ex => {
             const modeImage = (() => {
                 try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.modoUrl === 'function') return window.BSC_ASSETS.modoUrl(ex.mode); } catch (_) {}
                 return 'element/modes/' + formatImg(ex.mode) + '.png';
@@ -1596,12 +1605,15 @@ function renderizarDetalhesBrawler(brawler) {
             const brawlerCluster = (primary, picks, sideClass) => {
                 const extras = (picks || []).filter(name => formatImg(name) !== formatImg(primary)).slice(0, 2);
                 return '<span class="bsc-brawler-icon-cluster ' + sideClass + '">' +
-                    brawlerPin(primary, 'is-primary') +
-                    '<span class="bsc-brawler-icon-extras">' + extras.map(name => brawlerPin(name, 'is-teammate')).join('') + '</span></span>';
+                    (sideClass === 'is-left'
+                        ? '<span class="bsc-brawler-icon-extras">' + extras.map(name => brawlerPin(name, 'is-teammate')).join('') + '</span>' + brawlerPin(primary, 'is-primary')
+                        : brawlerPin(primary, 'is-primary') + '<span class="bsc-brawler-icon-extras">' + extras.map(name => brawlerPin(name, 'is-teammate')).join('') + '</span>') +
+                    '</span>';
             };
             const ownPicks = Array.isArray(ex.ownPicks) ? ex.ownPicks : [brawler];
             const enemyPicks = Array.isArray(ex.enemyPicks) ? ex.enemyPicks : [item.name];
-            const seriesLabel = (ex.seriesSets || 1) + ' SET' + ((ex.seriesSets || 1) === 1 ? '' : 'S') +
+            const totalSetsSerie = Math.max(1, Number(ex.seriesSets) || 1);
+            const seriesLabel = 'SÉRIE: ' + totalSetsSerie + ' SET' + (totalSetsSerie === 1 ? '' : 'S') +
                 (ex.seriesScore ? ' · ' + ex.seriesScore : '');
             const versus = '<div class="bsc-brawler-example-vs">' +
                 '<small class="bsc-brawler-example-series">' + esc(seriesLabel) + '</small>' +
