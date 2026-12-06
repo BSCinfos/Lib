@@ -1567,13 +1567,16 @@ function renderizarDetalhesBrawler(brawler) {
                 try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.modoUrl === 'function') return window.BSC_ASSETS.modoUrl(ex.mode); } catch (_) {}
                 return 'element/modes/' + formatImg(ex.mode) + '.png';
             })();
+            const targetIcon = 'brawlers/' + formatImg(brawler) + '.png';
+            const counterIcon = 'brawlers/' + formatImg(item.name) + '.png';
+            const versus = '<span class="bsc-brawler-example-vs"><img class="is-target-brawler" src="' + esc(targetIcon) + '" alt="' + esc(brawler) + '" title="' + esc(brawler) + '" loading="lazy" onerror="this.onerror=null;this.src=\\'brawlers/default.png\\'"><b>VS</b><img class="is-counter-brawler" src="' + esc(counterIcon) + '" alt="' + esc(item.name) + '" title="' + esc(item.name) + '" loading="lazy" onerror="this.onerror=null;this.src=\\'brawlers/default.png\\'"></span>';
             return '<article class="bsc-brawler-example">' +
                 '<header class="bsc-brawler-example-meta"><span><img src="' + esc(modeImage) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' + esc(ex.mode || 'Modo não informado') +
                 '</span><span>' + esc(ex.map || 'Mapa não informado') + '</span><b class="' + (ex.result === 'Vitória' ? 'is-win' : 'is-loss') + '">' + esc(ex.result || 'Resultado indisponível') + '</b></header>' +
                 '<div class="bsc-brawler-example-sides">' +
-                sideMarkup(ex.team, ex.teamId, ex.teamPlayers) + '<span class="bsc-brawler-example-vs">VS</span>' +
+                sideMarkup(ex.team, ex.teamId, ex.teamPlayers) + versus +
                 sideMarkup(ex.opponent, ex.opponentId, ex.opponentPlayers) + '</div>' +
-                '<small class="bsc-brawler-example-date">' + esc(ex.date || ex.id || '') + '</small></article>';
+                '<small class="bsc-brawler-example-date">' + esc(ex.date || '') + ' · ' + esc(ex.id || '') + '</small></article>';
         }).join('');
         return '<article class="bsc-brawler-counter-row ' + (positive ? 'is-positive' : 'is-negative') + '">' +
             '<div class="bsc-brawler-counter-main"><img src="brawlers/' + formatImg(item.name) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
