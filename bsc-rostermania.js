@@ -62,15 +62,15 @@
       var regs=regioesDaLinha(r,mapaTimes);
       var regKey=regAtiva==='ALL'?(regs[0]||'OUTRA'):regAtiva;
       var key=regKey+'::'+String(id).toUpperCase();
-      var t=times[key]||(times[key]={id:id,nome:r.nome_time||id,reg:regKey,sets:new Set(),jog:{}});
-      t.nome=r.nome_time||t.nome;t.sets.add(r.id_partida);
+      var t=times[key]||(times[key]={id:id,nome:r.nome_time||id,reg:regKey,games:new Set(),jog:{}});
+      t.nome=r.nome_time||t.nome;t.games.add(r.id_partida);
       var tag=r.player_tag||r.player_name;
       if(tag){var j=t.jog[tag]||(t.jog[tag]={nome:r.player_name||tag,n:0});j.n++;j.nome=r.player_name||j.nome;}
     });
     return Object.keys(times).map(function(key){
       var t=times[key], jog=Object.keys(t.jog).map(function(k){return t.jog[k];}).sort(function(a,b){return b.n-a.n;}).slice(0,3);
-      return {id:t.id,nome:t.nome,reg:t.reg,sets:t.sets.size,jog:jog};
-    }).sort(function(a,b){return b.sets-a.sets||a.nome.localeCompare(b.nome);});
+      return {id:t.id,nome:t.nome,reg:t.reg,games:t.games.size,jog:jog};
+    }).sort(function(a,b){return b.games-a.games||a.nome.localeCompare(b.nome);});
   }
   function desenhar(){
     var box=d.getElementById('rm-view');if(!box)return;
@@ -78,7 +78,7 @@
     box.innerHTML='<div class="rm-grid">'+ultimo.map(function(t,i){
       var cor=COR_REGIAO[t.reg]||'#0076fe';
       var pills=[0,1,2].map(function(k){var j=t.jog[k];return '<div class="rm-pl'+(j?'':' is-vazio')+'"'+(j?' title="'+esc(j.nome)+'"':'')+'>'+(j?esc(String(j.nome).replace(/^.*\|\s*/,'')||j.nome):'—')+'</div>';}).join('');
-      return '<article class="rm-card" style="--rm:'+cor+'"><div class="rm-main"><div class="rm-team"><img src="element/teams/'+esc(String(t.id).toLowerCase())+'.png" alt="" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'"><div class="rm-name">'+esc(t.nome)+'</div></div><div class="rm-players">'+pills+'</div></div><div class="rm-tag">'+esc(t.reg)+' #'+(i+1)+' · '+t.sets+' sets</div></article>';
+      return '<article class="rm-card" style="--rm:'+cor+'"><div class="rm-main"><div class="rm-team"><img src="element/teams/'+esc(String(t.id).toLowerCase())+'.png" alt="" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'"><div class="rm-name">'+esc(t.nome)+'</div></div><div class="rm-players">'+pills+'</div></div><div class="rm-tag">'+esc(t.reg)+' #'+(i+1)+' · '+t.games+' games</div></article>';
     }).join('')+'</div>';
   }
   function atualizar(rows){ultimo=montarTimes(rows||[]);if(aberto)desenhar();}
