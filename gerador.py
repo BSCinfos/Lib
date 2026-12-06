@@ -457,6 +457,70 @@ def atualizar_rosters_automaticos():
         print(f"  {tag} | {item['nome']} | {item['id_time']} - {item['nome_time']} | companheiros: {comp}")
 
 
+def diagnosticar_historico_por_regiao():
+    """
+    Diagnóstico leve para separar falha de coleta de falha de exibição.
+    Não altera o histórico: apenas conta partidas por região e valida 3v3.
+    """
+    if not os.path.exists(ARQUIVO_BRUTO):
+        print("[REGIÕES] Histórico bruto ainda não existe.")
+        return
+    try:
+        df = pd.read_csv(ARQUIVO_BRUTO, dtype=str).fillna("")
+    except Exception as erro:
+        print(f"[REGIÕES] Não foi possível ler o histórico para diagnóstico: {erro}")
+        return
+    campos = {"id_partida", "player_tag", "id_time", "regiao", "tipo", "win"}
+    if not campos.issubset(df.columns):
+        print("[REGIÕES] Histórico sem as colunas necessárias para diagnóstico.")
+        return
+
+    resumo = {
+        regiao: {"partidas": 0, "linhas": 0, "3v3": 0, "resultado_valido": 0, "scrim": 0, "tournament": 0}
+        for regiao in ("SA", "NA", "EMEA", "EA", "CN")
+    }
+    for _, grupo_original in df.groupby("id_partida", sort=False):
+        grupo = grupo_original.drop_duplicates(subset=["player_tag"], keep="last")
+        regioes = set()
+        for valor in grupo["regiao"].astype(str):
+            regioes.update(
+                parte.strip().upper()
+                for parte in re.split(r"[/|,;\s]+", valor)
+                if parte.strip()
+            )
+        tags = set(grupo["player_tag"].astype(str).str.strip().str.upper())
+        lados = {}
+        for _, linha in grupo.iterrows():
+            time_id = str(linha.get("id_time") or "").strip().upper()
+            tag = str(linha.get("player_tag") or "").strip().upper()
+            if time_id and tag:
+                lados.setdefault(time_id, {})[tag] = str(linha.get("win") or "").strip()
+
+        estrutura_3v3 = len(tags) == 6 and len(lados) == 2 and all(len(players) == 3 for players in lados.values())
+        resultado_valido = False
+        if estrutura_3v3:
+            votos = [sum(1 for resultado in players.values() if resultado == "1") for players in lados.values()]
+            resultado_valido = sorted(votos) == [0, 3]
+
+        tipos = set(grupo["tipo"].astype(str).str.strip().str.lower())
+        for regiao in regioes.intersection(resumo.keys()):
+            item = resumo[regiao]
+            item["partidas"] += 1
+            item["linhas"] += len(grupo)
+            item["3v3"] += 1 if estrutura_3v3 else 0
+            item["resultado_valido"] += 1 if resultado_valido else 0
+            item["scrim"] += 1 if "scrim" in tipos else 0
+            item["tournament"] += 1 if "tournament" in tipos else 0
+
+    print("[REGIÕES] Diagnóstico do histórico publicado:")
+    for regiao, item in resumo.items():
+        print(
+            f"  {regiao}: {item['partidas']} partidas | {item['linhas']} linhas | "
+            f"{item['3v3']} 3v3 completos | {item['resultado_valido']} com resultado válido | "
+            f"{item['scrim']} scrims | {item['tournament']} torneios"
+        )
+
+
 def gravar_status_bot(novas_partidas=0):
     """Registra a conclusão e agenda a próxima leitura 20 min depois dela."""
     passo = INTERVALO_LEITURA_MIN * 60
@@ -980,6 +1044,7 @@ def minerar_dados(forcar=False):
     # a execução atual não adiciona partidas novas.
     atualizar_rosters_automaticos()
     gerar_base_found()
+    diagnosticar_historico_por_regiao()
 
     gravar_status_bot(stats.get('items_novos', 0))
 
