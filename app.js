@@ -1069,12 +1069,16 @@ function estruturarMD3(dadosPeriodo) {
         let scoreScrimA = 0, scoreScrimB = 0;
 
         const fecharRound = setsDoRound => {
-            if (!setsDoRound.length || winsA === winsB) return;
-            const vencedorRound = winsA > winsB ? scrim.tAId : scrim.tBId;
-            if (winsA > winsB) scoreScrimA++; else scoreScrimB++;
+            if (!setsDoRound.length) return;
+            const empate = winsA === winsB;
+            const vencedorRound = empate ? null : (winsA > winsB ? scrim.tAId : scrim.tBId);
+            if (!empate) {
+                if (winsA > winsB) scoreScrimA++;
+                else scoreScrimB++;
+            }
             const firstSet = setsDoRound[0];
             roundsMD3.push({
-                sets: setsDoRound, vencedor: vencedorRound,
+                sets: setsDoRound, vencedor: vencedorRound, empate: empate,
                 scoreA: winsA, scoreB: winsB,
                 modo: firstSet.modo, mapa: firstSet.mapa,
                 dataFormatada: firstSet.dataFormatada,
@@ -1082,13 +1086,12 @@ function estruturarMD3(dadosPeriodo) {
                 tANome: scrim.tANome, tBNome: scrim.tBNome,
                 firstSet
             });
-            // Inclui todas as partidas do round; anteriormente apenas as
-            // linhas do primeiro set eram repassadas às estatísticas condensadas.
+            // Em empate, preserva o resultado original de cada partida.
             setsDoRound.forEach(set => {
                 (set.linhasOriginais || []).forEach(linha => {
                     dadosMD3Condensados.push({
                         ...linha,
-                        win: linha.id_time === vencedorRound ? '1' : '0'
+                        win: empate ? String(linha.win) : (linha.id_time === vencedorRound ? '1' : '0')
                     });
                 });
             });
@@ -1114,7 +1117,7 @@ function estruturarMD3(dadosPeriodo) {
 
     return {
         dadosCondensados: dadosMD3Condensados,
-        scrimsMD3: scrims.filter(s => s.roundsMD3.length > 0).reverse()
+        scrimsMD3: scrims.filter(s => (s.sets || []).length > 0).reverse()
     };
 }
 
@@ -2289,10 +2292,11 @@ function renderizarDetalheScrim(scrim) {
             <div class="scrim-matches-title">PARTIDAS JOGADAS <span>${scrim.roundsMD3.length}</span></div>
             <div class="scrim-rounds-container" id="rounds-scroll">
         ${scrim.roundsMD3.map((r, i) => {
-            let venceuA = r.vencedor === r.tAId;
-            let corRound = venceuA ? 'var(--winrate-color, #2ecc71)' : 'var(--loss-color, #e74c3c)';
-            let nomeVencedorRound = venceuA ? r.tANome : r.tBNome;
-            let idVencedorRound = venceuA ? r.tAId : r.tBId;
+            const empate = !!r.empate || r.scoreA === r.scoreB;
+            let venceuA = !empate && r.vencedor === r.tAId;
+            let corRound = empate ? 'var(--texto-secundario, #9aa9bd)' : (venceuA ? 'var(--winrate-color, #2ecc71)' : 'var(--loss-color, #e74c3c)');
+            let nomeVencedorRound = empate ? 'EMPATE' : (venceuA ? r.tANome : r.tBNome);
+            let idVencedorRound = empate ? 'unknow' : (venceuA ? r.tAId : r.tBId);
             return `<div class="scrim-round-btn ${i === 0 ? 'active' : ''}" onclick="window.selecionarRoundMD3(${i}, this)" style="flex:0 0 auto; padding: 10px;">
                 <div style="display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px;">
                     <!-- Número do round maior -->
@@ -2328,9 +2332,10 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     const container = document.getElementById('round-view-container');
     if (!container) return;
 
-    let venceuA = roundMD3.vencedor === window.scrimAtual.tAId;
-    let corSetA = venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff';
-    let corSetB = !venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff';
+    const empateRound = !!roundMD3.empate || roundMD3.scoreA === roundMD3.scoreB;
+    let venceuA = !empateRound && roundMD3.vencedor === window.scrimAtual.tAId;
+    let corSetA = empateRound ? '#fff' : (venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff');
+    let corSetB = empateRound ? '#fff' : (!venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff');
 
     let playersA = firstSet.t0Full.map(p => p.player_name), playersB = firstSet.t1Full.map(p => p.player_name);
     const buildIcones = (player, lado) => {
