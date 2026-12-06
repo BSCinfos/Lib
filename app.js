@@ -2100,17 +2100,56 @@ window.registrarTimeCustom = function(idAntigo) {
 function processarScrimesMD3(scrims) {
     scrims = Array.isArray(scrims) ? scrims : [];
     window.currentScrims = scrims;
-    
-    let selectFiltro = document.getElementById('scrims-team-filter');
-    if (selectFiltro) {
-        let timesNaScrim = new Map();
-        scrims.forEach(s => { timesNaScrim.set(s.tANome, s.tAId); timesNaScrim.set(s.tBNome, s.tBId); });
-        let valorAtual = selectFiltro.value || 'todos';
-        selectFiltro.innerHTML = '<option value="todos">Todos os Times (Scrims)</option>';
-        Array.from(timesNaScrim.keys()).sort().forEach(t => { selectFiltro.innerHTML += `<option value="${t}" ${t === valorAtual ? 'selected' : ''}>${t}</option>`; });
-        atualizarDropdownTimesScrims(timesNaScrim, valorAtual);
+    const lista = document.getElementById('scrims-lista');
+    const rawRows = Array.isArray(window.dadosRawFiltradosAvancados) ? window.dadosRawFiltradosAvancados : [];
+    const rawScrimIds = new Set(rawRows.filter(row => String(row.tipo || '').trim().toLowerCase() === 'scrim').map(row => String(row.id_partida || '')).filter(Boolean));
+    window.__BSC_BATTLELOG_DIAGNOSTICS = {
+        region: String(_REGIAO || 'ALL'),
+        filteredRows: rawRows.length,
+        scrimMatchIds: rawScrimIds.size,
+        renderedSeries: scrims.length,
+        renderedSets: scrims.reduce((sum, item) => sum + (Array.isArray(item.sets) ? item.sets.length : 0), 0)
+    };
+
+    // Falha no seletor não pode impedir a lista de partidas de ser desenhada.
+    try {
+        const selectFiltro = document.getElementById('scrims-team-filter');
+        if (selectFiltro) {
+            const timesNaScrim = new Map();
+            scrims.forEach(item => {
+                timesNaScrim.set(item.tANome, item.tAId);
+                timesNaScrim.set(item.tBNome, item.tBId);
+            });
+            const valorAtual = selectFiltro.value || 'todos';
+            selectFiltro.innerHTML = '<option value="todos">Todos os Times (Scrims)</option>';
+            Array.from(timesNaScrim.keys()).sort().forEach(nome => {
+                const option = document.createElement('option');
+                option.value = nome;
+                option.textContent = nome;
+                option.selected = nome === valorAtual;
+                selectFiltro.appendChild(option);
+            });
+            try { atualizarDropdownTimesScrims(timesNaScrim, valorAtual); }
+            catch (erroDropdown) { console.warn('[BATTLELOG] Falha ao atualizar o filtro de times; lista preservada.', erroDropdown); }
+        }
+    } catch (erroFiltro) {
+        console.warn('[BATTLELOG] Falha no filtro de times; lista preservada.', erroFiltro);
     }
-    renderizarListaScrims(scrims);
+
+    try {
+        renderizarListaScrims(scrims);
+        if (!scrims.length && rawScrimIds.size && lista) {
+            lista.innerHTML = '<p style="padding:20px;color:var(--texto-secundario);font-weight:bold;grid-column:1/-1;text-align:center;"></p>';
+            lista.firstElementChild.textContent = rawScrimIds.size + ' partidas do tipo scrim estão no histórico, mas nenhuma série passou pela estruturação. Diagnóstico disponível no console em window.__BSC_BATTLELOG_DIAGNOSTICS.';
+            console.error('[BATTLELOG] Partidas brutas encontradas, mas nenhuma série foi montada.', window.__BSC_BATTLELOG_DIAGNOSTICS);
+        }
+    } catch (erroRender) {
+        console.error('[BATTLELOG] Falha ao renderizar partidas:', erroRender, window.__BSC_BATTLELOG_DIAGNOSTICS);
+        if (lista) {
+            lista.innerHTML = '<p style="padding:20px;color:var(--texto-secundario);font-weight:bold;grid-column:1/-1;text-align:center;"></p>';
+            lista.firstElementChild.textContent = 'Falha ao montar os cards do BATTLELOG: ' + String(erroRender && erroRender.message || erroRender);
+        }
+    }
 }
 
 function resumoVisualScrim(scrim) {
