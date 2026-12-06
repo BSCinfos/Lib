@@ -64,7 +64,7 @@
     });
     ordenados = Array.from(matches.values()).sort(function (a, b) { return a.ts - b.ts; });
 
-    // Game = série entre os mesmos dois times, com intervalo de até 2h entre sets (mesma regra do app.js).
+    // Série = sequência de games entre os mesmos dois times, com intervalo de até 2h.
     series = [];
     var abertas = new Map();
     ordenados.forEach(function (m) {
@@ -167,7 +167,7 @@
     if (st.modo && !modos.has(st.modo)) st.modo = '';
     if (st.mapa && !mapas.has(st.mapa)) st.mapa = '';
 
-    // Games (séries) e Sets que correspondem aos demais filtros
+    // Séries MD3/MD5 e games individuais que correspondem aos demais filtros
     var base = escopo.filter(casa);
     var baseIds = new Set(base.map(function (m) { return m.id; }));
     var gs = [];
@@ -302,7 +302,7 @@
     corpo.appendChild(campo('Modo', ui.modo));
     corpo.appendChild(campo('Mapa', ui.mapa));
     corpo.appendChild(campo('Game (partida inteira)', ui.game));
-    corpo.appendChild(campo('Set (sets do filtro)', ui.set, ui.dicaLista));
+    corpo.appendChild(campo('Série (MD3/MD5)', ui.set, ui.dicaLista));
     corpo.appendChild(campo('Tipo', ui.tipo));
     corpo.appendChild(campo('Amostra mínima de picks', ui.amostra));
 
