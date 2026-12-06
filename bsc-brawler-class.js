@@ -177,8 +177,10 @@
       }).join('') : '<p class="bscbc-muted">Sem dados disponíveis.</p>') + '</section>';
   }
   function brawlerLogoMarkup(name) {
-    var slug = norm(name);
-    return '<img class="bscbc-brawler-logo" src="brawlers/' + esc(slug) + '.png" alt="' + esc(name) +
+    var slug = norm(name), b = catalog[slug];
+    // Usa diretamente o PIN do catálogo (CDN); o PNG local fica como fallback.
+    var src = b ? pinUrl(b) : 'brawlers/' + slug + '.png';
+    return '<img class="bscbc-brawler-logo" src="' + esc(src) + '" alt="' + esc(name) +
       '" title="' + esc(name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
   }
   function brawlerCard(name, sub) {
