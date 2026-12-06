@@ -716,15 +716,19 @@
   function loadData() {
     if (dataPromise) return dataPromise;
     dataPromise = Promise.all([
-      loadJson(API + '/v1/brawlers').catch(function () { return loadJson('brawlapi_brawlers.json'); }),
+      loadJson(API + '/v1/brawlers').catch(function () { return []; }),
+      loadJson('brawlapi_brawlers.json').catch(function () { return []; }),
       loadJson(API + '/game/csv_logic/characters').catch(function () { return {}; }),
       loadJson(API + '/game/csv_logic/skills').catch(function () { return {}; }),
       loadJson(API + '/game/csv_logic/class_archetypes').catch(function () { return {}; })
     ]).then(function (res) {
+      // Catálogo local + API: o local garante novos assets mesmo se o endpoint
+      // ainda não publicou o Brawler; a API tem prioridade nos dados atualizados.
+      ingestBrawlers(res[1]);
       ingestBrawlers(res[0]);
-      chars = res[1] || {};
-      skills = res[2] || {};
-      buildClassIconIds(res[3] || {});
+      chars = res[2] || {};
+      skills = res[3] || {};
+      buildClassIconIds(res[4] || {});
       ready = true;
       if (!Object.keys(catalog).length) throw new Error('Catálogo de Brawlers vazio.');
       return true;
