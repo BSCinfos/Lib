@@ -347,7 +347,7 @@
         if(!seriesByPair.has(key))seriesByPair.set(key,[]);
         seriesByPair.get(key).push(set);
       });
-      seriesByPair.forEach(function(pairGames){
+      seriesByPair.forEach(function(pairGames,pairKey){
         var games=pairGames.slice().sort(function(a,b){return (a.timestamp||0)-(b.timestamp||0);}),cluster=[];
         function finishSeries(){
           if(!cluster.length)return;
@@ -355,19 +355,35 @@
           cluster.forEach(function(game){
             if(game.winner)winsByTeam.set(game.winner,(winsByTeam.get(game.winner)||0)+1);
           });
-          cluster.forEach(function(game){
-            seriesBySetId.set(String(game.id),{
-              played:cluster.length,
-              scoreA:winsByTeam.get(game.teamA.id)||0,
-              scoreB:winsByTeam.get(game.teamB.id)||0
+          var scoreValues=Array.from(winsByTeam.values());
+          var highestScore=scoreValues.length?Math.max.apply(null,scoreValues):0;
+
+          // Os exemplos representam séries MD3 concluídas: encerra quando
+          // uma das equipes alcança duas vitórias. Sets soltos/incompletos
+          // não são apresentados como se fossem uma partida encerrada.
+          if(highestScore>=2){
+            var seriesId=pairKey+'::'+String(cluster[0].id);
+            cluster.forEach(function(game){
+              seriesBySetId.set(String(game.id),{
+                id:seriesId,
+                played:cluster.length,
+                scoreA:winsByTeam.get(game.teamA.id)||0,
+                scoreB:winsByTeam.get(game.teamB.id)||0,
+                completed:true
+              });
             });
-          });
+          }
           cluster=[];
         }
         games.forEach(function(game){
           var previous=cluster.length?cluster[cluster.length-1]:null;
           if(previous&&(game.timestamp||0)-(previous.timestamp||0)>2*60*60*1000)finishSeries();
           cluster.push(game);
+          if(game.winner){
+            var winsSoFar=0;
+            cluster.forEach(function(entry){if(entry.winner===game.winner)winsSoFar++;});
+            if(winsSoFar>=2)finishSeries();
+          }
         });
         finishSeries();
       });
@@ -416,7 +432,7 @@
           if(!set.winner)continue;
           var won=set.winner===own.id;
           opp.picks.forEach(function(enemy){
-            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,winExamples:[],lossExamples:[],seenMatches:{}});
+            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,winExamples:[],lossExamples:[],seenMatches:{},seenExampleSeries:{}});
             var matchKey=String(set.id||si);
             // Um set só conta uma vez para cada confronto de brawlers, mesmo
             // quando o mesmo brawler aparece dos dois lados da partida.
@@ -424,12 +440,19 @@
             st.seenMatches[matchKey]=true;
             st.matches++;if(won)st.wins++;else st.losses++;
             var list=won?st.winExamples:st.lossExamples;
-            if(list.length<3&&!list.some(function(example){return String(example.id)===String(set.id);})){
+            var seriesInfo=seriesBySetId.get(String(set.id));
+            var seriesExampleId=seriesInfo&&seriesInfo.completed?String(seriesInfo.id):'';
+            // Um exemplo por série, não um exemplo para cada mapa/set da mesma série.
+            // Mantém várias séries disponíveis para poder priorizar placares 2-0.
+            if(seriesExampleId&&!st.seenExampleSeries[seriesExampleId]&&list.length<30){
+              st.seenExampleSeries[seriesExampleId]=true;
               var example=matchupExample(own,opp,won,set);
               example.targetBrawler=name;
               example.counterBrawler=enemy;
               example.ownPicks=own.picks.slice();
               example.enemyPicks=opp.picks.slice();
+              example.seriesId=seriesExampleId;
+              example.seriesCompleted=true;
               list.push(example);
             }
           });
@@ -447,9 +470,21 @@
         if(text(br.brawler_banido).toUpperCase()===target){banCount++;if(br.id_partida)banSets.add(text(br.id_partida));}
         if(bi>0&&bi%1200===0)await yieldUI();
       }
+      function prioritizeSeriesExamples(examples){
+        return examples.slice().sort(function(a,b){
+          function rank(example){
+            var score=String(example.seriesScore||'').split(/[–-]/).map(Number);
+            if(score.length!==2||!Number.isFinite(score[0])||!Number.isFinite(score[1]))return 2;
+            return Math.min(score[0],score[1])===0&&Math.max(score[0],score[1])===2?0:1;
+          }
+          var difference=rank(a)-rank(b);
+          return difference||((b.timestamp||0)-(a.timestamp||0));
+        }).slice(0,3);
+      }
       var matchups=Object.keys(against).map(function(k){
         var st=against[k];
-        return {name:st.name,matches:st.matches,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),winExamples:st.winExamples,lossExamples:st.lossExamples};
+        return {name:st.name,matches:st.matches,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),
+          winExamples:prioritizeSeriesExamples(st.winExamples),lossExamples:prioritizeSeriesExamples(st.lossExamples)};
       }).sort(function(a,b){return b.matches-a.matches;});
       var synergiesTop=Object.keys(synergies).map(function(k){var st=synergies[k];return {name:st.name,matches:st.matches,wins:st.wins,winRate:pct(st.wins,st.matches)};}).sort(function(a,b){return b.matches-a.matches;}).slice(0,5);
       var playerList=Object.keys(playerStats).map(function(k){var p=playerStats[k];return {tag:p.tag,name:p.name,picks:p.picks,wins:p.wins,winRate:pct(p.wins,p.picks)};});
