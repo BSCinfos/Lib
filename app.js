@@ -1035,9 +1035,9 @@ function estruturarMD3(dadosPeriodo) {
         if (!ehTorneio) {
             const timeAReconhecido = timeRosterCompleto(partida.tagsA, partida.tAId);
             const timeBReconhecido = timeRosterCompleto(partida.tagsB, partida.tBId);
-            // Sem pelo menos um lado identificado como equipe acompanhada,
-            // não há evidência suficiente para classificar como scrim pro.
-            if (!timeAReconhecido && !timeBReconhecido) return;
+            // A partida já foi validada como 3v3 pelo histórico oficial do bot.
+            // Não descartamos scrims quando os dois rosters estão incompletos:
+            // identificamos ambos os lados como lineups mistos e os mantemos no Battlelog.
             if (!timeAReconhecido) marcarLadoMisto(partida, 'A');
             if (!timeBReconhecido) marcarLadoMisto(partida, 'B');
         }
@@ -1612,7 +1612,13 @@ function renderizarDetalhesBrawler(brawler) {
             '<details><summary>Ver até 3 partidas de exemplo</summary><div class="bsc-brawler-counter-examples">' +
             (examples || '<span>Sem exemplos disponíveis.</span>') + '</div></details></article>';
     }
-    api.getBrawlerAnalysis(brawler).then(data => {
+    // Primeiro usa o recorte atual. Se ele contiver uma linha histórica inconsistente,
+    // tenta novamente no histórico bruto da região, preservando o filtro regional.
+    const calculoDetalhes = Promise.resolve().then(() => api.getBrawlerAnalysis(brawler)).catch(erroFiltrado => {
+        console.warn('[BRAWLERS] Falha no recorte atual; tentando o histórico bruto da região:', erroFiltrado);
+        return api.getBrawlerAnalysis(brawler, { filtered: false, region: _REGIAO });
+    });
+    calculoDetalhes.then(data => {
         if (requestId !== window.__BSC_BRAWLER_DETAIL_REQUEST || !painel.isConnected) return;
         if (!data || !data.totalPicks) {
             painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
@@ -1653,11 +1659,14 @@ function renderizarDetalhesBrawler(brawler) {
             '<section class="bsc-brawler-detail-section"><h3>COUNTERADO POR</h3>' + counterados + '</section></div>' +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
-        if (window.BSC_ASSETS) window.BSC_ASSETS.decorar(painel);
+        try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.decorar === 'function') window.BSC_ASSETS.decorar(painel); }
+        catch (decorError) { console.warn('[BRAWLERS] Dados carregados; falha ao decorar imagens:', decorError); }
     }).catch(error => {
-        console.error('[BRAWLERS] Falha ao calcular detalhes:', error);
-        if (requestId === window.__BSC_BRAWLER_DETAIL_REQUEST && painel.isConnected)
-            painel.innerHTML = '<div class="placeholder-text">Não foi possível carregar os detalhes. Tente novamente.</div>';
+        console.error('[BRAWLERS] Falha ao calcular/renderizar detalhes:', error);
+        if (requestId === window.__BSC_BRAWLER_DETAIL_REQUEST && painel.isConnected) {
+            const motivo = error && error.message ? String(error.message) : 'erro desconhecido';
+            painel.innerHTML = '<div class="placeholder-text" style="padding:18px;">Não foi possível carregar os detalhes. <small style="display:block;margin-top:6px;opacity:.7;">' + esc(motivo).slice(0,220) + '</small></div>';
+        }
     });
 }
 
