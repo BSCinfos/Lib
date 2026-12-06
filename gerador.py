@@ -65,78 +65,78 @@ COLUNAS_BANS = ["id_partida", "regiao", "mapa", "modo", "id_time", "nome_time", 
 # para escrever em arquivos do servidor/repositório — então a sincronização desse arquivo .py
 # (que roda separadamente, minerando dados via API) precisa desse passo manual de copiar/colar.
 MAPEAMENTO_PLAYERS = {
-#        "#": {"nome": "", "id_time": "", "nome_time": "", "regiao": ""},
+#        "#TAG": {"id_time": "", "nome_time": "", "regiao": ""},
         
 # SA  
-        "#YGQYGCR": {"nome": "BH|Portox", "id_time": "BH", "nome_time": "BH ESPORTS", "regiao": "SA"},
-        "#JQ8LLLY": {"nome": "LOUD|FireCrow", "id_time": "LOUD", "nome_time": "LOUD", "regiao": "SA"},
-        "#JVRCVJ9Q": {"nome": "OCX|Pekka", "id_time": "OCX", "nome_time": "OCX DIVISION", "regiao": "SA"},
-        "#PJPL0QY9": {"nome": "DZ|Bradbari", "id_time": "DZ", "nome_time": "DAYCARE ZERO", "regiao": "SA"},
-        "#22PGQU98R": {"nome": "ZRT|Todd", "id_time": "ZRT", "nome_time": "ZURITA GANG", "regiao": "SA"},
-        "#CQLR0Y80": {"nome": "NS|Tufa", "id_time": "NS", "nome_time": "NINGUÉM SEGURA", "regiao": "SA"},
-        "#2GV09VJJP": {"nome": "FireMirillo", "id_time": "AL", "nome_time": "ACRE LOVERS", "regiao": "SA"},
-        "#9QCJPL20": {"nome": "OS|Golden", "id_time": "OS", "nome_time": "OLIMPO SQUAD", "regiao": "SA"},
-        "#CPPV2PQG": {"nome": "GDT| MeliodasGod🐐", "id_time": "GDT", "nome_time": "GORDITOS", "regiao": "SA"},
-        "#P8RQ90UY9": {"nome": "ZTH|VitorKing👑", "id_time": "ZTH", "nome_time": "ZHETIAN", "regiao": "SA"},
-        "#R2LR2QLG": {"nome": "RED|Mohtep", "id_time": "RED", "nome_time": "RED CANIDS", "regiao": "SA"},
-        "#9Q22C88V8": {"nome": "CB|Bielz", "id_time": "CB", "nome_time": "CRECHE BRAWL", "regiao": "SA"},
-        "#GJPVYUQG": {"nome": "QQQ|Deykonn", "id_time": "QQQ", "nome_time": "QUIERO QUE QUE", "regiao": "SA"},
-        "#JCGGGQUP": {"nome": "NX|Sagaz", "id_time": "NX", "nome_time": "NOXIUM E-SPORTS", "regiao": "SA"},
-        "#YY9RY0UGC": {"nome": "awk hate you", "id_time": "YX", "nome_time": "YRONIX", "regiao": "SA"},
-        "#8RCCV9RLC": {"nome": "Brawlerzin", "id_time": "RDC", "nome_time": "RADICAL", "regiao": "SA"},
-        "#C0LCP8P2": {"nome": "Hiro ❥", "id_time": "FA", "nome_time": "F/A", "regiao": "SA"},
-        "#8LYVRR2U2": {"nome": "Quese", "id_time": "PHX", "nome_time": "PHOENIX ACADEMY", "regiao": "SA"},
-        "#2YG2L9JYLV": {"nome": "Kevyn", "id_time": "F/A", "nome_time": "MOTOROLOS F/A", "regiao": "SA"},
+        "#YGQYGCR": {"id_time": "BH", "nome_time": "BH ESPORTS", "regiao": "SA"},
+        "#JQ8LLLY": {"id_time": "LOUD", "nome_time": "LOUD", "regiao": "SA"},
+        "#JVRCVJ9Q": {"id_time": "OCX", "nome_time": "OCX DIVISION", "regiao": "SA"},
+        "#PJPL0QY9": {"id_time": "DZ", "nome_time": "DAYCARE ZERO", "regiao": "SA"},
+        "#22PGQU98R": {"id_time": "ZRT", "nome_time": "ZURITA GANG", "regiao": "SA"},
+        "#CQLR0Y80": {"id_time": "NS", "nome_time": "NINGUÉM SEGURA", "regiao": "SA"},
+        "#2GV09VJJP": {"id_time": "AL", "nome_time": "ACRE LOVERS", "regiao": "SA"},
+        "#9QCJPL20": {"id_time": "OS", "nome_time": "OLIMPO SQUAD", "regiao": "SA"},
+        "#CPPV2PQG": {"id_time": "GDT", "nome_time": "GORDITOS", "regiao": "SA"},
+        "#P8RQ90UY9": {"id_time": "ZTH", "nome_time": "ZHETIAN", "regiao": "SA"},
+        "#R2LR2QLG": {"id_time": "RED", "nome_time": "RED CANIDS", "regiao": "SA"},
+        "#9Q22C88V8": {"id_time": "CB", "nome_time": "CRECHE BRAWL", "regiao": "SA"},
+        "#GJPVYUQG": {"id_time": "QQQ", "nome_time": "QUIERO QUE QUE", "regiao": "SA"},
+        "#JCGGGQUP": {"id_time": "NX", "nome_time": "NOXIUM E-SPORTS", "regiao": "SA"},
+        "#YY9RY0UGC": {"id_time": "YX", "nome_time": "YRONIX", "regiao": "SA"},
+        "#8RCCV9RLC": {"id_time": "RDC", "nome_time": "RADICAL", "regiao": "SA"},
+        "#C0LCP8P2": {"id_time": "FA", "nome_time": "F/A", "regiao": "SA"},
+        "#8LYVRR2U2": {"id_time": "PHX", "nome_time": "PHOENIX ACADEMY", "regiao": "SA"},
+        "#2YG2L9JYLV": {"id_time": "F/A", "nome_time": "MOTOROLOS F/A", "regiao": "SA"},
 
 # NA
-        "#LVRRYPV": {"nome": "KDS|Bobby", "id_time": "KDS", "nome_time": "KDS", "regiao": "NA"},
-        "#82RCQCVG": {"nome": "TRB|Lxffy", "id_time": "TRB", "nome_time": "TRIBE GAMING", "regiao": "NA"},
-        "#YUJ8PJ0LR": {"nome": "Snoiy", "id_time": "TE", "nome_time": "TEAM ELEKTROS", "regiao": "NA"},
-        "#VPVLG2": {"nome": "Tyrant", "id_time": "HML", "nome_time": "F/A HOMELESS", "regiao": "NA"},
-        "#GVLRUG9Q": {"nome": "PaiN", "id_time": "NOVA", "nome_time": "NOVA", "regiao": "NA"},
-        "#QURVLPG": {"nome": "Ezlivi", "id_time": "VTC", "nome_time": "VATIC", "regiao": "NA"},
-        "#2Q028GQQP": {"nome": "LGCY|Zeus", "id_time": "LGCY", "nome_time": "LEGACY", "regiao": "NA"},
-        "#8UL0U08V": {"nome": "Winq", "id_time": "UTP", "nome_time": "UTOPIA", "regiao": "NA"},
-        "#VJUQ0Y": {"nome": "AMN|chino ᛪ༙", "id_time": "AMN", "nome_time": "AMNESIA", "regiao": "NA"},
-        "#R80QRP0G": {"nome": "Squeezy", "id_time": "PFZ", "nome_time": "PFZ", "regiao": "NA"},
+        "#LVRRYPV": {"id_time": "KDS", "nome_time": "KDS", "regiao": "NA"},
+        "#82RCQCVG": {"id_time": "TRB", "nome_time": "TRIBE GAMING", "regiao": "NA"},
+        "#YUJ8PJ0LR": {"id_time": "TE", "nome_time": "TEAM ELEKTROS", "regiao": "NA"},
+        "#VPVLG2": {"id_time": "HML", "nome_time": "F/A HOMELESS", "regiao": "NA"},
+        "#GVLRUG9Q": {"id_time": "NOVA", "nome_time": "NOVA", "regiao": "NA"},
+        "#QURVLPG": {"id_time": "VTC", "nome_time": "VATIC", "regiao": "NA"},
+        "#2Q028GQQP": {"id_time": "LGCY", "nome_time": "LEGACY", "regiao": "NA"},
+        "#8UL0U08V": {"id_time": "UTP", "nome_time": "UTOPIA", "regiao": "NA"},
+        "#VJUQ0Y": {"id_time": "AMN", "nome_time": "AMNESIA", "regiao": "NA"},
+        "#R80QRP0G": {"id_time": "PFZ", "nome_time": "PFZ", "regiao": "NA"},
         #"#": {"nome": "", "id_time": "", "nome_time": "", "regiao": "NA"},
 # EMEA
-        "#P2808PRC": {"nome": "FUT|Nob?", "id_time": "FUT", "nome_time": "FUT ESPORTS", "regiao": "EMEA"},
-        "#2VJCCCQGP": {"nome": "NAVI|GeRo", "id_time": "NAVI", "nome_time": "NAVI", "regiao": "EMEA"},
-        "#YQUCCJ2": {"nome": "HMB|Symantec", "id_time": "HMB", "nome_time": "HMBLE", "regiao": "EMEA"},
-        "#29VRJU08C": {"nome": "SK|Yoko", "id_time": "SK", "nome_time": "SK GAMING", "regiao": "EMEA"},
-        "#88Y8UGPG": {"nome": "TLF|Rup", "id_time": "TLF", "nome_time": "TLF", "regiao": "EMEA"},
-        "#90CUVVL2R": {"nome": "SxS|Biso🍥", "id_time": "SxS", "nome_time": "SXS", "regiao": "EMEA"},
-        "#PCPRPJV": {"nome": "TH|IKaoss", "id_time": "TH", "nome_time": "TEAM HERETICS", "regiao": "EMEA"},
-        "#2Q892QVU": {"nome": "TTM|Maru", "id_time": "TTM", "nome_time": "REPLY TOTEM", "regiao": "EMEA"},
-        "#9PQQ8GQQ": {"nome": "NOVO|Filippo", "id_time": "NOVO", "nome_time": "NOVO ESPORTS", "regiao": "EMEA"},
-        "#PLV89CGP": {"nome": "BIG|Salty🥥", "id_time": "BIG", "nome_time": "BIG", "regiao": "EMEA"},
-        "#8UR02QQL2": {"nome": "TLB|SanFire", "id_time": "TLB", "nome_time": "TALENTS LAB", "regiao": "EMEA"},
-        "#82GG2RLQG": {"nome": "FUT|ZeyroX", "id_time": "FUTA", "nome_time": "FUT ACADEMY", "regiao": "EMEA"},
-        "#2YYJYPCL": {"nome": "KBP|Tomzy", "id_time": "KBP", "nome_time": "F/A KEBAP", "regiao": "EMEA"},
-        "#LLV82LQPU": {"nome": "REV|Fayelo", "id_time": "REV", "nome_time": "REVERSO HIVE", "regiao": "EMEA"},
-        "#20L88L2J": {"nome": "CGN|LeNain", "id_time": "CGN", "nome_time": "CGN", "regiao": "EMEA"},
+        "#P2808PRC": {"id_time": "FUT", "nome_time": "FUT ESPORTS", "regiao": "EMEA"},
+        "#2VJCCCQGP": {"id_time": "NAVI", "nome_time": "NAVI", "regiao": "EMEA"},
+        "#YQUCCJ2": {"id_time": "HMB", "nome_time": "HMBLE", "regiao": "EMEA"},
+        "#29VRJU08C": {"id_time": "SK", "nome_time": "SK GAMING", "regiao": "EMEA"},
+        "#88Y8UGPG": {"id_time": "TLF", "nome_time": "TLF", "regiao": "EMEA"},
+        "#90CUVVL2R": {"id_time": "SxS", "nome_time": "SXS", "regiao": "EMEA"},
+        "#PCPRPJV": {"id_time": "TH", "nome_time": "TEAM HERETICS", "regiao": "EMEA"},
+        "#2Q892QVU": {"id_time": "TTM", "nome_time": "REPLY TOTEM", "regiao": "EMEA"},
+        "#9PQQ8GQQ": {"id_time": "NOVO", "nome_time": "NOVO ESPORTS", "regiao": "EMEA"},
+        "#PLV89CGP": {"id_time": "BIG", "nome_time": "BIG", "regiao": "EMEA"},
+        "#8UR02QQL2": {"id_time": "TLB", "nome_time": "TALENTS LAB", "regiao": "EMEA"},
+        "#82GG2RLQG": {"id_time": "FUTA", "nome_time": "FUT ACADEMY", "regiao": "EMEA"},
+        "#2YYJYPCL": {"id_time": "KBP", "nome_time": "F/A KEBAP", "regiao": "EMEA"},
+        "#LLV82LQPU": {"id_time": "REV", "nome_time": "REVERSO HIVE", "regiao": "EMEA"},
+        "#20L88L2J": {"id_time": "CGN", "nome_time": "CGN", "regiao": "EMEA"},
 # EMEA
         
 # EA
-        "#9ULYPV8": {"nome": "CR|Tensai", "id_time": "CR", "nome_time": "CRAZY RACCOON", "regiao": "EA"},
-        "#8Y98Q8U": {"nome": "ZETA|Sitetampo", "id_time": "ZETA", "nome_time": "ZETA DIVISION", "regiao": "EA"},
-        "#J99YU9QY": {"nome": "SKC|Kuru", "id_time": "SKCEA", "nome_time": "SKC EA", "regiao": "EA"},
-        "#2RQQ9PGC": {"nome": "IGM|Shigemyon", "id_time": "IGM", "nome_time": "IGNUM", "regiao": "EA"},
-        "#LJ0288PRG": {"nome": "AXIS|Terry", "id_time": "AXIS", "nome_time": "AXIS", "regiao": "EA"},
-        "#82CJYJPG2": {"nome": "RVL|Yutapin", "id_time": "RVL", "nome_time": "RIVAL", "regiao": "EA"},
-        "#29UGLJV2G": {"nome": "RC|Levi", "id_time": "RC", "nome_time": "REJECT", "regiao": "EA"},
-        "#28PU0P9L0": {"nome": "FL|Achapi", "id_time": "FL", "nome_time": "FENNEL", "regiao": "EA"},
-        "#80YVJGRY": {"nome": "INS|Mahochi", "id_time": "INS", "nome_time": "INSOMNIA", "regiao": "EA"},
-        "#89UUQLJCC": {"nome": "FZ|Toridesu", "id_time": "FZ", "nome_time": "FRENZY", "regiao": "EA"},
-        "#8G982C80L": {"nome": "WWL|Gon", "id_time": "WWL", "nome_time": "WWL", "regiao": "EA"}, 
+        "#9ULYPV8": {"id_time": "CR", "nome_time": "CRAZY RACCOON", "regiao": "EA"},
+        "#8Y98Q8U": {"id_time": "ZETA", "nome_time": "ZETA DIVISION", "regiao": "EA"},
+        "#J99YU9QY": {"id_time": "SKCEA", "nome_time": "SKC EA", "regiao": "EA"},
+        "#2RQQ9PGC": {"id_time": "IGM", "nome_time": "IGNUM", "regiao": "EA"},
+        "#LJ0288PRG": {"id_time": "AXIS", "nome_time": "AXIS", "regiao": "EA"},
+        "#82CJYJPG2": {"id_time": "RVL", "nome_time": "RIVAL", "regiao": "EA"},
+        "#29UGLJV2G": {"id_time": "RC", "nome_time": "REJECT", "regiao": "EA"},
+        "#28PU0P9L0": {"id_time": "FL", "nome_time": "FENNEL", "regiao": "EA"},
+        "#80YVJGRY": {"id_time": "INS", "nome_time": "INSOMNIA", "regiao": "EA"},
+        "#89UUQLJCC": {"id_time": "FZ", "nome_time": "FRENZY", "regiao": "EA"},
+        "#8G982C80L": {"id_time": "WWL", "nome_time": "WWL", "regiao": "EA"}, 
         #"#": {"nome": "", "id_time": "", "nome_time": "", "regiao": "EA"},
 # CN
-        "#2V9P902P99": {"nome": "AXR|Coldrink", "id_time": "AXR", "nome_time": "ACE XERO", "regiao": "CN"},
-        "#2V9PP02U98": {"nome": "TOC|X P R", "id_time": "TOC", "nome_time": "TOC", "regiao": "CN"},
-        "#2QR09U8UJQ": {"nome": "TL|Engine", "id_time": "TL", "nome_time": "TOXIC LOTUS", "regiao": "CN"},
-        "#8CQURRJJY": {"nome": "RNTX|Sergant", "id_time": "RNTX", "nome_time": "REVENANT", "regiao": "CN"},
-        "#9GGU9C9Y": {"nome": "SLG|Trashânt 🐯", "id_time": "SLG", "nome_time": "SLG", "regiao": "CN"},
+        "#2V9P902P99": {"id_time": "AXR", "nome_time": "ACE XERO", "regiao": "CN"},
+        "#2V9PP02U98": {"id_time": "TOC", "nome_time": "TOC", "regiao": "CN"},
+        "#2QR09U8UJQ": {"id_time": "TL", "nome_time": "TOXIC LOTUS", "regiao": "CN"},
+        "#8CQURRJJY": {"id_time": "RNTX", "nome_time": "REVENANT", "regiao": "CN"},
+        "#9GGU9C9Y": {"id_time": "SLG", "nome_time": "SLG", "regiao": "CN"},
 
 }
 
@@ -221,6 +221,115 @@ def validar_resultado_batalha(battle, teams, tag_consultada):
     lado_jogador = ocorrencias[0]
     vencedor = lado_jogador if resultado == "victory" else 1 - lado_jogador
     return vencedor, "confirmado"
+
+
+def normalizar_chave_partida(valor):
+    return re.sub(r"\s+", " ", str(valor or "").strip()).casefold()
+
+
+def assinatura_partida(battle_time, modo, mapa, teams):
+    """
+    Assinatura independente da ordem em que a API devolve os lados/jogadores.
+    Mantém a separação entre os dois times para não colapsar partidas diferentes.
+    """
+    timestamp = str(battle_time or "").strip().split(".")[0].rstrip("Z")
+    lados = []
+    for time in teams or []:
+        participantes = []
+        for jogador in time or []:
+            tag = str(jogador.get("tag") or "").strip().upper()
+            pick = nome_brawler(jogador.get("brawler", {}))
+            if tag:
+                participantes.append(tag + ":" + normalizar_chave_partida(pick))
+        lados.append("&".join(sorted(participantes)))
+    return "|".join([
+        timestamp,
+        normalizar_chave_partida(modo),
+        normalizar_chave_partida(mapa),
+        "||".join(sorted(lados))
+    ])
+
+
+def assinatura_historica(pid, grupo):
+    """Reconstrói a mesma assinatura a partir das seis linhas já armazenadas."""
+    if grupo is None or grupo.empty:
+        return ""
+    linhas = grupo.drop_duplicates(subset=["player_tag"], keep="last")
+    if len(linhas) != 6:
+        return ""
+    timestamp = str(pid or "").split("_", 1)[0].strip().rstrip("Z")
+    primeira = linhas.iloc[0]
+    modo = primeira.get("modo", "")
+    mapa = primeira.get("mapa", "")
+    lados_por_time = {}
+    for _, linha in linhas.iterrows():
+        id_time = str(linha.get("id_time") or "").strip().upper()
+        tag = str(linha.get("player_tag") or "").strip().upper()
+        pick = normalizar_chave_partida(linha.get("pick", ""))
+        if not id_time or not tag:
+            return ""
+        lados_por_time.setdefault(id_time, []).append(tag + ":" + pick)
+    lados = ["&".join(sorted(participantes)) for participantes in lados_por_time.values()]
+    if len(lados) != 2:
+        return ""
+    return "|".join([
+        timestamp,
+        normalizar_chave_partida(modo),
+        normalizar_chave_partida(mapa),
+        "||".join(sorted(lados))
+    ])
+
+
+def atualizar_nicks_historicos(nicks_atuais):
+    """Aplica o nick mais recente obtido nos battlelogs em todas as linhas históricas."""
+    if not nicks_atuais or not os.path.exists(ARQUIVO_BRUTO):
+        return 0
+    try:
+        df = pd.read_csv(ARQUIVO_BRUTO, dtype=str).fillna("")
+    except Exception as erro:
+        raise RuntimeError(f"Não foi possível atualizar os nicks históricos: {erro}")
+    if df.empty:
+        return 0
+
+    nomes = {}
+    for tag, registro in nicks_atuais.items():
+        nick = str(registro[1] if isinstance(registro, (tuple, list)) else registro or "").strip()
+        chave = str(tag or "").strip().upper()
+        if chave and nick:
+            nomes[chave if chave.startswith("#") else "#" + chave] = nick
+
+    alteracoes = 0
+    if "player_tag" in df.columns and "player_name" in df.columns:
+        tags_coluna = df["player_tag"].astype(str).str.strip().str.upper()
+        for tag, nick in nomes.items():
+            mask = tags_coluna == tag
+            alteracoes += int((df.loc[mask, "player_name"] != nick).sum())
+            df.loc[mask, "player_name"] = nick
+
+    if "id_players" in df.columns and "name_players" in df.columns:
+        atualizados = []
+        for _, linha in df.iterrows():
+            tags = [x.strip().upper() for x in str(linha.get("id_players", "")).split(";")]
+            nicks = [x.strip() for x in str(linha.get("name_players", "")).split(";")]
+            if len(nicks) < len(tags):
+                nicks.extend([""] * (len(tags) - len(nicks)))
+            mudou = False
+            for index, tag in enumerate(tags):
+                chave = tag if tag.startswith("#") else "#" + tag
+                if chave in nomes and nicks[index] != nomes[chave]:
+                    nicks[index] = nomes[chave]
+                    mudou = True
+            atualizados.append(";".join(nicks))
+            if mudou:
+                alteracoes += 1
+        df["name_players"] = atualizados
+
+    if alteracoes:
+        tmp = ARQUIVO_BRUTO + ".tmp"
+        df.to_csv(tmp, index=False)
+        os.replace(tmp, ARQUIVO_BRUTO)
+    print(f"[NICKS] Nomes atuais sincronizados no histórico: {alteracoes} alterações.")
+    return alteracoes
 
 
 def atualizar_rosters_automaticos():
@@ -315,7 +424,7 @@ def atualizar_rosters_automaticos():
             ]
 
             saida[tag_principal] = {
-                "nome": nome_principal or (str(info.get("nome", "Player")).split("|")[-1].strip() or "Player"),
+                "nome": nome_principal or (str(tag_principal)),
                 "id_time": info.get("id_time", "UNK"),
                 "nome_time": info.get("nome_time", "Unknow"),
                 "regiao": info.get("regiao", "SA"),
@@ -325,11 +434,7 @@ def atualizar_rosters_automaticos():
     # Mesmo que o histórico esteja vazio, mantém todos os IDs cadastrados no gerador.
     for tag_principal, info in MAPEAMENTO_PLAYERS.items():
         if tag_principal not in saida:
-            nome_fallback = str(info.get("nome", "Player"))
-            # O mapeamento pode estar no formato "TIME|Nick". No roster
-            # queremos somente o nick, não a sigla do time.
-            if "|" in nome_fallback:
-                nome_fallback = nome_fallback.split("|")[-1].strip() or "Player"
+            nome_fallback = str(tag_principal)
             saida[tag_principal] = {
                 "nome": nome_fallback,
                 "id_time": info.get("id_time", "UNK"),
@@ -528,7 +633,7 @@ def minerar_dados(forcar=False):
                                 tags = re.findall(r'#[A-Z0-9]{6,10}', game_accs)
                                 for tag in tags:
                                     if tag not in MAPEAMENTO_PLAYERS:
-                                        MAPEAMENTO_PLAYERS[tag] = {"nome": "Player", "id_time": f"TRN_{t_id}", "nome_time": "Time Torneio", "regiao": "SA"}
+                                        MAPEAMENTO_PLAYERS[tag] = {"id_time": f"TRN_{t_id}", "nome_time": "Time Torneio", "regiao": "SA"}
                                     tags_torneio.add(tag)
                     except Exception as e:
                         print(f"Erro Matcherino {t_id}: {e}")
@@ -536,11 +641,18 @@ def minerar_dados(forcar=False):
     TAG_PARA_REGIAO = {t: i.get("regiao", "SA") for t, i in MAPEAMENTO_PLAYERS.items()}
 
     ids_registrados, ids_bans = set(), set()
+    assinaturas_registradas = {}
     if os.path.exists(ARQUIVO_BRUTO):
         try:
-            df = pd.read_csv(ARQUIVO_BRUTO)
-            if "id_partida" in df.columns: ids_registrados = set(df["id_partida"].dropna().astype(str).unique())
-        except: pass
+            df = pd.read_csv(ARQUIVO_BRUTO, dtype=str).fillna("")
+            if "id_partida" in df.columns:
+                ids_registrados = set(df["id_partida"].dropna().astype(str).unique())
+                for pid, grupo in df.groupby("id_partida", sort=False):
+                    assinatura = assinatura_historica(pid, grupo)
+                    if assinatura:
+                        assinaturas_registradas[assinatura] = str(pid)
+        except Exception as erro:
+            print(f"[HISTÓRICO] Não foi possível reconstruir as assinaturas existentes: {erro}")
 
     if os.path.exists(ARQUIVO_BANS):
         try:
@@ -551,6 +663,7 @@ def minerar_dados(forcar=False):
     novas_picks, novos_bans = [], []
     resultados_verificados = {}
     resultados_conflitantes = set()
+    nicks_atuais = {}
     headers_api = {"Authorization": f"Bearer {API_KEY}"}
     print(f"[CHAVE] Usando a chave {CHAVE_ATUAL_NUM} de {len(CHAVES_API)} configurada(s) (revezamento a cada {INTERVALO_LEITURA_MIN} min).")
     falhas_de_chave = 0
@@ -573,7 +686,7 @@ def minerar_dados(forcar=False):
         stats['total_players'] += 1
 
         stats_jogadores[tag_busca] = {
-            'nome': info_busca.get('nome', 'Player'),
+            'nome': tag_busca,
             'lidas': 0,
             'validas_3v3': 0,
             'novas': 0,
@@ -615,6 +728,20 @@ def minerar_dados(forcar=False):
                 if len(teams) != 2 or len(teams[0]) != 3 or len(teams[1]) != 3:
                     stats['items_nao_3v3'] += 1
                     continue
+
+                battle_time_name = str(item.get("battleTime") or "")
+                tag_consultada = str(tag_busca or "").strip().upper()
+                for lado in teams:
+                    for jogador in lado:
+                        tag_jogador = str(jogador.get("tag") or "").strip().upper()
+                        nick_jogador = str(jogador.get("name") or "").strip()
+                        if not tag_jogador or not nick_jogador:
+                            continue
+                        anterior_nick = nicks_atuais.get(tag_jogador)
+                        if not anterior_nick or battle_time_name >= anterior_nick[0]:
+                            nicks_atuais[tag_jogador] = (battle_time_name, nick_jogador)
+                        if tag_jogador == tag_consultada:
+                            stats_jogadores[tag_busca]["nome"] = nick_jogador
 
                 vencedor_idx, status_resultado = validar_resultado_batalha(
                     battle, teams, tag_busca
@@ -679,21 +806,30 @@ def minerar_dados(forcar=False):
                     continue
 
                 time_str = b_time.split(".")[0] if b_time else "00000000T000000"
-                pid = f"{time_str}_{mapa}_{'_'.join(tags_list)}_{'_'.join(brawlers_list)}"
+                pid_legado = f"{time_str}_{mapa}_{'_'.join(tags_list)}_{'_'.join(brawlers_list)}"
+                assinatura = assinatura_partida(b_time, modo, mapa, teams)
+                pid = assinaturas_registradas.get(assinatura, pid_legado)
+                tags_normalizadas = [str(t).strip().upper() for t in tags_list]
+                tags_vencedoras = sorted(
+                    str(p.get("tag") or "").strip().upper()
+                    for p in teams[vencedor_idx]
+                    if str(p.get("tag") or "").strip()
+                )
 
                 observacao = {
-                    "vencedor_idx": vencedor_idx,
-                    "tags": [str(t).strip().upper() for t in tags_list],
+                    "vencedores": tags_vencedoras,
+                    "tags": sorted(tags_normalizadas),
                     "resultado": str(battle.get("result") or "").strip().lower(),
                 }
                 anterior = resultados_verificados.get(pid)
                 if anterior and (
-                    anterior["vencedor_idx"] != observacao["vencedor_idx"]
+                    anterior["vencedores"] != observacao["vencedores"]
                     or anterior["tags"] != observacao["tags"]
                 ):
                     resultados_conflitantes.add(pid)
                 else:
                     resultados_verificados[pid] = observacao
+                assinaturas_registradas[assinatura] = pid
 
                 # Resultado já foi validado considerando o lado do jogador consultado.
                 reg_final = "/".join(sorted({TAG_PARA_REGIAO.get(t, sigla_busca) for t in tags_list}))
@@ -714,7 +850,7 @@ def minerar_dados(forcar=False):
                     stats['items_novos'] += 1
                     stats_jogadores[tag_busca]['novas'] += 1
                     for i in range(6):
-                        venceu = 1 if (i // 3) == vencedor_idx else 0
+                        venceu = 1 if str(tags_list[i]).strip().upper() in set(tags_vencedoras) else 0
                         id_t, nm_t = (t0_id, t0_nome) if i < 3 else (t1_id, t1_nome)
                         novas_picks.append([
                             pid, reg_final, ";".join(tags_list), ";".join(nicks_list),
@@ -787,14 +923,13 @@ def minerar_dados(forcar=False):
                 if not mask.any():
                     continue
                 tags = obs["tags"]
-                tag_para_lado = {tag: idx // 3 for idx, tag in enumerate(tags)}
+                vencedores = set(obs.get("vencedores", []))
                 idxs = df_hist.index[mask]
                 for idx in idxs:
                     tag_linha = str(df_hist.at[idx, "player_tag"]).strip().upper()
-                    lado = tag_para_lado.get(tag_linha)
-                    if lado is None:
+                    if not tag_linha:
                         continue
-                    novo_win = "1" if lado == obs["vencedor_idx"] else "0"
+                    novo_win = "1" if tag_linha in vencedores else "0"
                     if str(df_hist.at[idx, "win"]) != novo_win:
                         df_hist.at[idx, "win"] = novo_win
                         df_hist.at[idx, "win_rate"] = "100.0%" if novo_win == "1" else "0.0%"
@@ -808,6 +943,8 @@ def minerar_dados(forcar=False):
                 print(f"[RESULTADOS][ALERTA] {len(resultados_conflitantes)} partidas com observações conflitantes não foram alteradas.")
         except Exception as e:
             raise RuntimeError(f"Falha ao reconciliar resultados já registrados: {e}")
+
+    atualizar_nicks_historicos(nicks_atuais)
 
     if novos_bans:
         df_b = pd.DataFrame(novos_bans, columns=COLUNAS_BANS)
