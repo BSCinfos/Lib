@@ -379,11 +379,10 @@ function timeRosterCompleto(tagsDaPartida, idTime) {
                     .map(j => String(j && j.tag || '').trim().toUpperCase())
                     .filter(t => t && t !== '#');
                 const correspondencias = tagsRoster.filter(t => tagsJogo.has(t)).length;
-                // Roster completo continua exigindo 2/3 jogadores. Se o cadastro
-                // ainda não tem companheiros, um jogador principal acompanhado
-                // já identifica a equipe e evita descartar scrims regionais (ex.: CN).
-                const minimo = tagsRoster.length >= 3 ? 2 : 1;
-                if (tagsRoster.length >= 1 && correspondencias >= minimo) return true;
+                // O id_time já vem da tag acompanhada pelo gerador. Um jogador
+                // do roster basta para reconhecer o lado; os seis jogadores e
+                // o resultado 3v3 continuam validados antes de chegar aqui.
+                if (tagsRoster.length >= 1 && correspondencias >= 1) return true;
             }
         }
     }
