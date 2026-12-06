@@ -943,3 +943,26 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .bsc-h2h-overall-metrics b{font-size:13px}
  .bsc-h2h-overall-metrics small{font-size:7px}
 }
+
+/* Gráficos de comparação: Brawlers, equipes e jogadores */
+.bsc-ins-chart-grid,.bsc-player-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.bsc-ins-chart,.bsc-player-chart{min-width:0;padding:16px;border:1px solid rgba(120,160,205,.18);border-radius:13px;background:linear-gradient(145deg,rgba(18,34,56,.88),rgba(10,19,32,.92))}
+.bsc-ins-chart h4,.bsc-player-chart h3{margin:0 0 13px;color:#e8f2ff;font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+.bsc-ins-chart-list{display:grid;gap:10px}
+.bsc-ins-chart-row{display:grid;grid-template-columns:minmax(105px,1fr) minmax(70px,1.4fr) auto;align-items:center;gap:9px}
+.bsc-ins-chart-label{display:flex;align-items:center;gap:7px;min-width:0;color:#c8d8ed;font-size:11px;font-weight:750}
+.bsc-ins-chart-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-ins-chart-label img{width:22px;height:22px;object-fit:contain;flex:0 0 22px}
+.bsc-ins-chart-track,.bsc-player-chart-row i{height:8px;overflow:hidden;border-radius:20px;background:#1b2c43}
+.bsc-ins-chart-track i,.bsc-player-chart-row i b{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#0878ee,#62b6ff)}
+.bsc-ins-chart-row>b{color:#eaf3ff;font-size:10px;white-space:nowrap}
+.bsc-ins-chart-kpis{display:grid;gap:8px}
+.bsc-ins-chart-kpis>div{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.035)}
+.bsc-ins-chart-kpis span{color:#9eb2cc;font-size:11px}
+.bsc-ins-chart-kpis b{color:#edf5ff;font-size:11px}
+.bsc-player-chart-grid{margin:0 0 16px}
+.bsc-player-chart{padding:15px}
+.bsc-player-chart-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,1.3fr) auto;gap:9px;align-items:center;margin:10px 0}
+.bsc-player-chart-row>span{overflow:hidden;color:#c7d8ee;font-size:10px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+.bsc-player-chart-row strong{color:#edf5ff;font-size:10px;white-space:nowrap}
+@media(max-width:760px){.bsc-ins-chart-grid,.bsc-player-chart-grid{grid-template-columns:1fr}.bsc-ins-chart-row,.bsc-player-chart-row{grid-template-columns:minmax(90px,1fr) minmax(55px,1fr) auto;gap:7px}}
