@@ -1575,16 +1575,24 @@ function renderizarDetalhesBrawler(brawler) {
             return '<div class="bsc-brawler-example-side">' + logo + '<strong>' + esc(name || 'Equipe não identificada') + '</strong>' +
                 '<div class="bsc-brawler-example-roster">' + (roster || '<small>Players não identificados</small>') + '</div></div>';
         };
+        // Compartilhado pelo card do counter e pelos três exemplos.
+        const brawlerPin = (name, sizeClass) => {
+            let pinUrl = '';
+            try {
+                pinUrl = window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function'
+                    ? window.BSC_ASSETS.pin(name)
+                    : '';
+            } catch (_) {}
+            return '<img class="bsc-pin-image bsc-example-brawler-pin ' + (sizeClass || '') +
+                '" data-brawler="' + esc(name) + '" src="' + esc(pinUrl || 'brawlers/default.png') +
+                '" alt="' + esc(name) + '" title="' + esc(name) +
+                '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
+        };
         const examples = (item.examples || []).slice(0, 3).map(ex => {
             const modeImage = (() => {
                 try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.modoUrl === 'function') return window.BSC_ASSETS.modoUrl(ex.mode); } catch (_) {}
                 return 'element/modes/' + formatImg(ex.mode) + '.png';
             })();
-            const brawlerPin = (name, sizeClass) => {
-                let pinUrl = '';
-                try { pinUrl = window.BSC_ASSETS && window.BSC_ASSETS.pin ? window.BSC_ASSETS.pin(name) : ''; } catch (_) {}
-                return '<img class="bsc-pin-image bsc-example-brawler-pin ' + (sizeClass || '') + '" data-brawler="' + esc(name) + '" src="' + esc(pinUrl || 'brawlers/default.png') + '" alt="' + esc(name) + '" title="' + esc(name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
-            };
             const brawlerCluster = (primary, picks, sideClass) => {
                 const extras = (picks || []).filter(name => formatImg(name) !== formatImg(primary)).slice(0, 2);
                 return '<span class="bsc-brawler-icon-cluster ' + sideClass + '">' +
@@ -2218,6 +2226,10 @@ function resumoVisualScrim(scrim) {
 }
 
 function renderizarListaScrims(scrimsOriginais) {
+    // Escape local: esta função não compartilha o escopo da tela BRAWLERS.
+    const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[ch]));
     window.__BSC_LAST_SCRIMS = scrimsOriginais;
     const lista = document.getElementById('scrims-lista'), detalhe = document.getElementById('scrims-detalhe');
     if(!lista || !detalhe) return;
