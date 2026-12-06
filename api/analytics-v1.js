@@ -381,7 +381,12 @@
           if(!set.winner)continue;
           var won=set.winner===own.id;
           opp.picks.forEach(function(enemy){
-            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,winExamples:[],lossExamples:[]});
+            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,winExamples:[],lossExamples:[],seenMatches:{}});
+            var matchKey=String(set.id||si);
+            // Um set só conta uma vez para cada confronto de brawlers, mesmo
+            // quando o mesmo brawler aparece dos dois lados da partida.
+            if(st.seenMatches[matchKey])return;
+            st.seenMatches[matchKey]=true;
             st.matches++;if(won)st.wins++;else st.losses++;
             var list=won?st.winExamples:st.lossExamples;
             if(list.length<3&&!list.some(function(example){return String(example.id)===String(set.id);})){
