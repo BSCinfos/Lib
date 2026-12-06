@@ -74,7 +74,7 @@
     if(!Array.isArray(source))source=readLexical('bans');
     if(!Array.isArray(source))source=Array.isArray(w.BSC_ALL_BANS)?w.BSC_ALL_BANS:[];
     var reg=String(options.region||region()).toUpperCase();
-    if((options.region||options.filtered===false)&&reg!=='ALL')source=source.filter(function(r){return !r.regiao||String(r.regiao).toUpperCase()===reg;});
+    if((options.region||options.filtered===false)&&reg!=='ALL')source=rowsForRegionMatches(source,reg);
     if(options.mode)source=source.filter(function(r){return norm(r.modo)===norm(options.mode);});
     if(options.map)source=source.filter(function(r){return norm(r.mapa)===norm(options.map);});
     if(options.team)source=source.filter(function(r){return text(r.id_time)===text(options.team)||norm(r.nome_time)===norm(options.team);});
