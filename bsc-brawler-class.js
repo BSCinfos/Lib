@@ -601,8 +601,16 @@
     var abilities = d.createElement('div');
     abilities.className = 'bscbc-brawler-abilities';
     if (profile) identity.appendChild(profile);
-    identity.insertAdjacentHTML('beforeend','<div class="bscbc-stats">'+statsHtml+'</div>' +
-      (s.damage != null && s.damageBullets > 1 ? '<p class="bscbc-stat-note">Damage mostrado como dano total do disparo ('+s.damageBullets+' projéteis).</p>' : ''));
+    var rarity=(b.rarity&&b.rarity.name)||'Raridade não informada';
+    var description=String(b.description||'').trim();
+    var metaHtml='<div class="bscbc-brawler-meta">'+
+      '<span class="bscbc-rarity" style="--rarity-color:'+esc((b.rarity&&b.rarity.color)||'#7186a5')+'">'+esc(rarity)+'</span>'+
+      '<span>ID '+esc(b.id||'—')+'</span>'+
+      '<span>'+(b.released===false?'Não lançado':'Disponível no catálogo')+'</span>'+
+      '</div>'+
+      (description?'<p class="bscbc-brawler-description">'+esc(description)+'</p>':'');
+    identity.insertAdjacentHTML('beforeend',metaHtml+'<div class="bscbc-stats">'+statsHtml+'</div>' +
+      (s.damage != null && s.damageBullets > 1 ? '<p class="bscbc-stat-note">Dano mostrado como dano total do disparo ('+s.damageBullets+' projéteis).</p>' : ''));
     abilities.innerHTML = renderAbility('GADGETS',b.gadgets) + renderAbility('STAR POWERS',b.starPowers);
     layout.append(identity,abilities);
     panel.insertBefore(layout,panel.firstChild);
