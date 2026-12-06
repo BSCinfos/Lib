@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.0.0';
+  var VERSION='1.1.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var text=function(v){return String(v==null?'':v).trim();};
   var n=function(v){var x=Number(v);return Number.isFinite(x)?x:0;};
