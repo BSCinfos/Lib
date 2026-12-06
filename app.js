@@ -372,14 +372,13 @@ function timeRosterCompleto(tagsDaPartida, idTime) {
     for (let reg in CONFIGURACAO_MANUAL_TIMES) {
         for (let tier in CONFIGURACAO_MANUAL_TIMES[reg]) {
             if (tier === "TIER ?") continue;
-            let time = CONFIGURACAO_MANUAL_TIMES[reg][tier].find(t => String(t.id_time || '').trim().toUpperCase() === id);
-            if (time) {
-                let tagsRoster = (Array.isArray(time.jogadores) ? time.jogadores : [])
+            const times = Array.isArray(CONFIGURACAO_MANUAL_TIMES[reg][tier]) ? CONFIGURACAO_MANUAL_TIMES[reg][tier] : [];
+            for (const time of times) {
+                if (String(time && time.id_time || '').trim().toUpperCase() !== id) continue;
+                const tagsRoster = (Array.isArray(time.jogadores) ? time.jogadores : [])
                     .map(j => String(j && j.tag || '').trim().toUpperCase())
                     .filter(t => t && t !== '#');
-                if (tagsRoster.length < 2) return false;
-                let matchCount = tagsRoster.filter(t => tagsJogo.has(t)).length;
-                return matchCount >= 2;
+                if (tagsRoster.length >= 2 && tagsRoster.filter(t => tagsJogo.has(t)).length >= 2) return true;
             }
         }
     }
@@ -640,19 +639,22 @@ function mapaRegioesDosTimes(){
 function regioesDaLinhaHistorico(row,mapaTimes){
     const tag=String(row&&row.player_tag||'').trim().toUpperCase();
     const porTag=mapaTimes&&mapaTimes.__porTag&&mapaTimes.__porTag[tag];
-    // A tag de player identifica exatamente a região do jogador conforme
-    // MAPEAMENTO_PLAYERS no gerador.py, inclusive quando um ID se repete.
-    // A tag is definitive only when it resolves to exactly one region.
-    if(porTag)return porTag.size===1?Array.from(porTag):[];
+    // A tag é a associação mais precisa; quando aparece em mais de uma região,
+    // ainda tentamos resolver pelo ID do time, desde que ele seja único.
+    if(porTag&&porTag.size===1)return Array.from(porTag);
     const id=String(row&&row.id_time||'').trim().toUpperCase();
-    if(!id || /^UNK|^OPONENTE_/i.test(id))return [];
+    if(!id || /^UNK|^OPONENTE_|^MIX_/i.test(id))return porTag?Array.from(porTag):[];
     const regs=mapaTimes&&mapaTimes[id];
-    // IDs repetidos entre regiões não são fallback seguro sem uma tag mapeada.
-    return regs&&regs.size===1?Array.from(regs):[];
+    if(regs&&regs.size===1)return Array.from(regs);
+    return porTag?Array.from(porTag):[];
 }
 function partidaNoEscopoRegional(rows,regiao,mapaTimes){
     if(!regiao||regiao==='ALL')return true;
-    return (rows||[]).some(row=>regioesDaLinhaHistorico(row,mapaTimes).includes(regiao));
+    const linhas=Array.isArray(rows)?rows:[];
+    if(linhas.some(row=>regioesDaLinhaHistorico(row,mapaTimes).includes(regiao)))return true;
+    // regiao/reg_final é a união regional das seis pessoas da partida. No nível
+    // da partida, é fallback seguro para não perder jogos CN com roster incompleto.
+    return linhas.some(row=>String(row&&row.regiao||'').toUpperCase().split(/[\\/|,;\\s]+/).indexOf(String(regiao).toUpperCase())>=0);
 }
 window.BSC_REGION = (function(){
     let mapaCache=null;
@@ -941,11 +943,29 @@ function estruturarMD3(dadosPeriodo) {
     // O CSV contém linhas de ambos os times; filtrar por região antes daqui
     // removia o adversário e fazia a partida parecer incompleta.
     const porPartida = new Map();
+    const qualidadeLinha = linha => {
+        const id = String(linha && linha.id_time || '').trim().toUpperCase();
+        let score = id && !/^UNK|^OPONENTE_|^MIX_/i.test(id) ? 8 : 0;
+        if (linha && linha.nome_time && !/^unknow|desconhecid/i.test(String(linha.nome_time))) score += 2;
+        if (linha && linha.player_name) score += 1;
+        if (linha && linha.pick) score += 2;
+        if (linha && linha.modo && linha.mapa) score += 1;
+        if (linha && linha.data_adicao) score += 1;
+        if (linha && (String(linha.win) === '0' || String(linha.win) === '1')) score += 1;
+        return score;
+    };
     (dadosPeriodo || []).forEach(linha => {
         if (!linha || !linha.id_partida || !linha.player_tag || !linha.id_time) return;
-        if (!porPartida.has(linha.id_partida)) porPartida.set(linha.id_partida, []);
-        porPartida.get(linha.id_partida).push(linha);
+        const idPartida = String(linha.id_partida);
+        if (!porPartida.has(idPartida)) porPartida.set(idPartida, new Map());
+        const porTag = porPartida.get(idPartida);
+        const tag = String(linha.player_tag).trim().toUpperCase();
+        const anterior = porTag.get(tag);
+        // Battlelogs de três jogadores do mesmo time repetem o mesmo jogo.
+        // Mantemos apenas uma linha por tag, privilegiando o registro completo.
+        if (!anterior || qualidadeLinha(linha) > qualidadeLinha(anterior)) porTag.set(tag, linha);
     });
+    porPartida.forEach((porTag, id) => porPartida.set(id, Array.from(porTag.values())));
 
     const partidasEstruturadas = [];
     porPartida.forEach((linhas, idPartida) => {
