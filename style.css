@@ -1190,3 +1190,6 @@ body.side-nav-closed .side-nav-backdrop { display: none !important; }
 .bsc-player-compare-result .bsc-h2h-scrim>div{min-width:0}
 .bsc-player-compare-result .bsc-h2h-scrim>div strong{overflow-wrap:anywhere}
 @media(max-width:700px){.bsc-brawler-player-leaders-grid{grid-template-columns:1fr}}
+
+/* Retrato de Tufa: manter o rosto centralizado */
+.bsc-player-photo-tufa>img{object-position:50% 50%!important}
