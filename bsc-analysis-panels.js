@@ -251,6 +251,17 @@
       if(request===playerRequest&&box.isConnected)box.innerHTML='<div class="bsc-analysis-empty">Não foi possível montar o perfil. Tente novamente.</div>';
     });
   }
+  function playerOverviewCharts(data){
+    var ranked=data.slice().sort(function(a,b){return b.games-a.games;}).slice(0,8);
+    var qualified=data.filter(function(x){return x.games>=5;}).sort(function(a,b){return b.winRate-a.winRate||b.games-a.games;}).slice(0,8);
+    function bars(title,items,field,format){
+      if(!items.length)return '<section class="bsc-player-chart"><h3>'+title+'</h3><p class="bsc-analysis-muted">Amostra insuficiente (mínimo de 5 games para WR).</p></section>';
+      var max=Math.max.apply(null,items.map(function(x){return Number(x[field])||0;}))||1;
+      return '<section class="bsc-player-chart"><h3>'+title+'</h3>'+items.map(function(x){var v=Number(x[field])||0;return '<div class="bsc-player-chart-row"><span>'+esc(x.name)+'</span><i><b style="width:'+Math.max(2,v/max*100).toFixed(1)+'%"></b></i><strong>'+format(v,x)+'</strong></div>';}).join('')+'</section>';
+    }
+    return '<div class="bsc-player-chart-grid">'+bars('Mais games · Top 8',ranked,'games',function(v){return fmt(v)+' games';})+
+      bars('Maior Win Rate · Top 8',qualified,'winRate',function(v,x){return pct(v)+' · '+fmt(x.games)+' games';})+'</div>';
+  }
   function renderPlayers(node){
     var api=API(),data=api?api.getPlayers():[];
     var query=norm(playerQuery),filtered=data.filter(function(x){return !query||norm(x.name).indexOf(query)>=0||norm(x.tag).indexOf(query)>=0;});
@@ -261,6 +272,7 @@
     }).join('')||'<div class="bsc-analysis-empty">Nenhum jogador encontrado para essa pesquisa.</div>';
     var body=heading('Players','Pesquise por nickname ou pela tag do jogador e abra o cartão para ver o histórico individual.')+
       '<div class="bsc-analysis-kpis"><div class="bsc-analysis-kpi"><span>Jogadores no filtro</span><strong>'+fmt(data.length)+'</strong></div><div class="bsc-analysis-kpi"><span>Picks no resultado</span><strong>'+fmt(totalPicks)+'</strong></div></div>'+
+      playerOverviewCharts(filtered)+
       input+'<div class="bsc-player-layout"><section class="bsc-player-results"><div class="bsc-player-card-list">'+cards+'</div></section><section id="bsc-player-profile">'+(selectedPlayerTag?'<div class="bsc-analysis-empty">Carregando perfil…</div>':'<div class="bsc-analysis-empty">Selecione um jogador para abrir suas estatísticas completas.</div>')+'</section></div>'+
       '<section class="bsc-analysis-panel bsc-player-compare"><h3>PLAYER VS PLAYER</h3><p>Compare dois jogadores com base nos confrontos em que estiveram em lados opostos.</p><div class="bsc-analysis-controls bsc-analysis-team-selects"><label>Jogador A<select id="bsc-player-compare-a">'+data.map(function(x){return '<option value="'+esc(x.tag)+'">'+esc(x.name)+' · '+esc(x.tag)+'</option>';}).join('')+'</select></label><label>Jogador B<select id="bsc-player-compare-b">'+data.map(function(x){return '<option value="'+esc(x.tag)+'">'+esc(x.name)+' · '+esc(x.tag)+'</option>';}).join('')+'</select></label></div><div id="bsc-player-compare-result" class="bsc-player-compare-result"><div class="bsc-analysis-empty">Escolha dois jogadores diferentes para comparar.</div></div></section>';
     node.innerHTML=wrap('players',body);
