@@ -820,3 +820,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bsc-player-photo-source-link,.bsc-brawler-example-player-source{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .bsc-player-photo-source-link:hover,.bsc-brawler-example-player-source:hover{filter:brightness(1.15);outline:1px solid rgba(92,164,244,.42);outline-offset:2px;border-radius:50%}
 .bsc-brawler-example-player-source{border-radius:8px}
+
+/* Retrato de Tufa: manter o rosto centralizado */
+.bsc-player-photo-tufa>img{object-position:50% 50%!important}
