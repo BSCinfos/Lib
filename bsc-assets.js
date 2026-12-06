@@ -124,12 +124,7 @@
     var t = e.target;
     if (!t || t.tagName !== 'IMG') return;
     if (t.classList && t.classList.contains('bsc-pin-image')) {
-      var pinName=t.getAttribute('data-brawler') || (t.alt||'').replace(/^PIN\s+/i,'');
-      if(!t.dataset.pinFail){
-        t.dataset.pinFail='1';e.stopPropagation();
-        t.src='brawlers/'+norm(pinName)+'.png';
-        return;
-      }
+      // PIN é sempre o ícone emoji-style. Nunca fazer fallback para o retrato do Brawler.
       if(!t.dataset.pinDefault){
         t.dataset.pinDefault='1';e.stopPropagation();
         t.src='brawlers/default.png';
