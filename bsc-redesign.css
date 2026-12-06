@@ -909,3 +909,37 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .bsc-brawler-example-vs{min-width:128px!important}
   .bsc-brawler-example-versus-icons{gap:4px!important}
 }
+
+
+/* HEAD TO HEAD e PLAYER VS PLAYER — separar desempenho geral do confronto direto */
+.bsc-h2h-overall,.bsc-h2h-direct{margin:14px 0}
+.bsc-h2h-overall>h4,.bsc-h2h-direct>h4{
+  margin:0 0 9px;color:#8fc5ff;font-size:10px;font-weight:950;letter-spacing:.12em;text-transform:uppercase
+}
+.bsc-h2h-overall-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.bsc-h2h-overall-side{
+  min-width:0;padding:13px;background:linear-gradient(150deg,#12233b,#0b1728);
+  border:1px solid #294361;border-radius:12px
+}
+.bsc-h2h-overall-side>header{display:flex;align-items:center;gap:9px;min-width:0;margin-bottom:12px}
+.bsc-h2h-overall-side>header .bsc-player-team-logo,
+.bsc-h2h-overall-side>header .bsc-player-avatar,
+.bsc-h2h-overall-side>header .bsc-player-avatar-large{width:38px;height:38px;flex:0 0 38px}
+.bsc-h2h-overall-side>header>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bsc-h2h-overall-side>header strong{color:#eef5ff;font-size:12px;overflow-wrap:anywhere}
+.bsc-h2h-overall-side>header small{color:#88a2c1;font-size:9px;overflow-wrap:anywhere}
+.bsc-h2h-overall-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.bsc-h2h-overall-metrics>div{min-width:0;padding:8px 6px;background:#091526;border:1px solid #233b58;border-radius:8px}
+.bsc-h2h-overall-metrics small{display:block;min-height:22px;color:#829cbb;font-size:8px;font-weight:850;line-height:1.25;text-transform:uppercase}
+.bsc-h2h-overall-metrics b{display:block;margin-top:4px;color:#f1f7ff;font-size:15px;font-weight:950;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bsc-h2h-direct{padding-top:3px}
+.bsc-h2h-direct .bsc-h2h-hero{margin-top:0}
+@media(max-width:900px){
+ .bsc-h2h-overall-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:520px){
+ .bsc-h2h-overall-side{padding:10px}
+ .bsc-h2h-overall-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .bsc-h2h-overall-metrics b{font-size:13px}
+ .bsc-h2h-overall-metrics small{font-size:7px}
+}
