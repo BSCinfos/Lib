@@ -314,7 +314,12 @@
     box.innerHTML='<div class="bsc-analysis-empty">Calculando histórico dos confrontos…</div>';
     api.getPlayerHeadToHeadAnalysis(tagA,tagB).then(function(r){
       if(request!==playerCompareRequest||!box.isConnected)return;
-      if(!r||!r.sets){box.innerHTML='<div class="bsc-analysis-empty">Não há partidas registradas entre esses jogadores nos filtros atuais.</div>';return;}
+      if(!r||!r.sets){
+        box.innerHTML='<section class="bsc-h2h-overall"><h4>DADOS GERAIS · TODAS AS PARTIDAS NO FILTRO</h4><div class="bsc-h2h-overall-grid">'+generalA+generalB+'</div></section>'+
+          '<section class="bsc-h2h-direct"><h4>CONFRONTO DIRETO · UM CONTRA O OUTRO</h4><div class="bsc-analysis-empty">Não há partidas registradas entre esses jogadores nos filtros atuais.</div></section>';
+        if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(box);
+        return;
+      }
       var maxMode=Math.max(1,...r.modeStats.map(function(x){return Math.max(x.winsA,x.winsB);}));
       var modes=r.modeStats.map(function(m){return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+(m.winsA/maxMode*100)+'%"></span><span class="bsc-h2h-bar-b" style="width:'+(m.winsB/maxMode*100)+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+m.winsA+'</b><i>:</i><b>'+m.winsB+'</b></span></div>';}).join('')||'<div class="bsc-analysis-empty">Sem resultados por modo.</div>';
       var history=r.history.map(function(x){var result=x.winner==='A'?'Vitória '+pa.name:(x.winner==='B'?'Vitória '+pb.name:'Sem resultado');return '<article class="bsc-h2h-scrim"><div>'+teamLogo(x.teamA.id,x.teamA.name)+'<strong>'+esc(x.teamA.name)+'</strong></div><b class="'+(x.winner==='A'?'bsc-analysis-positive':(x.winner==='B'?'bsc-analysis-negative':''))+'">'+esc(result)+'</b><div>'+teamLogo(x.teamB.id,x.teamB.name)+'<strong>'+esc(x.teamB.name)+'</strong></div><small>'+modeIcon(x.mode)+esc(x.mode)+' · '+esc(x.map)+' · '+esc(dateText(x.date))+'</small></article>';}).join('')||'<div class="bsc-analysis-empty">Sem partidas recentes.</div>';
@@ -382,7 +387,9 @@
     api.getHeadToHeadAnalysis(av,bv).then(function(r){
       if(request!==h2hRequest||!node.isConnected)return;
       if(!r||!r.sets){
-        node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Não há partidas registradas entre essas equipes com os filtros atuais.</div>');
+        var generalOnly='<section class="bsc-h2h-overall"><h4>DADOS GERAIS · TODAS AS PARTIDAS NO FILTRO</h4><div class="bsc-h2h-overall-grid">'+generalTeamA+generalTeamB+'</div></section>'+
+          '<section class="bsc-h2h-direct"><h4>CONFRONTO DIRETO · UMA EQUIPE CONTRA A OUTRA</h4><div class="bsc-analysis-empty">Não há partidas registradas entre essas equipes nos filtros atuais.</div></section>';
+        node.innerHTML=wrap('head-to-head',body+generalOnly);
       }else{
         var maxMode=Math.max(1,...r.modeStats.map(function(x){return Math.max(x.winsA,x.winsB);}));
         var modeRows=r.modeStats.map(function(m){
