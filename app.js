@@ -2241,7 +2241,7 @@ function resumoVisualScrim(scrim) {
         var wr=item.picks?item.wins/item.picks*100:0;
         var icon=pin(item.name);
         var detalhe=kind==='wr'
-            ? '<small class="scrim-stat-brawler-wr">'+wr.toFixed(1)+'% WR</small><small class="scrim-stat-brawler-games">'+item.wins+' GAMES GANHOS</small>'
+            ? '<small class="scrim-stat-brawler-wr">'+wr.toFixed(1)+'% WR</small><small class="scrim-stat-brawler-games">'+item.wins+' GAMES</small>'
             : '<small class="scrim-stat-brawler-picks">'+item.picks+' picks</small>';
         return '<span class="scrim-stat-brawler">'+(icon?'<img class="bsc-pin-image" data-brawler="'+item.name+'" src="'+icon+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+'<span class="scrim-stat-brawler-info"><b>'+item.name+'</b>'+detalhe+'</span></span>';
     };
