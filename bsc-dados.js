@@ -7,7 +7,7 @@
   var ARQUIVO_LEGADO = 'historico_bruto.csv';
   // O arquivo criptografado é versionado e imutável entre atualizações.
   // Permite cache HTTP do navegador em vez de baixar ~25 MB a cada visita.
-  var VERSAO_DADOS = '20261204-1';
+  var VERSAO_DADOS = '20261206-region-refresh1';
   var cache = null;
 
   function ub64(b64) {
@@ -28,12 +28,27 @@
     }).then(function (txt) { return new TextDecoder('utf-8').decode(txt); });
   }
 
+  function versaoAtualDados() {
+    // status_bot.json é pequeno e recebe uma nova ultima_leitura a cada ciclo do gerador.
+    // Isso atualiza o cache do histórico criptografado sem baixar o CSV inteiro em cada visita.
+    return fetch('status_bot.json?v=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('status HTTP ' + r.status); return r.json(); })
+      .then(function (status) {
+        var versao = status && (status.ultima_leitura || status.proxima_leitura || status.updated_at);
+        return versao ? encodeURIComponent(String(versao)) : VERSAO_DADOS;
+      })
+      .catch(function () {
+        return VERSAO_DADOS + '-fallback-' + Math.floor(Date.now() / 60000);
+      });
+  }
+
   function csvTexto() {
     if (cache) return cache;
-    var url = ARQUIVO + '?v=' + VERSAO_DADOS;
-    cache = fetch(url, { cache: 'force-cache' }).then(function (r) {
-      if (!r.ok) throw new Error('histórico criptografado: HTTP ' + r.status);
-      return r.arrayBuffer();
+    cache = versaoAtualDados().then(function (versao) {
+      return fetch(ARQUIVO + '?v=' + versao, { cache: 'force-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('histórico criptografado: HTTP ' + r.status);
+        return r.arrayBuffer();
+      });
     }).then(decifrar).catch(function (erroCripto) {
       // Compatibilidade somente com instalações antigas que ainda publicam CSV.
       return fetch(ARQUIVO_LEGADO + '?v=' + VERSAO_DADOS, { cache: 'force-cache' }).then(function (r) {
