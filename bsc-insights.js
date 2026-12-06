@@ -36,25 +36,34 @@
     });
     return games;
   }
+  function agruparPartidas(raw) {
+    var partidas=new Map();
+    (Array.isArray(raw)?raw:[]).forEach(function(row){
+      var id=String(row&&row.id_partida||'');
+      if(!id)return;
+      if(!partidas.has(id))partidas.set(id,[]);
+      partidas.get(id).push(row);
+    });
+    return partidas;
+  }
   function calcScrims(raw) {
     var source=Array.isArray(raw)?raw:[];
     var regionApi=w.BSC_REGION;
     if(regionApi&&typeof regionApi.includesRow==='function'){
       source=source.filter(function(row){return regionApi.includesRow(row);});
     }
-    var games=agruparGames(source);
-    var result={sets:games.size,games:games.size,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
-    games.forEach(function(gameRows){
-      var modosNoGame=new Set(),mapsNoGame=new Set();
-      gameRows.forEach(function(row){
-        if(row.modo)modosNoGame.add(String(row.modo));
-        if(row.mapa)mapsNoGame.add(String(row.mapa));
-        if(row.id_time&&!desconhecido(row.id_time,row.nome_time))result.times.add(String(row.id_time));
-        if(row.player_tag)result.players.add(String(row.player_tag).toUpperCase());
-      });
-      modosNoGame.forEach(function(modo){result.modos[modo]=(result.modos[modo]||0)+1;});
-      mapsNoGame.forEach(function(mapa){result.mapas.add(mapa);});
-      if(gameRows.some(function(row){return String(row.tipo||'').toLowerCase()==='tournament';}))result.tourn++;
+    // Cada id_partida é um GAME individual dentro da série MD3/MD5.
+    var partidas=agruparPartidas(source);
+    var result={games:partidas.size,sets:partidas.size,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
+    source.forEach(function(row){
+      if(row.id_time&&!desconhecido(row.id_time,row.nome_time))result.times.add(String(row.id_time));
+      if(row.player_tag)result.players.add(String(row.player_tag).toUpperCase());
+    });
+    partidas.forEach(function(gameRows){
+      var row=gameRows[0]||{};
+      if(row.modo)result.modos[String(row.modo)]=(result.modos[String(row.modo)]||0)+1;
+      if(row.mapa)result.mapas.add(String(row.mapa));
+      if(gameRows.some(function(item){return String(item.tipo||'').toLowerCase()==='tournament';}))result.tourn++;
     });
     return result;
   }
@@ -88,10 +97,9 @@
       }
     });
     r.scrims=calcScrims(raw);
-    // Cada Brawler conta uma vez por GAME, mesmo que tenha sido usado em
-    // vários sets. O resultado do GAME é decidido pela maioria dos sets.
+    // Cada Brawler é contado uma vez por GAME individual (id_partida).
     r.scrimBrawl={};
-    var gameGroups=agruparGames(raw||[]);
+    var gameGroups=agruparPartidas(raw||[]);
     gameGroups.forEach(function(gameRows){
       var teams={};
       gameRows.forEach(function(row){
@@ -114,6 +122,8 @@
         });
       });
     });
+    r.games=r.sets;
+    r.rawGames=r.scrims.games;
     r.rawSets=r.scrims.sets;
     r.tourn=r.scrims.tourn;
     return r;
@@ -161,7 +171,7 @@
       var tb = topBrawlers(r, 10), mp = ordenar(r.mapas, 'n')[0], md = Object.keys(r.modos).sort(function (a, b) { return r.modos[b] - r.modos[a]; })[0];
       var pk = tb.pick[0], wr = tb.wr[0];
       return '<div class="ins-kpis">' +
-        kpi('Partidas', fmt(r.sets)) + kpi('Times', fmt(r.times.size)) + kpi('Players', fmt(r.players.size)) + kpi('Brawlers usados', fmt(Object.keys(r.brawl).length)) +
+        kpi('Games', fmt(r.games)) + kpi('Times', fmt(r.times.size)) + kpi('Players', fmt(r.players.size)) + kpi('Brawlers usados', fmt(Object.keys(r.brawl).length)) +
         kpi('Mais pickado', brawlerMetric(pk), pk ? fmt(pk.o.p) + ' picks' : '') +
         kpi('Maior win rate', brawlerMetric(wr), wr ? pct(wr.o.w, wr.o.p).toFixed(1) + '% · ' + wr.o.p + ' picks' : '') +
         kpi('Mapa mais jogado', mp ? esc(mp.k) : '—', mp ? mp.o.n + ' partidas' : '') +
@@ -189,8 +199,8 @@
         lista('Maior win rate (mín. 5 games)', wr.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: pct(x.o.w, x.o.s).toFixed(1) + '%' }; })) + '</div>';
     },
     'tela-scrims': function (r) {
-      var stats=r.scrims||{sets:0,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
-      var n=stats.sets||0;
+      var stats=r.scrims||{games:0,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
+      var n=stats.games||0;
       var gameRank={brawl:r.scrimBrawl||{}};
       var tb=topBrawlers(gameRank,5), pk=tb.pick[0], wr=tb.wr[0];
       var modosPrincipais=['Brawl Ball','Gem Grab','Hot Zone','Heist','Bounty','Knockout'];
@@ -207,7 +217,7 @@
         kpi('Games em torneio',pct(stats.tourn,n).toFixed(0)+'%',fmt(stats.tourn)+' games') +
         kpi('Melhor Brawler',brawlerMetric(wr),wr?pct(wr.o.w,wr.o.p).toFixed(1)+'% WR · '+fmt(wr.o.p)+' games':'Sem amostra suficiente') +
         kpi('Brawler mais usado',brawlerMetric(pk),pk?fmt(pk.o.p)+' games':'Sem games no filtro') +
-        kpi('Partidas por modo',modosHtml,'Contagem de partidas completas') +
+        kpi('Games por modo',modosHtml,'Contagem de games individuais dentro das séries') +
       '</div>';
     }
   };
