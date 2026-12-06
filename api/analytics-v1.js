@@ -564,7 +564,7 @@
         id:last.set.id,date:last.set.date,timestamp:last.set.timestamp,mode:last.set.mode,map:last.set.map,type:last.set.type,won:last.won,
         teamA:last.set.teamA,teamB:last.set.teamB,winner:last.set.winner
       }:null;
-      return {tag:target,name:memberName[target]||target,matches:totalMatches,wins:wins,losses:totalMatches-wins,winRate:pct(wins,totalMatches),
+      return {tag:target,name:memberName[target]||target,games:totalMatches,matches:totalMatches,wins:wins,losses:totalMatches-wins,winRate:pct(wins,totalMatches),
         totalPicks:totalPicks,topPicks:topPicks,previousTeams:previousTeams,
         recentPartners:lastPartners,bestDuo:bestDuo,lastMatch:lastMatch,recentMatches:recent.slice(0,8)};
     });
