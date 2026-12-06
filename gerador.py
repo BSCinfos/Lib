@@ -269,9 +269,10 @@ def assinatura_historica(pid, grupo):
         if not id_time or not tag:
             return ""
         lados_por_time.setdefault(id_time, []).append(tag + ":" + pick)
-    lados = ["&".join(sorted(participantes)) for participantes in lados_por_time.values()]
-    if len(lados) != 2:
+    grupos = list(lados_por_time.values())
+    if len(grupos) != 2 or any(len(participantes) != 3 for participantes in grupos):
         return ""
+    lados = ["&".join(sorted(participantes)) for participantes in grupos]
     return "|".join([
         timestamp,
         normalizar_chave_partida(modo),
