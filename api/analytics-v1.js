@@ -340,7 +340,39 @@
     var target=text(name).toUpperCase(),source=rows(options);
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
-      var totalPicks=0,wins=0,mapStats={},against={},synergies={},playerStats={};
+      var totalPicks=0,wins=0,mapStats={},against={},synergies={},playerStats={},seriesBySetId={};
+      // Reproduz o agrupamento do BATTLELOG: mesma dupla de equipes em partidas
+      // consecutivas com intervalo máximo de duas horas é uma série.
+      var seriesByPair={};
+      sets.forEach(function(set){
+        var ids=[String(set.teamA.id),String(set.teamB.id)].sort();
+        var key=ids.join('||');
+        (seriesByPair[key]||(seriesByPair[key]=[])).push(set);
+      });
+      Object.keys(seriesByPair).forEach(function(key){
+        var games=seriesByPair[key].slice().sort(function(a,b){return a.timestamp-b.timestamp;}),cluster=[];
+        function finishSeries(){
+          if(!cluster.length)return;
+          var winsByTeam={};
+          cluster.forEach(function(game){
+            if(game.winner)winsByTeam[game.winner]=(winsByTeam[game.winner]||0)+1;
+          });
+          cluster.forEach(function(game){
+            seriesBySetId[String(game.id)]={
+              played:cluster.length,
+              scoreA:winsByTeam[game.teamA.id]||0,
+              scoreB:winsByTeam[game.teamB.id]||0
+            };
+          });
+          cluster=[];
+        }
+        games.forEach(function(game){
+          var previous=cluster.length?cluster[cluster.length-1]:null;
+          if(previous&&game.timestamp-previous.timestamp>2*60*60*1000)finishSeries();
+          cluster.push(game);
+        });
+        finishSeries();
+      });
       function rosterPlayers(team){
         var players={};
         (team.rows||[]).forEach(function(row){
@@ -354,11 +386,16 @@
         return Object.keys(players).map(function(tag){return players[tag];}).slice(0,3);
       }
       function matchupExample(own,opp,won,set){
+        var series=seriesBySetId[String(set.id)]||{played:1,scoreA:set.winner===set.teamA.id?1:0,scoreB:set.winner===set.teamB.id?1:0};
+        var scoreOwn=own.id===set.teamA.id?series.scoreA:series.scoreB;
+        var scoreOpp=opp.id===set.teamA.id?series.scoreA:series.scoreB;
         return {
           id:set.id,date:set.date,mode:set.mode,map:set.map,
           result:won?'Vitória':'Derrota',team:own.name,opponent:opp.name,
           teamId:own.id,opponentId:opp.id,
-          teamPlayers:rosterPlayers(own),opponentPlayers:rosterPlayers(opp)
+          teamPlayers:rosterPlayers(own),opponentPlayers:rosterPlayers(opp),
+          ownPicks:own.picks.slice(),enemyPicks:opp.picks.slice(),
+          seriesSets:series.played,seriesScore:scoreOwn+'–'+scoreOpp
         };
       }
       for(var si=0;si<sets.length;si++){
