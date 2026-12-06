@@ -975,6 +975,8 @@ function estruturarMD3(dadosPeriodo) {
 
     const mapaRegioesEstruturacao = mapaRegioesDosTimes();
     const partidasEstruturadas = [];
+    const idsPartidasComPickDuplicado = new Set();
+    const normalizarPickBattlelog = valor => String(valor || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     porPartida.forEach((linhas, idPartida) => {
         const porTime = new Map();
         linhas.forEach(linha => {
@@ -996,6 +998,14 @@ function estruturarMD3(dadosPeriodo) {
         // Mantém ordem original dos jogadores dentro de cada lado.
         const [ladoA, ladoB] = lados;
         const tA = ladoA.jogadores, tB = ladoB.jogadores;
+        const temBrawlerRepetido = lado => {
+            const picks = lado.jogadores.map(j => normalizarPickBattlelog(j.pick)).filter(Boolean);
+            return new Set(picks).size !== picks.length;
+        };
+        if (temBrawlerRepetido(ladoA) || temBrawlerRepetido(ladoB)) {
+            idsPartidasComPickDuplicado.add(String(idPartida));
+            return;
+        }
         const votosA = tA.filter(p => parseInt(p.win, 10) === 1).length;
         const votosB = tB.filter(p => parseInt(p.win, 10) === 1).length;
         // O CSV deve indicar o mesmo resultado para os três integrantes do time.
@@ -1117,7 +1127,9 @@ function estruturarMD3(dadosPeriodo) {
 
     return {
         dadosCondensados: dadosMD3Condensados,
-        scrimsMD3: scrims.filter(s => (s.sets || []).length > 0).reverse()
+        scrimsMD3: scrims.filter(s => (s.sets || []).length > 0).reverse(),
+        idsPartidasValidas: new Set(partidasEstruturadas.map(partida => String(partida.id))),
+        idsPartidasComPickDuplicado: idsPartidasComPickDuplicado
     };
 }
 
@@ -1166,6 +1178,9 @@ function processarDadosGlobais() {
 
     atualizarContadorFiltros();
     let estruturado = estruturarMD3(dadosRaw);
+    const idsBattlelogValidos = estruturado.idsPartidasValidas || new Set();
+    const dadosRawBattlelog = dadosRaw.filter(row => idsBattlelogValidos.has(String(row.id_partida || '')));
+    window.__BSC_BATTLELOG_INVALID_DUPLICATE_PICKS = Array.from(estruturado.idsPartidasComPickDuplicado || []);
     dadosFiltrados = estruturado.dadosCondensados;
     window.BSC_ALL_FILTERED_ROWS = dadosFiltrados;
 
@@ -1178,7 +1193,7 @@ function processarDadosGlobais() {
     processarScrimesMD3(estruturado.scrimsMD3);
 
     // painéis de análise, Rostermania e listas com logo (usam os mesmos filtros das tabelas)
-    if (window.BSC_INSIGHTS) window.BSC_INSIGHTS.atualizar(dadosFiltrados, dadosRaw);
+    if (window.BSC_INSIGHTS) window.BSC_INSIGHTS.atualizar(dadosFiltrados, dadosRawBattlelog);
     if (window.BSC_ROSTER) window.BSC_ROSTER.atualizar(dadosRaw);
     if (window.BSC_SELECT) window.BSC_SELECT.atualizar();
 
@@ -2172,7 +2187,7 @@ function processarScrimesMD3(scrims) {
 }
 
 function resumoVisualScrim(scrim) {
-    var partidas=0, modos={}, brawlers={};
+    var partidas=(scrim.roundsMD3||[]).length, sets=0, modos={}, brawlers={};
     (scrim.sets||[]).forEach(function(set){
         var linhas=[].concat(set.t0Full||[],set.t1Full||[]);
         var regionApi=window.BSC_REGION;
@@ -2180,9 +2195,10 @@ function resumoVisualScrim(scrim) {
             ? linhas.filter(function(row){return regionApi.includesRow(row);})
             : linhas;
         if(!linhasEscopo.length)return;
-        partidas++;
+        sets++;
         var modo=set.modo||'Unknown';
         modos[modo]=(modos[modo]||0)+1;
+        // O set já foi descartado caso tenha Brawler repetido na mesma equipe.
         linhasEscopo.forEach(function(row){
             var nome=String(row.pick||'').trim();
             if(!nome)return;
@@ -2225,11 +2241,12 @@ function resumoVisualScrim(scrim) {
         var wr=item.picks?item.wins/item.picks*100:0;
         var icon=pin(item.name);
         return '<span class="scrim-stat-brawler">'+(icon?'<img class="bsc-pin-image" data-brawler="'+item.name+'" src="'+icon+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+'<span><b>'+item.name+'</b><small>'+
-          (kind==='wr'?(wr.toFixed(1)+'% WR · '+item.wins+'/'+item.picks+' W'):item.picks+' picks')+
+          (kind==='wr'?(wr.toFixed(1)+'% WR · '+item.wins+' GAMES GANHOS'):item.picks+' picks')+
           '</small></span></span>';
     };
     return {
-        games:partidas,
+        partidas:partidas,
+        sets:sets,
         modesHtml:modosHtml||'<small class="scrim-stat-empty">Sem modos</small>',
         bestWR:metric(maiorWR,'wr'),
         mostPicked:metric(maisPickado,'pick')
@@ -2304,12 +2321,12 @@ function renderizarListaScrims(scrimsOriginais) {
             '</div>'+
           '</div>'+
           '<div class="scrim-stats-strip">'+
-            '<div class="scrim-stat-games"><strong>'+resumo.games+'</strong><small>PARTIDAS</small></div>'+
+            '<div class="scrim-stat-games"><div class="scrim-stat-count"><strong>'+resumo.partidas+'</strong><small>PARTIDAS</small></div><div class="scrim-stat-count scrim-stat-count-sets"><strong>'+resumo.sets+'</strong><small>SETS</small></div></div>'+
             '<div class="scrim-stat-modes"><small>MODOS</small><div class="scrim-stat-mode-list">'+resumo.modesHtml+'</div></div>'+
             '<div class="scrim-stat-highlight"><small>MAIOR WR</small>'+resumo.bestWR+'</div>'+
             '<div class="scrim-stat-highlight"><small>MAIS PICKADO</small>'+resumo.mostPicked+'</div>'+
           '</div>'+
-          '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Rounds: '+(scrim.roundsMD3||[]).length+'</b></div>';
+          '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Sets: '+resumo.sets+'</b></div>';
         div.onclick=function(){renderizarDetalheScrim(scrim);};
         lista.appendChild(div);
         if (window.BSC_HYDRATE_PLAYER_PHOTOS) window.BSC_HYDRATE_PLAYER_PHOTOS(div);
@@ -2351,7 +2368,7 @@ function renderizarDetalheScrim(scrim) {
         </div>
         
         <aside class="scrim-matches-sidebar">
-            <div class="scrim-matches-title">PARTIDAS JOGADAS <span>${scrim.roundsMD3.length}</span></div>
+            <div class="scrim-matches-title">PARTIDAS JOGADAS <span>${scrim.roundsMD3.length}</span><b class="scrim-sets-total">SETS ${scrim.sets.length}</b></div>
             <div class="scrim-rounds-container" id="rounds-scroll">
         ${scrim.roundsMD3.map((r, i) => {
             const empate = !!r.empate || r.scoreA === r.scoreB;
