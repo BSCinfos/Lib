@@ -1,7 +1,71 @@
 {
   "version": 3,
-  "updated_at": "2026-12-06T17:25:12.560883+00:00",
+  "updated_at": "2026-12-06T23:34:19.417347+00:00",
   "source": "https://matcherino.com/supercell?gameId=122",
   "coverage_note": "Somente eventos com tier Gold ou Silver explícito no cartão público. Eventos sem classificação são descartados; campos ausentes não são inventados.",
-  "events": []
+  "events": [
+    {
+      "id": "228400",
+      "title": "[GOLD] DUNE ESPORTS ME #34",
+      "tier": "gold",
+      "status": "Live",
+      "region": "EMEA For any issues or questions, please create a support ticket in the server Read more",
+      "region_code": "EMEA",
+      "format": "",
+      "date": "",
+      "description": "Join Tournament Server 🚫 There will be a global ban. Each team will ban 2 Brawlers. Once",
+      "rules": "READ THE",
+      "registration": "",
+      "check_in": "",
+      "participants": "No",
+      "teams": "reach the Semi-Finals, all team leaders must open a ticket. 🗺️ Map Pool Set 1: • Deathcap Trap • Double Swoosh • Hard Rock Mine Set 2: • Dry Season • Hideout • Shooting Star Set 3: • Belle’s Rock • Goldarm Gulch • Out in the Open Set 4: • Super Beach • Sneaky Fields • Pinhole Punt Set 5: • Dueling Beetles • Open Business • Ring of fire 💰",
+      "matches": "Standings",
+      "bracket": "Goals Payouts Tournament Discord by DUNE ESPORTS",
+      "picks_bans": "",
+      "prize_pool": "• 75% Winner • 15% 2nd Place • 5% 3rd Place • 5% 4th Place ❌",
+      "staff": "DUNE ESPORTS Admin",
+      "field_sources": {
+        "description": [
+          "texto",
+          "DOM",
+          "JSON público"
+        ],
+        "rules": [
+          "texto",
+          "DOM"
+        ],
+        "registration": [],
+        "check_in": [],
+        "participants": [
+          "texto"
+        ],
+        "teams": [
+          "texto"
+        ],
+        "matches": [
+          "texto",
+          "DOM"
+        ],
+        "bracket": [
+          "texto",
+          "DOM"
+        ],
+        "picks_bans": [],
+        "prize_pool": [
+          "texto"
+        ],
+        "staff": [
+          "texto"
+        ],
+        "region": [
+          "texto"
+        ],
+        "format": [],
+        "date": []
+      },
+      "url": "https://matcherino.com/tournaments/228400",
+      "source": "public_multilayer",
+      "last_seen": "2026-12-06T23:34:19.077263+00:00"
+    }
+  ]
 }
