@@ -193,10 +193,7 @@
       var tb = topBrawlers(r, 10);
       var pickChart=tb.pick.slice(0,8).map(function(x){return {label:x.k,value:x.o.p,img:brawlerImg(x.k)};});
       var wrChart=tb.wr.filter(function(x){return x.o.p>=10;}).slice(0,8).map(function(x){return {label:x.k,value:pct(x.o.w,x.o.p),img:brawlerImg(x.k),sample:x.o.p};});
-      return '<div class="ins-cols">' +
-        lista('Top 5 picks', tb.pick.slice(0, 5).map(function (x) { return { img: brawlerImg(x.k), nome: x.k, val: fmt(x.o.p) + ' picks' }; })) +
-        lista('Top 5 win rate (mín. 10 picks)', tb.wr.slice(0, 5).map(function (x) { return { img: brawlerImg(x.k), nome: x.k, val: pct(x.o.w, x.o.p).toFixed(1) + '%' }; })) + '</div>'+
-        '<div class="bsc-ins-chart-grid">'+chartBars('Picks por Brawler · Top 8',pickChart,function(v){return fmt(v)+' picks';})+
+      return '<div class="bsc-ins-chart-grid">'+chartBars('Picks por Brawler · Top 8',pickChart,function(v){return fmt(v)+' picks';})+
         chartBars('Win Rate · Top 8 (mín. 10 picks)',wrChart,function(v,x){return v.toFixed(1)+'% · '+fmt(x.sample)+' picks';})+'</div>';
     },
     'tela-mapas': function (r) {
@@ -213,10 +210,7 @@
       var activityChart=ativos.slice(0,8).map(function(x){return {label:x.o.nome,value:x.o.s,img:logo(x.k)};});
       var winChart=wr.slice(0,8).map(function(x){return {label:x.o.nome,value:pct(x.o.w,x.o.s),img:logo(x.k),sample:x.o.s};});
       var winLoss=wr.slice(0,5).map(function(x){return {label:x.o.nome,value:fmt(x.o.w)+' V / '+fmt(x.o.s-x.o.w)+' D'};});
-      return '<div class="ins-cols">' +
-        lista('Times mais ativos', ativos.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: x.o.s + ' games' }; })) +
-        lista('Maior win rate (mín. 5 games)', wr.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: pct(x.o.w, x.o.s).toFixed(1) + '%' }; })) + '</div>'+
-        '<div class="bsc-ins-chart-grid">'+chartBars('Games por equipe · Top 8',activityChart,function(v){return fmt(v)+' games';})+
+      return '<div class="bsc-ins-chart-grid">'+chartBars('Games por equipe · Top 8',activityChart,function(v){return fmt(v)+' games';})+
         chartBars('Win Rate por equipe · mín. 5 games',winChart,function(v,x){return v.toFixed(1)+'% · '+fmt(x.sample)+' games';})+
         chartCard('Vitórias e derrotas · Top 5 por WR',winLoss)+'</div>';
     },
