@@ -82,44 +82,65 @@
     if(options.to){var to=dateValue(options.to);source=source.filter(function(r){return dateValue(r.data_adicao)<=to;});}
     return source;
   }
+  function buildSetRecord(list,id){
+    // Um mesmo jogo pode aparecer nos battlelogs dos seis participantes.
+    // Deduplicamos por tag e aceitamos somente 2 lados com 3 jogadores únicos.
+    var uniqueRows=new Map();
+    (list||[]).forEach(function(row){
+      if(!row)return;
+      var tag=text(row.player_tag||row.tag).toUpperCase();
+      if(!tag)return;
+      var previous=uniqueRows.get(tag);
+      var score=function(r){
+        return (r.id_time?4:0)+(r.nome_time?2:0)+(r.pick?2:0)+
+          (r.player_name?1:0)+((String(r.win)==='0'||String(r.win)==='1')?1:0);
+      };
+      if(!previous||score(row)>score(previous))uniqueRows.set(tag,row);
+    });
+    var rows=Array.from(uniqueRows.values());
+    if(rows.length!==6)return null;
+    var sides=new Map();
+    rows.forEach(function(row){
+      var idTime=text(row.id_time).toUpperCase()||text(row.nome_time)||text(row.player_tag);
+      if(!sides.has(idTime))sides.set(idTime,[]);
+      sides.get(idTime).push(row);
+    });
+    var teamList=Array.from(sides.entries());
+    if(teamList.length!==2||teamList.some(function(entry){return entry[1].length!==3;}))return null;
+    var team=function(entry){
+      var teamRows=entry[1];
+      var wins=teamRows.filter(function(row){return n(row.win)===1;}).length;
+      return {
+        id:entry[0],name:text(teamRows[0].nome_time)||entry[0],rows:teamRows,
+        picks:unique(teamRows.map(function(row){return text(row.pick);}).filter(Boolean)),
+        players:unique(teamRows.map(function(row){return text(row.player_tag||row.tag).toUpperCase();}).filter(Boolean)),
+        wins:wins===3,win:pct(wins,3),winVotes:wins
+      };
+    };
+    var a=team(teamList[0]),b=team(teamList[1]);
+    if(!a.picks.length||!b.picks.length)return null;
+    var winner=a.winVotes===3&&b.winVotes===0?a.id:(b.winVotes===3&&a.winVotes===0?b.id:null);
+    var first=rows[0]||{};
+    return {
+      id:id,teamA:a,teamB:b,winner:winner,
+      mode:text(first.modo)||'Unknown',map:text(first.mapa)||'Unknown',
+      type:text(first.tipo)||'Unknown',region:text(first.regiao)||region(),
+      date:text(first.data_adicao),timestamp:dateValue(first.data_adicao),
+      rows:rows
+    };
+  }
   function buildSets(source){
     var groups=new Map();
-    (Array.isArray(source)?source:[]).forEach(function(r){
-      var id=text(r.id_partida);if(!id)return;
+    (Array.isArray(source)?source:[]).forEach(function(row){
+      if(!row)return;
+      var id=text(row.id_partida);if(!id)return;
       if(!groups.has(id))groups.set(id,[]);
-      groups.get(id).push(r);
+      groups.get(id).push(row);
     });
     var sets=[];
     groups.forEach(function(list,id){
-      var sides=new Map();
-      list.forEach(function(r){
-        var key=text(r.id_time)||text(r.nome_time)||text(r.player_tag)||'unknown';
-        if(!sides.has(key))sides.set(key,[]);
-        sides.get(key).push(r);
-      });
-      var teamList=Array.from(sides.entries());
-      if(teamList.length!==2)return;
-      var team=function(entry){
-        var rs=entry[1],wins=rs.filter(function(r){return n(r.win)===1;}).length;
-        var picks=unique(rs.map(function(r){return text(r.pick);}).filter(Boolean));
-        return {
-          id:entry[0],name:text(rs[0].nome_time)||entry[0],rows:rs,picks:picks,
-          players:unique(rs.map(function(r){return text(r.player_tag);}).filter(Boolean)),
-          wins:wins>rs.length/2,win:pct(wins,rs.length)
-        };
-      };
-      var a=team(teamList[0]),b=team(teamList[1]);
-      if(!a.picks.length||!b.picks.length)return;
-      var first=list[0]||{};
-      // Sem um lado vencedor inequívoco, o resultado não entra em counters.
-      var winner=a.wins&&!b.wins?a.id:(b.wins&&!a.wins?b.id:null);
-      sets.push({
-        id:id,teamA:a,teamB:b,winner:winner,
-        mode:text(first.modo)||'Unknown',map:text(first.mapa)||'Unknown',
-        type:text(first.tipo)||'Unknown',region:text(first.regiao)||region(),
-        date:text(first.data_adicao),timestamp:dateValue(first.data_adicao),
-        rows:list
-      });
+      var set=buildSetRecord(list,id);
+      if(set)sets.push(set);
     });
     return sets.sort(function(a,b){return a.timestamp-b.timestamp;});
   }
@@ -131,7 +152,8 @@
     var promise=(async function(){
       var groups=new Map();
       for(var i=0;i<source.length;i++){
-        var row=source[i],id=text(row.id_partida);if(id){
+        var row=source[i],id=text(row&&row.id_partida);
+        if(id){
           if(!groups.has(id))groups.set(id,[]);
           groups.get(id).push(row);
         }
@@ -139,33 +161,8 @@
       }
       var entries=Array.from(groups.entries()),sets=[];
       for(var g=0;g<entries.length;g++){
-        var pair=entries[g],setId=pair[0],list=pair[1],sides=new Map();
-        list.forEach(function(r){
-          var key=text(r.id_time)||text(r.nome_time)||text(r.player_tag)||'unknown';
-          if(!sides.has(key))sides.set(key,[]);
-          sides.get(key).push(r);
-        });
-        var teamList=Array.from(sides.entries());
-        if(teamList.length===2){
-          var team=function(entry){
-            var rs=entry[1],wins=rs.filter(function(r){return n(r.win)===1;}).length;
-            return {
-              id:entry[0],name:text(rs[0].nome_time)||entry[0],rows:rs,
-              picks:unique(rs.map(function(r){return text(r.pick);}).filter(Boolean)),
-              players:unique(rs.map(function(r){return text(r.player_tag);}).filter(Boolean)),
-              wins:wins>rs.length/2,win:pct(wins,rs.length)
-            };
-          };
-          var a=team(teamList[0]),b=team(teamList[1]),first=list[0]||{};
-          if(a.picks.length&&b.picks.length){
-            sets.push({
-              id:setId,teamA:a,teamB:b,winner:a.wins&&!b.wins?a.id:(b.wins&&!a.wins?b.id:null),
-              mode:text(first.modo)||'Unknown',map:text(first.mapa)||'Unknown',
-              type:text(first.tipo)||'Unknown',region:text(first.regiao)||region(),
-              date:text(first.data_adicao),timestamp:dateValue(first.data_adicao),rows:list
-            });
-          }
-        }
+        var pair=entries[g],set=buildSetRecord(pair[1],pair[0]);
+        if(set)sets.push(set);
         if(g>0&&g%260===0)await yieldUI();
       }
       sets.sort(function(a,b){return a.timestamp-b.timestamp;});
@@ -340,35 +337,36 @@
     var target=text(name).toUpperCase(),source=rows(options);
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
-      var totalPicks=0,wins=0,mapStats={},against={},synergies={},playerStats={},seriesBySetId={};
-      // Reproduz o agrupamento do BATTLELOG: mesma dupla de equipes em partidas
-      // consecutivas com intervalo máximo de duas horas é uma série.
-      var seriesByPair={};
+      var totalPicks=0,wins=0,mapStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null),seriesBySetId=new Map();
+      // Map evita colisões com IDs de times e partidas vindos do histórico.
+      var seriesByPair=new Map();
       sets.forEach(function(set){
+        if(!set||!set.teamA||!set.teamB)return;
         var ids=[String(set.teamA.id),String(set.teamB.id)].sort();
         var key=ids.join('||');
-        (seriesByPair[key]||(seriesByPair[key]=[])).push(set);
+        if(!seriesByPair.has(key))seriesByPair.set(key,[]);
+        seriesByPair.get(key).push(set);
       });
-      Object.keys(seriesByPair).forEach(function(key){
-        var games=seriesByPair[key].slice().sort(function(a,b){return a.timestamp-b.timestamp;}),cluster=[];
+      seriesByPair.forEach(function(pairGames){
+        var games=pairGames.slice().sort(function(a,b){return (a.timestamp||0)-(b.timestamp||0);}),cluster=[];
         function finishSeries(){
           if(!cluster.length)return;
-          var winsByTeam={};
+          var winsByTeam=new Map();
           cluster.forEach(function(game){
-            if(game.winner)winsByTeam[game.winner]=(winsByTeam[game.winner]||0)+1;
+            if(game.winner)winsByTeam.set(game.winner,(winsByTeam.get(game.winner)||0)+1);
           });
           cluster.forEach(function(game){
-            seriesBySetId[String(game.id)]={
+            seriesBySetId.set(String(game.id),{
               played:cluster.length,
-              scoreA:winsByTeam[game.teamA.id]||0,
-              scoreB:winsByTeam[game.teamB.id]||0
-            };
+              scoreA:winsByTeam.get(game.teamA.id)||0,
+              scoreB:winsByTeam.get(game.teamB.id)||0
+            });
           });
           cluster=[];
         }
         games.forEach(function(game){
           var previous=cluster.length?cluster[cluster.length-1]:null;
-          if(previous&&game.timestamp-previous.timestamp>2*60*60*1000)finishSeries();
+          if(previous&&(game.timestamp||0)-(previous.timestamp||0)>2*60*60*1000)finishSeries();
           cluster.push(game);
         });
         finishSeries();
@@ -386,7 +384,7 @@
         return Object.keys(players).map(function(tag){return players[tag];}).slice(0,3);
       }
       function matchupExample(own,opp,won,set){
-        var series=seriesBySetId[String(set.id)]||{played:1,scoreA:set.winner===set.teamA.id?1:0,scoreB:set.winner===set.teamB.id?1:0};
+        var series=seriesBySetId.get(String(set.id))||{played:1,scoreA:set.winner===set.teamA.id?1:0,scoreB:set.winner===set.teamB.id?1:0};
         var scoreOwn=own.id===set.teamA.id?series.scoreA:series.scoreB;
         var scoreOpp=opp.id===set.teamA.id?series.scoreA:series.scoreB;
         return {
