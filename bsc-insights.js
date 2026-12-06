@@ -166,6 +166,18 @@
     }).join('') + '</ol></section>';
   }
 
+  function chartBars(title,items,valueLabel){
+    if(!items.length)return '<section class="bsc-ins-chart"><h4>'+esc(title)+'</h4><p class="ins-vazio">Sem amostra suficiente no filtro atual.</p></section>';
+    var max=Math.max.apply(null,items.map(function(x){return Number(x.value)||0;}))||1;
+    return '<section class="bsc-ins-chart"><h4>'+esc(title)+'</h4><div class="bsc-ins-chart-list">'+items.map(function(x){
+      var value=Number(x.value)||0,width=Math.max(2,value/max*100);
+      return '<div class="bsc-ins-chart-row"><div class="bsc-ins-chart-label">'+(x.img||'')+'<span>'+esc(x.label)+'</span></div><div class="bsc-ins-chart-track"><i style="width:'+width.toFixed(1)+'%"></i></div><b>'+esc(valueLabel?valueLabel(value,x):fmt(value))+'</b></div>';
+    }).join('')+'</div></section>';
+  }
+  function chartCard(title,items){
+    if(!items.length)return '';
+    return '<section class="bsc-ins-chart"><h4>'+esc(title)+'</h4><div class="bsc-ins-chart-kpis">'+items.map(function(x){return '<div><span>'+esc(x.label)+'</span><b>'+esc(x.value)+'</b></div>';}).join('')+'</div></section>';
+  }
   var render = {
     'tela-meta': function (r) {
       var tb = topBrawlers(r, 10), mp = ordenar(r.mapas, 'n')[0], md = Object.keys(r.modos).sort(function (a, b) { return r.modos[b] - r.modos[a]; })[0];
@@ -179,9 +191,13 @@
     },
     'tela-brawlers': function (r) {
       var tb = topBrawlers(r, 10);
+      var pickChart=tb.pick.slice(0,8).map(function(x){return {label:x.k,value:x.o.p,img:brawlerImg(x.k)};});
+      var wrChart=tb.wr.filter(function(x){return x.o.p>=10;}).slice(0,8).map(function(x){return {label:x.k,value:pct(x.o.w,x.o.p),img:brawlerImg(x.k),sample:x.o.p};});
       return '<div class="ins-cols">' +
         lista('Top 5 picks', tb.pick.slice(0, 5).map(function (x) { return { img: brawlerImg(x.k), nome: x.k, val: fmt(x.o.p) + ' picks' }; })) +
-        lista('Top 5 win rate (mín. 10 picks)', tb.wr.slice(0, 5).map(function (x) { return { img: brawlerImg(x.k), nome: x.k, val: pct(x.o.w, x.o.p).toFixed(1) + '%' }; })) + '</div>';
+        lista('Top 5 win rate (mín. 10 picks)', tb.wr.slice(0, 5).map(function (x) { return { img: brawlerImg(x.k), nome: x.k, val: pct(x.o.w, x.o.p).toFixed(1) + '%' }; })) + '</div>'+
+        '<div class="bsc-ins-chart-grid">'+chartBars('Picks por Brawler · Top 8',pickChart,function(v){return fmt(v)+' picks';})+
+        chartBars('Win Rate · Top 8 (mín. 10 picks)',wrChart,function(v,x){return v.toFixed(1)+'% · '+fmt(x.sample)+' picks';})+'</div>';
     },
     'tela-mapas': function (r) {
       var mp = ordenar(r.mapas, 'n').slice(0, 3);
@@ -194,9 +210,15 @@
       var ativos = ordenar(r.tm, 's').slice(0, 5);
       var wr = Object.keys(r.tm).map(function (k) { return { k: k, o: r.tm[k] }; }).filter(function (x) { return x.o.s >= 5; }).sort(function (a, b) { return pct(b.o.w, b.o.s) - pct(a.o.w, a.o.s); }).slice(0, 5);
       var logo = function (id) { return '<img class="ins-img" src="element/teams/' + esc(String(id).toLowerCase()) + '.png" alt="" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">'; };
+      var activityChart=ativos.slice(0,8).map(function(x){return {label:x.o.nome,value:x.o.s,img:logo(x.k)};});
+      var winChart=wr.slice(0,8).map(function(x){return {label:x.o.nome,value:pct(x.o.w,x.o.s),img:logo(x.k),sample:x.o.s};});
+      var winLoss=wr.slice(0,5).map(function(x){return {label:x.o.nome,value:fmt(x.o.w)+' V / '+fmt(x.o.s-x.o.w)+' D'};});
       return '<div class="ins-cols">' +
         lista('Times mais ativos', ativos.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: x.o.s + ' games' }; })) +
-        lista('Maior win rate (mín. 5 games)', wr.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: pct(x.o.w, x.o.s).toFixed(1) + '%' }; })) + '</div>';
+        lista('Maior win rate (mín. 5 games)', wr.map(function (x) { return { img: logo(x.k), nome: x.o.nome, val: pct(x.o.w, x.o.s).toFixed(1) + '%' }; })) + '</div>'+
+        '<div class="bsc-ins-chart-grid">'+chartBars('Games por equipe · Top 8',activityChart,function(v){return fmt(v)+' games';})+
+        chartBars('Win Rate por equipe · mín. 5 games',winChart,function(v,x){return v.toFixed(1)+'% · '+fmt(x.sample)+' games';})+
+        chartCard('Vitórias e derrotas · Top 5 por WR',winLoss)+'</div>';
     },
     'tela-scrims': function (r) {
       var stats=r.scrims||{games:0,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
