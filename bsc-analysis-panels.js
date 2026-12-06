@@ -288,12 +288,29 @@
     }
     if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(node);
   }
+  function overallStatsCard(title,subtitle,visual,metrics){
+    return '<article class="bsc-h2h-overall-side"><header>'+visual+'<div><strong>'+esc(title)+'</strong><small>'+esc(subtitle||'')+'</small></div></header><div class="bsc-h2h-overall-metrics">'+metrics.map(function(metric){return '<div><small>'+esc(metric.label)+'</small><b>'+esc(metric.value)+'</b></div>';}).join('')+'</div></article>';
+  }
   function renderPlayerCompare(node){
     var api=API(),a=d.getElementById('bsc-player-compare-a'),b=d.getElementById('bsc-player-compare-b'),box=d.getElementById('bsc-player-compare-result');
     if(!api||!a||!b||!box||typeof api.getPlayerHeadToHeadAnalysis!=='function')return;
     var tagA=a.value,tagB=b.value,request=++playerCompareRequest;
     if(!tagA||!tagB||tagA===tagB){box.innerHTML='<div class="bsc-analysis-empty">Selecione dois jogadores diferentes.</div>';return;}
     var players=api.getPlayers(),pa=players.find(function(x){return x.tag===tagA;})||{tag:tagA,name:tagA},pb=players.find(function(x){return x.tag===tagB;})||{tag:tagB,name:tagB};
+    var generalA=overallStatsCard(pa.name,pa.team||'Equipe não identificada',playerAvatar(tagA,pa.name,true),[
+      {label:'Partidas gerais',value:fmt(pa.sets)},
+      {label:'Vitórias',value:fmt(pa.wins)},
+      {label:'Derrotas',value:fmt(Math.max(0,(pa.sets||0)-(pa.wins||0)))},
+      {label:'Win rate geral',value:pct(pa.winRate)},
+      {label:'Picks',value:fmt(pa.picks)}
+    ]);
+    var generalB=overallStatsCard(pb.name,pb.team||'Equipe não identificada',playerAvatar(tagB,pb.name,true),[
+      {label:'Partidas gerais',value:fmt(pb.sets)},
+      {label:'Vitórias',value:fmt(pb.wins)},
+      {label:'Derrotas',value:fmt(Math.max(0,(pb.sets||0)-(pb.wins||0)))},
+      {label:'Win rate geral',value:pct(pb.winRate)},
+      {label:'Picks',value:fmt(pb.picks)}
+    ]);
     box.innerHTML='<div class="bsc-analysis-empty">Calculando histórico dos confrontos…</div>';
     api.getPlayerHeadToHeadAnalysis(tagA,tagB).then(function(r){
       if(request!==playerCompareRequest||!box.isConnected)return;
@@ -301,8 +318,9 @@
       var maxMode=Math.max(1,...r.modeStats.map(function(x){return Math.max(x.winsA,x.winsB);}));
       var modes=r.modeStats.map(function(m){return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+(m.winsA/maxMode*100)+'%"></span><span class="bsc-h2h-bar-b" style="width:'+(m.winsB/maxMode*100)+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+m.winsA+'</b><i>:</i><b>'+m.winsB+'</b></span></div>';}).join('')||'<div class="bsc-analysis-empty">Sem resultados por modo.</div>';
       var history=r.history.map(function(x){var result=x.winner==='A'?'Vitória '+pa.name:(x.winner==='B'?'Vitória '+pb.name:'Sem resultado');return '<article class="bsc-h2h-scrim"><div>'+teamLogo(x.teamA.id,x.teamA.name)+'<strong>'+esc(x.teamA.name)+'</strong></div><b class="'+(x.winner==='A'?'bsc-analysis-positive':(x.winner==='B'?'bsc-analysis-negative':''))+'">'+esc(result)+'</b><div>'+teamLogo(x.teamB.id,x.teamB.name)+'<strong>'+esc(x.teamB.name)+'</strong></div><small>'+modeIcon(x.mode)+esc(x.mode)+' · '+esc(x.map)+' · '+esc(dateText(x.date))+'</small></article>';}).join('')||'<div class="bsc-analysis-empty">Sem partidas recentes.</div>';
-      box.innerHTML='<div class="bsc-h2h-hero"><article>'+playerAvatar(tagA,pa.name,true)+'<strong>'+esc(pa.name)+'</strong><small>'+esc(tagA)+'</small><b>'+fmt(r.winsA)+'</b><small>'+pct(r.winRateA)+' de vitórias</small></article><span>VS</span><article>'+playerAvatar(tagB,pb.name,true)+'<strong>'+esc(pb.name)+'</strong><small>'+esc(tagB)+'</small><b>'+fmt(r.winsB)+'</b><small>'+pct(r.winRateB)+' de vitórias</small></article></div>'+
-        '<div class="bsc-analysis-kpis bsc-h2h-kpis"><div class="bsc-analysis-kpi"><span>Confrontos</span><strong>'+fmt(r.sets)+'</strong></div><div class="bsc-analysis-kpi"><span>Maior sequência · '+esc(pa.name)+'</span><strong>'+fmt(r.bestStreakA)+'</strong></div><div class="bsc-analysis-kpi"><span>Maior sequência · '+esc(pb.name)+'</span><strong>'+fmt(r.bestStreakB)+'</strong></div><div class="bsc-analysis-kpi"><span>Saldo de vitórias</span><strong>'+fmt(r.winsA)+' : '+fmt(r.winsB)+'</strong></div></div>'+
+      box.innerHTML='<section class="bsc-h2h-overall"><h4>DADOS GERAIS · TODAS AS PARTIDAS NO FILTRO</h4><div class="bsc-h2h-overall-grid">'+generalA+generalB+'</div></section>'+
+        '<section class="bsc-h2h-direct"><h4>CONFRONTO DIRETO · UM CONTRA O OUTRO</h4><div class="bsc-h2h-hero"><article>'+playerAvatar(tagA,pa.name,true)+'<strong>'+esc(pa.name)+'</strong><small>'+esc(tagA)+'</small><b>'+fmt(r.winsA)+'</b><small>'+pct(r.winRateA)+' de vitórias contra '+esc(pb.name)+'</small></article><span>VS</span><article>'+playerAvatar(tagB,pb.name,true)+'<strong>'+esc(pb.name)+'</strong><small>'+esc(tagB)+'</small><b>'+fmt(r.winsB)+'</b><small>'+pct(r.winRateB)+' de vitórias contra '+esc(pa.name)+'</small></article></div></section>'+
+        '<div class="bsc-analysis-kpis bsc-h2h-kpis"><div class="bsc-analysis-kpi"><span>Partidas um contra o outro</span><strong>'+fmt(r.sets)+'</strong></div><div class="bsc-analysis-kpi"><span>Maior sequência · '+esc(pa.name)+'</span><strong>'+fmt(r.bestStreakA)+'</strong></div><div class="bsc-analysis-kpi"><span>Maior sequência · '+esc(pb.name)+'</span><strong>'+fmt(r.bestStreakB)+'</strong></div><div class="bsc-analysis-kpi"><span>Saldo de vitórias</span><strong>'+fmt(r.winsA)+' : '+fmt(r.winsB)+'</strong></div></div>'+
         '<div class="bsc-analysis-grid"><section class="bsc-analysis-panel"><h3>VITÓRIAS POR MODO</h3>'+modes+'</section><section class="bsc-analysis-panel"><h3>EVOLUÇÃO DO CONFRONTO</h3>'+trendSvg(r.trend,pa.name,pb.name)+'</section></div>'+
         '<section class="bsc-analysis-panel"><h3>PARTIDAS RECENTES ENTRE OS JOGADORES</h3><div class="bsc-h2h-scrims">'+history+'</div></section>';
       if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(box);
@@ -341,6 +359,23 @@
       return;
     }
     var ta=list.find(function(x){return x.id===av;})||{id:av,name:av},tb=list.find(function(x){return x.id===bv;})||{id:bv,name:bv};
+    var overallTeams=api.getTeams();
+    var generalTA=overallTeams.find(function(x){return x.id===av;})||ta;
+    var generalTB=overallTeams.find(function(x){return x.id===bv;})||tb;
+    var generalTeamA=overallStatsCard(generalTA.name||ta.name,'Desempenho geral da equipe',teamLogo(av,generalTA.name||ta.name),[
+      {label:'Sets gerais',value:fmt(generalTA.sets)},
+      {label:'Vitórias',value:fmt(generalTA.wins)},
+      {label:'Derrotas',value:fmt(generalTA.losses)},
+      {label:'Win rate geral',value:pct(generalTA.winRate)},
+      {label:'Jogadores',value:fmt(generalTA.players)}
+    ]);
+    var generalTeamB=overallStatsCard(generalTB.name||tb.name,'Desempenho geral da equipe',teamLogo(bv,generalTB.name||tb.name),[
+      {label:'Sets gerais',value:fmt(generalTB.sets)},
+      {label:'Vitórias',value:fmt(generalTB.wins)},
+      {label:'Derrotas',value:fmt(generalTB.losses)},
+      {label:'Win rate geral',value:pct(generalTB.winRate)},
+      {label:'Jogadores',value:fmt(generalTB.players)}
+    ]);
     var request=++h2hRequest;
     node.innerHTML=wrap('head-to-head',body+'<div class="bsc-analysis-empty">Calculando histórico do confronto…</div>');
     bindSelectors();
@@ -358,7 +393,8 @@
           var result=s.winner===av?'Vitória '+ta.name:(s.winner===bv?'Vitória '+tb.name:'Sem resultado');
           return '<article class="bsc-h2h-scrim"><div>'+teamLogo(a.id,a.name)+'<strong>'+esc(a.name)+'</strong></div><b class="'+(s.winner===av?'bsc-analysis-positive':(s.winner===bv?'bsc-analysis-negative':''))+'">'+esc(result)+'</b><div>'+teamLogo(b.id,b.name)+'<strong>'+esc(b.name)+'</strong></div><small>'+modeIcon(s.mode)+esc(s.mode)+' · '+esc(s.map)+' · '+esc(dateText(s.date))+'</small></article>';
         }).join('')||'<div class="bsc-analysis-empty">Não há scrims registradas entre essas equipes no período filtrado.</div>';
-        var bodyStats= '<div class="bsc-h2h-hero"><article>'+teamLogo(av,ta.name)+'<strong>'+esc(ta.name)+'</strong><b>'+fmt(r.winsA)+'</b><small>'+pct(r.winRateA)+' de vitórias</small></article><span>VS</span><article>'+teamLogo(bv,tb.name)+'<strong>'+esc(tb.name)+'</strong><b>'+fmt(r.winsB)+'</b><small>'+pct(r.winRateB)+' de vitórias</small></article></div>'+
+        var bodyStats= '<section class="bsc-h2h-overall"><h4>DADOS GERAIS · TODAS AS PARTIDAS NO FILTRO</h4><div class="bsc-h2h-overall-grid">'+generalTeamA+generalTeamB+'</div></section>'+
+          '<section class="bsc-h2h-direct"><h4>CONFRONTO DIRETO · UMA EQUIPE CONTRA A OUTRA</h4><div class="bsc-h2h-hero"><article>'+teamLogo(av,ta.name)+'<strong>'+esc(ta.name)+'</strong><b>'+fmt(r.winsA)+'</b><small>'+pct(r.winRateA)+' de vitórias contra '+esc(tb.name)+'</small></article><span>VS</span><article>'+teamLogo(bv,tb.name)+'<strong>'+esc(tb.name)+'</strong><b>'+fmt(r.winsB)+'</b><small>'+pct(r.winRateB)+' de vitórias contra '+esc(ta.name)+'</small></article></div></section>'+
           '<div class="bsc-analysis-kpis bsc-h2h-kpis"><div class="bsc-analysis-kpi"><span>Games no H2H</span><strong>'+fmt(r.sets)+'</strong></div><div class="bsc-analysis-kpi"><span>Maior sequência · '+esc(ta.name)+'</span><strong>'+fmt(r.bestStreakA)+'</strong></div><div class="bsc-analysis-kpi"><span>Maior sequência · '+esc(tb.name)+'</span><strong>'+fmt(r.bestStreakB)+'</strong></div><div class="bsc-analysis-kpi"><span>Saldo de vitórias</span><strong>'+fmt(r.winsA)+' : '+fmt(r.winsB)+'</strong></div></div>'+
           '<div class="bsc-analysis-grid"><section class="bsc-analysis-panel"><h3>VITÓRIAS POR MODO</h3><div class="bsc-h2h-mode-legend"><span><i class="team-a"></i>'+esc(ta.name)+'</span><span><i class="team-b"></i>'+esc(tb.name)+'</span></div>'+modeRows+'</section><section class="bsc-analysis-panel"><h3>DESEMPENHO AO LONGO DO CONFRONTO</h3>'+trendSvg(r.trend,ta.name,tb.name)+'</section></div>'+
           '<section class="bsc-analysis-panel bsc-h2h-scrims-panel"><h3>SCRIMS MAIS RECENTES ENTRE AS EQUIPES</h3>'+scrims+'</section>';
