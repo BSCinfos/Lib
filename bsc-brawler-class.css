@@ -353,3 +353,8 @@
  .bscbc-usage-player .bsc-player-avatar,.bscbc-usage-player .bsc-player-photo-wrap,.bscbc-usage-player .bsc-player-photo-wrap img,.bscbc-player-initial{width:28px;height:28px;flex-basis:28px}
  .bscbc-usage-player-stats strong{font-size:9px}
 }
+/* Brawler metadata supplied by the public game catalogue */
+.bscbc-brawler-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 10px}
+.bscbc-brawler-meta>span{display:inline-flex;align-items:center;padding:4px 7px;border:1px solid rgba(135,170,210,.22);border-radius:999px;background:rgba(255,255,255,.035);color:#a9bfd9;font-size:9px;font-weight:800}
+.bscbc-brawler-meta .bscbc-rarity{border-color:var(--rarity-color);background:rgba(255,255,255,.04);color:var(--rarity-color)}
+.bscbc-brawler-description{margin:0 0 12px!important;color:#a9bfd9;font-size:11px!important;line-height:1.55}
