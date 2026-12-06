@@ -1591,8 +1591,8 @@ function renderizarDetalhesBrawler(brawler) {
         const exemplosUnicos = [];
         const idsExemplos = new Set();
         (item.examples || []).forEach(ex => {
-            const idExemplo = String(ex && ex.id || '');
-            if (idExemplo && !idsExemplos.has(idExemplo) && exemplosUnicos.length < 3) {
+            const idExemplo = String(ex && (ex.seriesId || ex.id) || '');
+            if (ex && ex.seriesCompleted !== false && idExemplo && !idsExemplos.has(idExemplo) && exemplosUnicos.length < 3) {
                 idsExemplos.add(idExemplo);
                 exemplosUnicos.push(ex);
             }
@@ -1612,9 +1612,7 @@ function renderizarDetalhesBrawler(brawler) {
             };
             const ownPicks = Array.isArray(ex.ownPicks) ? ex.ownPicks : [brawler];
             const enemyPicks = Array.isArray(ex.enemyPicks) ? ex.enemyPicks : [item.name];
-            const totalSetsSerie = Math.max(1, Number(ex.seriesSets) || 1);
-            const seriesLabel = 'SÉRIE: ' + totalSetsSerie + ' SET' + (totalSetsSerie === 1 ? '' : 'S') +
-                (ex.seriesScore ? ' · ' + ex.seriesScore : '');
+            const seriesLabel = 'SETS ' + (ex.seriesScore || 'PLACAR INDISPONÍVEL');
             const versus = '<div class="bsc-brawler-example-vs">' +
                 '<small class="bsc-brawler-example-series">' + esc(seriesLabel) + '</small>' +
                 '<div class="bsc-brawler-example-versus-icons">' +
