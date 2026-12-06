@@ -974,12 +974,15 @@ function estruturarMD3(dadosPeriodo) {
     porPartida.forEach((linhas, idPartida) => {
         const porTime = new Map();
         linhas.forEach(linha => {
-            if (!porTime.has(linha.id_time)) porTime.set(linha.id_time, []);
-            porTime.get(linha.id_time).push(linha);
+            const idNormalizado = String(linha.id_time || '').trim().toUpperCase();
+            if (!idNormalizado) return;
+            if (!porTime.has(idNormalizado)) porTime.set(idNormalizado, []);
+            porTime.get(idNormalizado).push(linha);
         });
         const lados = Array.from(porTime.entries())
             .map(([id, jogadores]) => ({ id, jogadores }))
-            .filter(lado => lado.jogadores.length === 3 && new Set(lado.jogadores.map(j => j.player_tag)).size === 3);
+            .filter(lado => lado.jogadores.length === 3 &&
+                new Set(lado.jogadores.map(j => String(j.player_tag || '').trim().toUpperCase())).size === 3);
         if (lados.length !== 2 || linhas.length !== 6) return;
 
         // Determina qual time pertence à região selecionada, sem excluir
