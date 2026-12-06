@@ -8,7 +8,7 @@ A API calcula estatísticas a partir do histórico de partidas e dos registros d
 
 ## Métodos
 
-- `getOverview(options?)`: sets, equipes, players, mapas e modos.
+- `getOverview(options?)`: games (partidas individuais), equipes, players, mapas e modos.
 - `getMeta(options?)`: picks, pick rate, win rate e Meta Score por Brawler.
 - `getMaps(options?)`: volume por modo/mapa.
 - `getCounters(brawler, options?)`: confrontos entre o Brawler escolhido e escolhas adversárias, com até três partidas de exemplo.
@@ -19,7 +19,9 @@ A API calcula estatísticas a partir do histórico de partidas e dos registros d
 - `getBrawlerAnalysis(brawler, options?)`: picks, mapas, bans, counters e até três partidas de exemplo por matchup, com processamento assíncrono.
 - `getPlayerProfile(tag, options?)`: perfil individual, picks, parceiros, dupla mais frequente e partida mais recente.
 - `getHeadToHeadAnalysis(teamA, teamB, options?)`: vitórias por modo, desempenho acumulado, sequências e scrims recentes.
-- `getBattlelog(options?)`: sets recentes.
+- `getBattlelog(options?)`: games recentes.
 - `snapshot(options?)`: resumo agregado.
 
 As opções `region`, `type`, `mode`, `map`, `team`, `player`, `from` e `to` refinam a consulta; `{ filtered: false }` consulta o histórico bruto carregado. Por padrão, os métodos respeitam os filtros ativos da página. As taxas são calculadas no conjunto atualmente disponível, sem inventar Elo ou estatísticas oficiais que não existam nos dados locais.
+
+**Contagem:** os campos `games` representam cada partida individual (`id_partida`) dentro das séries MD3/MD5. Os campos antigos `sets` continuam disponíveis como aliases de compatibilidade, mas as telas do sistema exibem e contabilizam GAMES. O placar da série (por exemplo, `2–1`) é independente da quantidade de games disputados.
