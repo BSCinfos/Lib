@@ -1575,7 +1575,7 @@ function renderizarDetalhesBrawler(brawler) {
             })();
             const targetIcon = 'brawlers/' + formatImg(brawler) + '.png';
             const counterIcon = 'brawlers/' + formatImg(item.name) + '.png';
-            const versus = '<span class="bsc-brawler-example-vs"><img class="is-target-brawler" src="' + esc(targetIcon) + '" alt="' + esc(brawler) + '" title="' + esc(brawler) + '" loading="lazy" onerror="this.onerror=null;this.src=\\'brawlers/default.png\\'"><b>VS</b><img class="is-counter-brawler" src="' + esc(counterIcon) + '" alt="' + esc(item.name) + '" title="' + esc(item.name) + '" loading="lazy" onerror="this.onerror=null;this.src=\\'brawlers/default.png\\'"></span>';
+            const versus = '<span class="bsc-brawler-example-vs"><img class="is-target-brawler" src="' + esc(targetIcon) + '" alt="' + esc(brawler) + '" title="' + esc(brawler) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'"><b>VS</b><img class="is-counter-brawler" src="' + esc(counterIcon) + '" alt="' + esc(item.name) + '" title="' + esc(item.name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'"></span>';
             return '<article class="bsc-brawler-example">' +
                 '<header class="bsc-brawler-example-meta"><span><img src="' + esc(modeImage) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' + esc(ex.mode || 'Modo não informado') +
                 '</span><span>' + esc(ex.map || 'Mapa não informado') + '</span><b class="' + (ex.result === 'Vitória' ? 'is-win' : 'is-loss') + '">' + esc(ex.result || 'Resultado indisponível') + '</b></header>' +
