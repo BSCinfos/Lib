@@ -660,7 +660,7 @@ function partidaNoEscopoRegional(rows,regiao,mapaTimes){
     if(linhas.some(row=>regioesDaLinhaHistorico(row,mapaTimes).includes(regiao)))return true;
     // regiao/reg_final é a união regional das seis pessoas da partida. No nível
     // da partida, é fallback seguro para não perder jogos CN com roster incompleto.
-    return linhas.some(row=>String(row&&row.regiao||'').toUpperCase().split('/').map(part=>part.trim()).includes(String(regiao).toUpperCase()));
+    return linhas.some(row=>String(row&&row.regiao||'').toUpperCase().split(/[\/|,;\s]+/).map(part=>part.trim()).includes(String(regiao).toUpperCase()));
 }
 window.BSC_REGION = (function(){
     let mapaCache=null;
