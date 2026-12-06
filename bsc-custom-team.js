@@ -30,9 +30,16 @@ function rosterFor(rosters,playerTag){
  return rosters[raw]||rosters['#'+tagKey(raw)]||rosters[tagKey(raw)]||null;
 }
 function collect(rows,playerTag,rosters){
- var wanted=tagKey(playerTag),anchors=new Map(),groups=new Map();
+ var wanted=tagKey(playerTag),entry=rosterFor(rosters,playerTag),wantedPlayers=new Set([wanted]);
+ // Quando o ID pertence a um roster público, inclui também os dois companheiros
+ // cadastrados no rosters.json, mas somente partidas do mesmo id_time.
+ (Array.isArray(entry&&entry.jogadores)?entry.jogadores:[]).forEach(function(p){
+  var key=tagKey(p&&p.tag);if(key)wantedPlayers.add(key);
+ });
+ var publicTeamId=String(entry&&entry.id_time||'').trim(),anchors=new Map(),groups=new Map();
  (rows||[]).forEach(function(r){
-  if(!r||tagKey(r.player_tag)!==wanted)return;
+  if(!r||!wantedPlayers.has(tagKey(r.player_tag)))return;
+  if(publicTeamId&&String(r.id_time||'').trim()!==publicTeamId)return;
   var id=String(r.id_partida||'').trim();if(id&&!anchors.has(id))anchors.set(id,r);
  });
  if(!anchors.size)return null;
@@ -43,7 +50,7 @@ function collect(rows,playerTag,rosters){
  var games=[],brawlers=Object.create(null),modes=Object.create(null),maps=Object.create(null),types=Object.create(null),playerStats=Object.create(null);
  var wins=0,losses=0,picks=0,latest=0;
  groups.forEach(function(group,id){
-  var anchor=anchors.get(id),teamId=String(anchor.id_time||'').trim();if(!teamId)return;
+  var anchor=anchors.get(id),teamId=publicTeamId||String(anchor.id_time||'').trim();if(!teamId)return;
   var own=group.filter(function(r){return String(r.id_time||'').trim()===teamId;});
   if(!own.length)return;
   var enemy=group.filter(function(r){return String(r.id_time||'').trim()!==teamId;}),won=isWin(anchor.win);
