@@ -2363,7 +2363,7 @@ function renderizarDetalheScrim(scrim) {
                 <div style="display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px;">
                     <!-- Número do round maior -->
                     <span style="font-size:15px; font-weight:900; color:var(--accent-purple);">ROUND ${i+1}</span>
-                    <!-- Placar de Sets ao lado e menor -->
+                    <!-- Placar da série ao lado e menor -->
                     <span style="font-size:11px; font-weight:bold; color:var(--texto-secundario);">(Série: ${r.scoreA}-${r.scoreB})</span>
                 </div>
                 <div class="scrim-round-team-logo-wrap" title="${nomeVencedorRound}">
