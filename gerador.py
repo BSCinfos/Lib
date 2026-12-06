@@ -646,11 +646,31 @@ def minerar_dados(forcar=False):
         try:
             df = pd.read_csv(ARQUIVO_BRUTO, dtype=str).fillna("")
             if "id_partida" in df.columns:
-                ids_registrados = set(df["id_partida"].dropna().astype(str).unique())
+                duplicados_por_assinatura = set()
                 for pid, grupo in df.groupby("id_partida", sort=False):
                     assinatura = assinatura_historica(pid, grupo)
-                    if assinatura:
+                    if not assinatura:
+                        continue
+                    if assinatura in assinaturas_registradas:
+                        pid_original = assinaturas_registradas[assinatura]
+                        if str(pid) != str(pid_original):
+                            duplicados_por_assinatura.add(str(pid))
+                    else:
                         assinaturas_registradas[assinatura] = str(pid)
+
+                # O mesmo battlelog pode aparecer com ordem diferente em cada
+                # jogador consultado. Removemos apenas grupos com assinatura
+                # idêntica (mesmos seis jogadores, picks, modo, mapa e horário).
+                if duplicados_por_assinatura:
+                    antes = len(df)
+                    df = df[~df["id_partida"].astype(str).isin(duplicados_por_assinatura)].copy()
+                    removidas = antes - len(df)
+                    tmp = ARQUIVO_BRUTO + ".tmp"
+                    df.to_csv(tmp, index=False)
+                    os.replace(tmp, ARQUIVO_BRUTO)
+                    print(f"[HISTÓRICO] Removidas {len(duplicados_por_assinatura)} partidas duplicadas por assinatura ({removidas} linhas).")
+
+                ids_registrados = set(df["id_partida"].dropna().astype(str).unique())
         except Exception as erro:
             print(f"[HISTÓRICO] Não foi possível reconstruir as assinaturas existentes: {erro}")
 
