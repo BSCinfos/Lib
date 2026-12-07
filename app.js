@@ -1652,7 +1652,7 @@ function renderizarDetalhesBrawler(brawler) {
                 brawlerCluster(brawler, ownPicks, 'is-left') + '<b>VS</b>' +
                 brawlerCluster(item.name, enemyPicks, 'is-right') + '</div>' +
                 '<small class="bsc-brawler-example-date">' + esc(ex.date || 'Data indisponível') + '</small></div>';
-            return '<article class="bsc-brawler-example">' +
+            return '<article class="bsc-brawler-example" style="--bsc-example-map-image:url(element/maps/'+formatImg(ex.map)+'.png)">' +
                 '<header class="bsc-brawler-example-meta"><span><img src="' + esc(modeImage) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' + esc(ex.mode || 'Modo não informado') +
                 '</span><span>' + esc(ex.map || 'Mapa não informado') + '</span></header>' +
                 '<div class="bsc-brawler-example-sides">' +
@@ -1715,8 +1715,8 @@ function renderizarDetalhesBrawler(brawler) {
             (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
             '</p></div></header>' +
             playerLeaders +
-            '<section class="bsc-brawler-detail-section"><h3>BRAWLERS QUE ESTE BRAWLER COUNTERA</h3><div class="bsc-brawler-counter-list">' + counters + '</div></section>' +
-            '<section class="bsc-brawler-detail-section"><h3>BRAWLERS QUE COUNTERAM ESTE BRAWLER</h3><div class="bsc-brawler-counter-list">' + counteredBy + '</div></section>' +
+            '<div class="bsc-brawler-counter-grid"><section class="bsc-brawler-detail-section bsc-brawler-counter-panel"><h3>BRAWLERS QUE ESTE BRAWLER COUNTERA</h3><div class="bsc-brawler-counter-list">' + counters + '</div></section>' +
+            '<section class="bsc-brawler-detail-section bsc-brawler-counter-panel"><h3>BRAWLERS QUE COUNTERAM ESTE BRAWLER</h3><div class="bsc-brawler-counter-list">' + counteredBy + '</div></section></div>' +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
         try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.decorar === 'function') window.BSC_ASSETS.decorar(painel); }
@@ -2746,7 +2746,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     const hasStarrPlayer=!!starRow&&(hasStarValue(starTag)||hasStarValue(starName));
     const winnerBrawlerLabel=starBrawler?'<span class="bsc-round-star-brawler-name">'+safeRoundText(starBrawler)+'</span>':'';
     const roundFeatured=hasStarrPlayer
-      ?'<div class="bsc-round-featured"><span class="bsc-round-star-person"><span class="bsc-round-star-team-label">'+safeRoundText(starSideA?window.scrimAtual.tANome:window.scrimAtual.tBNome)+'</span>'+starAvatar+'<span><b>'+safeRoundText(starName||starTag||'Starr Player')+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
+      ?'<div class="bsc-round-featured"><span class="bsc-round-star-person"><span class="bsc-round-star-team-label">'+safeRoundText(starSideA?window.scrimAtual.tANome:window.scrimAtual.tBNome)+'</span><img class="bsc-round-star-team-logo" src="'+safeRoundText(teamLogoUrl(starSideA?window.scrimAtual.tAId:window.scrimAtual.tBId))+'" alt="" loading="lazy"><span class="bsc-round-star-avatar-wrap">'+starAvatar+'</span><span><b>'+safeRoundText(starName||starTag||'Starr Player')+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
       :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
     const roundSpotlight='<div class="bsc-round-spotlight">'+roundFeatured+'</div>';
 
@@ -2775,9 +2775,9 @@ container.innerHTML = `
                     let pickBrawler = firstSet.picksA ? firstSet.picksA[index] : '';
                     return `<div style="display:flex; flex-direction:column; align-items:center; gap:5px; position:relative;">
                         <span style="position:absolute; top:-8px; left:-8px; background:var(--accent-purple); color:#fff; font-size:10px; font-weight:900; padding:2px 6px; border-radius:10px; z-index:1;">PICK ${index+1}</span>
-                        <img src="brawlers/${formatImg(pickBrawler)}.png" style="width: 75px; height: 75px; border-radius: 8px; object-fit: cover; border: 2px solid ${venceuA ? 'var(--winrate-color, #2ecc71)' : 'var(--borda-suave, #555)'};" onerror="fallbackImagem(this,'brawlers/default.png')">
+                        <img class="bsc-round-pick-brawler ${index === starIndexA ? 'is-starr-player' : ''}" src="brawlers/${formatImg(pickBrawler)}.png" style="width: 75px; height: 75px; border-radius: 8px; object-fit: cover; border: 2px solid ${index === starIndexA ? '#f4c542' : 'var(--borda-suave, #555)'};" onerror="fallbackImagem(this,'brawlers/default.png')">
                         ${buildIcones(firstSet.t0Full[index], 'A')}
-                        <span style="font-size:12px; font-weight:900;">${p}</span>
+                        <span class="bsc-round-pick-player ${index === starIndexA ? 'is-starr-player' : ''}" style="font-size:12px; font-weight:900;">${p}</span>
                     </div>`;
                 }).join('')}
             </div>
@@ -2800,9 +2800,9 @@ container.innerHTML = `
                     let pickBrawler = firstSet.picksB ? firstSet.picksB[index] : '';
                     return `<div style="display:flex; flex-direction:column; align-items:center; gap:5px; position:relative;">
                         <span style="position:absolute; top:-8px; left:-8px; background:var(--accent-purple); color:#fff; font-size:10px; font-weight:900; padding:2px 6px; border-radius:10px; z-index:1;">PICK ${index+1}</span>
-                        <img src="brawlers/${formatImg(pickBrawler)}.png" style="width: 75px; height: 75px; border-radius: 8px; object-fit: cover; border: 2px solid ${!venceuA ? 'var(--winrate-color, #2ecc71)' : 'var(--borda-suave, #555)'};" onerror="fallbackImagem(this,'brawlers/default.png')">
+                        <img class="bsc-round-pick-brawler ${index === starIndexB ? 'is-starr-player' : ''}" src="brawlers/${formatImg(pickBrawler)}.png" style="width: 75px; height: 75px; border-radius: 8px; object-fit: cover; border: 2px solid ${index === starIndexB ? '#f4c542' : 'var(--borda-suave, #555)'};" onerror="fallbackImagem(this,'brawlers/default.png')">
                         ${buildIcones(firstSet.t1Full[index], 'B')}
-                        <span style="font-size:12px; font-weight:900;">${p}</span>
+                        <span class="bsc-round-pick-player ${index === starIndexB ? 'is-starr-player' : ''}" style="font-size:12px; font-weight:900;">${p}</span>
                     </div>`;
                 }).join('')}
             </div>
