@@ -39,14 +39,14 @@ function addFavoriteControls(){
    if(el.querySelector('[data-inline-fav]'))return;
    var isPlayer=type==='player',id=isPlayer?el.getAttribute('data-player-tag'):null;
    var name=isPlayer?(el.querySelector('strong')&&el.querySelector('strong').textContent||id):(el.querySelector('span')&&el.querySelector('span').textContent||el.textContent||'').trim().replace(/[☆★]/g,'');
-   if(!id)id=type==='player'?String(name):String(name).toUpperCase();
+   if(!id&&type==='team'){var match=(teamList()||[]).find(function(t){return String(t.name).trim()===String(name).trim()});id=match?match.id:String(name).toUpperCase()}if(!id)id=type==='player'?String(name):String(name).toUpperCase();
    if(!id||!name)return;
-   var btn=d.createElement('button');btn.type='button';btn.dataset.inlineFav='1';btn.className='bsc-inline-fav';btn.textContent=isFav(type,id)?'★':'☆';btn.title='Favoritar';
+   var btn=d.createElement(isPlayer?'span':'button');if(!isPlayer)btn.type='button';else{btn.setAttribute('role','button');btn.setAttribute('tabindex','0')}btn.dataset.inlineFav='1';btn.className='bsc-inline-fav';btn.textContent=isFav(type,id)?'★':'☆';btn.title='Favoritar';
    btn.onclick=function(e){e.stopPropagation();e.preventDefault();toggleFav(type,id,name);btn.textContent=isFav(type,id)?'★':'☆'};
    el.appendChild(btn);
   })});
   obs.observe(root,{childList:true,subtree:true});
-  obs.takeRecords();root.querySelectorAll('.sidebar-item,.bsc-player-card').forEach(function(el){if(el.querySelector('[data-inline-fav]'))return;var name=(el.querySelector('strong,span')||el).textContent.trim().replace(/[☆★]/g,'');var id=type==='player'?el.getAttribute('data-player-tag'):name.toUpperCase();if(!id||!name)return;var btn=d.createElement('button');btn.type='button';btn.dataset.inlineFav='1';btn.className='bsc-inline-fav';btn.textContent=isFav(type,id)?'★':'☆';btn.onclick=function(e){e.stopPropagation();e.preventDefault();toggleFav(type,id,name);btn.textContent=isFav(type,id)?'★':'☆'};el.appendChild(btn)});
+  obs.takeRecords();root.querySelectorAll('.sidebar-item,.bsc-player-card').forEach(function(el){if(el.querySelector('[data-inline-fav]'))return;var name=(el.querySelector('strong,span')||el).textContent.trim().replace(/[☆★]/g,'');var id=type==='player'?el.getAttribute('data-player-tag'):name.toUpperCase();if(!id||!name)return;var btn=d.createElement(type==='player'?'span':'button');if(type!=='player')btn.type='button';else{btn.setAttribute('role','button');btn.setAttribute('tabindex','0')}btn.dataset.inlineFav='1';btn.className='bsc-inline-fav';btn.textContent=isFav(type,id)?'★':'☆';btn.onclick=function(e){e.stopPropagation();e.preventDefault();toggleFav(type,id,name);btn.textContent=isFav(type,id)?'★':'☆'};el.appendChild(btn)});
  }
  bindList('#lista-brawlers-sidebar','brawler');
  bindList('#lista-times-sidebar','team');
