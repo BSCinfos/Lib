@@ -1318,3 +1318,54 @@ button:disabled{opacity:.45;cursor:not-allowed}
     min-height:420px!important;height:auto!important;max-height:none!important
   }
 }
+
+
+/* TEAMS — percentuais diretamente sob o nome no radar; sem legenda separada. */
+.team-class-radar-legend{display:none!important}
+.team-class-radar-card{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.team-class-radar-svg{
+  display:block;width:100%!important;max-width:340px!important;height:auto!important;
+  min-height:260px!important;margin:0 auto!important;overflow:visible!important;
+}
+
+/* TEAMS — gráfico temporal maior e ícones das classes contornados na legenda. */
+.team-class-analytics-grid{
+  grid-template-columns:minmax(250px,.62fr) minmax(0,2.05fr)!important;
+  gap:16px!important;align-items:stretch!important;
+}
+.team-class-line-card{min-width:0;overflow-x:auto!important}
+.team-class-line-svg{
+  display:block;min-width:1210px!important;width:100%!important;
+  height:auto!important;min-height:284px!important;overflow:visible!important;
+}
+.team-class-line-legend{
+  gap:10px 16px!important;margin-top:11px!important;
+}
+.team-class-line-class-icon{
+  width:25px!important;height:25px!important;flex:0 0 25px!important;
+  box-sizing:border-box!important;padding:3px!important;object-fit:contain!important;
+  border:1px solid rgba(133,174,220,.52)!important;border-radius:50%!important;
+  background:rgba(7,18,32,.92)!important;
+  box-shadow:0 0 0 2px rgba(121,165,215,.08),0 2px 6px rgba(0,0,0,.28)!important;
+}
+.team-class-line-legend-item>b{font-size:10px!important}
+@media(max-width:1050px){
+  .team-class-analytics-grid{
+    grid-template-columns:minmax(220px,.72fr) minmax(0,1.5fr)!important;
+  }
+}
+@media(max-width:760px){
+  .team-class-analytics-grid{grid-template-columns:minmax(0,1fr)!important}
+  .team-class-radar-svg{max-width:320px!important}
+  .team-class-line-svg{min-width:1120px!important;min-height:260px!important}
+}
+
+/* BRAWLERS — pequenos pins dos dois aliados/adversários ao lado do VS. */
+.bsc-brawler-icon-cluster{gap:5px!important}
+.bsc-example-brawler-pin.is-primary{width:36px!important;height:36px!important}
+.bsc-example-brawler-pin.is-teammate{width:14px!important;height:14px!important;opacity:.86}
+.bsc-brawler-icon-extras{gap:4px!important}
+@media(max-width:700px){
+  .bsc-example-brawler-pin.is-primary{width:27px!important;height:27px!important}
+  .bsc-example-brawler-pin.is-teammate{width:11px!important;height:11px!important}
+}
