@@ -7,6 +7,8 @@
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var fmt=function(v){return Number(v||0).toLocaleString('pt-BR');};
   var pct=function(v){return Number(v||0).toFixed(1)+'%';};
+  var MAIN_MODE_ORDER=['brawlball','gemgrab','hotzone','heist','bounty','knockout'];
+  var mainModeStats=function(list){return (list||[]).filter(function(item){return MAIN_MODE_ORDER.indexOf(norm(item.mode))>=0;}).sort(function(a,b){return MAIN_MODE_ORDER.indexOf(norm(a.mode))-MAIN_MODE_ORDER.indexOf(norm(b.mode));});};
   var current='',selectedPlayerTag='',playerQuery='',playerRequest=0,h2hRequest=0,playerCompareRequest=0;
   var selectedH2HType='team',selectedH2HView='direct',selectedH2HA='',selectedH2HB='';
   var photoMap={},photoNameMap={},photoPromise=null,eventsInstalled={};
@@ -381,8 +383,8 @@
         var statCard=function(x,visual){return overallStatsCard(x.name||'',x.team||'Todas as partidas no filtro',visual,[
           {label:'Partidas',value:fmt(x.games)},{label:'Vitórias',value:fmt(x.wins)},{label:'Derrotas',value:fmt(x.losses)},{label:'Win rate',value:pct(x.winRate)},{label:'Picks',value:fmt(x.totalPicks)}
         ]);};
-        var modes={};(a.modeStats||[]).forEach(function(m){modes[norm(m.mode)]={mode:m.mode,a:m,b:null};});
-        (b.modeStats||[]).forEach(function(m){var k=norm(m.mode);if(!modes[k])modes[k]={mode:m.mode,a:null,b:m};else modes[k].b=m;});
+        var modes={};mainModeStats(a.modeStats).forEach(function(m){modes[norm(m.mode)]={mode:m.mode,a:m,b:null};});
+        mainModeStats(b.modeStats).forEach(function(m){var k=norm(m.mode);if(!modes[k])modes[k]={mode:m.mode,a:null,b:m};else modes[k].b=m;});
         var modeRows=Object.keys(modes).map(function(k){var m=modes[k],wa=m.a?Number(m.a.winRate)||0:0,wb=m.b?Number(m.b.winRate)||0:0;
           return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+wa+'%"></span><span class="bsc-h2h-bar-b" style="width:'+wb+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+wa.toFixed(1)+'%</b><i>:</i><b>'+wb.toFixed(1)+'%</b></span></div>';
         }).join('')||'<div class="bsc-analysis-empty">Sem partidas por modo.</div>';
@@ -404,8 +406,9 @@
     Promise.resolve(query).then(function(r){
       if(request!==h2hRequest||!node.isConnected)return;
       if(!r||!r.games){result.innerHTML='<div class="bsc-analysis-empty">Não há partidas entre '+esc(nameA)+' e '+esc(nameB)+' nos filtros atuais. Experimente DADOS GERAIS.</div>';return;}
-      var max=Math.max(1,...(r.modeStats||[]).map(function(m){return Math.max(m.winsA||0,m.winsB||0);}));
-      var modeRows=(r.modeStats||[]).map(function(m){return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+(m.winsA/max*100)+'%"></span><span class="bsc-h2h-bar-b" style="width:'+(m.winsB/max*100)+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+fmt(m.winsA)+'</b><i>:</i><b>'+fmt(m.winsB)+'</b></span></div>';}).join('')||'<p class="bsc-analysis-muted">Sem partidas por modo.</p>';
+      var directModes=mainModeStats(r.modeStats);
+      var max=Math.max(1,...directModes.map(function(m){return Math.max(m.winsA||0,m.winsB||0);}));
+      var modeRows=directModes.map(function(m){return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+(m.winsA/max*100)+'%"></span><span class="bsc-h2h-bar-b" style="width:'+(m.winsB/max*100)+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+fmt(m.winsA)+'</b><i>:</i><b>'+fmt(m.winsB)+'</b></span></div>';}).join('')||'<p class="bsc-analysis-muted">Sem partidas por modo.</p>';
       var history=(r.history||r.recentScrims||[]).slice(0,20).map(function(x){var winner=x.winner==='A'?'Vitória '+nameA:(x.winner==='B'?'Vitória '+nameB:'Sem resultado');
         return '<article class="bsc-h2h-scrim"><div>'+teamLogo(x.teamA&&x.teamA.id,x.teamA&&x.teamA.name)+'<strong>'+esc(x.teamA&&x.teamA.name||nameA)+'</strong></div><b>'+esc(winner)+'</b><div>'+teamLogo(x.teamB&&x.teamB.id,x.teamB&&x.teamB.name)+'<strong>'+esc(x.teamB&&x.teamB.name||nameB)+'</strong></div><small>'+modeIcon(x.mode)+esc(x.mode||'Modo não informado')+' · '+esc(x.map||'Mapa não informado')+' · '+esc(dateText(x.date))+'</small></article>';
       }).join('')||'<div class="bsc-analysis-empty">Sem histórico recente.</div>';
