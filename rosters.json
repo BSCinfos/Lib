@@ -876,11 +876,20 @@
     "jogadores": []
   },
   "#2QR09U8UJQ": {
-    "nome": "#2QR09U8UJQ",
+    "nome": "Engine",
     "id_time": "TL",
     "nome_time": "TOXIC LOTUS",
     "regiao": "CN",
-    "jogadores": []
+    "jogadores": [
+      {
+        "tag": "#8GQ",
+        "nome": "Bot 1"
+      },
+      {
+        "tag": "#9UC",
+        "nome": "Bot 2"
+      }
+    ]
   },
   "#8CQURRJJY": {
     "nome": "RNTX | Sergeant",
@@ -905,12 +914,12 @@
     "regiao": "CN",
     "jogadores": [
       {
-        "tag": "#PGUPVR0J",
-        "nome": "Ash 🦁"
-      },
-      {
         "tag": "#2CYGJL9G2U",
         "nome": "Raw"
+      },
+      {
+        "tag": "#PGUPVR0J",
+        "nome": "Ash 🦁"
       }
     ]
   }
