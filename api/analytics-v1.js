@@ -60,7 +60,8 @@
     // Mantém as seis linhas do jogo: a região define quais partidas entram, não remove o adversário.
     if((options.region||options.filtered===false)&&reg!=='ALL')source=rowsForRegionMatches(source,reg);
     if(options.type)source=source.filter(function(r){return norm(r.tipo)===norm(options.type);});
-    if(options.mode)source=source.filter(function(r){return norm(r.modo)===norm(options.mode);});
+    if(Array.isArray(options.modes)&&options.modes.length){var wantedModes=new Set(options.modes.map(norm));source=source.filter(function(r){return wantedModes.has(norm(r.modo));});}
+    else if(options.mode)source=source.filter(function(r){return norm(r.modo)===norm(options.mode);});
     if(options.map)source=source.filter(function(r){return norm(r.mapa)===norm(options.map);});
     if(options.team)source=source.filter(function(r){return text(r.id_time)===text(options.team)||norm(r.nome_time)===norm(options.team);});
     if(options.player)source=source.filter(function(r){return norm(r.player_tag)===norm(options.player)||norm(r.player_name)===norm(options.player);});
