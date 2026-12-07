@@ -1399,6 +1399,9 @@ function renderizarMeta() {
         });
         modosDados.filter(m => !modosUsados.has(m)).forEach(m => listaModos.push({ nome: m, real: m }));
     }
+    if (_REGIAO === 'EMEA') {
+        listaModos = listaModos.filter(item => !['deathmatch','showdown'].includes(normalizarChave(item.nome || item.real || '')));
+    }
 
     listaModos.forEach(({ nome, real }) => {
         const cleanMode = formatImg(nome);
