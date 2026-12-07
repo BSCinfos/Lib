@@ -1590,7 +1590,7 @@ function renderizarDetalhesBrawler(brawler) {
         return '<img class="bsc-pin-image bsc-example-brawler-pin ' + (sizeClass || '') +
             '" data-brawler="' + esc(name) + '" src="' + esc(pinUrl || 'brawlers/default.png') +
             '" alt="' + esc(name) + '" title="' + esc(name) +
-            '" loading="lazy" onerror="this.onerror=null;this.src=\\'brawlers/default.png\\'">';
+            '" loading="lazy" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">';
     };
     function renderCounter(item, positive) {
         const photoAvatar = player => {
