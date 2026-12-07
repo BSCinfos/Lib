@@ -180,7 +180,7 @@ function brawlerCharts(force){
  if(filters.inicio)rowOptions.from=filters.inicio;
  if(filters.fim)rowOptions.to=filters.fim;
  var rows=a.rows(rowOptions)||[];
- if(filters.data)rows=rows.filter(function(row){return String(row.data_adicao||'').slice(0,10)===String(filters.data);});
+ if(filters.data){rowOptions.from=filters.data;rowOptions.to=filters.data;rows=a.rows(rowOptions)||[];}
  if(filters.game)rows=rows.filter(function(row){return String(row.id_partida||'')===String(filters.game);});
  var keyNorm=function(value){return String(value==null?'':value).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')};
  var primary=[
@@ -259,7 +259,7 @@ function brawlerCharts(force){
   }).join(''):'<p>Sem dados suficientes para este recorte.</p>')+'</article>';
  }
  function draw(){
-  var current=++request,opts={};
+  var current=++request,opts=Object.assign({},rowOptions);
   if(selectedMode==='all')opts.modes=primary.map(function(mode){return mode.name;});
   else opts.mode=(primary.find(function(mode){return mode.key===selectedMode;})||{}).name;
   if(selectedMap){opts.mode=selectedMap.mode;opts.map=selectedMap.map;delete opts.modes;}
