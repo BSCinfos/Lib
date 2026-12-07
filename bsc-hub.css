@@ -14,3 +14,5 @@ html.bsc-hub-light .navbar,html.bsc-hub-light .sidebar,html.bsc-hub-light .main-
 html.bsc-hub-light .navbar a,html.bsc-hub-light .sidebar a,html.bsc-hub-light .sidebar button,html.bsc-hub-light .main-container p,html.bsc-hub-light .main-container label,html.bsc-hub-light .main-container h1,html.bsc-hub-light .main-container h2,html.bsc-hub-light .main-container h3,html.bsc-hub-light .main-container td,html.bsc-hub-light .main-container th{color:#17243a}
 html.bsc-hub-light input,html.bsc-hub-light select,html.bsc-hub-light textarea{background:#fff!important;color:#17243a!important;border-color:#cbd7e7!important}
 html.bsc-hub-light table th{background:#edf3fb!important;color:#27466e!important}html.bsc-hub-light table td{border-color:#e1e8f1!important}
+
+.bsc-hub-alert-btn{padding:10px 14px;border:1px solid #2777d2;border-radius:9px;background:#0b4fa3;color:#fff;font-weight:800;cursor:pointer;margin:0 0 14px}
