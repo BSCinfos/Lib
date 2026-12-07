@@ -785,6 +785,10 @@ def minerar_dados(forcar=False):
         except: pass
 
     novas_picks, novas_picks_privados, novos_bans = [], [], []
+    # Starr Player deve ser reconciliado também em partidas já presentes no CSV.
+    # O bot relê battlelogs existentes, mas não cria novas linhas para IDs conhecidos.
+    star_players_publicos, star_players_privados = {}, {}
+    star_players_conflitantes_publicos, star_players_conflitantes_privados = set(), set()
     resultados_verificados = {}
     resultados_conflitantes = set()
     nicks_atuais = {}
@@ -976,9 +980,25 @@ def minerar_dados(forcar=False):
                     star_name = str(star_player.get("name") or "").strip()
                 else:
                     star_tag = str(star_player or "").strip().upper()
+                    star_name = ""
+                if star_tag and not star_name:
                     star_name = next((str(p.get("name") or "") for lado in teams for p in lado if str(p.get("tag") or "").strip().upper() == star_tag), "")
                 partida_privada = any(str(t).strip().upper() in tags_privados for t in tags_list)
                 ids_destino = ids_privados if partida_privada else ids_registrados
+
+                # Guarda o Starr Player mesmo quando o ID já existe: assim o
+                # histórico antigo, que tinha as colunas vazias, é preenchido.
+                if star_tag:
+                    updates_star = star_players_privados if partida_privada else star_players_publicos
+                    conflicts_star = star_players_conflitantes_privados if partida_privada else star_players_conflitantes_publicos
+                    previous_star = updates_star.get(pid)
+                    if previous_star and previous_star.get("tag") and previous_star["tag"] != star_tag:
+                        conflicts_star.add(pid)
+                    elif pid not in conflicts_star:
+                        updates_star[pid] = {
+                            "tag": star_tag,
+                            "name": star_name or (previous_star or {}).get("name", "")
+                        }
                 if pid not in ids_destino:
                     stats['items_novos'] += 1
                     stats_jogadores[tag_busca]['novas'] += 1
@@ -1104,6 +1124,59 @@ def minerar_dados(forcar=False):
                 print(f"[RESULTADOS][ALERTA] {len(resultados_conflitantes)} partidas com observações conflitantes não foram alteradas.")
         except Exception as e:
             raise RuntimeError(f"Falha ao reconciliar resultados já registrados: {e}")
+
+    def reconciliar_starr_players(arquivo, atualizacoes, conflitantes, descricao):
+        if not atualizacoes or not os.path.exists(arquivo):
+            return 0
+        try:
+            df_star = pd.read_csv(arquivo, dtype=str).fillna("")
+            if "id_partida" not in df_star.columns:
+                return 0
+            for coluna in ("star_player_tag", "star_player_name"):
+                if coluna not in df_star.columns:
+                    df_star[coluna] = ""
+            alteracoes = 0
+            for pid, jogador in atualizacoes.items():
+                if pid in conflitantes:
+                    continue
+                mask_id = df_star["id_partida"].astype(str) == str(pid)
+                if not mask_id.any():
+                    continue
+                valores = {
+                    "star_player_tag": str(jogador.get("tag") or "").strip().upper(),
+                    "star_player_name": str(jogador.get("name") or "").strip()
+                }
+                for coluna, valor in valores.items():
+                    if not valor:
+                        continue
+                    mask_vazia = mask_id & df_star[coluna].astype(str).str.strip().eq("")
+                    indices = df_star.index[mask_vazia]
+                    if len(indices):
+                        df_star.loc[indices, coluna] = valor
+                        alteracoes += len(indices)
+            if alteracoes:
+                temporario = arquivo + ".star-player.tmp"
+                df_star.to_csv(temporario, index=False)
+                os.replace(temporario, arquivo)
+            print(f"[STAR PLAYER] {descricao}: {alteracoes} campo(s) histórico(s) preenchido(s).")
+            if conflitantes:
+                print(f"[STAR PLAYER][ALERTA] {len(conflitantes)} partida(s) com Starr Player conflitante(s) foram preservadas sem alteração.")
+            return alteracoes
+        except Exception as erro:
+            raise RuntimeError(f"Falha ao reconciliar Starr Player em {arquivo}: {erro}")
+
+    reconciliar_starr_players(
+        ARQUIVO_BRUTO,
+        star_players_publicos,
+        star_players_conflitantes_publicos,
+        "Histórico público"
+    )
+    reconciliar_starr_players(
+        ARQUIVO_HISTORICO_PRIVADOS,
+        star_players_privados,
+        star_players_conflitantes_privados,
+        "Histórico privado"
+    )
 
     atualizar_nicks_historicos(nicks_atuais)
 
