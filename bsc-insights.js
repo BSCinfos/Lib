@@ -200,7 +200,7 @@
         chartBars('Win Rate · Top 8 (mín. 10 picks)',wrChart,function(v,x){return v.toFixed(1)+'% · '+fmt(x.sample)+' picks';})+'</div>';
     },
     'tela-mapas': function (r) {
-      var mp = ordenar(r.mapas, 'n').slice(0, 3);
+      var mp = ordenar(r.mapas, 'n').slice(0, 5);
       var md = Object.keys(r.modos).sort(function (a, b) { return r.modos[b] - r.modos[a]; }).slice(0, 5);
       return '<div class="ins-cols">' +
         lista('Mapas mais jogados', mp.map(function (x) { return { img: '<img class="ins-img ins-map" data-map="' + esc(x.k) + '" src="element/maps/' + norm(x.k) + '.png" alt="" onerror="this.style.visibility=\'hidden\'">', nome: x.k, val: x.o.n + ' partidas' }; })) +
@@ -212,10 +212,8 @@
       var logo = function (id) { return '<img class="ins-img" src="element/teams/' + esc(String(id).toLowerCase()) + '.png" alt="" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">'; };
       var activityChart=ativos.slice(0,8).map(function(x){return {label:x.o.nome,value:x.o.s,img:logo(x.k)};});
       var winChart=wr.slice(0,8).map(function(x){return {label:x.o.nome,value:pct(x.o.w,x.o.s),img:logo(x.k),sample:x.o.s};});
-      var winLoss=wr.slice(0,5).map(function(x){return {label:x.o.nome,value:fmt(x.o.w)+' V / '+fmt(x.o.s-x.o.w)+' D'};});
       return '<div class="bsc-ins-chart-grid">'+chartBars('Games por equipe · Top 8',activityChart,function(v){return fmt(v)+' games';})+
-        chartBars('Win Rate por equipe · mín. 5 games',winChart,function(v,x){return v.toFixed(1)+'% · '+fmt(x.sample)+' games';})+
-        chartCard('Vitórias e derrotas · Top 5 por WR',winLoss)+'</div>';
+        chartBars('Win Rate por equipe · mín. 5 games',winChart,function(v,x){return v.toFixed(1)+'% · '+fmt(x.sample)+' games';})+'</div>';
     },
     'tela-scrims': function (r) {
       var stats=r.scrims||{games:0,times:new Set(),players:new Set(),mapas:new Set(),modos:{},tourn:0};
