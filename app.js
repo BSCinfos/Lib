@@ -1992,7 +1992,7 @@ function renderizarDetalhesTime(time) {
         const linePalette=names.map(classColor);
         const maxUsage=Math.max(10,...periodStats.flatMap(item=>names.map(name=>item.usage[name])));
         const lineMax=Math.min(100,Math.ceil(maxUsage/10)*10||10);
-        const chartWidth=1280,chartHeight=300,left=66,right=1255,top=42,bottom=230,step=(right-left)/(periods.length-1);
+        const chartWidth=1280,chartHeight=300,left=88,right=1255,top=42,bottom=230,step=(right-left)/(periods.length-1);
         const xAt=index=>left+step*index;
         const yAt=value=>bottom-(value/lineMax)*(bottom-top);
         const gridLines=[0,.25,.5,.75,1].map(level=>{
@@ -2008,7 +2008,7 @@ function renderizarDetalhesTime(time) {
                 const icon=brawler?'<image href="'+safe(pinUrl(brawler))+'" x="'+(point[0]-8.5).toFixed(1)+'" y="'+(point[1]-29-(classIndex%3)*5).toFixed(1)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(brawler)+' · '+periods[index].label+'</title></image>':'';
                 return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="4" fill="'+color+'" stroke="#0b1524" stroke-width="1.4"/>'+icon;
             }).join('');
-            const classIcon='<image href="'+safe(classFile(name))+'" x="'+(left-25)+'" y="'+(pts[0][1]-10).toFixed(1)+'" width="20" height="20" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
+            const classIcon='<image href="'+safe(classFile(name))+'" x="'+(left-25)+'" y="'+(top+classIndex*19)+'" width="15" height="15" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
             return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
         }).join('');
         const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="264" text-anchor="middle" fill="#9db2ce" font-size="11">'+period.label+'</text>').join('');
@@ -2018,7 +2018,7 @@ function renderizarDetalhesTime(time) {
             '<svg class="team-class-radar-svg" viewBox="0 0 320 280" role="img" aria-label="Radar de picks por classe">'+radarGrid+radarAxes+
             '<polygon points="'+radarData+'" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/>'+
             '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#68aaff"/>'+radarLabels+'</svg></section>'+
-            '<section class="team-class-line-card"><h3>CONSTÂNCIA DE USO POR CLASSE</h3><p>Percentual dos picks do time em cada janela; o ícone sobre cada ponto indica o Brawler mais usado daquela classe. O ícone da classe identifica cada linha.</p>'+
+            '<section class="team-class-line-card"><h3>USO DAS CLASSES AO LONGO DO TEMPO</h3><p>Percentual de picks em cada período. O ícone sobre os pontos identifica o Brawler mais usado de cada classe.</p>'+
             '<svg class="team-class-line-svg" viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="Constância de uso das classes em sete períodos">'+gridLines+series+xLabels+'</svg>'+
             '<div class="team-class-line-legend">'+legend+'</div></section></div>';
     })();
