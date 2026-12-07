@@ -527,3 +527,55 @@ body.has-side-navigation.side-nav-open .bsc-social-footer { padding-left: calc(v
   .bsc-round-star-person b{max-width:105px;font-size:9px}
   .bsc-round-set-score{min-width:62px}
 }
+
+
+/* BATTLELOG — destaque central do Starr Player, sem banner com times/placar. */
+.bsc-round-spotlight{
+  display:flex!important;align-items:center;justify-content:center;
+  width:100%;min-width:0;margin:0 auto 14px!important;padding:0!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;
+}
+.bsc-round-featured{
+  display:flex!important;align-items:center;justify-content:center;gap:18px;
+  width:max-content;max-width:100%;min-width:0;margin:0 auto;padding:8px 12px!important;
+  border:0!important;border-top:0!important;border-radius:0!important;
+  background:transparent!important;
+}
+.bsc-round-featured.is-empty{justify-content:center}
+.bsc-round-star-person{gap:10px}
+.bsc-round-star-person b{
+  color:#f4c542!important;font-size:13px!important;font-weight:950!important;
+}
+.bsc-round-star-person small{
+  color:#a8bad2!important;font-size:8px!important;font-weight:850!important;
+}
+.bsc-round-star-avatar{
+  border:1px solid rgba(125,164,207,.58)!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.3);
+}
+.bsc-round-star-brawler-wrap{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;flex:0 0 auto;
+}
+.bsc-round-star-brawler{
+  width:66px!important;height:66px!important;flex:0 0 66px!important;
+  padding:6px!important;object-fit:contain!important;
+  border:2px solid #f4c542!important;border-radius:13px!important;
+  background:linear-gradient(145deg,rgba(244,197,66,.13),rgba(13,27,45,.96))!important;
+  box-shadow:0 0 0 3px rgba(244,197,66,.09),0 5px 14px rgba(0,0,0,.38)!important;
+}
+.bsc-round-star-brawler-name{
+  color:#f4c542!important;font-size:9px!important;font-weight:950!important;
+  text-align:center;
+}
+.bsc-round-featured-empty{
+  color:#91a7c4!important;font-size:9px!important;font-weight:800!important;
+}
+@media(max-width:700px){
+  .bsc-round-featured{gap:10px;padding:7px 4px!important}
+  .bsc-round-star-person{gap:7px}
+  .bsc-round-star-person b{font-size:11px!important;max-width:140px}
+  .bsc-round-star-avatar{width:34px;height:34px;flex-basis:34px}
+  .bsc-round-star-brawler{width:54px!important;height:54px!important;flex-basis:54px!important;padding:4px!important}
+}
