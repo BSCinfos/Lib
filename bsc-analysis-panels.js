@@ -379,7 +379,7 @@
         if(request!==h2hRequest||!node.isConnected)return;
         var a=pair[0],b=pair[1];if(!a||!b){result.innerHTML='<div class="bsc-analysis-empty">Sem partidas suficientes nos filtros atuais.</div>';return;}
         var statCard=function(x,visual){return overallStatsCard(x.name||'',x.team||'Todas as partidas no filtro',visual,[
-          {label:'Partidas',value:fmt(x.games)},{label:'Vitórias',value:fmt(x.wins)},{label:'Derrotas',value:fmt(x.losses)},{label:'Win rate',value:pct(x.winRate)}
+          {label:'Partidas',value:fmt(x.games)},{label:'Vitórias',value:fmt(x.wins)},{label:'Derrotas',value:fmt(x.losses)},{label:'Win rate',value:pct(x.winRate)},{label:'Picks',value:fmt(x.totalPicks)}
         ]);};
         var modes={};(a.modeStats||[]).forEach(function(m){modes[norm(m.mode)]={mode:m.mode,a:m,b:null};});
         (b.modeStats||[]).forEach(function(m){var k=norm(m.mode);if(!modes[k])modes[k]={mode:m.mode,a:null,b:m};else modes[k].b=m;});
