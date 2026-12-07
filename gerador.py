@@ -993,7 +993,7 @@ def minerar_dados(forcar=False):
                     stats['items_ja_existentes'] += 1
                     stats_jogadores[tag_busca]['existentes'] += 1
 
-                if bans_raw and pid not in ids_bans:
+                if bans_raw and pid not in ids_bans and not partida_privada:
                     bans_a, bans_b = [], []
                     if isinstance(bans_raw, list):
                         if len(bans_raw) <= 2:
