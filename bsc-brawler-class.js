@@ -23,6 +23,7 @@
   var catalog = {}, classes = {}, chars = {}, skills = {}, classIds = {}, ready = false;
   var dataPromise = null;
   var selectedClass = '';
+  var selectedClassMode = 'all', selectedClassMap = '', selectedClassMapMode = '';
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
@@ -516,6 +517,7 @@
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       html += '<article class="bscbc-class-card'+(norm(cls)===norm(activeName)?' is-active':'')+'" id="bsc-class-'+norm(cls)+'" data-class-panel="'+esc(norm(cls))+'">' +
         '<header><span class="bscbc-class-icon">'+classIconMarkup(cls,'bscbc-class-card-icon')+'</span>' +
+        '<span class="bscbc-class-brawler-icons">'+(classes[cls]||[]).map(function(n){return brawlerLogoMarkup(n).replace('class="bscbc-brawler-logo"','class="bscbc-class-brawler-icon" style="width:21px;height:21px;object-fit:contain"');}).join('')+'</span>' +
         '<div class="bscbc-class-heading"><h3>'+esc(cls)+'</h3><small>Estatísticas da classe no filtro atual</small><div class="bscbc-class-kpis">' +
         '<span><b>'+classPicks.toLocaleString('pt-BR')+'</b><small>PICKS</small></span>' +
         '<span><b>'+(classPicks?classWR.toFixed(1)+'%':'—')+'</b><small>WIN RATE</small></span></div></div>' +
@@ -536,14 +538,57 @@
     });
     return html+'</div>';
   }
+  function classFilterToolbar(rows) {
+    var main=[{key:'brawlball',label:'Brawl Ball'},{key:'gemgrab',label:'Gem Grab'},{key:'hotzone',label:'Hot Zone'},{key:'heist',label:'Heist'},{key:'bounty',label:'Bounty'},{key:'knockout',label:'Knockout'}];
+    var mapCounts={};
+    (rows||[]).forEach(function(row){
+      var mode=String(row.modo||''),map=String(row.mapa||'');
+      var modeDef=main.find(function(x){return norm(x.key)===norm(mode)||norm(x.label)===norm(mode);});
+      if(!modeDef||!map)return;
+      var key=modeDef.key+'||'+norm(map),item=mapCounts[key]||(mapCounts[key]={mode:modeDef.key,modeLabel:modeDef.label,map:map,n:0,seen:{}});
+      var id=String(row.id_partida||'');if(id&&!item.seen[id]){item.seen[id]=1;item.n++;}
+    });
+    var list=Object.keys(mapCounts).map(function(k){return mapCounts[k];});
+    var maps=selectedClassMode==='all'
+      ?main.reduce(function(out,m){return out.concat(list.filter(function(x){return x.mode===m.key;}).sort(function(a,b){return b.n-a.n||a.map.localeCompare(b.map);}).slice(0,3));},[])
+      :list.filter(function(x){return x.mode===selectedClassMode;}).sort(function(a,b){return b.n-a.n||a.map.localeCompare(b.map);}).slice(0,3);
+    var modeFilterIcon=function(name){var src='';try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.modoUrl==='function')src=w.BSC_ASSETS.modoUrl(name)}catch(e){}return '<img src="'+esc(src||('element/modes/'+norm(name)+'.png'))+'" alt="" loading="lazy" onerror="this.remove()">'};
+    var modeButtons='<button type="button" data-class-mode="all" class="bscbc-filter-btn '+(selectedClassMode==='all'?'is-active':'')+'">ALL</button>'+
+      main.map(function(m){return '<button type="button" data-class-mode="'+m.key+'" class="bscbc-filter-btn '+(selectedClassMode===m.key?'is-active':'')+'">'+modeFilterIcon(m.label)+m.label+'</button>';}).join('');
+    var mapButtons=maps.map(function(x){
+      var selected=selectedClassMap===norm(x.map)&&selectedClassMapMode===x.mode;
+      return '<button type="button" data-class-map="'+esc(x.map)+'" data-class-map-mode="'+x.mode+'" class="bscbc-filter-btn bscbc-map-filter-btn '+(selected?'is-active':'')+'"><img src="element/maps/'+norm(x.map)+'.png" alt="">'+esc(x.map)+(selectedClassMode==='all'?modeFilterIcon(x.modeLabel).replace('<img ','<img class="bscbc-filter-mode-icon" '):'')+'</button>';
+    }).join('')||'<span class="bscbc-muted">Sem mapas nos seis modos principais.</span>';
+    if(selectedClassMap&&!maps.some(function(x){return norm(x.map)===selectedClassMap&&x.mode===selectedClassMapMode;})){selectedClassMap='';selectedClassMapMode='';}
+    return '<div class="bscbc-filter-toolbar"><div><small>MODO</small><nav>'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav>'+mapButtons+'</nav></div></div>';
+  }
   function renderClassPage() {
     var box = d.getElementById('bsc-class-view');
     if (!box || !ready) return;
-    var stats = aggregate(currentRows());
-    box.innerHTML = '<div class="bscbc-intro"><h2>CLASS ANALYSIS</h2><p>Selecione uma classe no menu superior para consultar os dados de uso, times, mapas, modos e matchups da região/filtros atuais.</p></div>' + classSection(stats);
+    var source=currentRows();
+    var filtered=source.filter(function(row){
+      var mode=norm(row.modo||'');
+      if(selectedClassMode!=='all'&&mode!==selectedClassMode)return false;
+      if(selectedClassMap&&norm(row.mapa||'')!==selectedClassMap)return false;
+      if(selectedClassMap&&selectedClassMode==='all'&&mode!==selectedClassMapMode)return false;
+      return true;
+    });
+    var stats = aggregate(filtered);
+    box.innerHTML = '<div class="bscbc-intro"><h2>CLASS ANALYSIS</h2><p>Use os filtros de modo e mapa para atualizar os dados das classes e os exemplos de confronto.</p></div>' +
+      classFilterToolbar(source) + classSection(stats);
     if(!box.__bscClassTabsBound){
       box.__bscClassTabsBound=true;
       box.addEventListener('click',function(event){
+        var modeButton=event.target.closest('[data-class-mode]');
+        var mapButton=event.target.closest('[data-class-map]');
+        if(modeButton&&box.contains(modeButton)){
+          selectedClassMode=modeButton.getAttribute('data-class-mode')||'all';selectedClassMap='';selectedClassMapMode='';renderClassPage();return;
+        }
+        if(mapButton&&box.contains(mapButton)){
+          selectedClassMap=norm(mapButton.getAttribute('data-class-map')||'');
+          selectedClassMapMode=mapButton.getAttribute('data-class-map-mode')||'';
+          renderClassPage();return;
+        }
         var button=event.target.closest('.bscbc-class-tab');
         if(!button||!box.contains(button))return;
         selectedClass=button.getAttribute('data-class')||'';

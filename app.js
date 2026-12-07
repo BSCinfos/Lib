@@ -1672,10 +1672,15 @@ function renderizarDetalhesBrawler(brawler) {
             painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
             return;
         }
+        const modeIconForMap = mode => {
+            let src='';
+            try { if(window.BSC_ASSETS&&typeof window.BSC_ASSETS.modoUrl==='function')src=window.BSC_ASSETS.modoUrl(mode); } catch (_) {}
+            return '<img class="bsc-brawler-map-mode-icon" src="'+esc(src||('element/modes/'+formatImg(mode)+'.png'))+'" alt="'+esc(mode||'Modo')+'" title="'+esc(mode||'Modo')+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
+        };
         const maps = (data.maps || []).map(m =>
             '<article class="bsc-brawler-map-card"><img src="element/maps/' + formatImg(m.map) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'element/maps/default.png\')">' +
             '<strong>' + esc(m.map) + '</strong><div><span>' + m.picks + ' picks</span><span>' + m.pickRate.toFixed(1) + '% PR</span></div>' +
-            '<small>' + m.wins + ' vitórias · ' + m.winRate.toFixed(1) + '% WR</small></article>'
+            '<small>' + modeIconForMap(m.mode) + esc(m.mode||'Modo não informado') + ' · ' + m.wins + ' vitórias · ' + m.winRate.toFixed(1) + '% WR</small></article>'
         ).join('');
         const counters = (data.countersTop || []).map(x => renderCounter(x, true)).join('') ||
             '<p class="bsc-analysis-empty">Sem counters favoráveis com a amostra atual.</p>';
@@ -1702,7 +1707,7 @@ function renderizarDetalhesBrawler(brawler) {
             (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
             '</p></div></header>' +
             playerLeaders +
-            '<section class="bsc-brawler-detail-section"><h3>TOP 3 MAPAS</h3><div class="bsc-brawler-maps-grid">' + (maps || '<p class="bsc-analysis-empty">Sem dados de mapas.</p>') + '</div></section>' +
+            '<section class="bsc-brawler-detail-section"><h3>WIN RATE POR MAPA</h3><div class="bsc-brawler-maps-grid">' + (maps || '<p class="bsc-analysis-empty">Sem dados de mapas.</p>') + '</div></section>' +
             '<div class="bsc-brawler-counters-grid"><section class="bsc-brawler-detail-section"><h3>COUNTERS FAVORÁVEIS</h3>' + counters + '</section>' +
             '<section class="bsc-brawler-detail-section"><h3>COUNTERADO POR</h3>' + counterados + '</section></div>' +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
@@ -1820,6 +1825,17 @@ function urlPinBrawler(nome) {
 
 function renderizarDetalhesTime(time) {
     const painel = document.getElementById('painel-info-time');
+    if(painel){
+        painel.dataset.bscTeamId=String(time&&time.id_time||'');
+        const classApi=window.BSC_BRAWLER_CLASS;
+        if(classApi&&typeof classApi.load==='function'&&typeof classApi.brawlers==='function'&&!classApi.brawlers().length&&!painel.dataset.bscTeamClassLoadRequested){
+            painel.dataset.bscTeamClassLoadRequested='1';
+            classApi.load().then(function(ok){
+                const currentTime=(typeof timeSelecionado!=='undefined'&&timeSelecionado)?timeSelecionado:time;
+                if(ok&&classApi.brawlers().length&&painel.dataset.bscTeamId===String(currentTime&&currentTime.id_time||''))renderizarDetalhesTime(currentTime);
+            }).catch(function(error){console.warn('[BSC TEAM RADAR] Catálogo de classes indisponível:',error);});
+        }
+    }
     const mapaRegiaoTime = mapaRegioesDosTimes();
     let partidasDoTime = dadosFiltrados.filter(r =>
         String(r.id_time || '').toUpperCase() === String(time.id_time || '').toUpperCase() &&
@@ -1862,6 +1878,33 @@ function renderizarDetalhesTime(time) {
     partidasDoTime.forEach(r => { let b = (r.pick||'').toUpperCase(); if(b) { timeBrawlers[b] = (timeBrawlers[b] || 0) + 1; } });
     let top10Time = Object.entries(timeBrawlers).sort((a,b) => b[1] - a[1]).slice(0,10);
 
+    const radarMarkup = (() => {
+        const classApi=window.BSC_BRAWLER_CLASS;
+        const catalog=classApi&&typeof classApi.brawlers==='function'?classApi.brawlers():[];
+        const names=[...new Set(catalog.map(b=>b&&b.class&&b.class.name).filter(Boolean))].sort();
+        if(!names.length)return '';
+        const counts={};names.forEach(name=>counts[name]=0);
+        let total=0;
+        partidasDoTime.forEach(row=>{
+            const pick=String(row.pick||'').trim();
+            if(!pick)return;
+            const cls=classApi&&typeof classApi.classOf==='function'?classApi.classOf(pick):'';
+            if(cls&&Object.prototype.hasOwnProperty.call(counts,cls)){counts[cls]++;total++;}
+        });
+        const cx=150,cy=118,radius=82,n=names.length;
+        const point=(value,index,extra)=>{const angle=(-Math.PI/2)+(Math.PI*2*index/n);const r=(extra||radius)*value;return [cx+Math.cos(angle)*r,cy+Math.sin(angle)*r];};
+        const polygon=level=>names.map((name,i)=>point(level,i).join(',')).join(' ');
+        const dataPoints=names.map((name,i)=>point(total?counts[name]/total:0,i).map(x=>x.toFixed(1)).join(',')).join(' ');
+        const grids=[0.2,0.4,0.6,0.8,1].map(level=>'<polygon points="'+polygon(level)+'" fill="none" stroke="rgba(150,170,200,.22)" stroke-width="1"/>').join('');
+        const axes=names.map((name,i)=>{const p=point(1,i);return '<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="rgba(150,170,200,.25)"/>';}).join('');
+        const labels=names.map((name,i)=>{const p=point(1.18,i);return '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="middle" fill="currentColor" font-size="9">'+name.replace(/[&<>]/g,'')+'</text>';}).join('');
+        return '<section class="team-class-radar-card" style="background:var(--bg-cards);border:1px solid var(--borda-destaque);border-radius:12px;padding:16px;margin:0 0 24px;">'+
+          '<h3 style="font-size:15px;margin:0 0 8px;">USO DE CADA CLASSE</h3><svg viewBox="0 0 300 245" role="img" aria-label="Radar de picks por classe">'+grids+axes+
+          '<polygon points="'+dataPoints+'" fill="rgba(120,100,255,.28)" stroke="var(--accent-purple)" stroke-width="2"/>'+
+          '<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="var(--accent-purple)"/>'+labels+'</svg><div style="display:flex;flex-wrap:wrap;gap:7px;">'+
+          names.map(name=>'<span style="font-size:11px;color:var(--texto-secundario);">'+name+': <b style="color:var(--texto);">'+(total?(counts[name]/total*100).toFixed(1):'0.0')+'%</b></span>').join('')+
+          '</div></section>';
+    })();
     let html = `
         <div class="bsc-team-overview-head" style="display:flex; align-items:center; gap:20px; margin-bottom:30px; border-bottom:1px solid var(--borda-destaque); padding-bottom:20px;">
             <img src="${logoUrl}" style="width:80px; height:80px; object-fit:contain; background:var(--bg-cards); border-radius:12px; border:2px solid var(--borda-destaque);" onerror="${teamLogoOnError(time.id_time)}">
@@ -1871,6 +1914,7 @@ function renderizarDetalhesTime(time) {
             </div>
         </div>
         <div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque); margin-bottom:30px;"><h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">TOP 10 BRAWLERS DA EQUIPE</h3><div style="display:flex; flex-wrap:wrap; gap:10px;">${top10Time.length > 0 ? top10Time.map(([b, qtd]) => `<div style="background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave); display:flex; align-items:center; gap:10px;"><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-weight:bold; font-size:13px;">${b}</span><span style="color:var(--texto-secundario); font-size:12px; font-weight:bold;">(${qtd})</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:13px;">Sem dados suficientes no filtro.</span>'}</div></div>
+        ${radarMarkup}
         <h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">JOGADORES (ROSTER OFICIAL)</h3><div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px;">
     `;
 
@@ -1879,7 +1923,10 @@ function renderizarDetalhesTime(time) {
         let pJ = partidasDoTime.filter(r => r.player_tag === jogador.tag), pT = pJ.length, bJ = {};
         pJ.forEach(r => { let b = (r.pick||'').toUpperCase(); if(b) bJ[b] = (bJ[b] || 0) + 1; });
         let top5 = Object.entries(bJ).sort((a,b) => b[1] - a[1]).slice(0,5);
-        html += `<div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque);"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;"><button type="button" class="bsc-team-player-link" data-player-tag="${encodeURIComponent(jogador.tag || "")}">${jogador.nick}</button><span style="font-size:10px; background:#000; padding:3px 6px; border-radius:4px; color:var(--texto-secundario);">${jogador.tag}</span></div><p style="color:var(--texto-secundario); font-size:12px; margin-bottom:20px; font-weight:bold;">Total de Picks: ${pT}</p><div style="display:flex; flex-direction:column; gap:8px;">${top5.length > 0 ? top5.map(([b, qtd], idx) => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave);"><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:900; color:var(--texto-secundario); font-size:11px;">#${idx+1}</span><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-size:13px; font-weight:bold;">${b}</span></div><span style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">${qtd}</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:12px;">Sem picks no filtro.</span>'}</div></div>`;
+        let avatarJogador='';
+        try { avatarJogador=window.BSC_PLAYER_AVATAR?window.BSC_PLAYER_AVATAR(jogador.tag,jogador.nick):''; } catch (_) {}
+        if(!avatarJogador)avatarJogador='<span class="bsc-player-avatar-fallback">'+String(jogador.nick||'?').charAt(0).toUpperCase()+'</span>';
+        html += `<div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque);"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;"><span style="display:flex;align-items:center;gap:8px;min-width:0;"><span style="width:34px;height:34px;flex:0 0 34px;overflow:hidden;border-radius:50%;">${avatarJogador}</span><button type="button" class="bsc-team-player-link" data-player-tag="${encodeURIComponent(jogador.tag || "")}">${jogador.nick}</button></span><span style="font-size:10px; background:#000; padding:3px 6px; border-radius:4px; color:var(--texto-secundario);">${jogador.tag}</span></div><p style="color:var(--texto-secundario); font-size:12px; margin-bottom:20px; font-weight:bold;">Total de Picks: ${pT}</p><div style="display:flex; flex-direction:column; gap:8px;">${top5.length > 0 ? top5.map(([b, qtd], idx) => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave);"><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:900; color:var(--texto-secundario); font-size:11px;">#${idx+1}</span><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-size:13px; font-weight:bold;">${b}</span></div><span style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">${qtd}</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:12px;">Sem picks no filtro.</span>'}</div></div>`;
     });
     // Fecha a grade dos três jogadores antes de inserir as estatísticas.
     // Assim os jogadores ficam alinhados em uma linha e as abas ocupam a linha abaixo.
@@ -1953,6 +2000,7 @@ function renderizarDetalhesTime(time) {
         return ts ? new Date(ts).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})
                   : ((partida && partida.dataFormatada) || 'Data indisponível');
     };
+    const firstSetTeamId = (set,scrim,side) => side==='A' ? (set.tAId||set.teamAId||scrim.tAId) : (set.tBId||set.teamBId||scrim.tBId);
     const renderJogoScrimTime = (scrim, round) => {
         const primeiroSet = round.firstSet || (round.sets && round.sets[0]) || {};
         const meuTimeA = String(scrim.tAId) === String(time.id_time);
@@ -1964,18 +2012,39 @@ function renderizarDetalhesTime(time) {
         const advPicks = meuTimeA ? picksB : picksA;
         const adversarioId = meuTimeA ? scrim.tBId : scrim.tAId;
         const adversarioNome = meuTimeA ? scrim.tBNome : scrim.tANome;
-        const picksHtml = arr => (arr || []).length ? arr.map(imgBrawler).join('') : '<small>Sem picks</small>';
+        const picksHtml = arr => (arr || []).length ? arr.map(b=>'<img class="bsc-pin-image" data-brawler="'+String(b).replace(/["<>]/g,'')+'" src="'+urlPinBrawler(b)+'" alt="'+String(b).replace(/["<>]/g,'')+'" title="'+String(b).replace(/["<>]/g,'')+'" style="width:29px;height:29px;object-fit:contain" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">').join('') : '<small>Sem picks</small>';
+        const rowsA=Array.isArray(primeiroSet.t0Full)?primeiroSet.t0Full:[];
+        const rowsB=Array.isArray(primeiroSet.t1Full)?primeiroSet.t1Full:[];
+        const starRows=rowsA.concat(rowsB);
+        const starRow=starRows.find(row=>row&&(row.star_player_tag||row.starPlayerTag||row.star_player_name||row.starPlayerName));
+        let starMarkup='',starOnMySide=false;
+        if(starRow){
+            const starTag=String(starRow.star_player_tag||starRow.starPlayerTag||'').trim().toUpperCase();
+            const starName=String(starRow.star_player_name||starRow.starPlayerName||starRow.player_name||starRow.name||starTag||'Starr Player').trim();
+            const starTeam=String(starRow.id_time||starRow.team_id||'');
+            const teamAId=String(firstSetTeamId(primeiroSet,scrim,'A')||scrim.tAId);
+            const tagA=starTag&&rowsA.some(row=>String(row.player_tag||row.tag||'').trim().toUpperCase()===starTag);
+            const tagB=starTag&&rowsB.some(row=>String(row.player_tag||row.tag||'').trim().toUpperCase()===starTag);
+            const onSideA=tagA!==tagB?tagA:(starTeam?starTeam===teamAId:rowsA.indexOf(starRow)>=0);
+            starOnMySide=onSideA===meuTimeA;
+            let photo=null,avatar='';
+            try{photo=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starTag,starName);}catch(_){}
+            if(photo&&photo.image)avatar='<img src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+starName.replace(/["<>]/g,'')+'" style="width:35px;height:35px;object-fit:cover;border-radius:50%;border:2px solid #f2c84b" loading="lazy">';
+            else {try{avatar=window.BSC_PLAYER_AVATAR?window.BSC_PLAYER_AVATAR(starTag,starName):'';}catch(_){}}
+            if(!avatar)avatar='<span style="width:35px;height:35px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25364d;border:2px solid #f2c84b;">'+(starName.charAt(0)||'?')+'</span>';
+            starMarkup='<span class="team-battle-star-player" title="Starr Player" style="display:inline-flex;align-items:center;gap:6px;padding:3px 7px;border:1px solid rgba(242,200,75,.55);border-radius:9px;background:rgba(242,200,75,.08);">'+avatar+'<b style="font-size:10px;white-space:nowrap;">'+starName.replace(/[&<>"]/g,'')+'</b></span>';
+        }
         const modoJogo = round.modo || primeiroSet.modo || '';
         const mapaJogo = round.mapa || primeiroSet.mapa || '';
         return `<div class="team-battle-row">
             <span class="team-battle-date">${formatarDataScrim(primeiroSet)}</span>
             <span class="team-battle-mode" title="${modoJogo}">${imgModo(modoJogo)}</span>
             <span class="team-battle-map" title="${mapaJogo}">${imgMapa(mapaJogo)}<small>${mapaJogo}</small></span>
-            <span class="team-battle-picks" title="${time.nome_time}"><span>${picksHtml(meuPicks)}</span></span>
+            <span class="team-battle-picks" title="${time.nome_time}">${starOnMySide?starMarkup:''}<span>${picksHtml(meuPicks)}</span></span>
             <img class="team-battle-team-logo" src="${teamLogoUrl(time.id_time)}" alt="${time.nome_time}" title="${time.nome_time}" onerror="${teamLogoOnError(time.id_time)}">
             <b class="team-battle-vs">VS</b>
             <img class="team-battle-team-logo" src="${teamLogoUrl(adversarioId)}" alt="${adversarioNome}" title="${adversarioNome}" onerror="${teamLogoOnError(adversarioId)}">
-            <span class="team-battle-picks" title="${adversarioNome}"><span>${picksHtml(advPicks)}</span></span>
+            <span class="team-battle-picks" title="${adversarioNome}"><span>${picksHtml(advPicks)}</span>${starOnMySide?'':starMarkup}</span>
             <b class="team-battle-result ${venceuMeuTime ? 'is-win' : 'is-loss'}">${venceuMeuTime ? 'VITÓRIA' : 'DERROTA'}</b>
         </div>`;
     };
