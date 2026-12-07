@@ -28,13 +28,29 @@ function renderFavs(){
  var items=favs().filter(function(x){return x.type===type});
  if(!items.length){box.innerHTML='<p class="bsc-page-empty">Nenhum favorito salvo nesta categoria.</p>';return}
  box.innerHTML=items.map(function(x){
-  var img=type==='team'?teamLogo(x.id):type==='player'?playerPhoto({tag:x.id,name:x.name}):brawlerIcon(x.id);
-  return '<article class="bsc-favorite-row">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">':'<span class="bsc-favorite-initial">'+esc(String(x.name||x.id).charAt(0).toUpperCase())+'</span>')+'<b>'+esc(x.name||x.id)+'</b><button data-remove-fav data-type="'+esc(type)+'" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'" title="Remover">★</button></article>'
+  var img=type==='team'?'<img src="'+esc(teamLogo(x.id))+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">':type==='player'?(w.BSC_PLAYER_AVATAR?w.BSC_PLAYER_AVATAR(x.id,x.name):'<span class="bsc-favorite-initial">'+esc(String(x.name||x.id).charAt(0).toUpperCase())+'</span>'):'<img src="'+esc(brawlerIcon(x.id))+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
+  return '<article class="bsc-favorite-row">'+img+'<b>'+esc(x.name||x.id)+'</b><button data-remove-fav data-type="'+esc(type)+'" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'" title="Remover">★</button></article>'
  }).join('');
 }
 function addFavoriteControls(){
- var brawlers=$('#lista-brawlers-sidebar'),teams=$('#lista-times-sidebar');
- if(brawlers&&!brawlers.dataset.favBound){brawlers.dataset.favBound='1';var obs=new MutationObserver(function(){brawlers.querySelectorAll('.sidebar-item').forEach(function(el){var name=(el.innerText||'').trim().toUpperCase();if(!name||el.querySelector('[data-inline-fav]'))return;var btn=d.createElement('button');btn.dataset.inlineFav='1';btn.className='bsc-inline-fav';btn.textContent=isFav('brawler',name)?'★':'☆';btn.onclick=function(e){e.stopPropagation();toggleFav('brawler',name,name);btn.textContent=isFav('brawler',name)?'★':'☆'};el.appendChild(btn)})});obs.observe(brawlers,{childList:true,subtree:true});}
+ function bindList(selector,type){
+  var root=$(selector);if(!root||root.dataset.favBound)return;root.dataset.favBound='1';
+  var obs=new MutationObserver(function(){root.querySelectorAll('.sidebar-item,.bsc-player-card').forEach(function(el){
+   if(el.querySelector('[data-inline-fav]'))return;
+   var isPlayer=type==='player',id=isPlayer?el.getAttribute('data-player-tag'):null;
+   var name=isPlayer?(el.querySelector('strong')&&el.querySelector('strong').textContent||id):(el.querySelector('span')&&el.querySelector('span').textContent||el.textContent||'').trim().replace(/[☆★]/g,'');
+   if(!id)id=type==='player'?String(name):String(name).toUpperCase();
+   if(!id||!name)return;
+   var btn=d.createElement('button');btn.type='button';btn.dataset.inlineFav='1';btn.className='bsc-inline-fav';btn.textContent=isFav(type,id)?'★':'☆';btn.title='Favoritar';
+   btn.onclick=function(e){e.stopPropagation();e.preventDefault();toggleFav(type,id,name);btn.textContent=isFav(type,id)?'★':'☆'};
+   el.appendChild(btn);
+  })});
+  obs.observe(root,{childList:true,subtree:true});
+  obs.takeRecords();root.querySelectorAll('.sidebar-item,.bsc-player-card').forEach(function(el){if(el.querySelector('[data-inline-fav]'))return;var name=(el.querySelector('strong,span')||el).textContent.trim().replace(/[☆★]/g,'');var id=type==='player'?el.getAttribute('data-player-tag'):name.toUpperCase();if(!id||!name)return;var btn=d.createElement('button');btn.type='button';btn.dataset.inlineFav='1';btn.className='bsc-inline-fav';btn.textContent=isFav(type,id)?'★':'☆';btn.onclick=function(e){e.stopPropagation();e.preventDefault();toggleFav(type,id,name);btn.textContent=isFav(type,id)?'★':'☆'};el.appendChild(btn)});
+ }
+ bindList('#lista-brawlers-sidebar','brawler');
+ bindList('#lista-times-sidebar','team');
+ bindList('.bsc-player-card-list','player');
 }
 function dateOf(row){var s=String(row.data_adicao||'');var p=s.split(' '),dmy=(p[0]||'').split('/');if(dmy.length!==3)return 0;return new Date(+dmy[2],+dmy[1]-1,+dmy[0]).getTime()}
 function metaRows(){
