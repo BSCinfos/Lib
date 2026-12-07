@@ -1166,3 +1166,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 .bsc-counter-chart-grid.is-map-filtered{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){.bsc-counter-chart-grid.is-map-filtered{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Radar legend: keep the class name above its filtered top-Brawler icon. */
+.team-class-radar-legend-item{grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto}
+.team-class-radar-legend-item>b{grid-column:1/-1;grid-row:1}
+.team-class-radar-legend-item>img,.team-class-radar-legend-item>.team-class-no-pin{grid-column:1;grid-row:2}
+.team-class-radar-legend-item>small{grid-column:2;grid-row:2;text-align:right}
+@media(max-width:760px){
+  .team-class-line-card{overflow-x:auto}
+  .team-class-line-svg{width:700px;max-width:none;min-height:0}
+}
