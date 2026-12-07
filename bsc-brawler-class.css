@@ -358,3 +358,17 @@
 .bscbc-brawler-meta>span{display:inline-flex;align-items:center;padding:4px 7px;border:1px solid rgba(135,170,210,.22);border-radius:999px;background:rgba(255,255,255,.035);color:#a9bfd9;font-size:9px;font-weight:800}
 .bscbc-brawler-meta .bscbc-rarity{border-color:var(--rarity-color);background:rgba(255,255,255,.04);color:var(--rarity-color)}
 .bscbc-brawler-description{margin:0 0 12px!important;color:#a9bfd9;font-size:11px!important;line-height:1.55}
+
+
+/* CLASS mode/map filters and compact class roster icons */
+.bscbc-filter-toolbar{display:grid;gap:13px;margin:14px 0 20px;padding:13px;border:1px solid rgba(120,160,205,.18);border-radius:12px;background:rgba(12,24,40,.65)}
+.bscbc-filter-toolbar>div{display:grid;gap:7px;min-width:0}
+.bscbc-filter-toolbar>div>small{color:#88a4c3;font-size:9px;font-weight:900;letter-spacing:.1em}
+.bscbc-filter-toolbar nav{display:flex;flex-wrap:wrap;gap:7px}
+.bscbc-filter-btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:6px 9px;border:1px solid rgba(120,160,205,.24);border-radius:8px;background:rgba(255,255,255,.035);color:#dceaff;font-size:10px;font-weight:800;cursor:pointer}
+.bscbc-filter-btn.is-active{border-color:#258fff;background:rgba(37,143,255,.16);color:#fff}
+.bscbc-filter-btn>img{width:21px;height:21px;object-fit:contain}
+.bscbc-filter-btn>img.bscbc-filter-mode-icon{width:19px;height:19px;margin-left:2px}
+.bscbc-class-brawler-icons{display:flex;align-items:center;gap:3px;flex-wrap:wrap;max-width:190px;margin-left:5px}
+.bscbc-class-brawler-icons img{width:21px;height:21px;object-fit:contain;flex:0 0 21px}
+@media(max-width:640px){.bscbc-filter-btn{font-size:9px;padding:5px 7px}.bscbc-class-brawler-icons{max-width:120px}}
