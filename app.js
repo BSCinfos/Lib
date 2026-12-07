@@ -2243,7 +2243,7 @@ function resumoVisualScrim(scrim) {
         try{playerPhoto=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starPlayer.tag,starPlayer.name);}catch(e){}
         var playerName=String(starPlayer.name||starPlayer.tag||'Player').replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});
         var playerImage=playerPhoto&&playerPhoto.image?'<img src="'+String(playerPhoto.image).replace(/["<>]/g,'')+'" alt="'+playerName+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span class="scrim-player-avatar scrim-player-initial" data-bsc-remote-photo-tag="'+String(starPlayer.tag||'').replace(/["<>]/g,'')+'" data-bsc-remote-photo-name="'+playerName+'">'+playerName.charAt(0).toUpperCase()+'</span>';
-        starPlayerHtml='<span class="scrim-star-player">'+playerImage+'<b>'+playerName+'</b><small>'+starPlayer.count+'×</small></span>';
+        starPlayerHtml='<span class="scrim-star-player" style="display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;min-width:72px;">'+playerImage.replace('<img ','<img style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #f4c542;" ').replace('<span ','<span style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25364d;border:2px solid #f4c542;" ')+'<b style="font-size:11px;">'+playerName+'</b><small>'+starPlayer.count+'×</small></span>';
     }
     var maisPickado=listaBrawlers.slice().sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);})[0]||null;
     var candidatosWR=listaBrawlers.filter(function(x){return x.picks>=2;});
