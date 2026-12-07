@@ -74,14 +74,14 @@
       raw = (raw || []).filter(function (x) { return regionApi.includesRow(x); });
     }
     var r = { sets: 0, times: new Set(), players: new Set(), brawl: {}, brawlerModes: {}, mapas: {}, modos: {}, tm: {}, tourn: 0 };
-    var vistoMapa = {}, vistoTime = {}, vistoBrawlerMode = {};
+    var vistoMapa = {}, vistoTime = {};
     rows.forEach(function (x) {
       var id = x.id_partida;
       var b = String(x.pick || '').trim().toUpperCase();
       var win = parseInt(x.win, 10) === 1 ? 1 : 0;
       if (b) {
         var o = r.brawl[b] || (r.brawl[b] = { p: 0, w: 0 }); o.p++; o.w += win;
-        if(x.modo){var bmKey=id+'|'+b+'|'+norm(x.modo);if(!vistoBrawlerMode[bmKey]){vistoBrawlerMode[bmKey]=1;var bm=r.brawlerModes[b]||(r.brawlerModes[b]={});bm[x.modo]=(bm[x.modo]||0)+1;}}
+        if(x.modo){var bm=r.brawlerModes[b]||(r.brawlerModes[b]={});bm[x.modo]=(bm[x.modo]||0)+1;}
       }
       if (x.player_tag) r.players.add(x.player_tag);
       if (x.id_time && !desconhecido(x.id_time, x.nome_time)) {
