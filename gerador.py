@@ -992,7 +992,7 @@ def minerar_dados(forcar=False):
                         ]
                         if partida_privada:
                             owner = next((tags_privados[t]["owner_time"] for t in tags_list if str(t).strip().upper() in tags_privados), "")
-                            novas_picks_privados.append(linha + [owner, star_tag, star_name])
+                            novas_picks_privados.append(linha + [star_tag, star_name, owner])
                         else:
                             novas_picks.append(linha + [star_tag, star_name])
                     ids_destino.add(pid)
