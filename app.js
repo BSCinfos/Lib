@@ -2306,12 +2306,12 @@ function campeonatoDaScrim(scrim){
     var events=Array.isArray(window.BSC_CHAMPIONSHIPS)?window.BSC_CHAMPIONSHIPS:[];
     var ids=new Set([String(scrim.tAId||''),String(scrim.tBId||'')]);
     var matchIds=new Set((scrim.sets||[]).map(function(s){return String(s.id||s.id_partida||'');}));
-    var day=scrim.inicio?new Date(scrim.inicio).toISOString().slice(0,10):'';
+    var day=scrim.inicio&&Number.isFinite(new Date(scrim.inicio).getTime())?new Date(scrim.inicio).toISOString().slice(0,10):'';
     return events.find(function(event){
         var eventTeams=(event.teams||[]).map(String);
         var exactIds=(event.matchIds||[]).some(function(id){return matchIds.has(String(id));});
         var sameTeams=ids.size===2&&eventTeams.length>=2&&eventTeams.indexOf(String(scrim.tAId))>=0&&eventTeams.indexOf(String(scrim.tBId))>=0;
-        var eventDay=event.start?new Date(event.start).toISOString().slice(0,10):'';
+        var eventDay=event.start&&Number.isFinite(Date.parse(event.start))?new Date(event.start).toISOString().slice(0,10):'';
         var dayDelta=eventDay&&day?Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(eventDay+'T00:00:00Z'))/86400000):0;
         var tournamentType=/tournament|matcherino/i.test(String(event.type||''));
         return (exactIds||(sameTeams&&tournamentType))&&(!eventDay||!day||dayDelta>=0&&dayDelta<=7);
@@ -2340,8 +2340,9 @@ function renderizarListaScrims(scrimsOriginais) {
         var select=document.createElement('select');select.id='scrims-championship-filter';select.style.cssText='max-width:210px;min-height:34px;padding:6px 9px;border-radius:8px;';
         select.innerHTML='<option value="todos">Todos os campeonatos</option>';
         (window.BSC_CHAMPIONSHIPS||[]).forEach(function(e){var o=document.createElement('option');o.value=e.id;o.textContent=e.name||'Campeonato';select.appendChild(o);});
-        select.addEventListener('change',function(){renderizarListaScrims(window.currentScrims||[]);});
-        wrap.appendChild(select);teamSelect.parentElement.appendChild(wrap);
+        var logoPreview=document.createElement('img');logoPreview.id='scrims-championship-logo-preview';logoPreview.alt='';logoPreview.style.cssText='width:24px;height:24px;object-fit:contain;display:none;';
+        select.addEventListener('change',function(){var event=(window.BSC_CHAMPIONSHIPS||[]).find(function(x){return x.id===select.value;});logoPreview.src=event&&event.logo?event.logo:'';logoPreview.style.display=event&&event.logo?'inline-block':'none';renderizarListaScrims(window.currentScrims||[]);});
+        wrap.appendChild(select);wrap.appendChild(logoPreview);teamSelect.parentElement.appendChild(wrap);
     } else if(document.getElementById('scrims-championship-filter')){
         var championshipSelect=document.getElementById('scrims-championship-filter');
         var previous=championshipSelect.value;
