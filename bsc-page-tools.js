@@ -281,7 +281,7 @@ function brawlerCharts(force){
  draw();
 }
 function init(){
- var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261207-analytics2';d.head.appendChild(css);
+ var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261207-analytics3';d.head.appendChild(css);
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
  w.addEventListener('bscinfos:filters-applied',function(){buildMeta();brawlerCharts(true)});
