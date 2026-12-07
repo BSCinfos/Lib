@@ -1825,6 +1825,16 @@ function urlPinBrawler(nome) {
 
 function renderizarDetalhesTime(time) {
     const painel = document.getElementById('painel-info-time');
+    if(painel){
+        painel.dataset.bscTeamId=String(time&&time.id_time||'');
+        const classApi=window.BSC_BRAWLER_CLASS;
+        if(classApi&&typeof classApi.load==='function'&&typeof classApi.brawlers==='function'&&!classApi.brawlers().length&&!painel.dataset.bscTeamClassLoadRequested){
+            painel.dataset.bscTeamClassLoadRequested='1';
+            classApi.load().then(function(ok){
+                if(ok&&classApi.brawlers().length&&painel.dataset.bscTeamId===String(time&&time.id_time||''))renderizarDetalhesTime(time);
+            }).catch(function(error){console.warn('[BSC TEAM RADAR] Catálogo de classes indisponível:',error);});
+        }
+    }
     const mapaRegiaoTime = mapaRegioesDosTimes();
     let partidasDoTime = dadosFiltrados.filter(r =>
         String(r.id_time || '').toUpperCase() === String(time.id_time || '').toUpperCase() &&
@@ -2012,7 +2022,9 @@ function renderizarDetalhesTime(time) {
             const starName=String(starRow.star_player_name||starRow.starPlayerName||starRow.player_name||starRow.name||starTag||'Starr Player').trim();
             const starTeam=String(starRow.id_time||starRow.team_id||'');
             const teamAId=String(firstSetTeamId(primeiroSet,scrim,'A')||scrim.tAId);
-            const onSideA=starTeam?(starTeam===teamAId):rowsA.indexOf(starRow)>=0;
+            const tagA=starTag&&rowsA.some(row=>String(row.player_tag||row.tag||'').trim().toUpperCase()===starTag);
+            const tagB=starTag&&rowsB.some(row=>String(row.player_tag||row.tag||'').trim().toUpperCase()===starTag);
+            const onSideA=tagA!==tagB?tagA:(starTeam?starTeam===teamAId:rowsA.indexOf(starRow)>=0);
             starOnMySide=onSideA===meuTimeA;
             let photo=null,avatar='';
             try{photo=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starTag,starName);}catch(_){}
