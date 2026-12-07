@@ -21,3 +21,40 @@ img[src*="element/classes/"],img[src*="element/teams/"],img[src*="brawlers/"]{
 @media(max-width:600px){.bsc-counter-chart-grid,.bsc-counter-tables{grid-template-columns:1fr}.bsc-brawler-chart-filters{width:100%}.bsc-brawler-chart-filters label,.bsc-brawler-chart-filters select{width:100%}}
 
 .bscbc-class-icon{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+
+
+/* Meta, Brawler filters and Battlelog action placement */
+.bsc-meta-best-mode,.bsc-meta-map-icons{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.bsc-meta-best-mode img,.bsc-meta-map-icons img{width:22px;height:22px;object-fit:contain}
+.bsc-meta-map-icons .bsc-meta-map{width:23px;height:23px;object-fit:cover;border-radius:4px}
+#bsc-battlelog-tools{display:flex;justify-content:flex-end;align-items:center;gap:9px;width:100%;margin:0 0 12px;padding:0 0 4px}
+#bsc-calendar-add,#bsc-calendar-view{min-width:112px;height:36px;padding:8px 15px;border:1px solid #344966;border-radius:8px;background:var(--bg-cards,#1a2332);color:inherit;font-size:11px;font-weight:900;letter-spacing:.04em;cursor:pointer}
+#bsc-calendar-add{width:auto;height:36px;border-color:#237ce5;background:#0877ed;color:#fff;font-size:11px;line-height:normal}
+#bsc-calendar-view{background:var(--bg-cards,#1a2332);color:var(--texto,#fff)}
+.bsc-counter-filter-block{display:grid;gap:13px;margin:10px 0 16px}
+.bsc-counter-filter-block>div{display:grid;gap:7px}
+.bsc-counter-filter-block>div>small{font-size:9px;font-weight:900;letter-spacing:.09em;color:var(--texto-secundario,#9fb1cb)}
+.bsc-counter-mode-buttons,.bsc-counter-map-buttons{display:flex;flex-wrap:wrap;gap:7px}
+.bsc-counter-mode-buttons button,.bsc-counter-map-buttons button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 9px;border:1px solid #344966;border-radius:8px;background:rgba(15,29,47,.82);color:var(--texto,#eaf2ff);font-size:10px;font-weight:800;cursor:pointer}
+.bsc-counter-mode-buttons button.is-active,.bsc-counter-map-buttons button.is-active{border-color:#1686ff;background:rgba(22,134,255,.18);color:#fff}
+.bsc-counter-mode-icon{width:21px;height:21px;object-fit:contain;flex:0 0 21px}
+.bsc-counter-map-icon{width:26px;height:26px;object-fit:cover;border-radius:5px;flex:0 0 26px}
+.bsc-counter-map-buttons button>span{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-counter-map-bar{grid-template-columns:25px 22px minmax(55px,1fr) minmax(65px,1.4fr) 66px!important}
+.bsc-counter-map-bar>img{width:22px;height:22px;object-fit:contain}
+.bsc-counter-map-bar>strong{display:flex;flex-direction:column;text-align:right;font-size:10px}
+.bsc-counter-map-bar>strong small{font-size:8px;color:var(--texto-secundario,#9fb1cb);font-weight:600}
+.bsc-counter-examples{margin:0 0 8px 34px;padding:6px 8px;border:1px solid rgba(130,165,205,.16);border-radius:8px;background:rgba(255,255,255,.02)}
+.bsc-counter-examples>summary{cursor:pointer;color:#9fc7f8;font-size:9px;font-weight:900;letter-spacing:.04em}
+.bsc-counter-example{padding:8px 0;border-top:1px solid rgba(130,165,205,.13)}
+.bsc-counter-example>header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:9px}
+.bsc-counter-example>header img{width:19px;height:19px;object-fit:contain}
+.bsc-counter-example>header strong{margin-left:auto}
+.bsc-counter-example>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:7px}
+.bsc-counter-example>div section{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bsc-counter-example>div section>b{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-counter-example>div section small{display:flex;gap:3px;flex-wrap:wrap}
+.bsc-counter-example>div section img{width:23px;height:23px;object-fit:contain}
+.bsc-counter-example>div>i{font-size:9px;color:var(--texto-secundario,#9fb1cb);font-weight:900}
+.bsc-counter-example>footer{margin-top:5px;color:var(--texto-secundario,#9fb1cb);font-size:8px}
+@media(max-width:650px){#bsc-battlelog-tools{justify-content:flex-end}.bsc-counter-map-bar{grid-template-columns:23px 20px minmax(45px,1fr) minmax(42px,1fr) 58px!important}.bsc-counter-map-bar>strong{font-size:9px}.bsc-counter-examples{margin-left:0}}
