@@ -115,6 +115,13 @@
     var team=function(entry){
       var teamRows=entry[1];
       var wins=teamRows.filter(function(row){return n(row.win)===1;}).length;
+      // A ordem das linhas é a mesma sequência preservada pelo BATTLELOG.
+      // Guardamos a posição explicitamente para First/Last Pick sem reordenar os picks.
+      teamRows=teamRows.map(function(row,index){
+        var copy=Object.assign({},row);
+        copy.bsc_pick_order=index+1;
+        return copy;
+      });
       return {
         id:entry[0],name:text(teamRows[0].nome_time)||entry[0],rows:teamRows,
         picks:unique(teamRows.map(function(row){return text(row.pick);}).filter(Boolean)),
@@ -624,11 +631,43 @@
     });
     return {rows:source.length,gamesWithId:groups.size,validGames:valid.length,invalidGames:groups.size-valid.length,duplicatePickGames:duplicatePickGames,incompleteGames:incompleteGames,otherInvalidGames:otherInvalidGames,validRate:pct(valid.length,groups.size),updatedAt:new Date().toISOString()};
   }
+  function pickOrderAnalysis(options){
+    var sets=buildSets(rows(options)),stats={},positionGames={first:0,last:0},total=0;
+    sets.forEach(function(set){
+      [set.teamA,set.teamB].forEach(function(team){
+        var ordered=(team.rows||[]).slice();
+        if(ordered.length!==3)return;
+        ordered.forEach(function(row,index){
+          var name=text(row.pick);
+          if(!name||norm(name)==='buzzlightyear')return;
+          var pos=index+1,key=norm(name),item=stats[key]||(stats[key]={brawler:name,picks:0,wins:0,positionSum:0,firstPicks:0,firstWins:0,lastPicks:0,lastWins:0,positions:{1:{picks:0,wins:0},2:{picks:0,wins:0},3:{picks:0,wins:0}}});
+          item.picks++;item.positionSum+=pos;total++;
+          if(n(row.win)===1)item.wins++;
+          item.positions[pos].picks++;
+          if(n(row.win)===1)item.positions[pos].wins++;
+          if(pos===1){item.firstPicks++;positionGames.first++;if(n(row.win)===1)item.firstWins++;}
+          if(pos===3){item.lastPicks++;positionGames.last++;if(n(row.win)===1)item.lastWins++;}
+        });
+      });
+    });
+    var list=Object.keys(stats).map(function(key){
+      var x=stats[key],p=x.positions;
+      return {brawler:x.brawler,picks:x.picks,wins:x.wins,winRate:pct(x.wins,x.picks),
+        averagePosition:+(x.positionSum/x.picks).toFixed(2),
+        firstPicks:x.firstPicks,firstWins:x.firstWins,firstWinRate:pct(x.firstWins,x.firstPicks),
+        middlePicks:p[2].picks,middleWins:p[2].wins,middleWinRate:pct(p[2].wins,p[2].picks),
+        lastPicks:x.lastPicks,lastWins:x.lastWins,lastWinRate:pct(x.lastWins,x.lastPicks),
+        positions:p};
+    }).sort(function(a,b){return b.picks-a.picks||a.brawler.localeCompare(b.brawler);});
+    return {games:sets.length,totalPicks:total,firstPickGames:positionGames.first,lastPickGames:positionGames.last,
+      firstPickWinRate:pct(list.reduce(function(s,x){return s+x.firstWins;},0),positionGames.first),
+      lastPickWinRate:pct(list.reduce(function(s,x){return s+x.lastWins;},0),positionGames.last),brawlers:list};
+  }
   function snapshot(options){return {api:'BSCinfos Analytics API',version:VERSION,source:'BSCinfos local match history + ban records',region:region(),coverage:dataQuality(options),overview:overview(options),meta:meta(options),maps:maps(options),teams:teams(options),players:players(options),bans:bans(options)};}
   var api={
     version:VERSION,region:region,rows:rows,sets:function(options){return buildSets(rows(options));},
     getOverview:overview,getMeta:meta,getMaps:maps,getTeams:teams,getPlayers:players,getDataQuality:dataQuality,
-    getCounters:counters,getClassCounters:classCounters,getBans:bans,getHeadToHead:headToHead,getBattlelog:battlelog,
+    getCounters:counters,getClassCounters:classCounters,getBans:bans,getHeadToHead:headToHead,getBattlelog:battlelog,getPickOrderAnalysis:pickOrderAnalysis,
     getBrawlerAnalysis:brawlerAnalysis,getPlayerProfile:playerProfile,getHeadToHeadAnalysis:headToHeadAnalysis,getPlayerHeadToHeadAnalysis:playerHeadToHeadAnalysis,
     snapshot:snapshot,
     subscribe:function(callback){
