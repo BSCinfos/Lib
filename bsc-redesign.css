@@ -985,3 +985,5 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bsc-h2h-scrim small{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .bsc-h2h-scrim small img{width:18px;height:18px;object-fit:contain}
 @media(max-width:700px){.bsc-player-last-duo-grid,.bsc-h2h-overall-grid{grid-template-columns:1fr}.bsc-h2h-mode-row{grid-template-columns:90px minmax(50px,1fr) 82px;gap:6px}}
+
+.bsc-player-last-duo-grid{grid-column:1/-1;width:100%}
