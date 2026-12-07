@@ -2002,7 +2002,7 @@ function renderizarDetalhesTime(time) {
             return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
         }).join('');
         const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="264" text-anchor="middle" fill="#9db2ce" font-size="11">'+period.label+'</text>').join('');
-        const legend=names.map(name=>'<span class="team-class-line-legend-item"><img class="team-class-line-class-icon" src="'+safe(classFile(name))+'" alt="" title="'+safe(name)+'" style="filter:'+classFilter(name)+'"><b>'+safe(name)+'</b></span>').join('');
+        const legend=names.map(name=>'<span class="team-class-line-legend-item"><span class="team-class-line-class-icon" role="img" aria-label="'+safe(name)+'" title="'+safe(name)+'" style="--team-class-line-color:'+classColor(name)+';--team-class-icon-url:url('+safe(classFile(name))+')"><img class="team-class-line-class-original" src="'+safe(classFile(name))+'" alt="" loading="lazy"></span><b>'+safe(name)+'</b></span>').join('');
         return '<div class="team-class-analytics-grid">'+
             '<section class="team-class-radar-card"><h3>USO DE CADA CLASSE</h3>'+
             '<svg class="team-class-radar-svg" viewBox="0 0 320 280" role="img" aria-label="Radar de picks por classe">'+radarGrid+radarAxes+
@@ -2690,17 +2690,40 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     let corSetA = empateRound ? '#fff' : (venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff');
     let corSetB = empateRound ? '#fff' : (!venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff');
     const safeRoundText=value=>String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-    const rowsA=firstSet.t0Full,rowsB=firstSet.t1Full;
-    const taggedStar=row=>row&&(row.star_player_tag||row.starPlayerTag||row.star_player_name||row.starPlayerName);
-    const starRow=rowsA.find(taggedStar)||rowsB.find(taggedStar)||null;
-    const starTag=String(starRow&&(starRow.star_player_tag||starRow.starPlayerTag||starRow.player_tag||starRow.tag)||'').trim().toUpperCase();
-    const starName=String(starRow&&(starRow.star_player_name||starRow.starPlayerName||starRow.player_name||starRow.name)||starTag||'Starr Player').trim();
+    const rowsA=Array.isArray(firstSet.t0Full)?firstSet.t0Full:[];
+    const rowsB=Array.isArray(firstSet.t1Full)?firstSet.t1Full:[];
+    const hasStarValue=value=>{
+      const text=String(value==null?'':value).trim();
+      return !!text&&!/^(?:nan|null|undefined|none|n\/a|-)$/i.test(text);
+    };
+    const nestedStar=row=>row&&(row.starPlayer||row.star_player)||null;
+    const taggedStar=row=>{
+      if(!row)return false;
+      const nested=nestedStar(row);
+      return hasStarValue(row.star_player_tag)||hasStarValue(row.starPlayerTag)||
+        hasStarValue(row.star_player_name)||hasStarValue(row.starPlayerName)||
+        !!(nested&&(hasStarValue(nested.tag)||hasStarValue(nested.name)));
+    };
+    const starRow=rowsA.concat(rowsB).find(taggedStar)||
+      (taggedStar(firstSet)?firstSet:null)||(taggedStar(roundMD3)?roundMD3:null);
+    const starObject=nestedStar(starRow);
+    const starTag=String(starRow&&(starRow.star_player_tag||starRow.starPlayerTag||
+      (starObject&&starObject.tag)||starRow.player_tag||starRow.tag)||'').trim().toUpperCase();
+    const starName=String(starRow&&(starRow.star_player_name||starRow.starPlayerName||
+      (starObject&&starObject.name)||starRow.player_name||starRow.name)||starTag||'').trim();
     const starIndexA=starTag?rowsA.findIndex(row=>String(row&&(row.player_tag||row.tag)||'').trim().toUpperCase()===starTag):-1;
     const starIndexB=starTag?rowsB.findIndex(row=>String(row&&(row.player_tag||row.tag)||'').trim().toUpperCase()===starTag):-1;
-    const starSideA=starIndexA>=0||(starIndexB<0&&starRow&&rowsA.indexOf(starRow)>=0);
-    const starIndex=starSideA?Math.max(0,starIndexA):Math.max(0,starIndexB);
+    const starRowA=starIndexA>=0?rowsA[starIndexA]:null;
+    const starRowB=starIndexB>=0?rowsB[starIndexB]:null;
+    const starSideA=starIndexA>=0?true:starIndexB>=0?false:
+      (starRow&&rowsA.indexOf(starRow)>=0?true:
+      (starRow&&rowsB.indexOf(starRow)>=0?false:
+      String(starRow&&(starRow.star_player_team_id||starRow.starPlayerTeamId||starRow.team_id||starRow.id_time)||'')===String(window.scrimAtual.tAId)));
+    const starPlayerRow=starRowA||starRowB||(starRow&&(rowsA.includes(starRow)||rowsB.includes(starRow))?starRow:null);
     const starPicks=starSideA?(firstSet.picksA||[]):(firstSet.picksB||[]);
-    const starBrawler=String(starRow&&(starRow.pick||starRow.brawler)||starPicks[starIndex]||'').trim();
+    const starBrawler=String(starPlayerRow&&(starPlayerRow.pick||starPlayerRow.brawler)||
+      (starRow&&(starRow.star_player_brawler||starRow.starPlayerBrawler||starRow.brawler))||
+      starPicks[starSideA?Math.max(0,starIndexA):Math.max(0,starIndexB)]||'').trim();
     let starPhoto=null,starAvatar='';
     try{starPhoto=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starTag,starName);}catch(_){}
     if(starPhoto&&starPhoto.image)starAvatar='<img class="bsc-round-star-avatar" src="'+safeRoundText(starPhoto.image)+'" alt="'+safeRoundText(starName)+'" loading="lazy">';
@@ -2710,10 +2733,10 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     try{if(starBrawler&&window.BSC_ASSETS&&typeof window.BSC_ASSETS.pin==='function')starPinUrl=window.BSC_ASSETS.pin(starBrawler);}catch(_){}
     if(!starPinUrl&&starBrawler)starPinUrl='brawlers/'+formatImg(starBrawler)+'.png';
     const starPin=starBrawler?'<img class="bsc-round-star-brawler" src="'+safeRoundText(starPinUrl)+'" alt="'+safeRoundText(starBrawler)+'" title="'+safeRoundText(starBrawler)+'" loading="lazy" onerror="this.style.display=&#39;none&#39;">':'';
-    const winnerHasStarrPlayer=!!starRow&&starSideA===venceuA&&!empateRound;
+    const hasStarrPlayer=!!starRow&&(hasStarValue(starTag)||hasStarValue(starName));
     const winnerBrawlerLabel=starBrawler?'<span class="bsc-round-star-brawler-name">'+safeRoundText(starBrawler)+'</span>':'';
-    const roundFeatured=winnerHasStarrPlayer
-      ?'<div class="bsc-round-featured"><span class="bsc-round-star-person">'+starAvatar+'<span><b>'+safeRoundText(starName)+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
+    const roundFeatured=hasStarrPlayer
+      ?'<div class="bsc-round-featured"><span class="bsc-round-star-person"><span class="bsc-round-star-team-label">'+safeRoundText(starSideA?window.scrimAtual.tANome:window.scrimAtual.tBNome)+'</span>'+starAvatar+'<span><b>'+safeRoundText(starName||starTag||'Starr Player')+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
       :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
     const roundSpotlight='<div class="bsc-round-spotlight">'+roundFeatured+'</div>';
 
