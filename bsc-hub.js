@@ -10,7 +10,7 @@ var t=function(s){try{return w.BSC_I18N&&w.BSC_I18N.t?w.BSC_I18N.t(s):s}catch(e)
 var api=function(){return w.BSC_ANALYSIS_API||null}, favorites=function(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}};
 function saveFav(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
 function isFav(type,id){return favorites().some(function(x){return x.type===type&&x.id===id})}
-function toggleFav(type,id,name){var a=favorites(),i=a.findIndex(function(x){return x.type===type&&x.id===id});if(i>=0)a.splice(i,1);else a.push({type:type,id:id,name:name||id,at:Date.now()});saveFav(a);renderFavorites();notify('Favoritos atualizados: '+(name||id));}
+function toggleFav(type,id,name){var a=favorites(),i=a.findIndex(function(x){return x.type===type&&x.id===id});if(i>=0)a.splice(i,1);else a.push({type:type,id:id,name:name||id,at:Date.now()});saveFav(a);notify('Favoritos atualizados: '+(name||id));}
 function notify(msg){var n=$('#bsc-hub-live');if(n)n.textContent=msg}
 function ensure(){
  if($('#bsc-hub-launch'))return;
