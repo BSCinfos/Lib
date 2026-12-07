@@ -2686,6 +2686,37 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     let venceuA = !empateRound && roundMD3.vencedor === window.scrimAtual.tAId;
     let corSetA = empateRound ? '#fff' : (venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff');
     let corSetB = empateRound ? '#fff' : (!venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff');
+    const safeRoundText=value=>String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const rowsA=firstSet.t0Full,rowsB=firstSet.t1Full;
+    const taggedStar=row=>row&&(row.star_player_tag||row.starPlayerTag||row.star_player_name||row.starPlayerName);
+    const starRow=rowsA.find(taggedStar)||rowsB.find(taggedStar)||null;
+    const starTag=String(starRow&&(starRow.star_player_tag||starRow.starPlayerTag||starRow.player_tag||starRow.tag)||'').trim().toUpperCase();
+    const starName=String(starRow&&(starRow.star_player_name||starRow.starPlayerName||starRow.player_name||starRow.name)||starTag||'Starr Player').trim();
+    const starIndexA=starTag?rowsA.findIndex(row=>String(row&&(row.player_tag||row.tag)||'').trim().toUpperCase()===starTag):-1;
+    const starIndexB=starTag?rowsB.findIndex(row=>String(row&&(row.player_tag||row.tag)||'').trim().toUpperCase()===starTag):-1;
+    const starSideA=starIndexA>=0||(starIndexB<0&&starRow&&rowsA.indexOf(starRow)>=0);
+    const starIndex=starSideA?Math.max(0,starIndexA):Math.max(0,starIndexB);
+    const starPicks=starSideA?(firstSet.picksA||[]):(firstSet.picksB||[]);
+    const starBrawler=String(starRow&&(starRow.pick||starRow.brawler)||starPicks[starIndex]||'').trim();
+    let starPhoto=null,starAvatar='';
+    try{starPhoto=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starTag,starName);}catch(_){}
+    if(starPhoto&&starPhoto.image)starAvatar='<img class="bsc-round-star-avatar" src="'+safeRoundText(starPhoto.image)+'" alt="'+safeRoundText(starName)+'" loading="lazy">';
+    else{try{starAvatar=window.BSC_PLAYER_AVATAR?window.BSC_PLAYER_AVATAR(starTag,starName):'';}catch(_){}}
+    if(!starAvatar)starAvatar='<span class="bsc-round-star-avatar bsc-round-star-fallback">'+safeRoundText((starName.charAt(0)||'?').toUpperCase())+'</span>';
+    let starPinUrl='';
+    try{if(starBrawler&&window.BSC_ASSETS&&typeof window.BSC_ASSETS.pin==='function')starPinUrl=window.BSC_ASSETS.pin(starBrawler);}catch(_){}
+    if(!starPinUrl&&starBrawler)starPinUrl='brawlers/'+formatImg(starBrawler)+'.png';
+    const starPin=starBrawler?'<img class="bsc-round-star-brawler" src="'+safeRoundText(starPinUrl)+'" alt="'+safeRoundText(starBrawler)+'" title="'+safeRoundText(starBrawler)+'" loading="lazy" onerror="this.style.display=&#39;none&#39;">':'';
+    const winnerName=empateRound?'EMPATE':(venceuA?window.scrimAtual.tANome:window.scrimAtual.tBNome);
+    const winnerBrawlerLabel=starBrawler?'<span class="bsc-round-star-brawler-name">'+safeRoundText(starBrawler)+'</span>':'';
+    const roundFeatured=starRow
+      ?'<div class="bsc-round-featured '+(empateRound?'is-center':(venceuA?'is-left':'is-right'))+'">'+starPin+'<span class="bsc-round-star-person">'+starAvatar+'<span><b>'+safeRoundText(starName)+'</b><small>STARR PLAYER · CRAQUE DO GAME</small>'+winnerBrawlerLabel+'</span></span></div>'
+      :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
+    const roundSpotlight='<div class="bsc-round-spotlight">'+
+      '<div class="bsc-round-team '+(empateRound?'':(venceuA?'is-winner':'is-loser'))+'"><img src="'+teamLogoUrl(window.scrimAtual.tAId)+'" alt="'+safeRoundText(window.scrimAtual.tANome)+'" onerror="'+teamLogoOnError(window.scrimAtual.tAId)+'"><b>'+safeRoundText(window.scrimAtual.tANome)+'</b></div>'+
+      '<div class="bsc-round-set-score"><small>SETS DO GAME</small><strong>'+Number(roundMD3.scoreA||0)+' <i>–</i> '+Number(roundMD3.scoreB||0)+'</strong><small>'+safeRoundText(winnerName)+'</small></div>'+
+      '<div class="bsc-round-team is-right '+(empateRound?'':(!venceuA?'is-winner':'is-loser'))+'"><img src="'+teamLogoUrl(window.scrimAtual.tBId)+'" alt="'+safeRoundText(window.scrimAtual.tBNome)+'" onerror="'+teamLogoOnError(window.scrimAtual.tBId)+'"><b>'+safeRoundText(window.scrimAtual.tBNome)+'</b></div>'+
+      roundFeatured+'</div>';
 
     let playersA = firstSet.t0Full.map(p => p.player_name), playersB = firstSet.t1Full.map(p => p.player_name);
     const buildIcones = (player, lado) => {
@@ -2704,6 +2735,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
 container.innerHTML = `
     <div class="round-details-view" style="background: var(--bg-cards); padding: 25px; border-radius: 12px; border: 1px solid var(--borda-destaque);">
         
+        ${roundSpotlight}
         <div class="picks-container" style="display:flex; justify-content:center; align-items:center; gap: 40px; margin-top: 15px;">
             
             <div style="display:flex; flex-direction:column; gap:15px; color:${corSetA};">
