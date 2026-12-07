@@ -2292,6 +2292,28 @@ function resumoVisualScrim(scrim) {
     };
 }
 
+var BSC_CHAMPIONSHIPS_CACHE = null;
+function carregarCampeonatosBSC(){
+    if(BSC_CHAMPIONSHIPS_CACHE)return BSC_CHAMPIONSHIPS_CACHE;
+    BSC_CHAMPIONSHIPS_CACHE=fetch('api/championships.json?v=20261207',{cache:'force-cache'})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .then(function(data){window.BSC_CHAMPIONSHIPS=Array.isArray(data.events)?data.events:[];if(Array.isArray(window.currentScrims))renderizarListaScrims(window.currentScrims);return window.BSC_CHAMPIONSHIPS;})
+      .catch(function(e){console.warn('[BATTLELOG] Não foi possível carregar campeonatos:',e);window.BSC_CHAMPIONSHIPS=[];return [];});
+    return BSC_CHAMPIONSHIPS_CACHE;
+}
+function campeonatoDaScrim(scrim){
+    var events=Array.isArray(window.BSC_CHAMPIONSHIPS)?window.BSC_CHAMPIONSHIPS:[];
+    var ids=new Set([String(scrim.tAId||''),String(scrim.tBId||'')]);
+    var matchIds=new Set((scrim.sets||[]).map(function(s){return String(s.id||s.id_partida||'');}));
+    var day=scrim.inicio?new Date(scrim.inicio).toISOString().slice(0,10):'';
+    return events.find(function(event){
+        var eventTeams=(event.teams||[]).map(String);
+        var exactIds=(event.matchIds||[]).some(function(id){return matchIds.has(String(id));});
+        var sameTeams=ids.size===2&&ids.has(eventTeams[0])&&ids.has(eventTeams[1]);
+        var eventDay=event.start?new Date(event.start).toISOString().slice(0,10):'';
+        return (exactIds||sameTeams)&&(!eventDay||!day||eventDay===day);
+    })||null;
+}
 function renderizarListaScrims(scrimsOriginais) {
     // Escape local: esta função não compartilha o escopo da tela BRAWLERS.
     const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -2307,7 +2329,31 @@ function renderizarListaScrims(scrimsOriginais) {
     lista.innerHTML='';
 
     let filtroValor=document.getElementById('scrims-team-filter')?document.getElementById('scrims-team-filter').value:'todos';
-    let scrims=filtroValor!=='todos'?scrimsOriginais.filter(s=>s.tANome===filtroValor||s.tBNome===filtroValor):scrimsOriginais;
+    // Filtro de campeonato integrado ao filtro de times do BATTLELOG.
+    var teamSelect=document.getElementById('scrims-team-filter');
+    if(teamSelect&&teamSelect.parentElement&&!document.getElementById('scrims-championship-filter')){
+        var wrap=document.createElement('label');wrap.id='scrims-championship-filter-wrap';wrap.style.cssText='display:inline-flex;align-items:center;gap:7px;margin-left:10px;font-size:12px;font-weight:800;';
+        var label=document.createElement('span');label.textContent='CAMPEONATO';wrap.appendChild(label);
+        var select=document.createElement('select');select.id='scrims-championship-filter';select.style.cssText='max-width:210px;min-height:34px;padding:6px 9px;border-radius:8px;';
+        select.innerHTML='<option value="todos">Todos os campeonatos</option>';
+        (window.BSC_CHAMPIONSHIPS||[]).forEach(function(e){var o=document.createElement('option');o.value=e.id;o.textContent=e.name||'Campeonato';select.appendChild(o);});
+        select.addEventListener('change',function(){renderizarListaScrims(window.currentScrims||[]);});
+        wrap.appendChild(select);teamSelect.parentElement.appendChild(wrap);
+    } else if(document.getElementById('scrims-championship-filter')){
+        var championshipSelect=document.getElementById('scrims-championship-filter');
+        var previous=championshipSelect.value;
+        championshipSelect.innerHTML='<option value="todos">Todos os campeonatos</option>';
+        (window.BSC_CHAMPIONSHIPS||[]).forEach(function(e){var o=document.createElement('option');o.value=e.id;o.textContent=e.name||'Campeonato';championshipSelect.appendChild(o);});
+        championshipSelect.value=previous;
+    }
+    var championshipValue=document.getElementById('scrims-championship-filter')?document.getElementById('scrims-championship-filter').value:'todos';
+    var scrims=scrimsOriginais.filter(function(s){
+        var teamOk=filtroValor==='todos'||s.tANome===filtroValor||s.tBNome===filtroValor;
+        var championship=campeonatoDaScrim(s);
+        s.championship=championship;
+        var eventOk=championshipValue==='todos'||(championship&&championship.id===championshipValue);
+        return teamOk&&eventOk;
+    });
     if(scrims.length===0){
         lista.innerHTML='<p style="padding:20px;color:var(--texto-secundario);font-weight:bold;grid-column:1/-1;text-align:center;">Nenhuma scrim encontrada no filtro atual.</p>';
         return;
@@ -2319,8 +2365,11 @@ function renderizarListaScrims(scrimsOriginais) {
             return jogo&&jogo.timestamp?new Date(jogo.timestamp).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):(jogo&&jogo.dataFormatada)||'Data indisponível';
         };
         var periodoScrim='Primeiro jogo: '+dataJogo(jogosOrdenados[0])+' · Último jogo: '+dataJogo(jogosOrdenados[jogosOrdenados.length-1]);
-        var isTournament=(scrim.sets||[]).some(function(r){return r.tipo==='tournament';})||scrim.temMatcherino;
-        var icon=isTournament?'<img src="element/tournament.png" style="position:absolute;top:10px;right:12px;width:24px;height:24px;object-fit:contain;" onerror="this.style.display=\'none\'" title="Torneio">':'';
+        var isTournament=(scrim.sets||[]).some(function(r){return String(r.tipo||'').toLowerCase()==='tournament';})||scrim.temMatcherino;
+        var championship=scrim.championship||campeonatoDaScrim(scrim);
+        var championshipLogo=championship&&championship.logo?championship.logo:'element/tournament.png';
+        var icon=(isTournament||championship)?'<img src="'+esc(championshipLogo)+'" style="position:absolute;top:10px;right:12px;width:28px;height:28px;object-fit:contain;" onerror="this.style.display=\'none\'" title="'+esc(championship&&championship.name||'Torneio')+'">':'';
+        var championshipLabel=championship?'<small style="display:block;color:var(--texto-secundario);font-size:10px;font-weight:800;margin-top:4px;">'+esc(championship.name)+'</small>':'';
         var aGanhou=scrim.scoreA>scrim.scoreB,bGanhou=scrim.scoreB>scrim.scoreA;
         var corA=aGanhou?'var(--winrate-color, #2ecc71)':'#fff';
         var corB=bGanhou?'var(--winrate-color, #2ecc71)':'#fff';
@@ -2351,7 +2400,7 @@ function renderizarListaScrims(scrimsOriginais) {
           '<div class="scrim-card-scoreline">'+
             '<div class="scrim-team-info" style="display:flex;align-items:center;gap:9px;min-width:0;">'+
               '<img src="'+teamLogoUrl(scrim.tAId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tAId)+'">'+
-              '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:14px;color:'+corA+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tANome+'">'+scrim.tANome+'</span>'+rosterBadges('A')+'</div>'+
+              '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:14px;color:'+corA+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tANome+'">'+scrim.tANome+'</span>'+championshipLabel+rosterBadges('A')+'</div>'+
             '</div>'+
             '<div class="scrim-score" style="font-size:25px;font-weight:900;white-space:nowrap;text-align:center;"><span style="color:'+corA+';">'+scrim.scoreA+'</span> <span style="color:var(--texto-secundario);">-</span> <span style="color:'+corB+';">'+scrim.scoreB+'</span></div>'+
             '<div class="scrim-team-info" style="display:flex;flex-direction:row-reverse;align-items:center;gap:9px;min-width:0;">'+
