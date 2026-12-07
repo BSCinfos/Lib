@@ -1611,3 +1611,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bsc-h2h-hero article{border:1px solid var(--bsc-h2h-team-color,#1683ff)!important;box-shadow:inset 0 0 20px color-mix(in srgb,var(--bsc-h2h-team-color,#1683ff) 8%,transparent)}
 .bsc-h2h-mode-bars .bsc-h2h-bar-a,.bsc-h2h-mode-bars .bsc-h2h-bar-b{height:7px}
 .bsc-h2h-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+.bsc-brawler-example-player-source{display:flex;align-items:flex-start;justify-content:center;min-width:0;text-decoration:none}
+.bsc-brawler-example-player-source .bsc-brawler-example-player{width:100%}
+.mapas-synergy-team{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0}
+.mapas-synergy-cell{display:flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto}
+.mapas-comp-cell{display:flex;align-items:center;justify-content:center;gap:8px;min-width:125px;text-align:center!important}
+.mapas-comp-cell .mapas-brawler-pill{display:inline-flex;flex-direction:column;align-items:center;justify-content:center}
+.mapas-comp-cell .mapas-brawler-pill img{width:34px!important;height:34px!important}
