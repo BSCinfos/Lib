@@ -2145,6 +2145,7 @@ window.registrarTimeCustom = function(idAntigo) {
 function processarScrimesMD3(scrims) {
     scrims = Array.isArray(scrims) ? scrims : [];
     window.currentScrims = scrims;
+    if (typeof carregarCampeonatosBSC === 'function') carregarCampeonatosBSC();
     const lista = document.getElementById('scrims-lista');
     const rawRows = Array.isArray(window.dadosRawFiltradosAvancados) ? window.dadosRawFiltradosAvancados : [];
     const rawScrimIds = new Set(rawRows.filter(row => String(row.tipo || '').trim().toLowerCase() === 'scrim').map(row => String(row.id_partida || '')).filter(Boolean));
