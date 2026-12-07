@@ -1177,3 +1177,80 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .team-class-line-card{overflow-x:auto}
   .team-class-line-svg{width:700px;max-width:none;min-height:0}
 }
+
+
+/* BRAWLERS / CLASS — o roster completo fica centralizado e com pins maiores. */
+.bscbc-class-card header{
+  display:grid!important;grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto auto;
+  align-items:center!important;justify-items:center!important;gap:8px 14px!important;
+}
+.bscbc-class-card .bscbc-class-icon{grid-column:1;grid-row:1;width:54px;height:54px}
+.bscbc-class-card .bscbc-class-heading{
+  grid-column:2;grid-row:1;min-width:0!important;width:100%;text-align:center;align-items:center;
+}
+.bscbc-class-card .bscbc-class-brawler-icons{
+  grid-column:1/-1;grid-row:2;width:100%;max-width:none!important;min-width:0;
+  display:flex;align-items:center;justify-content:center;align-content:center;flex-wrap:wrap;
+  gap:8px 10px;margin:5px 0 0!important;
+}
+.bscbc-class-card .bscbc-class-brawler-icon{
+  width:48px!important;height:48px!important;flex:0 0 48px!important;object-fit:contain;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.3));
+}
+.bscbc-class-card .bscbc-class-total{grid-column:1/-1;grid-row:3;justify-self:center;margin:0!important}
+
+/* TEAMS — ícone colorido da classe no lugar do círculo da legenda. */
+.team-class-line-legend-item{gap:7px}
+.team-class-line-class-icon{width:17px;height:17px;object-fit:contain;flex:0 0 17px}
+.team-class-line-legend-item>b{font-size:9px;color:#c9d9ed}
+.team-class-radar-svg{width:100%;max-width:320px;height:auto;min-height:220px;margin:0 auto;overflow:visible}
+.team-class-radar-legend{display:none!important}
+.team-class-line-card{min-width:0;overflow-x:auto}
+.team-class-line-svg{min-width:960px;width:100%;height:auto;min-height:210px;overflow:visible}
+.team-class-analytics-grid{grid-template-columns:minmax(240px,.72fr) minmax(0,1.9fr);gap:16px}
+.team-class-line-legend{gap:8px 14px;margin-top:8px}
+
+/* Centraliza as fotos dentro do avatar dos jogadores exibidos em TEAMS. */
+.bsc-team-player-photo{display:flex;align-items:center;justify-content:center;position:relative}
+.bsc-team-player-photo>.bsc-player-avatar,
+.bsc-team-player-photo>.bsc-player-photo-wrap,
+.bsc-team-player-photo>.bsc-player-avatar-fallback{
+  display:flex;align-items:center;justify-content:center;width:34px!important;height:34px!important;
+  min-width:34px;flex:0 0 34px;border-radius:50%;overflow:hidden;object-position:center;
+}
+.bsc-team-player-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;margin:0 auto}
+
+/* HEAD TO HEAD — foto/logo sempre visível na prévia da opção escolhida. */
+.bsc-h2h-choice-preview{
+  display:flex;align-items:center;gap:8px;min-width:0;min-height:38px;padding:5px 7px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(120,160,205,.18);border-radius:8px;
+}
+.bsc-h2h-choice-preview>img,
+.bsc-h2h-choice-preview>.bsc-player-avatar,
+.bsc-h2h-choice-preview>.bsc-player-photo-wrap,
+.bsc-h2h-choice-preview .bsc-player-avatar{
+  width:34px!important;height:34px!important;flex:0 0 34px!important;object-fit:cover;object-position:center;
+}
+.bsc-h2h-choice-preview>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bsc-h2h-choice-preview b{color:#edf5ff;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-h2h-choice-preview small{color:#86a5c8;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-h2h-choice-preview.is-empty{color:#8298b5;font-size:9px}
+.bsc-h2h-controls .bsc-analysis-team-selects label{display:flex;flex-direction:column;align-items:stretch;gap:6px;white-space:normal}
+
+/* Ajustes responsivos dos novos previews e gráficos. */
+@media(max-width:1050px){
+  .team-class-analytics-grid{grid-template-columns:minmax(220px,.72fr) minmax(0,1.6fr)}
+}
+@media(max-width:760px){
+  .team-class-analytics-grid{grid-template-columns:1fr}
+  .team-class-radar-svg{max-width:320px;min-height:0}
+  .team-class-line-card{overflow-x:auto}
+  .team-class-line-svg{width:960px;max-width:none;min-height:0}
+  .bscbc-class-card header{grid-template-columns:44px minmax(0,1fr)}
+  .bscbc-class-card .bscbc-class-brawler-icons{justify-content:center;margin:4px 0 0!important}
+  .bscbc-class-card .bscbc-class-brawler-icon{width:42px!important;height:42px!important;flex-basis:42px!important}
+}
+@media(max-width:520px){
+  .bsc-h2h-choice-preview{min-height:34px}
+  .bsc-h2h-choice-preview>img,.bsc-h2h-choice-preview>.bsc-player-avatar,.bsc-h2h-choice-preview>.bsc-player-photo-wrap,.bsc-h2h-choice-preview .bsc-player-avatar{width:30px!important;height:30px!important;flex-basis:30px!important}
+}
