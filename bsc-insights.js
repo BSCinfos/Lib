@@ -209,8 +209,7 @@
         kpi('Maior win rate', brawlerMetric(wr), wr ? pct(wr.o.w, wr.o.p).toFixed(1) + '% · ' + wr.o.p + ' picks' : '') +
         kpi('Mapa mais jogado', mp ? esc(mp.k) : '—', mp ? mp.o.n + ' partidas' : '') +
         kpi('Modo mais jogado', md ? esc(MODO[norm(md)] || md) : '—', md ? r.modos[md] + ' partidas' : '') + '</div>' +
-        '<div class="ins-meta-lower"><section class="ins-list ins-meta-picks"><h4>TOP BRAWLERS · META</h4><div class="ins-meta-table-wrap"><table><thead><tr><th>BRAWLER</th><th>PICKS</th><th>BEST MODE</th><th>WIN RATE</th></tr></thead><tbody>'+(table||'<tr><td colspan="4">Sem dados no filtro atual.</td></tr>')+'</tbody></table></div></section>' +
-        lista('5 melhores times',teamRows)+' '+lista('5 mapas mais jogados',maps)+'</div>';
+        '';
     },
     'tela-brawlers': function (r) {
       var tb = topBrawlers(r, 10);
