@@ -259,7 +259,7 @@
       var value = rowTranslation(rule.key, lang);
       if (!value) return;
       protectedSource = protectedSource.replace(rule.pattern, function (match, lead) {
-        var marker = '\uE000' + index + '\uE001';
+        var marker = 'BSCI18NPHRASE' + index + 'TOKEN';
         phraseValues[index] = { marker: marker, value: value };
         return lead + marker;
       });
