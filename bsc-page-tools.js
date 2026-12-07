@@ -255,15 +255,24 @@ function brawlerCharts(force){
   a.getBrawlerAnalysis(name,opts).then(function(data){
    if(current!==request||!host.isConnected)return;
    if(!data){result.innerHTML='<p class="bsc-page-empty">Não há dados para este Brawler.</p>';return;}
-   var maps=(data.maps||[]).map(function(x){return {label:x.map,value:Number(x.winRate)||0,sample:x.picks,img:mapIcon(x.map)+modeIcon(x.mode)};});
-   var mapChart=selectedMap?'':'<article class="bsc-counter-chart"><h4>WIN RATE POR MAPA</h4>'+(maps.length?maps.map(function(x){
-    return '<div class="bsc-counter-bar-row bsc-counter-map-bar">'+x.img+'<span>'+esc(x.label)+'</span><i><b style="width:'+Math.max(2,Math.min(100,x.value))+'%"></b></i><strong>'+x.value.toFixed(1)+'%<small>'+fmt(x.sample)+' picks</small></strong></div>';
-   }).join(''):'<p>Sem dados de mapa neste recorte.</p>')+'</article>';
+   var maps=(data.maps||[]).slice(0,3).map(function(x){return {
+    label:x.map,mode:x.mode,value:Number(x.winRate)||0,sample:Number(x.picks)||0,
+    wins:Number(x.wins)||0,pickRate:Number(x.pickRate)||0,
+    mapImage:mapIcon(x.map),modeImage:modeIcon(x.mode)
+   };});
+   var mapChart=selectedMap?'':'<article class="bsc-counter-chart bsc-counter-map-chart"><h4>WIN RATE POR MAPA</h4>'+(maps.length?'<div class="bsc-counter-map-cards">'+maps.map(function(x){
+    return '<article class="bsc-counter-map-card">'+
+     '<div class="bsc-counter-map-card-art">'+x.mapImage+'<span>'+esc(x.label)+'</span></div>'+
+     '<div class="bsc-counter-map-card-meta"><b>'+fmt(x.sample)+' picks</b><small>'+x.pickRate.toFixed(1)+'% PR</small></div>'+
+     '<div class="bsc-counter-map-card-mode">'+x.modeImage+'</div>'+
+     '<div class="bsc-counter-map-card-result"><span>'+esc(String(x.mode||'').toLowerCase())+'</span><b>'+fmt(x.wins)+' vitórias · '+x.value.toFixed(1)+'% WR</b></div>'+
+    '</article>';
+   }).join('')+'</div>':'<p>Sem dados de mapa neste recorte.</p>')+'</article>';
    var counters=data.countersTop||[],countered=data.counteradosTop||[];
    function bars(title,items,flip){
     return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(items.length?items.slice(0,5).map(function(x,index){
      var value=flip?100-(Number(x.winRate)||0):(Number(x.winRate)||0);
-     var row='<div class="bsc-counter-bar-row"><img class="bsc-counter-icon" src="'+esc(brawlerIcon(x.name))+'" alt="" loading="lazy"><span>'+esc(x.name)+'</span><i><b style="width:'+Math.max(2,Math.min(100,value))+'%"></b></i><strong>'+value.toFixed(1)+'%</strong></div>';
+     var row='<div class="bsc-counter-bar-row"><img class="bsc-counter-icon" src="'+esc(brawlerIcon(x.name))+'" alt="" loading="lazy"><span>'+esc(x.name)+'</span><i><b style="width:'+Math.max(2,Math.min(100,value))+'%"></b></i><strong>'+value.toFixed(1)+'%<small>'+fmt(x.matches)+' jogos</small></strong></div>';
      var examples='<details class="bsc-counter-examples"><summary>VER ATÉ 3 EXEMPLOS</summary>'+renderExamples(x)+'</details>';
      return '<div class="bsc-counter-entry">'+row+examples+'</div>';
     }).join(''):'<p>Sem amostra suficiente.</p>')+'</article>';
@@ -282,7 +291,7 @@ function brawlerCharts(force){
  draw();
 }
 function init(){
- var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261208-counter-examples5';d.head.appendChild(css);
+ var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261208-counter-mapcards6';d.head.appendChild(css);
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
  w.addEventListener('bscinfos:filters-applied',function(){buildMeta();brawlerCharts(true)});

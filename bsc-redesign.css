@@ -1204,7 +1204,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .team-class-line-class-icon{width:17px;height:17px;object-fit:contain;flex:0 0 17px}
 .team-class-line-legend-item>b{font-size:9px;color:#c9d9ed}
 .team-class-radar-svg{width:100%;max-width:320px;height:auto;min-height:220px;margin:0 auto;overflow:visible}
-.team-class-radar-legend{display:none!important}
+.team-class-radar-legend{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:6px}
 .team-class-line-card{min-width:0;overflow-x:auto}
 .team-class-line-svg{min-width:960px;width:100%;height:auto;min-height:210px;overflow:visible}
 .team-class-analytics-grid{grid-template-columns:minmax(240px,.72fr) minmax(0,1.9fr);gap:16px}

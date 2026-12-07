@@ -58,3 +58,70 @@ img[src*="element/classes/"],img[src*="element/teams/"],img[src*="brawlers/"]{
 .bsc-counter-example>div>i{font-size:9px;color:var(--texto-secundario,#9fb1cb);font-weight:900}
 .bsc-counter-example>footer{margin-top:5px;color:var(--texto-secundario,#9fb1cb);font-size:8px}
 @media(max-width:650px){#bsc-battlelog-tools{justify-content:flex-end}.bsc-counter-map-bar{grid-template-columns:23px 20px minmax(45px,1fr) minmax(42px,1fr) 58px!important}.bsc-counter-map-bar>strong{font-size:9px}.bsc-counter-examples{margin-left:0}}
+
+
+/* BRAWLERS — cards visuais de Win Rate por Mapa, conforme a referência. */
+.bsc-counter-chart-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
+}
+.bsc-counter-map-chart{grid-column:1/-1;min-width:0}
+.bsc-counter-map-cards{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+}
+.bsc-counter-map-card{
+  min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;
+  padding:7px;border:1px solid rgba(103,145,194,.28);border-radius:10px;
+  background:linear-gradient(160deg,rgba(20,39,62,.96),rgba(10,23,39,.98));
+}
+.bsc-counter-map-card-art{
+  position:relative;height:54px;min-width:0;overflow:hidden;border-radius:6px;
+  background:linear-gradient(100deg,#263d5c,#162a43);
+}
+.bsc-counter-map-card-art>.bsc-counter-map-icon{
+  display:block;width:100%;height:100%;max-width:none;object-fit:cover;
+  border-radius:0;opacity:.9;
+}
+.bsc-counter-map-card-art>span{
+  position:absolute;inset:auto 0 0;padding:4px 6px;
+  background:linear-gradient(transparent,rgba(4,12,22,.94));
+  color:#eaf3ff;font-size:10px;font-weight:950;text-align:center;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.bsc-counter-map-card-meta{
+  display:flex;justify-content:center;align-items:center;gap:6px;
+  padding:5px 2px 0;color:#9db3cf;font-size:8px;
+}
+.bsc-counter-map-card-meta>b{color:#dbe9fb;font-weight:900}
+.bsc-counter-map-card-mode{
+  display:flex;justify-content:center;align-items:center;min-height:72px;
+  padding:2px 0;
+}
+.bsc-counter-map-card-mode>.bsc-counter-mode-icon{
+  width:74px;height:74px;max-width:100%;object-fit:contain;flex:0 0 auto;
+}
+.bsc-counter-map-card-result{
+  display:flex;justify-content:space-between;align-items:center;gap:5px;
+  padding-top:5px;border-top:1px solid rgba(130,165,205,.14);
+  color:#9eb5d2;font-size:8px;
+}
+.bsc-counter-map-card-result>span{
+  min-width:0;text-transform:uppercase;font-weight:900;letter-spacing:.04em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.bsc-counter-map-card-result>b{
+  color:#8edab6;text-align:right;font-size:8px;font-weight:950;
+  white-space:nowrap;
+}
+.bsc-counter-bar-row>strong{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.bsc-counter-bar-row>strong>small{font-size:8px;color:#92a8c4;font-weight:700}
+.bsc-counter-entry .bsc-counter-examples{margin-top:7px}
+.bsc-counter-entry .bsc-counter-examples[open]{background:rgba(11,25,42,.65)}
+@media(max-width:900px){
+  .bsc-counter-chart-grid{grid-template-columns:1fr}
+  .bsc-counter-map-chart{grid-column:1}
+}
+@media(max-width:520px){
+  .bsc-counter-map-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bsc-counter-map-card-mode{min-height:60px}
+  .bsc-counter-map-card-mode>.bsc-counter-mode-icon{width:60px;height:60px}
+}
