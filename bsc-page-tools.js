@@ -212,12 +212,31 @@ function brawlerCharts(force){
  panel.appendChild(host);
  var controlHost=$('#bsc-counter-filter-controls',host),result=$('#bsc-brawler-chart-results',host);
  function renderExamples(item){
-  return (item.examples||[]).slice(0,3).map(function(ex){
-   var icons=function(list){return (list||[]).slice(0,3).map(function(b){return '<img class="bsc-counter-icon" src="'+esc(brawlerIcon(b))+'" title="'+esc(b)+'" alt="" loading="lazy">';}).join('');};
-   return '<article class="bsc-counter-example"><header>'+modeIcon(ex.mode)+'<b>'+esc(ex.mode||'Modo')+'</b>'+mapIcon(ex.map)+'<span>'+esc(ex.map||'Mapa')+'</span><strong class="'+(ex.result==='Vitória'?'is-positive':'is-negative')+'">'+esc(ex.result||'Resultado')+'</strong></header>'+
-    '<div><section><b>'+esc(ex.team||'Equipe')+'</b><small>'+icons(ex.ownPicks)+'</small></section><i>VS</i><section><b>'+esc(ex.opponent||'Adversário')+'</b><small>'+icons(ex.enemyPicks)+'</small></section></div>'+
-    '<footer>'+esc(ex.date||'Data indisponível')+'</footer></article>';
-  }).join('')||'<p class="bsc-page-empty">Sem exemplos disponíveis para este confronto.</p>';
+  var examples=[],seen={};
+  (item.examples||[]).forEach(function(ex){var id=String(ex&&(ex.seriesId||ex.id)||'');if(ex&&ex.seriesCompleted!==false&&id&&!seen[id]&&examples.length<3){seen[id]=1;examples.push(ex);}});
+  var photoAvatar=function(player){
+   var tag=String(player&&player.tag||'').trim().toUpperCase(),rowName=String(player&&player.name||'').trim(),photo=null;
+   try{photo=w.BSC_PLAYER_PHOTO_FOR&&w.BSC_PLAYER_PHOTO_FOR(tag,rowName)}catch(e){}
+   var name=rowName&&rowName!==tag?rowName:String(photo&&photo.name||rowName||tag||'Player'),initial=esc((name.trim().charAt(0)||'?').toUpperCase());
+   var image=photo&&photo.image?'<img src="'+esc(String(photo.image).replace(/["<>]/g,''))+'" alt="'+esc(name)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">':'';
+   return '<span class="bsc-brawler-example-player">'+image+'<i'+(image?' style="display:none"':' data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name)+'"')+'>'+initial+'</i><small>'+esc(name)+'</small></span>';
+  };
+  var pin=function(name){return '<img class="bsc-pin-image bsc-example-brawler-pin" src="'+esc(brawlerIcon(name))+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy">';};
+  var side=function(name,id,players){
+   var safe=String(id||'').replace(/[^a-z0-9_-]/gi,'').toLowerCase(),logo='<img class="bsc-brawler-example-team-logo" src="element/teams/'+esc(safe)+'.png" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">',roster=(players||[]).slice(0,3).map(photoAvatar).join('');
+   return '<div class="bsc-brawler-example-side">'+logo+'<strong>'+esc(name||'Equipe não identificada')+'</strong><div class="bsc-brawler-example-roster">'+(roster||'<small>Players não identificados</small>')+'</div></div>';
+  };
+  return examples.map(function(ex){
+   var ownPicks=Array.isArray(ex.ownPicks)?ex.ownPicks:[name],enemyPicks=Array.isArray(ex.enemyPicks)?ex.enemyPicks:[item.name];
+   var cluster=function(primary,picks,sideClass){
+    var extras=(picks||[]).filter(function(value){return keyNorm(value)!==keyNorm(primary);}).slice(0,2);
+    var extraIcons=extras.map(pin).join('');
+    return '<span class="bsc-brawler-icon-cluster '+sideClass+'">'+(sideClass==='is-left'?'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>'+pin(primary):pin(primary)+'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>')+'</span>';
+   };
+   var mode=modeIcon(ex.mode);
+   var versus='<div class="bsc-brawler-example-vs"><small class="bsc-brawler-example-series">GAMES '+Number(ex.seriesGames||ex.seriesSets||1)+' · SÉRIE '+esc(ex.seriesScore||'PLACAR INDISPONÍVEL')+'</small><div class="bsc-brawler-example-versus-icons">'+cluster(name,ownPicks,'is-left')+'<b>VS</b>'+cluster(item.name,enemyPicks,'is-right')+'</div><small class="bsc-brawler-example-date">'+esc(ex.date||'Data indisponível')+'</small></div>';
+   return '<article class="bsc-brawler-example"><header class="bsc-brawler-example-meta"><span>'+mode+esc(ex.mode||'Modo não informado')+'</span><span>'+mapIcon(ex.map)+esc(ex.map||'Mapa não informado')+'</span><b class="'+(ex.result==='Vitória'?'is-win':'is-loss')+'">'+esc(ex.result||'Resultado indisponível')+'</b></header><div class="bsc-brawler-example-sides">'+side(ex.team,ex.teamId,ex.teamPlayers)+versus+side(ex.opponent,ex.opponentId,ex.opponentPlayers)+'</div></article>';
+  }).join('')||'<span>Sem exemplos disponíveis.</span>';
  }
  function counterTable(title,items,positive){
   return '<article class="bsc-counter-list"><h4>'+title+'</h4>'+(items&&items.length?items.slice(0,8).map(function(item){
