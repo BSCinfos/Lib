@@ -310,7 +310,7 @@
       Array.prototype.forEach.call(elements, function (e) { marked.push(e); });
       Array.prototype.forEach.call(marked, function (e) {
         var key = e.getAttribute('data-i18n');
-        if (key && !e.children.length) { if (!e.dataset.bscI18nSource) e.dataset.bscI18nSource = e.textContent.trim(); e.textContent = t(e.dataset.bscI18nSource); }
+        if (key && !e.children.length) { if (!e.dataset.bscI18nSource) e.dataset.bscI18nSource = e.textContent.trim(); var label = t(e.dataset.bscI18nSource); if (e.textContent !== label) e.textContent = label; }
         var attrs = ['placeholder','title','alt','aria-label'];
         attrs.forEach(function (attr) {
           var value = e.getAttribute(attr);
