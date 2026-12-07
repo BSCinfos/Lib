@@ -20,6 +20,7 @@ on:
       - '.github/workflows/bot.yml'
       - 'gerador.py'
       - 'proteger_dados.py'
+      - 'times_privados.json'
 
 # Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
 concurrency:
