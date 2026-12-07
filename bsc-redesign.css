@@ -1593,3 +1593,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .mapas-synergy-team>.mapas-team-cell{flex:0 1 42%;min-width:0}
 .mapas-synergy-team>.mapas-synergy-cell{flex:1 1 58%;justify-content:center!important}
 @media(max-width:800px){.bscbc-class-toolbar{align-items:stretch;flex-direction:column}.bscbc-class-search{flex:1 1 auto;width:100%}.bscbc-class-search-results{right:auto;left:0}.mapas-pick-order-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* TEAM charts — class emblems stay in a horizontal, outlined row at the start of the trend chart. */
+.team-class-line-card{min-width:0;overflow:hidden}
+.team-class-line-svg{display:block;width:100%!important;max-width:100%;height:auto!important;min-width:0!important;overflow:visible}
+.team-class-line-legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px 11px;margin-top:5px}
+.team-class-line-legend-item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.team-class-line-class-icon{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;flex:0 0 21px;border:1px solid var(--team-class-line-color,#4b9dff);border-radius:50%;background:#0b1728;box-shadow:0 0 0 2px rgba(7,18,32,.8)}
+.team-class-line-class-icon img,.team-class-line-class-original{width:14px!important;height:14px!important;max-width:14px;max-height:14px;object-fit:contain}
+.team-class-line-legend-item b{font-size:8px}
+
+/* PLAYER H2H — use the primary brand color of each player's team throughout the chart. */
+.bsc-h2h-overall-side{border-top:3px solid var(--bsc-h2h-team-color,#1683ff)!important}
+.bsc-h2h-overall-side>header>img,.bsc-h2h-overall-side>header .bsc-player-avatar,
+.bsc-h2h-hero article>img,.bsc-h2h-hero article .bsc-player-avatar{border:2px solid var(--bsc-h2h-team-color,#1683ff)!important}
+.bsc-h2h-overall-side>header strong,.bsc-h2h-hero article>b{color:var(--bsc-h2h-team-color,#1683ff)!important}
+.bsc-h2h-hero article{border:1px solid var(--bsc-h2h-team-color,#1683ff)!important;box-shadow:inset 0 0 20px color-mix(in srgb,var(--bsc-h2h-team-color,#1683ff) 8%,transparent)}
+.bsc-h2h-mode-bars .bsc-h2h-bar-a,.bsc-h2h-mode-bars .bsc-h2h-bar-b{height:7px}
+.bsc-h2h-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
