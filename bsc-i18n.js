@@ -148,18 +148,92 @@
   ROWS['Seus favoritos e alertas'] = ['Seus favoritos e alertas','Your favourites and alerts','Your favorites and alerts','Tus favoritos y alertas','Vos favoris et alertes','Deine Favoriten und Benachrichtigungen','お気に入りと通知'];
   ROWS['Ativar alertas neste navegador'] = ['Ativar alertas neste navegador','Enable alerts in this browser','Enable alerts in this browser','Activar alertas en este navegador','Activer les alertes dans ce navigateur','Benachrichtigungen in diesem Browser aktivieren','このブラウザーで通知を有効にする'];
   ROWS['Criar campeonato'] = ['Criar campeonato','Create championship','Create championship','Crear campeonato','Créer un championnat','Meisterschaft erstellen','大会を作成'];
+
+  Object.assign(ROWS, {
+    'STARR RATE':['STARR RATE','STARR RATE','STARR RATE','TASA STARR','TAUX STARR','STARR-RATE','スター率'],
+    'Starr Player':['Starr Player','Starr Player','Starr Player','Jugador Starr','Joueur Starr','Starr-Spieler','スタープレイヤー'],
+    'USO POR CLASSE':['UTILIZAÇÃO POR CLASSE','CLASS USAGE','CLASS USAGE','USO POR CLASE','UTILISATION PAR CLASSE','KLASSENNUTZUNG','クラス別使用率'],
+    'RADAR DE CLASSES':['RADAR DE CLASSES','CLASS RADAR','CLASS RADAR','RADAR DE CLASES','RADAR DES CLASSES','KLASSEN-RADAR','クラスレーダー'],
+    'PICKS E WIN RATE POR CLASSE':['PICKS E WIN RATE POR CLASSE','PICKS AND WIN RATE BY CLASS','PICKS AND WIN RATE BY CLASS','PICKS Y WIN RATE POR CLASE','PICKS ET WIN RATE PAR CLASSE','PICKS UND WINRATE NACH KLASSE','クラス別ピック数と勝率'],
+    'TOP 5 PLAYERS QUE MAIS USAM ESTA CLASSE':['TOP 5 JOGADORES QUE MAIS UTILIZAM ESTA CLASSE','TOP 5 PLAYERS USING THIS CLASS','TOP 5 PLAYERS USING THIS CLASS','TOP 5 JUGADORES QUE MÁS USAN ESTA CLASE','TOP 5 JOUEURS QUI UTILISENT LE PLUS CETTE CLASSE','TOP 5 SPIELER MIT DIESER KLASSE','このクラスを最も使う上位5人'],
+    'WIN RATE POR MAPA':['WIN RATE POR MAPA','WIN RATE BY MAP','WIN RATE BY MAP','WIN RATE POR MAPA','WIN RATE PAR CARTE','WINRATE NACH KARTE','マップ別勝率'],
+    'USO DE CADA CLASSE':['UTILIZAÇÃO DE CADA CLASSE','CLASS USAGE','CLASS USAGE','USO DE CADA CLASE','UTILISATION DE CHAQUE CLASSE','NUTZUNG JEDER KLASSE','各クラスの使用状況'],
+    'Distribuição dos picks neste mapa':['Distribuição dos picks neste mapa','Pick distribution on this map','Pick distribution on this map','Distribución de picks en este mapa','Répartition des picks sur cette carte','Pick-Verteilung auf dieser Karte','このマップでのピック分布'],
+    'Sem dados de mapa neste filtro.':['Sem dados de mapa neste filtro.','No map data for these filters.','No map data for these filters.','No hay datos de mapas con estos filtros.','Aucune donnée de carte avec ces filtres.','Keine Kartendaten für diese Filter.','このフィルターのマップデータはありません。'],
+    'Sem dados de classe suficientes no filtro atual.':['Sem dados de classe suficientes no filtro atual.','Not enough class data for the current filters.','Not enough class data for the current filters.','No hay suficientes datos de clase con los filtros actuales.','Données de classe insuffisantes avec les filtres actuels.','Zu wenig Klassendaten für die aktuellen Filter.','現在のフィルターではクラスデータが不足しています。'],
+    'Nenhum jogador identificado neste filtro.':['Nenhum jogador identificado neste filtro.','No players identified in these filters.','No players identified in these filters.','No se identificaron jugadores con estos filtros.','Aucun joueur identifié avec ces filtres.','Keine Spieler in diesen Filtern erkannt.','このフィルターではプレイヤーが見つかりません。'],
+    'Sem partidas nos filtros atuais.':['Sem partidas nos filtros atuais.','No matches in the current filters.','No matches in the current filters.','No hay partidas con los filtros actuales.','Aucun match avec les filtres actuels.','Keine Spiele mit den aktuellen Filtern.','現在のフィルターに試合はありません。'],
+    'Ajuste os filtros para ver mapas com partidas.':['Ajuste os filtros para ver mapas com partidas.','Adjust the filters to see maps with matches.','Adjust the filters to see maps with matches.','Ajusta los filtros para ver mapas con partidas.','Ajustez les filtres pour afficher les cartes avec des matchs.','Passe die Filter an, um Karten mit Spielen zu sehen.','フィルターを調整して試合のあるマップを表示してください。'],
+    'USO DAS CLASSES AO LONGO DO TEMPO':['UTILIZAÇÃO DAS CLASSES AO LONGO DO TEMPO','CLASS USAGE OVER TIME','CLASS USAGE OVER TIME','USO DE CLASES A LO LARGO DEL TIEMPO','UTILISATION DES CLASSES AU FIL DU TEMPS','KLASSENNUTZUNG IM ZEITVERLAUF','クラス使用率の推移'],
+    'Percentual de picks em cada período. O ícone sobre os pontos identifica o Brawler mais usado de cada classe.':['Percentual de picks em cada período. O ícone sobre os pontos identifica o Brawler mais usado de cada classe.','Pick share in each period. The icon on each point marks the most-used Brawler in that class.','Pick share in each period. The icon on each point marks the most-used Brawler in that class.','Porcentaje de picks en cada periodo. El icono de cada punto indica el Brawler más usado de esa clase.','Part des picks par période. L’icône de chaque point indique le Brawler le plus utilisé de cette classe.','Pick-Anteil in jedem Zeitraum. Das Symbol am Punkt zeigt den meistgenutzten Brawler dieser Klasse.','各期間のピック率です。各ポイントのアイコンは、そのクラスで最も使われたブロウラーを示します。'],
+    'Sem dados de classe neste filtro.':['Sem dados de classe neste filtro.','No class data for these filters.','No class data for these filters.','No hay datos de clase con estos filtros.','Aucune donnée de classe avec ces filtres.','Keine Klassendaten für diese Filter.','このフィルターにはクラスデータがありません。'],
+    'games':['jogos','games','games','partidas','matchs','Spiele','試合'],
+    'jogos':['jogos','games','games','partidas','matchs','Spiele','試合'],
+    'partidas':['partidas','matches','matches','partidas','matchs','Spiele','試合'],
+    'picks':['picks','picks','picks','picks','picks','Picks','ピック'],
+    'vitórias':['vitórias','wins','wins','victorias','victoires','Siege','勝利'],
+    'derrotas':['derrotas','losses','losses','derrotas','défaites','Niederlagen','敗北'],
+    'jogadores':['jogadores','players','players','jugadores','joueurs','Spieler','プレイヤー'],
+    'classe':['classe','class','class','clase','classe','Klasse','クラス'],
+    'mapa':['mapa','map','map','mapa','carte','Karte','マップ'],
+    'modo':['modo','mode','mode','modo','mode','Modus','モード'],
+    'time':['equipa','team','team','equipo','équipe','Team','チーム'],
+    'times':['equipas','teams','teams','equipos','équipes','Teams','チーム'],
+    'win rate':['win rate','win rate','win rate','tasa de victorias','taux de victoire','Siegrate','勝率'],
+    'pick rate':['pick rate','pick rate','pick rate','tasa de selección','taux de sélection','Pickrate','ピック率'],
+    'top':['top','top','top','top','top','Top','上位'],
+    'mais usados':['mais utilizados','most used','most used','más usados','les plus utilisés','am häufigsten genutzt','最も使用された'],
+    'sem dados':['sem dados','no data','no data','sin datos','aucune donnée','keine Daten','データなし'],
+    'Sem dados.':['Sem dados.','No data.','No data.','Sin datos.','Aucune donnée.','Keine Daten.','データなし。'],
+    'games juntos':['jogos juntos','games together','games together','partidas juntos','matchs ensemble','gemeinsame Spiele','一緒にプレイした試合']
+  });
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
+  var langCache = null;
+  var translationCache = new Map();
+  var rowLookup = {};
+  Object.keys(ROWS).forEach(function (key) { rowLookup[key.toLocaleLowerCase()] = key; });
   function current() {
-    try { var s = localStorage.getItem(KEY); if (s && LANGS.some(function (l) { return l[0] === s; })) return s; } catch (e) {}
-    return 'pt-BR';
+    if (langCache) return langCache;
+    try { var saved = localStorage.getItem(KEY); if (saved && LANGS.some(function (l) { return l[0] === saved; })) return (langCache = saved); } catch (e) {}
+    return (langCache = 'pt-BR');
+  }
+  function rowTranslation(key, lang) {
+    var original = ROWS[key];
+    return original && original[IDX[lang]] ? original[IDX[lang]] : null;
   }
   function t(pt) {
-    var lang = current();
-    if (lang === 'pt-BR') return pt;
-    var row = ROWS[pt];
-    return row && row[IDX[lang]] ? row[IDX[lang]] : pt;
+    var lang = current(), source = String(pt == null ? '' : pt);
+    if (lang === 'pt-BR' || !source) return source;
+    var cacheKey = lang + '|' + source;
+    if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+    var exact = rowTranslation(source, lang);
+    if (exact) { translationCache.set(cacheKey, exact); return exact; }
+    var parts = source.split(/([^\p{L}\p{N}_]+)/u);
+    var translated = parts.map(function (part) {
+      if (!part || /^[^\p{L}\p{N}_]+$/u.test(part) || /^\d+(?:[.,]\d+)?%?$/.test(part)) return part;
+      var key = rowLookup[part.toLocaleLowerCase()];
+      return key ? (rowTranslation(key, lang) || part) : part;
+    }).join('');
+    if (translated === source) {
+      var keys = Object.keys(ROWS).filter(function (key) { return key.indexOf(' ') >= 0; }).sort(function (a, b) { return b.length - a.length; });
+      keys.some(function (key) {
+        var value = rowTranslation(key, lang);
+        if (!value || source.toLocaleLowerCase().indexOf(key.toLocaleLowerCase()) < 0) return false;
+        var phrase = key.replace(/\s+/g, '\\s+');
+        var regex = new RegExp('(^|[^A-Za-zÀ-ÿ0-9])(' + phrase + ')(?=$|[^A-Za-zÀ-ÿ0-9])', 'i');
+        var next = source.replace(regex, function (_, lead) { return lead + value; });
+        if (next !== source) translated = next;
+        return translated !== source;
+      });
+    }
+    translationCache.set(cacheKey, translated);
+    if (translationCache.size > 2500) translationCache.clear();
+    return translated;
+  }
+  function canTranslate(source) {
+    return !!ROWS[source] || t(source) !== source;
   }
   function locale() { return current(); }
 
@@ -170,11 +244,11 @@
     var n;
     while ((n = tw.nextNode())) {
       var p = n.parentNode && n.parentNode.nodeName;
-      if (p === 'SCRIPT' || p === 'STYLE' || p === 'OPTION' && false) continue;
+      if (p === 'SCRIPT' || p === 'STYLE' || p === 'NOSCRIPT') continue;
       var src = n._bscSrc;
       if (!src) {
         var trimmed = n.nodeValue.trim();
-        if (!trimmed || !ROWS[trimmed]) continue;
+        if (!trimmed || !canTranslate(trimmed)) continue;
         src = n._bscSrc = trimmed;
       }
       var lead = (n.nodeValue.match(/^\s*/) || [''])[0], trail = (n.nodeValue.match(/\s*$/) || [''])[0];
@@ -182,13 +256,22 @@
       if (n.nodeValue !== out) n.nodeValue = out;
     }
     if (root.querySelectorAll) {
-      root.querySelectorAll('[data-i18n-ph]').forEach(function (e) { e.setAttribute('placeholder', t(e.getAttribute('data-i18n-ph'))); });
-      root.querySelectorAll('[data-i18n-title]').forEach(function (e) { var v = t(e.getAttribute('data-i18n-title')); e.setAttribute('title', v); e.setAttribute('aria-label', v); });
+      var elements = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-title],[data-i18n-alt],[data-i18n-aria]');
+      Array.prototype.forEach.call(elements, function (e) {
+        var key = e.getAttribute('data-i18n');
+        if (key && !e.children.length) { if (!e.dataset.bscI18nSource) e.dataset.bscI18nSource = e.textContent.trim(); e.textContent = t(e.dataset.bscI18nSource); }
+        var ph = e.getAttribute('data-i18n-ph'); if (ph) e.setAttribute('placeholder', t(ph));
+        var title = e.getAttribute('data-i18n-title'); if (title) e.setAttribute('title', t(title));
+        var alt = e.getAttribute('data-i18n-alt'); if (alt) e.setAttribute('alt', t(alt));
+        var aria = e.getAttribute('data-i18n-aria'); if (aria) e.setAttribute('aria-label', t(aria));
+        if (title) e.setAttribute('aria-label', t(title));
+      });
     }
   }
 
   function set(code) {
     if (!LANGS.some(function (l) { return l[0] === code; })) return;
+    langCache = code; translationCache.clear();
     try { localStorage.setItem(KEY, code); } catch (e) {}
     d.documentElement.setAttribute('lang', code);
     walk(d.body);
@@ -222,12 +305,17 @@
   function observeDynamicContent() {
     if (!d.body || typeof MutationObserver === 'undefined' || d.body.__bscI18nObserver) return;
     var observer = new MutationObserver(function (records) {
+      var roots = [];
       records.forEach(function (record) {
         Array.prototype.forEach.call(record.addedNodes || [], function (node) {
-          if (node.nodeType === 1) walk(node);
-          else if (node.nodeType === 3 && node.parentNode) walk(node.parentNode);
+          var root = node.nodeType === 3 ? node.parentNode : node.nodeType === 1 ? node : null;
+          if (root && roots.indexOf(root) < 0) roots.push(root);
         });
       });
+      roots = roots.filter(function (root, index) {
+        return !roots.some(function (other, otherIndex) { return otherIndex !== index && other.contains && other.contains(root); });
+      });
+      roots.forEach(walk);
     });
     observer.observe(d.body, {childList:true,subtree:true});
     d.body.__bscI18nObserver = observer;
