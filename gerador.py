@@ -82,7 +82,7 @@ def carregar_times_privados():
     return tags, times
 
 
-COLUNAS_PICKS = ["id_partida", "regiao", "id_players", "name_players", "pick", "win", "win_rate", "modo", "mapa", "data_adicao", "player_tag", "player_name", "id_time", "nome_time", "tipo"]
+COLUNAS_PICKS = ["id_partida", "regiao", "id_players", "name_players", "pick", "win", "win_rate", "modo", "mapa", "data_adicao", "player_tag", "player_name", "id_time", "nome_time", "tipo", "star_player_tag", "star_player_name"]
 COLUNAS_PICKS_PRIVADOS = COLUNAS_PICKS + ["owner_time"]
 COLUNAS_REMOVIDAS = ["gadget", "star_power", "gadget_image", "star_power_image"]  # removidas do gerador
 COLUNAS_BANS = ["id_partida", "regiao", "mapa", "modo", "id_time", "nome_time", "brawler_banido", "data_adicao", "tipo"]
@@ -970,6 +970,13 @@ def minerar_dados(forcar=False):
                         t1_id, t1_nome = MAPEAMENTO_PLAYERS[p['tag']]["id_time"], MAPEAMENTO_PLAYERS[p['tag']]["nome_time"]
                         break
 
+                star_player = battle.get("starPlayer") or battle.get("star_player") or {}
+                if isinstance(star_player, dict):
+                    star_tag = str(star_player.get("tag") or "").strip().upper()
+                    star_name = str(star_player.get("name") or "").strip()
+                else:
+                    star_tag = str(star_player or "").strip().upper()
+                    star_name = next((str(p.get("name") or "") for lado in teams for p in lado if str(p.get("tag") or "").strip().upper() == star_tag), "")
                 partida_privada = any(str(t).strip().upper() in tags_privados for t in tags_list)
                 ids_destino = ids_privados if partida_privada else ids_registrados
                 if pid not in ids_destino:
@@ -985,9 +992,9 @@ def minerar_dados(forcar=False):
                         ]
                         if partida_privada:
                             owner = next((tags_privados[t]["owner_time"] for t in tags_list if str(t).strip().upper() in tags_privados), "")
-                            novas_picks_privados.append(linha + [owner])
+                            novas_picks_privados.append(linha + [owner, star_tag, star_name])
                         else:
-                            novas_picks.append(linha)
+                            novas_picks.append(linha + [star_tag, star_name])
                     ids_destino.add(pid)
                 else:
                     stats['items_ja_existentes'] += 1
