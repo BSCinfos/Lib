@@ -55,7 +55,6 @@ ARQUIVO_ROSTERS = "rosters.json"
 
 ARQUIVO_TIMES_PRIVADOS = "times_privados.json"
 ARQUIVO_HISTORICO_PRIVADOS = "historico_bruto_privados.csv"
-COLUNAS_PICKS_PRIVADOS = COLUNAS_PICKS + ["owner_time"]
 
 def carregar_times_privados():
     tags, times = {}, []
@@ -84,6 +83,7 @@ def carregar_times_privados():
 
 
 COLUNAS_PICKS = ["id_partida", "regiao", "id_players", "name_players", "pick", "win", "win_rate", "modo", "mapa", "data_adicao", "player_tag", "player_name", "id_time", "nome_time", "tipo"]
+COLUNAS_PICKS_PRIVADOS = COLUNAS_PICKS + ["owner_time"]
 COLUNAS_REMOVIDAS = ["gadget", "star_power", "gadget_image", "star_power_image"]  # removidas do gerador
 COLUNAS_BANS = ["id_partida", "regiao", "mapa", "modo", "id_time", "nome_time", "brawler_banido", "data_adicao", "tipo"]
 
