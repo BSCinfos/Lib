@@ -30,7 +30,7 @@ function card(label,value,sub){return '<article class="bsc-hub-kpi"><small>'+esc
 function empty(msg){return '<div class="bsc-hub-empty">'+esc(msg)+'</div>'}
 function getRows(){var a=api();try{return a?a.rows({filtered:false}):[]}catch(e){return []}}
 function getSets(){var a=api();try{return a?a.sets({filtered:false}):[]}catch(e){return []}}
-function render(key){var box=$('#bsc-hub-content');if(!box)return;try{if(key==='analysis')box.innerHTML=analysis();else if(key==='players')box.innerHTML=players();else if(key==='meta')meta().then(function(html){if($('.bsc-hub-tabs button.active')&&$('.bsc-hub-tabs button.active').dataset.tab==='meta')box.innerHTML=html});else if(key==='favorites')box.innerHTML=favView();else if(key==='calendar')calendar().then(function(html){if($('.bsc-hub-tabs button.active')&&$('.bsc-hub-tabs button.active').dataset.tab==='calendar')box.innerHTML=html});}catch(e){console.error('[BSC HUB]',e);box.innerHTML=empty('Não foi possível montar este painel. Verifique se os dados terminaram de carregar.')} }
+function render(key){var box=$('#bsc-hub-content');if(!box)return;try{if(key==='analysis')box.innerHTML=analysis();else if(key==='players')box.innerHTML=players();else if(key==='meta')meta().then(function(html){if($('.bsc-hub-tabs button.active')&&$('.bsc-hub-tabs button.active').dataset.tab==='meta'){box.innerHTML=html;bindPatchSave()}});else if(key==='favorites')box.innerHTML=favView();else if(key==='calendar')calendar().then(function(html){if($('.bsc-hub-tabs button.active')&&$('.bsc-hub-tabs button.active').dataset.tab==='calendar')box.innerHTML=html});}catch(e){console.error('[BSC HUB]',e);box.innerHTML=empty('Não foi possível montar este painel. Verifique se os dados terminaram de carregar.')} }
 function analysis(){
  var a=api(),data=a&&a.getPickOrderAnalysis?a.getPickOrderAnalysis({filtered:false}):null;
  var teams=a&&a.getTeams?a.getTeams({filtered:false}):[],brawlers=a&&a.getMeta?a.getMeta({filtered:false}):[];
@@ -69,7 +69,31 @@ function meta(){
    var rows=names.map(function(n){var b=before[n]||{p:0,w:0},a=after[n]||{p:0,w:0};return {name:n,bp:b.p,ap:a.p,bwr:b.p?100*b.w/b.p:null,awr:a.p?100*a.w/a.p:null,delta:a.p&&b.p?(100*a.w/a.p-100*b.w/b.p):null,dp:a.p-b.p}}).sort(function(a,b){return Math.abs(b.dp)-Math.abs(a.dp)}).slice(0,10);
    return '<section class="bsc-hub-patch"><h4>'+esc(p.name||'Patch')+' · '+esc(p.date)+'</h4><p>Janela: '+days+' dias antes e depois · Games: '+fmt(beforeGames)+' antes / '+fmt(afterGames)+' depois</p><div class="bsc-hub-table-wrap"><table><thead><tr><th>Brawler</th><th>Picks antes</th><th>Picks depois</th><th>WR antes</th><th>WR depois</th><th>Δ WR</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+fmt(x.bp)+'</td><td>'+fmt(x.ap)+'</td><td>'+(x.bwr===null?'—':x.bwr.toFixed(1)+'%')+'</td><td>'+(x.awr===null?'—':x.awr.toFixed(1)+'%')+'</td><td>'+(x.delta===null?'—':(x.delta>0?'+':'')+x.delta.toFixed(1)+' pp')+'</td></tr>'}).join('')+'</tbody></table></div></section>';
   }).join('');
-  return '<div class="bsc-hub-section"><h3>Evolução semanal do META</h3><p>Comparação semanal calculada pelo histórico real. A data é o início da semana (segunda-feira).</p><div class="bsc-hub-table-wrap"><table><thead><tr><th>Semana (início)</th><th>Games</th><th>Picks</th><th>Brawler mais usado / WR</th></tr></thead><tbody>'+table+'</tbody></table></div><h3>Meta geral do período</h3><div class="bsc-hub-table-wrap"><table><thead><tr><th>Brawler</th><th>Picks</th><th>WR</th></tr></thead><tbody>'+ranking+'</tbody></table></div><h3>Comparação por patch</h3>'+(comparisons||empty('Nenhum patch cadastrado em api/meta-patches.json. Ao registrar nome, data e janela, o sistema compara picks e WR antes/depois com os dados reais.'))+'</div>';
+  var admin=w.BSC_USER&&w.BSC_USER()==='admin'&&!(w.BSC_IS_TRIAL&&w.BSC_IS_TRIAL());
+  var patchForm=admin?'<div class="bsc-hub-admin"><h3>ADMIN · Registrar patch</h3><label>Nome do patch<input id="hub-patch-name" maxlength="80" placeholder="Ex.: Atualização de balanceamento"></label><div class="bsc-hub-form-grid"><label>Data de lançamento<input id="hub-patch-date" type="date"></label><label>Janela de comparação (dias)<input id="hub-patch-window" type="number" min="1" max="30" value="7"></label></div><button id="hub-patch-save" type="button">Salvar patch no GitHub</button></div>':'';
+  return '<div class="bsc-hub-section"><h3>Evolução semanal do META</h3><p>Comparação semanal calculada pelo histórico real. A data é o início da semana (segunda-feira).</p><div class="bsc-hub-table-wrap"><table><thead><tr><th>Semana (início)</th><th>Games</th><th>Picks</th><th>Brawler mais usado / WR</th></tr></thead><tbody>'+table+'</tbody></table></div><h3>Meta geral do período</h3><div class="bsc-hub-table-wrap"><table><thead><tr><th>Brawler</th><th>Picks</th><th>WR</th></tr></thead><tbody>'+ranking+'</tbody></table></div><h3>Comparação por patch</h3>'+(comparisons||empty('Nenhum patch cadastrado. O ADMIN pode registrar nome e data abaixo.'))+patchForm+'</div>';
+ });
+}
+function bindPatchSave(){
+ var button=$('#hub-patch-save');if(!button||button.dataset.bound)return;button.dataset.bound='1';
+ button.addEventListener('click',async function(){
+  var name=$('#hub-patch-name').value.trim(),date=$('#hub-patch-date').value,days=Number($('#hub-patch-window').value)||7;
+  if(!name||!date||days<1||days>30){notify('Informe nome, data e janela entre 1 e 30 dias.');return}
+  var token=prompt('Cole seu token Fine-grained temporário com Contents: Read and write. Ele não será armazenado.');
+  if(!token)return;
+  try{
+   var url='https://api.github.com/repos/BSCinfos/Lib/contents/'+PATCHES;
+   var response=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+   var old=response.ok?await response.json():null;if(!response.ok&&response.status!==404)throw new Error('GitHub HTTP '+response.status);
+   var data=old?JSON.parse(decodeURIComponent(escape(atob(old.content.replace(/\\n/g,''))))):{patches:[]};
+   data.patches=Array.isArray(data.patches)?data.patches:[];
+   if(data.patches.some(function(p){return p.date===date||norm(p.name)===norm(name)}))throw new Error('Já existe um patch com esse nome ou data.');
+   data.patches.push({id:'patch-'+Date.now().toString(36),name:name,date:date,windowDays:days});
+   var content=btoa(unescape(encodeURIComponent(JSON.stringify(data,null,2))));
+   var put=await fetch(url,{method:'PUT',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'Admin: registrar patch '+name,content:content,sha:old&&old.sha,branch:'main'})});
+   if(!put.ok)throw new Error('Não foi possível gravar o patch: HTTP '+put.status);
+   notify('Patch cadastrado. Reabra META para atualizar a comparação.');render('meta');
+  }catch(e){notify(e.message||'Falha ao salvar patch.')}finally{token=''}
  });
 }
 function favView(){var a=favorites();return '<div class="bsc-hub-section"><h3>Seus favoritos e alertas</h3><p>Receba uma notificação neste navegador quando houver novas partidas envolvendo os itens acompanhados. As notificações dependem de novas leituras de dados.</p><button id="hub-alert-enable" type="button" class="bsc-hub-alert-btn">'+(localStorage.getItem(ALERTS)==='1'?'Alertas ativados · Gerenciar permissão':'Ativar alertas neste navegador')+'</button>'+(a.length?'<div class="bsc-hub-fav-list">'+a.map(function(x){return '<div><span><b>'+esc(x.name)+'</b><small>'+esc(x.type)+' · '+esc(x.id)+'</small></span><button class="bsc-hub-fav on" data-fav="'+esc(x.type)+'" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'">★ Remover</button></div>'}).join('')+'</div>':empty('Você ainda não adicionou favoritos. Use ☆ nas listas de jogadores, times e brawlers.'))+'<p class="bsc-hub-note">Favoritos e alertas são guardados neste navegador; não são sincronizados entre dispositivos.</p></div>'}
