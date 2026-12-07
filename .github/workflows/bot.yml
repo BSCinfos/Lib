@@ -134,6 +134,63 @@ jobs:
             python -u gerador.py
           fi
 
+      - name: Resumo dos times privados no Actions
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pandas as pd
+          from datetime import datetime
+
+          registry = Path("times_privados.json")
+          history = Path("historico_bruto_privados.csv")
+          teams_data = json.loads(registry.read_text(encoding="utf-8")) if registry.exists() else {}
+          teams = teams_data.get("times", [])
+          df = pd.read_csv(history, dtype=str, keep_default_na=False) if history.exists() else pd.DataFrame()
+          summary = Path(__import__("os").environ["GITHUB_STEP_SUMMARY"])
+          lines = ["## TIMES PRIVADOS", "", f"Times cadastrados: **{len(teams)}**", ""]
+          total_tags = set()
+          total_matches = set()
+          if not teams:
+              lines += ["Nenhum time cadastrado em `times_privados.json`.", ""]
+          for team in teams:
+              name = str(team.get("nome") or team.get("nome_time") or "Time sem nome")
+              team_id = str(team.get("id") or team.get("id_time") or name)
+              owner = str(team.get("owner") or "Não informado")
+              region = str(team.get("regiao") or "SA").upper()
+              roster = team.get("roster") or team.get("jogadores") or []
+              tags = []
+              players = []
+              for player in roster:
+                  if isinstance(player, dict):
+                      tag = str(player.get("tag") or "").strip().upper()
+                      nick = str(player.get("name") or player.get("nick") or player.get("nome") or "").strip()
+                  else:
+                      tag, nick = str(player).strip().upper(), ""
+                  if tag and not tag.startswith("#"):
+                      tag = "#" + tag
+                  if tag:
+                      tags.append(tag)
+                      total_tags.add(tag)
+                      players.append((nick, tag))
+              matches = 0
+              if not df.empty and "player_tag" in df.columns and "id_partida" in df.columns:
+                  mask = df["player_tag"].astype(str).str.upper().isin(set(tags))
+                  matches = df.loc[mask, "id_partida"].nunique()
+                  total_matches.update(df.loc[mask, "id_partida"].astype(str).unique())
+              lines += [f"### {name}", "", f"- **ID:** `{team_id}`", f"- **Responsável:** {owner}", f"- **Região:** {region}", f"- **Jogadores no roster:** {len(tags)}", f"- **Partidas coletadas:** {matches}", "", "**Roster atual**", ""]
+              if players:
+                  lines += [f"- {nick + ' — ' if nick else ''}`{tag}`" for nick, tag in players]
+              else:
+                  lines += ["- Nenhum jogador cadastrado."]
+              lines.append("")
+          lines += ["---", f"**Total de tags únicas:** {len(total_tags)}", f"**Partidas associadas aos rosters atuais:** {len(total_matches)}", f"**Partidas no histórico privado:** {df['id_partida'].nunique() if not df.empty and 'id_partida' in df.columns else 0}", ""]
+          summary.open("a", encoding="utf-8").write("\\n".join(lines))
+          print("Resumo dos times privados adicionado ao GitHub Actions Summary.")
+          PY
+
       - name: Protegendo histórico privado
         if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py criptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
