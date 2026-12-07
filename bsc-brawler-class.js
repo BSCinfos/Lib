@@ -509,6 +509,7 @@
         if(bx.cls===cls){classPicks+=bx.p;classWins+=bx.w;}
       });
       var classWR=classPicks?(classWins/classPicks*100):0;
+      var classBrawlers=Object.keys(catalog).map(function(key){return catalog[key];}).filter(function(b){return b&&norm(className(b))===norm(cls);}).sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});
       var teamsHtml = teams.length ? teams.slice(0,3).map(function(t){
         return '<div class="bscbc-team-row" title="'+esc(t.name)+'">'+teamLogo(t)+'<b>'+t.n+'</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
@@ -517,7 +518,7 @@
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       html += '<article class="bscbc-class-card'+(norm(cls)===norm(activeName)?' is-active':'')+'" id="bsc-class-'+norm(cls)+'" data-class-panel="'+esc(norm(cls))+'">' +
         '<header><span class="bscbc-class-icon">'+classIconMarkup(cls,'bscbc-class-card-icon')+'</span>' +
-        '<span class="bscbc-class-brawler-icons">'+(classes[cls]||[]).map(function(n){return brawlerLogoMarkup(n).replace('class="bscbc-brawler-logo"','class="bscbc-class-brawler-icon" style="width:21px;height:21px;object-fit:contain"');}).join('')+'</span>' +
+        '<span class="bscbc-class-brawler-icons">'+classBrawlers.map(function(b){return brawlerLogoMarkup(b.name).replace('class="bscbc-brawler-logo"','class="bscbc-class-brawler-icon" style="width:21px;height:21px;object-fit:contain"');}).join('')+'</span>' +
         '<div class="bscbc-class-heading"><h3>'+esc(cls)+'</h3><small>Estatísticas da classe no filtro atual</small><div class="bscbc-class-kpis">' +
         '<span><b>'+classPicks.toLocaleString('pt-BR')+'</b><small>PICKS</small></span>' +
         '<span><b>'+(classPicks?classWR.toFixed(1)+'%':'—')+'</b><small>WIN RATE</small></span></div></div>' +
@@ -557,7 +558,7 @@
       main.map(function(m){return '<button type="button" data-class-mode="'+m.key+'" class="bscbc-filter-btn '+(selectedClassMode===m.key?'is-active':'')+'">'+modeFilterIcon(m.label)+m.label+'</button>';}).join('');
     var mapButtons=maps.map(function(x){
       var selected=selectedClassMap===norm(x.map)&&selectedClassMapMode===x.mode;
-      return '<button type="button" data-class-map="'+esc(x.map)+'" data-class-map-mode="'+x.mode+'" class="bscbc-filter-btn bscbc-map-filter-btn '+(selected?'is-active':'')+'"><img src="element/maps/'+norm(x.map)+'.png" alt="">'+esc(x.map)+(selectedClassMode==='all'?modeFilterIcon(x.modeLabel).replace('<img ','<img class="bscbc-filter-mode-icon" '):'')+'</button>';
+      return '<button type="button" data-class-map="'+esc(x.map)+'" data-class-map-mode="'+x.mode+'" class="bscbc-filter-btn bscbc-map-filter-btn '+(selected?'is-active':'')+'"><img src="element/maps/'+norm(x.map)+'.png" alt="">'+esc(x.map)+modeFilterIcon(x.modeLabel).replace('<img ','<img class="bscbc-filter-mode-icon" ')+'</button>';
     }).join('')||'<span class="bscbc-muted">Sem mapas nos seis modos principais.</span>';
     if(selectedClassMap&&!maps.some(function(x){return norm(x.map)===selectedClassMap&&x.mode===selectedClassMapMode;})){selectedClassMap='';selectedClassMapMode='';}
     return '<div class="bscbc-filter-toolbar"><div><small>MODO</small><nav>'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav>'+mapButtons+'</nav></div></div>';
