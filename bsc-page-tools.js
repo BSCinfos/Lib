@@ -146,7 +146,7 @@ function brawlerCharts(){
  });
 }
 function init(){
- var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261207-layout1';d.head.appendChild(css);
+ var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261207-layout2';d.head.appendChild(css);
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
  w.addEventListener('bscinfos:filters-applied',function(){buildMeta()});
