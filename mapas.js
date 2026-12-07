@@ -403,7 +403,17 @@
     const sets = obterSetsParaMapa(modo, mapa);
     const times = new Map(),
       sinergias = new Map(),
-      comps = new Map();
+      comps = new Map(),
+      firstPicks = new Map(),
+      lastPicks = new Map();
+    let totalFirstPicks = 0, totalLastPicks = 0;
+    const registrarOrdem = (map, row, venceu) => {
+      const brawler = String(row && row.pick || "").trim();
+      if (!brawler || chaveNormalizada(brawler) === "buzzlightyear") return;
+      const key = chaveNormalizada(brawler), item = map.get(key) || {brawler, picks:0, wins:0};
+      item.picks++; if (venceu) item.wins++;
+      map.set(key, item);
+    };
 
     const registrarTime = (id, nome) => {
       if (!id || !timeRegistradoNaRegiao(id)) return null;
@@ -488,6 +498,16 @@
             registrarSinergia(b, cb[i], cb[j], venceuB);
         registrarComp(a, ca, venceuA);
         registrarComp(b, cb, venceuB);
+        const lines = Array.isArray(game.linhas) ? game.linhas : [];
+        if (lines.length >= 6) {
+          const sideA = lines.slice(0, 3), sideB = lines.slice(3, 6);
+          registrarOrdem(firstPicks, sideA[0], venceuA);
+          registrarOrdem(firstPicks, sideB[0], venceuB);
+          registrarOrdem(lastPicks, sideA[2], venceuA);
+          registrarOrdem(lastPicks, sideB[2], venceuB);
+          totalFirstPicks += 2;
+          totalLastPicks += 2;
+        }
       });
     });
 
@@ -505,6 +525,10 @@
       times: timesArray,
       sinergias: sinergiasArray,
       comps: compsArray,
+      firstPicks: Array.from(firstPicks.values()),
+      lastPicks: Array.from(lastPicks.values()),
+      totalFirstPicks,
+      totalLastPicks,
     };
   }
 
@@ -568,7 +592,7 @@
         var pins=c.comp.map(function(b){
           return '<span class="mapas-brawler-pill"><img data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerIconUrlSafe(b))+'" loading="lazy" alt="'+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
         }).join('');
-        return '<tr><td style="text-align:left;">'+logo+'</td><td style="text-align:left;">'+pins+'</td><td class="winrate-cell">'+c.winRate.toFixed(1)+'%</td><td>'+c.wins+'</td><td>'+c.losses+'</td><td>'+c.games+'</td></tr>';
+        return '<tr><td style="text-align:left;">'+logo+'</td><td class="mapas-comp-cell">'+pins+'</td><td class="winrate-cell">'+c.winRate.toFixed(1)+'%</td><td>'+c.wins+'</td><td>'+c.losses+'</td><td>'+c.games+'</td></tr>';
       }).join('')+'</tbody></table></div>';
   }
 
@@ -684,7 +708,7 @@
         brawlers[className][pick] = (brawlers[className][pick] || 0) + 1;
       }));
     }));
-    const total = Object.keys(counts).reduce((sum, name) => sum + counts[name], 0), max = Math.max(1, ...names.map((name) => counts[name]));
+    const max = Math.max(1, ...names.map((name) => counts[name]));
     const cx = 160, cy = 126, radius = 75, n = names.length;
     const point = (level, index) => { const angle = -Math.PI / 2 + Math.PI * 2 * index / n; return [cx + Math.cos(angle) * radius * level, cy + Math.sin(angle) * radius * level, Math.cos(angle), Math.sin(angle)]; };
     const ring = (level) => names.map((name, index) => point(level, index).slice(0, 2).map((v) => v.toFixed(1)).join(",")).join(" ");
@@ -693,17 +717,36 @@
     const values = names.map((name, index) => point(counts[name] / max, index).slice(0, 2).map((v) => v.toFixed(1)).join(",")).join(" ");
     const labels = names.map((name, index) => {
       const p = point(1.28, index), anchor = p[2] > 0.25 ? "start" : p[2] < -0.25 ? "end" : "middle";
-      const icon = typeof api.classIcon === "function" ? api.classIcon(name) : "";
-      const image = icon ? '<image href="' + escapeHtml(icon) + '" x="' + (p[0] - 8).toFixed(1) + '" y="' + (p[1] - 8).toFixed(1) + '" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>' + escapeHtml(name) + '</title></image>' : "";
-      const share = total ? counts[name] / total * 100 : 0;
-      return image + '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 17).toFixed(1) + '" text-anchor="' + anchor + '" fill="#c9d9ed" font-size="9" font-weight="850">' + escapeHtml(name) + '</text><text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 28).toFixed(1) + '" text-anchor="' + anchor + '" fill="#8fb5df" font-size="8">' + share.toFixed(1) + '%</text>';
-    }).join("");
-    return '<section class="mapas-section mapas-class-radar"><div class="mapas-section-title"><span>USO DE CADA CLASSE</span><small>Distribuição dos picks neste mapa</small></div><svg viewBox="0 0 320 260" role="img" aria-label="Radar de picks por classe">' + grid + axes + '<polygon points="' + values + '" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/><circle cx="' + cx + '" cy="' + cy + '" r="2.5" fill="#68aaff"/>' + labels + '</svg><div class="mapas-class-radar-legend">' + names.map((name) => {
       const best = Object.keys(brawlers[name]).sort((a, b) => brawlers[name][b] - brawlers[name][a])[0] || "";
-      const icon = typeof api.classIcon === "function" ? api.classIcon(name) : "";
+      const classImage = typeof api.classIcon === "function" ? api.classIcon(name) : "";
       const pin = best && typeof api.pin === "function" ? api.pin(best) : "";
-      return '<span>' + (icon ? '<img src="' + escapeHtml(icon) + '" alt="" loading="lazy">' : '') + '<b>' + escapeHtml(name) + '</b>' + (pin ? '<img class="mapas-class-top-pin" src="' + escapeHtml(pin) + '" alt="" title="' + escapeHtml(best) + '" loading="lazy">' : '') + '<small>' + counts[name] + ' picks</small></span>';
-    }).join("") + '</div></section>';
+      const icons = (classImage ? '<image href="' + escapeHtml(classImage) + '" x="' + (p[0] - 18).toFixed(1) + '" y="' + (p[1] - 11).toFixed(1) + '" width="17" height="17" preserveAspectRatio="xMidYMid meet"><title>' + escapeHtml(name) + '</title></image>' : '') +
+        (pin ? '<image href="' + escapeHtml(pin) + '" x="' + (p[0] + 1).toFixed(1) + '" y="' + (p[1] - 11).toFixed(1) + '" width="19" height="19" preserveAspectRatio="xMidYMid meet"><title>' + escapeHtml(best) + '</title></image>' : '');
+      return icons +
+        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 18).toFixed(1) + '" text-anchor="' + anchor + '" fill="#c9d9ed" font-size="9" font-weight="850">' + escapeHtml(name) + '</text>' +
+        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 30).toFixed(1) + '" text-anchor="' + anchor + '" fill="#8fb5df" font-size="8" font-weight="750">' + counts[name] + ' picks</text>';
+    }).join("");
+    return '<section class="mapas-section mapas-class-radar"><div class="mapas-section-title"><span>USO DE CADA CLASSE</span><small>Distribuição dos picks neste mapa</small></div><svg viewBox="0 0 320 270" role="img" aria-label="Radar de picks por classe">' + grid + axes + '<polygon points="' + values + '" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/><circle cx="' + cx + '" cy="' + cy + '" r="2.5" fill="#68aaff"/>' + labels + '</svg></section>';
+  }
+
+  function criarTabelaPickOrder(lista, total, titulo) {
+    const ranked = (lista || []).filter((item) => item.picks > 0).slice().sort((a, b) =>
+      (b.wins / Math.max(1, b.picks)) - (a.wins / Math.max(1, a.picks)) || b.picks - a.picks
+    );
+    const qualified = ranked.filter((item) => item.picks >= 2);
+    const visible = (qualified.length ? qualified : ranked).slice(0, 5);
+    if (!visible.length) return '<section class="mapas-section mapas-pick-order-card"><div class="mapas-section-title"><span>' + titulo + '</span></div><div class="mapas-empty">Sem dados suficientes.</div></section>';
+    const api = window.BSC_BRAWLER_CLASS;
+    const rows = visible.map((item) => {
+      let cls = "Não classificado", classIcon = "";
+      try {
+        if (api && typeof api.classOf === "function") cls = api.classOf(item.brawler) || cls;
+        if (api && typeof api.classIcon === "function") classIcon = api.classIcon(cls) || "";
+      } catch (_) {}
+      const pr = total ? item.picks / total * 100 : 0, wr = item.picks ? item.wins / item.picks * 100 : 0;
+      return '<tr><td class="mapas-pick-order-brawler"><img src="' + escapeHtml(brawlerIconUrlSafe(item.brawler)) + '" alt="" title="' + escapeHtml(item.brawler) + '" loading="lazy"><strong>' + escapeHtml(item.brawler) + '</strong></td><td><span class="mapas-pick-order-class">' + (classIcon ? '<img src="' + escapeHtml(classIcon) + '" alt="" loading="lazy">' : '') + escapeHtml(cls) + '</span></td><td>' + pr.toFixed(1) + '%</td><td>' + item.picks + '</td><td class="winrate-cell">' + wr.toFixed(1) + '%</td></tr>';
+    }).join("");
+    return '<section class="mapas-section mapas-pick-order-card"><div class="mapas-section-title"><span>' + titulo + '</span></div><div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>BRAWLER</th><th>CLASSE</th><th>PR%</th><th>PICKS</th><th>WR%</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
   }
 
   function renderizarDetalhesMapa(modo, mapa) {
@@ -742,7 +785,7 @@
       )
       .slice(0, 5);
 
-    painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> ${criarRadarClassesMapas(dados)} <section class="mapas-section"> <div class="mapas-section-title"> <span>🏆 MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>📉 PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🤝 MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🔥 MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
+    painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> ${criarRadarClassesMapas(dados)} <section class="mapas-section mapas-pick-order-grid">${criarTabelaPickOrder(dados.firstPicks,dados.totalFirstPicks,"MELHORES FIRST PICKS")}${criarTabelaPickOrder(dados.lastPicks,dados.totalLastPicks,"MELHORES LAST PICKS")}</section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🏆 MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>📉 PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🤝 MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🔥 MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
   }
 
   function limparCacheEAtualizarMapas() {
