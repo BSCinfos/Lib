@@ -305,23 +305,28 @@
       }));
   }
 
-  function obterSetsParaMapa(modo, mapa) {
-    // Sempre usa o historico bruto para permitir navegar por TODOS os mapas.
-    let bruto = [];
+  function obterLinhasAtivasMapas() {
+    // Prioriza o conjunto já recortado pelos filtros globais; evita misturar jogos fora do filtro.
+    try {
+      if (typeof dadosRawFiltradosAvancados !== "undefined" && Array.isArray(dadosRawFiltradosAvancados) && dadosRawFiltradosAvancados.length)
+        return dadosRawFiltradosAvancados;
+    } catch (_) {}
+    if (Array.isArray(window.dadosRawFiltradosAvancados) && window.dadosRawFiltradosAvancados.length)
+      return window.dadosRawFiltradosAvancados;
+    try {
+      if (typeof dadosFiltrados !== "undefined" && Array.isArray(dadosFiltrados) && dadosFiltrados.length)
+        return dadosFiltrados;
+    } catch (_) {}
     try {
       if (typeof dadosBrutos !== "undefined" && Array.isArray(dadosBrutos))
-        bruto = dadosBrutos;
+        return dadosBrutos;
     } catch (_) {}
-    if (!bruto.length) {
-      try {
-        if (
-          typeof dadosFiltrados !== "undefined" &&
-          Array.isArray(dadosFiltrados)
-        )
-          bruto = dadosFiltrados;
-      } catch (_) {}
-    }
-    return condensarHistoricoEmSets(bruto).filter(
+    return [];
+  }
+
+  function obterSetsParaMapa(modo, mapa) {
+    const linhas = obterLinhasAtivasMapas();
+    return condensarHistoricoEmSets(linhas).filter(
       (set) =>
         chaveNormalizada(set.modo) === chaveNormalizada(modo) &&
         chaveNormalizada(set.mapa) === chaveNormalizada(mapa)
@@ -594,38 +599,58 @@
     const sidebar = document.getElementById("sidebar-mapas");
     if (!sidebar) return;
 
+    const rows = obterLinhasAtivasMapas();
+    const counts = {};
+    const seen = new Set();
+    rows.forEach((row) => {
+      const modo = String(row.modo || "").trim(), mapa = String(row.mapa || "").trim();
+      const id = String(row.id_partida || "").trim();
+      if (!modo || !mapa || !id) return;
+      const key = chaveNormalizada(modo) + "|||" + chaveNormalizada(mapa);
+      const unique = key + "|||" + id;
+      if (seen.has(unique)) return;
+      seen.add(unique);
+      if (!counts[modo]) counts[modo] = {};
+      counts[modo][mapa] = (counts[modo][mapa] || 0) + 1;
+    });
+
     const rotacao = obterRotacaoCompleta();
-    const modos = Object.keys(rotacao);
+    const modosDisponiveis = Object.keys(counts).filter((modo) => Object.keys(counts[modo]).length);
+    const modos = modosDisponiveis.sort((a, b) => {
+      const ia = Object.keys(rotacao).findIndex((x) => chaveNormalizada(x) === chaveNormalizada(a));
+      const ib = Object.keys(rotacao).findIndex((x) => chaveNormalizada(x) === chaveNormalizada(b));
+      if (ia >= 0 || ib >= 0) return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+      return a.localeCompare(b);
+    });
 
     if (!modos.length) {
-      sidebar.innerHTML = ` <div class="mapas-empty"> Nenhuma rotação de mapas encontrada no app.js. </div> `;
+      sidebar.innerHTML = '<div class="mapas-empty">Sem partidas nos filtros atuais.</div>';
+      mapaSelecionado = null;
+      const panel = document.getElementById("painel-info-mapa");
+      if (panel) panel.innerHTML = '<div class="mapas-empty">Ajuste os filtros para ver mapas com partidas.</div>';
       return;
     }
 
+    const mapaPorModo = {};
     let html = "";
-
     modos.forEach((modo, modoIndex) => {
-      html += ` <div class="mapas-modo-title"> <img src="element/modes/${escapeHtml( formatImgSafe(modo) )}.png" onerror="this.style.display='none'"> <span>${escapeHtml(modo)}</span> </div> `;
-
-      rotacao[modo].forEach((mapa, mapaIndex) => {
-        const id = `mapa-${modoIndex}-${mapaIndex}`;
-
-        html += ` <button type="button" id="${id}" class="mapas-sidebar-item" data-modo="${escapeHtml(modo)}" data-mapa="${escapeHtml(mapa)}" > <img src="element/maps/${escapeHtml( formatImgSafe(mapa) )}.png" onerror="this.style.display='none'"> <span>${escapeHtml(mapa)}</span> </button> `;
+      const topMaps = Object.keys(counts[modo]).map((mapa) => ({mapa, games: counts[modo][mapa]}))
+        .sort((a, b) => b.games - a.games || a.mapa.localeCompare(b.mapa))
+        .slice(0, 3);
+      mapaPorModo[modo] = topMaps.map((x) => x.mapa);
+      html += '<div class="mapas-modo-title"><img src="element/modes/' + escapeHtml(formatImgSafe(modo)) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span>' + escapeHtml(modo) + '</span></div>';
+      topMaps.forEach((entry, mapaIndex) => {
+        const mapa = entry.mapa, id = 'mapa-' + modoIndex + '-' + mapaIndex;
+        html += '<button type="button" id="' + id + '" class="mapas-sidebar-item" data-modo="' + escapeHtml(modo) + '" data-mapa="' + escapeHtml(mapa) + '"><img src="element/maps/' + escapeHtml(formatImgSafe(mapa)) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span>' + escapeHtml(mapa) + '</span><small>' + entry.games + '</small></button>';
       });
     });
 
     sidebar.innerHTML = html;
-
-    if (!mapaSelecionado) {
-      const primeiroModo = modos[0];
-      const primeiroMapa = rotacao[primeiroModo][0];
-
-      if (primeiroMapa) {
-        window.selecionarMapaAnalise(primeiroModo, primeiroMapa);
-      }
-    } else {
-      window.selecionarMapaAnalise(mapaSelecionado.modo, mapaSelecionado.mapa);
-    }
+    const selectedMode = mapaSelecionado && modos.find((modo) => chaveNormalizada(modo) === chaveNormalizada(mapaSelecionado.modo));
+    const selectedMap = selectedMode && mapaPorModo[selectedMode].find((mapa) => chaveNormalizada(mapa) === chaveNormalizada(mapaSelecionado.mapa));
+    const firstMode = modos[0], firstMap = mapaPorModo[firstMode] && mapaPorModo[firstMode][0];
+    if (selectedMode && selectedMap) window.selecionarMapaAnalise(selectedMode, selectedMap);
+    else if (firstMap) window.selecionarMapaAnalise(firstMode, firstMap);
   }
 
   window.selecionarMapaAnalise = function (modo, mapa) {
@@ -643,6 +668,43 @@
 
     renderizarDetalhesMapa(modo, mapa);
   };
+
+  function criarRadarClassesMapas(dados) {
+    const api = window.BSC_BRAWLER_CLASS;
+    if (!api || typeof api.classOf !== "function" || typeof api.brawlers !== "function") return "";
+    const names = Array.from(new Set(api.brawlers().map((b) => b && b.class && b.class.name).filter(Boolean))).sort();
+    if (!names.length) return "";
+    const counts = {}, brawlers = {};
+    names.forEach((name) => { counts[name] = 0; brawlers[name] = {}; });
+    (dados.sets || []).forEach((set) => (set.games || []).forEach((game) => {
+      [game.compA || [], game.compB || []].forEach((teamComp) => teamComp.forEach((pick) => {
+        const className = api.classOf(pick);
+        if (!className || counts[className] == null) return;
+        counts[className]++;
+        brawlers[className][pick] = (brawlers[className][pick] || 0) + 1;
+      }));
+    }));
+    const total = Object.keys(counts).reduce((sum, name) => sum + counts[name], 0), max = Math.max(1, ...names.map((name) => counts[name]));
+    const cx = 160, cy = 126, radius = 75, n = names.length;
+    const point = (level, index) => { const angle = -Math.PI / 2 + Math.PI * 2 * index / n; return [cx + Math.cos(angle) * radius * level, cy + Math.sin(angle) * radius * level, Math.cos(angle), Math.sin(angle)]; };
+    const ring = (level) => names.map((name, index) => point(level, index).slice(0, 2).map((v) => v.toFixed(1)).join(",")).join(" ");
+    const grid = [0.25, 0.5, 0.75, 1].map((level) => '<polygon points="' + ring(level) + '" fill="none" stroke="rgba(150,170,200,.2)" stroke-width="1"/>').join("");
+    const axes = names.map((name, index) => { const p = point(1, index); return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="rgba(150,170,200,.2)"/>'; }).join("");
+    const values = names.map((name, index) => point(counts[name] / max, index).slice(0, 2).map((v) => v.toFixed(1)).join(",")).join(" ");
+    const labels = names.map((name, index) => {
+      const p = point(1.28, index), anchor = p[2] > 0.25 ? "start" : p[2] < -0.25 ? "end" : "middle";
+      const icon = typeof api.classIcon === "function" ? api.classIcon(name) : "";
+      const image = icon ? '<image href="' + escapeHtml(icon) + '" x="' + (p[0] - 8).toFixed(1) + '" y="' + (p[1] - 8).toFixed(1) + '" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>' + escapeHtml(name) + '</title></image>' : "";
+      const share = total ? counts[name] / total * 100 : 0;
+      return image + '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 17).toFixed(1) + '" text-anchor="' + anchor + '" fill="#c9d9ed" font-size="9" font-weight="850">' + escapeHtml(name) + '</text><text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 28).toFixed(1) + '" text-anchor="' + anchor + '" fill="#8fb5df" font-size="8">' + share.toFixed(1) + '%</text>';
+    }).join("");
+    return '<section class="mapas-section mapas-class-radar"><div class="mapas-section-title"><span>USO DE CADA CLASSE</span><small>Distribuição dos picks neste mapa</small></div><svg viewBox="0 0 320 260" role="img" aria-label="Radar de picks por classe">' + grid + axes + '<polygon points="' + values + '" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/><circle cx="' + cx + '" cy="' + cy + '" r="2.5" fill="#68aaff"/>' + labels + '</svg><div class="mapas-class-radar-legend">' + names.map((name) => {
+      const best = Object.keys(brawlers[name]).sort((a, b) => brawlers[name][b] - brawlers[name][a])[0] || "";
+      const icon = typeof api.classIcon === "function" ? api.classIcon(name) : "";
+      const pin = best && typeof api.pin === "function" ? api.pin(best) : "";
+      return '<span>' + (icon ? '<img src="' + escapeHtml(icon) + '" alt="" loading="lazy">' : '') + '<b>' + escapeHtml(name) + '</b>' + (pin ? '<img class="mapas-class-top-pin" src="' + escapeHtml(pin) + '" alt="" title="' + escapeHtml(best) + '" loading="lazy">' : '') + '<small>' + counts[name] + ' picks</small></span>';
+    }).join("") + '</div></section>';
+  }
 
   function renderizarDetalhesMapa(modo, mapa) {
     const painel = document.getElementById("painel-info-mapa");
@@ -680,7 +742,7 @@
       )
       .slice(0, 5);
 
-    painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> <section class="mapas-section"> <div class="mapas-section-title"> <span>🏆 MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>📉 PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🤝 MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🔥 MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
+    painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> ${criarRadarClassesMapas(dados)} <section class="mapas-section"> <div class="mapas-section-title"> <span>🏆 MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>📉 PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🤝 MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🔥 MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
   }
 
   function limparCacheEAtualizarMapas() {
