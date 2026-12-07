@@ -2207,7 +2207,7 @@ function renderizarDetalhesTime(time) {
         const worst = [...ranks].sort((a,b)=>a.pct-b.pct||b.played-a.played)[0];
         const recent = modeGames.slice(0,5);
         const modeAttr = String(modo).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-        return `<div class="team-mode-detail" data-mode-detail="${modeAttr}" hidden><div class="team-mode-detail-head"><h3>${imgModo(modo)} ${modo}</h3><button type="button" onclick="window.bscHideModeDetail(this)">FECHAR ×</button></div><div class="team-mode-detail-stats"><div><small>Melhor mapa</small><strong>${best ? `${imgMapa(best.mapa)} ${best.mapa}` : 'Sem dados'}</strong><span>${best ? `${best.pct.toFixed(1)}% de vitórias (${best.wins}/${best.played})` : ''}</span></div><div><small>Pior mapa</small><strong>${worst ? `${imgMapa(worst.mapa)} ${worst.mapa}` : 'Sem dados'}</strong><span>${worst ? `${worst.pct.toFixed(1)}% de vitórias (${worst.wins}/${worst.played})` : ''}</span></div></div><div class="team-mode-detail-picks"><section><h4>MELHORES FIRST PICKS</h4>${pickStatsRows(modeGames,0)}</section><section><h4>MELHORES LAST PICKS</h4>${pickStatsRows(modeGames,2)}</section></div>${buildTeamClassAnalyticsMarkup(partidasDoTime.filter(row => normalizarChave(row.modo) === normalizarChave(modo)))}<div class="team-mode-detail-recent"><h4>PARTIDAS MAIS RECENTES NESTE MODO</h4>${recent.length ? recent.map(recentRowsForMode).join('') : '<p class="team-empty">Sem partidas neste modo.</p>'}</div></div>`;
+        return `<div class="team-mode-detail" data-mode-detail="${modeAttr}" hidden><div class="team-mode-detail-head"><h3>${imgModo(modo)} ${modo}</h3><button type="button" onclick="window.bscHideModeDetail(this)">FECHAR ×</button></div><div class="team-mode-detail-stats"><div><small>Melhor mapa</small><strong>${best ? `${imgMapa(best.mapa)} ${best.mapa}` : 'Sem dados'}</strong><span>${best ? `${best.pct.toFixed(1)}% de vitórias (${best.wins}/${best.played})` : ''}</span></div><div><small>Pior mapa</small><strong>${worst ? `${imgMapa(worst.mapa)} ${worst.mapa}` : 'Sem dados'}</strong><span>${worst ? `${worst.pct.toFixed(1)}% de vitórias (${worst.wins}/${worst.played})` : ''}</span></div></div><div class="team-mode-detail-picks"><section><h4>MELHORES FIRST PICKS</h4>${pickStatsRows(modeGames,0)}</section><section><h4>MELHORES LAST PICKS</h4>${pickStatsRows(modeGames,2)}</section></div><div class="team-mode-detail-recent"><h4>PARTIDAS MAIS RECENTES NESTE MODO</h4>${recent.length ? recent.map(recentRowsForMode).join('') : '<p class="team-empty">Sem partidas neste modo.</p>'}</div></div>`;
     }).join('');
 
     html += `<style>
@@ -2232,6 +2232,12 @@ function renderizarDetalhesTime(time) {
 
     if(painel) {
         painel.innerHTML = html + `</div>`;
+        painel.querySelectorAll('.team-mode-detail').forEach(detail => {
+            const modeName = detail.getAttribute('data-mode-detail') || '';
+            detail.__bscClassChartRenderer = function () {
+                return buildTeamClassAnalyticsMarkup(partidasDoTime.filter(row => normalizarChave(row.modo) === normalizarChave(modeName)));
+            };
+        });
         painel.querySelectorAll('.bsc-team-player-link').forEach(button => {
             button.addEventListener('click', () => {
                 if (window.BSC_ANALYSIS_PANELS) window.BSC_ANALYSIS_PANELS.openPlayer(decodeURIComponent(button.dataset.playerTag || ''));
@@ -2262,7 +2268,16 @@ window.bscShowModeDetail = function(card) {
     const mode = card.getAttribute('data-mode');
     root.querySelectorAll('.team-mode-detail').forEach(panel => { panel.hidden = panel.getAttribute('data-mode-detail') !== mode; });
     const detail = Array.from(root.querySelectorAll('.team-mode-detail')).find(panel => panel.getAttribute('data-mode-detail') === mode);
-    if (detail) detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (detail) {
+        if (!detail.dataset.bscClassChartLoaded && typeof detail.__bscClassChartRenderer === 'function') {
+            const markup = detail.__bscClassChartRenderer();
+            const recent = detail.querySelector('.team-mode-detail-recent');
+            if (recent) recent.insertAdjacentHTML('beforebegin', markup);
+            else detail.insertAdjacentHTML('beforeend', markup);
+            detail.dataset.bscClassChartLoaded = '1';
+        }
+        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 };
 window.bscHideModeDetail = function(button) {
     const detail = button && button.closest('.team-mode-detail');
