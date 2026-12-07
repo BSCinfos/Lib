@@ -1439,3 +1439,88 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .bsc-brawler-example-versus-icons{gap:4px}
  .bsc-brawler-example-meta{gap:7px}
 }
+
+
+/* BATTLELOG — Starr Player sempre recebe destaque dourado, sem depender do resultado. */
+.bsc-round-star-team-logo{width:27px;height:27px;flex:0 0 27px;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+.bsc-round-star-avatar-wrap{display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.bsc-round-star-person b,.bsc-round-pick-player.is-starr-player{color:#f4c542!important;text-shadow:0 0 8px rgba(244,197,66,.22)}
+.bsc-round-pick-brawler.is-starr-player{border:3px solid #f4c542!important;box-shadow:0 0 0 2px rgba(244,197,66,.18),0 0 13px rgba(244,197,66,.35)!important}
+.bsc-round-pick-player.is-starr-player{font-weight:950!important}
+
+/* BRAWLERS — painéis de counters com altura igual e rolagem independente. */
+.bsc-brawler-counter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;margin:12px 0}
+.bsc-brawler-counter-grid>.bsc-brawler-counter-panel{height:520px;max-height:520px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.bsc-brawler-counter-grid>.bsc-brawler-counter-panel>h3{flex:0 0 auto}
+.bsc-brawler-counter-grid .bsc-brawler-counter-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;padding-right:6px;scrollbar-width:thin;scrollbar-color:#3975b3 #0b192a}
+.bsc-brawler-counter-grid .bsc-brawler-counter-list::-webkit-scrollbar{width:8px}
+.bsc-brawler-counter-grid .bsc-brawler-counter-list::-webkit-scrollbar-track{background:#0b192a;border-radius:8px}
+.bsc-brawler-counter-grid .bsc-brawler-counter-list::-webkit-scrollbar-thumb{background:#3975b3;border:2px solid #0b192a;border-radius:8px}
+.bsc-brawler-example{position:relative;isolation:isolate;background-color:rgba(10,22,39,.96);background-image:linear-gradient(90deg,rgba(9,20,35,.94),rgba(9,20,35,.86)),var(--bsc-example-map-image);background-size:cover;background-position:center;background-repeat:no-repeat}
+.bsc-brawler-example:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,rgba(38,91,145,.08),transparent 60%);pointer-events:none}
+.bsc-brawler-example>*{position:relative}
+.bsc-brawler-synergy-pair .bsc-example-brawler-pin.is-primary{width:48px;height:48px;flex:0 0 48px}
+.bsc-brawler-synergy-pair .bsc-example-brawler-pin.is-teammate{width:48px;height:48px;flex:0 0 48px;opacity:1}
+.bsc-brawler-synergy-pair{gap:9px;min-height:56px}
+
+/* CLASS — símbolo maior e ranking de jogadores com equipa e brawler preferido. */
+.bscbc-class-card header .bscbc-class-icon{width:58px;height:58px;flex:0 0 58px}
+.bscbc-class-card-icon{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
+.bscbc-class-card header .bscbc-class-icon img{width:48px!important;height:48px!important;object-fit:contain}
+.bscbc-team-row-detailed{display:grid!important;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:48px}
+.bscbc-team-row-detailed>span{display:flex;flex-direction:column;min-width:0;gap:2px}
+.bscbc-team-row-detailed>span strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bscbc-team-row-detailed>span small{font-size:8px;color:#8ba4c4}
+.bscbc-team-row-detailed>b{font-size:11px;color:#62dda4;white-space:nowrap}
+.bscbc-class-player-list{display:grid;gap:7px}
+.bscbc-class-player{display:grid;grid-template-columns:20px 34px minmax(0,1fr) 34px auto;align-items:center;gap:8px;padding:8px 9px;background:rgba(8,20,35,.72);border:1px solid rgba(108,149,194,.2);border-radius:9px;min-width:0}
+.bscbc-class-player>img,.bscbc-class-player>.bscbc-player-initial{width:32px;height:32px;object-fit:cover;border-radius:50%}
+.bscbc-class-player-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bscbc-class-player-main>strong{font-size:10px;color:#e6f0ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bscbc-class-player-main>small{font-size:8px;color:#829ab8}
+.bscbc-class-player-main>span{display:flex;align-items:center;gap:4px;min-width:0;font-size:8px;color:#9bb2ce}
+.bscbc-class-player-main>span img{width:17px;height:17px;object-fit:contain;flex:0 0 17px}
+.bscbc-class-player-main>span em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}
+.bscbc-class-player-brawler img{width:31px;height:31px;object-fit:contain}
+.bscbc-class-player-metrics{display:flex;flex-direction:column;gap:3px;text-align:right;white-space:nowrap}
+.bscbc-class-player-metrics>b{font-size:9px;color:#e5f0ff}
+.bscbc-class-player-metrics>small{font-size:8px;color:#62dda4}
+
+/* PLAYERS — radar e barras por classe no perfil individual. */
+.bsc-player-profile-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bsc-player-class-chart-grid{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(0,1.4fr);gap:14px;align-items:center}
+.bsc-player-class-radar,.bsc-player-class-bars{min-width:0}
+.bsc-player-class-radar h4,.bsc-player-class-bars h4{margin:0 0 8px;color:#9eb8d8;font-size:9px;font-weight:950;letter-spacing:.08em}
+.bsc-player-class-radar svg{display:block;width:100%;max-width:310px;height:auto;margin:0 auto;overflow:visible}
+.bsc-player-class-bar-row{display:grid;grid-template-columns:20px minmax(70px,.8fr) minmax(60px,1fr) 36px minmax(110px,auto);align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(98,142,190,.13);font-size:9px}
+.bsc-player-class-bar-row:last-child{border-bottom:0}
+.bsc-player-class-bar-row>img{width:18px;height:18px;object-fit:contain}
+.bsc-player-class-bar-row>span{color:#dce9f8;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-player-class-bar-row>i{height:7px;overflow:hidden;border-radius:8px;background:#263c55}
+.bsc-player-class-bar-row>i>b{display:block;height:100%;border-radius:inherit;background:#399cff}
+.bsc-player-class-bar-row>strong{color:#e8f2ff;text-align:right}
+.bsc-player-class-bar-row>small{color:#8ca6c6;text-align:right;white-space:nowrap;font-size:8px}
+.bsc-player-class-analytics{grid-column:1/-1}
+.team-class-line-card{min-width:0;overflow:hidden}
+.team-class-line-svg{display:block;width:100%!important;max-width:100%;min-width:0!important;height:auto!important;overflow:visible}
+.team-class-line-legend{display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center}
+.team-class-line-legend-item{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.team-class-line-class-icon,.team-class-line-class-icon img,.team-class-line-class-original{width:17px!important;height:17px!important;flex:0 0 17px;object-fit:contain}
+.team-class-line-legend-item b{font-size:9px;white-space:nowrap}
+.bsc-player-profile-grid{min-width:0}
+.bsc-player-profile-grid>.bsc-analysis-panel{min-width:0}
+@media(max-width:900px){
+  .bsc-brawler-counter-grid{grid-template-columns:minmax(0,1fr)}
+  .bsc-brawler-counter-grid>.bsc-brawler-counter-panel{height:420px;max-height:420px}
+  .bsc-player-class-chart-grid{grid-template-columns:minmax(0,1fr)}
+  .bsc-player-class-radar svg{max-width:260px}
+}
+@media(max-width:600px){
+  .bsc-player-profile-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bscbc-class-player{grid-template-columns:17px 30px minmax(0,1fr) 28px;gap:6px}
+  .bscbc-class-player-metrics{grid-column:3/-1;flex-direction:row;justify-content:space-between;text-align:left}
+  .bscbc-class-player-brawler{grid-column:4;grid-row:1}
+  .bsc-player-class-bar-row{grid-template-columns:18px minmax(65px,.75fr) minmax(45px,1fr) 32px}
+  .bsc-player-class-bar-row>small{grid-column:2/-1;text-align:left}
+  .team-class-line-svg{height:auto!important}
+}
