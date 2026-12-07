@@ -8,7 +8,7 @@ function saveFavs(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}
 function isFav(type,id){return favs().some(function(x){return x.type===type&&String(x.id)===String(id)})}
 function toggleFav(type,id,name){var a=favs(),i=a.findIndex(function(x){return x.type===type&&String(x.id)===String(id)});if(i>=0)a.splice(i,1);else a.push({type:type,id:id,name:name||id});saveFavs(a);renderFavs()}
 function teamLogo(id){var key=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');return 'element/teams/'+key+'.png'}
-function playerPhoto(p){var x=null;try{x=w.BSC_PLAYER_PHOTO_FOR&&w.BSC_PLAYER_PHOTO_FOR(p.tag,p.name)}catch(e){}return x&&x.image?x.image:'https://cdn.brawlify.com/profile/28000000.png'}
+function playerPhoto(p){var x=null;try{x=w.BSC_PLAYER_PHOTO_FOR&&w.BSC_PLAYER_PHOTO_FOR(p.tag,p.name)}catch(e){}return x&&x.image?x.image:''}
 function brawlerIcon(name){try{return w.BSC_ASSETS&&w.BSC_ASSETS.pin(name)||'brawlers/default.png'}catch(e){return 'brawlers/default.png'}}
 function api(){return w.BSC_ANALYSIS_API}
 function ensureFavorites(){
@@ -29,7 +29,7 @@ function renderFavs(){
  if(!items.length){box.innerHTML='<p class="bsc-page-empty">Nenhum favorito salvo nesta categoria.</p>';return}
  box.innerHTML=items.map(function(x){
   var img=type==='team'?teamLogo(x.id):type==='player'?playerPhoto({tag:x.id,name:x.name}):brawlerIcon(x.id);
-  return '<article class="bsc-favorite-row"><img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>'+esc(x.name||x.id)+'</b><button data-remove-fav data-type="'+esc(type)+'" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'" title="Remover">★</button></article>'
+  return '<article class="bsc-favorite-row">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">':'<span class="bsc-favorite-initial">'+esc(String(x.name||x.id).charAt(0).toUpperCase())+'</span>')+'<b>'+esc(x.name||x.id)+'</b><button data-remove-fav data-type="'+esc(type)+'" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'" title="Remover">★</button></article>'
  }).join('');
 }
 function addFavoriteControls(){
@@ -80,7 +80,7 @@ function teamList(){var a=api();return a&&a.getTeams?a.getTeams({filtered:false}
 function addCalendarButton(){
  var list=$('#scrims-lista');if(!list||$('#bsc-calendar-add'))return;
  var bar=d.createElement('div');bar.id='bsc-battlelog-tools';bar.innerHTML='<button id="bsc-calendar-add" type="button" title="Calendário e cadastrar campeonato">＋</button><span>CALENDÁRIO</span><button id="bsc-calendar-view" type="button">Ver eventos</button>';
- list.parentNode.insertBefore(bar,list);
+ var anchor=$('#scrims-team-filter-custom')||$('#scrims-team-filter')||list;anchor.parentNode.insertBefore(bar,anchor.nextSibling);
  $('#bsc-calendar-add').onclick=function(){openCalendarEditor()};
  $('#bsc-calendar-view').onclick=function(){openCalendarView()};
 }
@@ -92,7 +92,7 @@ function openCalendarEditor(){
  modal.querySelector('.bsc-page-calendar-body').innerHTML='<div class="bsc-event-form"><label>Nome<input id="bsc-event-name" maxlength="90"></label><label>Logo URL<input id="bsc-event-logo" type="url" placeholder="https://..."></label><div class="bsc-event-grid"><label>Data e hora<input id="bsc-event-date" type="datetime-local"></label><label>Tipo<select id="bsc-event-type"><option value="Tournament">Torneio</option><option value="Matcherino">Matcherino</option><option value="Scrim">Scrim</option></select></label><label>Formato<select id="bsc-event-format"><option>MD3</option><option>MD5</option><option>MD7</option></select></label><label>Estrutura<select id="bsc-event-stage"><option value="groups">Fase de grupos</option><option value="bracket">Bracket eliminatório</option></select></label></div><h4>Selecione e arraste os times para a estrutura</h4><div class="bsc-event-builder"><div><b>TIMES DISPONÍVEIS</b><div id="bsc-event-pool" class="bsc-event-pool">'+teams.map(function(t){return '<div class="bsc-event-team" draggable="true" data-team="'+esc(t.id)+'"><img src="'+esc(teamLogo(t.id))+'" onerror="this.src=\'element/teams/unknow.png\'"><span>'+esc(t.name)+'</span></div>'}).join('')+'</div></div><div><b>ESTRUTURA DO TORNEIO</b><div id="bsc-event-target" class="bsc-event-target"></div></div></div><button id="bsc-event-save">Salvar campeonato</button><p class="bsc-page-help">O token é solicitado apenas ao salvar e não é guardado pelo site.</p></div>';
  var pool=$('#bsc-event-pool'),target=$('#bsc-event-target'),stage=$('#bsc-event-stage');
  function draw(){var isGroup=stage.value==='groups';target.innerHTML=isGroup?['A','B','C','D'].map(function(g){return '<section class="bsc-event-drop" data-group="'+g+'"><b>GRUPO '+g+'</b><div class="bsc-event-slots"></div></section>'}).join(''):'<section class="bsc-event-drop" data-round="1"><b>QUARTAS / RODADA 1</b><div class="bsc-event-slots">'+Array.from({length:8},function(_,i){return '<div class="bsc-event-slot" data-slot="'+i+'">Confronto '+(i+1)+'</div>'}).join('')+'</div></section>';
-  target.querySelectorAll('.bsc-event-drop,.bsc-event-slot').forEach(function(el){el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('drag-over')});el.addEventListener('dragleave',function(){el.classList.remove('drag-over')});el.addEventListener('drop',function(e){e.preventDefault();el.classList.remove('drag-over');var id=e.dataTransfer.getData('text/plain'),item=pool.querySelector('[data-team="'+CSS.escape(id)+'"]');if(!item)return;var slot=el.classList.contains('bsc-event-slot')?el:el.querySelector('.bsc-event-slots');if(!slot)return;var clone=item.cloneNode(true);clone.draggable=true;slot.appendChild(clone);item.remove();bindDrag(clone)})});
+  target.querySelectorAll('.bsc-event-drop,.bsc-event-slot').forEach(function(el){el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('drag-over')});el.addEventListener('dragleave',function(){el.classList.remove('drag-over')});el.addEventListener('drop',function(e){e.preventDefault();el.classList.remove('drag-over');var id=e.dataTransfer.getData('text/plain'),item=modal.querySelector('[data-team="'+CSS.escape(id)+'"]');if(!item)return;var slot=el.classList.contains('bsc-event-slot')?el:el.querySelector('.bsc-event-slots');if(!slot)return;var clone=item.cloneNode(true);clone.draggable=true;item.remove();slot.appendChild(clone);bindDrag(clone)})});
  }
  function bindDrag(el){el.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',el.dataset.team)})}
  pool.querySelectorAll('.bsc-event-team').forEach(bindDrag);stage.onchange=draw;draw();
@@ -130,6 +130,7 @@ function brawlerCharts(){
  });
 }
 function init(){
+ var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261207-layout1';d.head.appendChild(css);
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
  w.addEventListener('bscinfos:filters-applied',function(){buildMeta()});
