@@ -2219,6 +2219,32 @@ function resumoVisualScrim(scrim) {
         });
     });
     var listaBrawlers=Object.keys(brawlers).map(function(k){return brawlers[k];});
+    var starPlayers={};
+    var vistosStar=new Set();
+    (scrim.sets||[]).forEach(function(set){
+        var rows=[].concat(set.t0Full||[],set.t1Full||[]);
+        var first=rows.find(function(row){return row.star_player_tag||row.starPlayerTag||row.star_player_name;});
+        if(!first)return;
+        var tag=String(first.star_player_tag||first.starPlayerTag||'').trim().toUpperCase();
+        var name=String(first.star_player_name||first.starPlayerName||'').trim();
+        if(!tag&&!name)return;
+        var key=tag||name.toLowerCase();
+        var gameId=String(set.id_partida||set.id||set.timestamp||'');
+        if(gameId&&vistosStar.has(gameId))return;
+        if(gameId)vistosStar.add(gameId);
+        var item=starPlayers[key]||(starPlayers[key]={tag:tag,name:name,count:0});
+        item.count++;
+        if(!item.name&&name)item.name=name;
+    });
+    var starPlayer=Object.keys(starPlayers).map(function(k){return starPlayers[k];}).sort(function(a,b){return b.count-a.count||a.name.localeCompare(b.name);})[0]||null;
+    var starPlayerHtml='<span class="scrim-stat-empty">—</span>';
+    if(starPlayer){
+        var playerPhoto=null;
+        try{playerPhoto=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starPlayer.tag,starPlayer.name);}catch(e){}
+        var playerName=String(starPlayer.name||starPlayer.tag||'Player').replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});
+        var playerImage=playerPhoto&&playerPhoto.image?'<img src="'+String(playerPhoto.image).replace(/["<>]/g,'')+'" alt="'+playerName+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span class="scrim-player-avatar scrim-player-initial" data-bsc-remote-photo-tag="'+String(starPlayer.tag||'').replace(/["<>]/g,'')+'" data-bsc-remote-photo-name="'+playerName+'">'+playerName.charAt(0).toUpperCase()+'</span>';
+        starPlayerHtml='<span class="scrim-star-player">'+playerImage+'<b>'+playerName+'</b><small>'+starPlayer.count+'×</small></span>';
+    }
     var maisPickado=listaBrawlers.slice().sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);})[0]||null;
     var candidatosWR=listaBrawlers.filter(function(x){return x.picks>=2;});
     if(!candidatosWR.length)candidatosWR=listaBrawlers;
@@ -2261,6 +2287,7 @@ function resumoVisualScrim(scrim) {
         sets:sets,
         modesHtml:modosHtml||'<small class="scrim-stat-empty">Sem modos</small>',
         bestWR:metric(maiorWR,'wr'),
+        starPlayer:starPlayerHtml,
         mostPicked:metric(maisPickado,'pick')
     };
 }
@@ -2336,6 +2363,7 @@ function renderizarListaScrims(scrimsOriginais) {
             '<div class="scrim-stat-games"><div class="scrim-stat-count"><strong>'+resumo.partidas+'</strong><small>PARTIDAS</small></div><div class="scrim-stat-count scrim-stat-count-sets"><strong>'+resumo.sets+'</strong><small>SETS</small></div></div>'+
             '<div class="scrim-stat-modes"><small>MODOS</small><div class="scrim-stat-mode-list">'+resumo.modesHtml+'</div></div>'+
             '<div class="scrim-stat-highlight"><small>MAIOR WR</small>'+resumo.bestWR+'</div>'+
+            '<div class="scrim-stat-highlight"><small>STAR PLAYER</small>'+resumo.starPlayer+'</div>'+
             '<div class="scrim-stat-highlight"><small>MAIS PICKADO</small>'+resumo.mostPicked+'</div>'+
           '</div>'+
           '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Sets: '+resumo.sets+'</b></div>';
