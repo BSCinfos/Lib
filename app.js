@@ -1884,6 +1884,31 @@ function renderizarDetalhesTime(time) {
         const classNameByKey={};names.forEach(name=>classNameByKey[normalizeClass(name)]=name);
         const safe=value=>String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const pinUrl=name=>{try{return typeof urlPinBrawler==='function'?urlPinBrawler(name):'brawlers/'+formatImg(name)+'.png';}catch(_){return 'brawlers/'+formatImg(name)+'.png';}};
+        const classFile=name=>{
+            const key=normalizeClass(name);
+            const files={tank:'tank',assassin:'assassin',controller:'controller',damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'};
+            return 'element/classes/'+(files[key]||'support')+(files[key]?'.png':'.svg');
+        };
+        const classColor=name=>{
+            const key=normalizeClass(name);
+            const colors={tank:'#f4c542',assassin:'#ff647c',controller:'#50b8ff',damagedealer:'#ff994f',damage:'#ff994f',marksman:'#a58bff',marksmen:'#a58bff',artillery:'#40d7b0',support:'#7bd0e8'};
+            return colors[key]||'#a7b7ff';
+        };
+        const classFilter=name=>{
+            const key=normalizeClass(name);
+            const filters={
+                tank:'brightness(0) saturate(100%) invert(81%) sepia(73%) saturate(690%) hue-rotate(359deg) brightness(103%) contrast(103%)',
+                assassin:'brightness(0) saturate(100%) invert(54%) sepia(55%) saturate(1880%) hue-rotate(309deg) brightness(101%) contrast(101%)',
+                controller:'brightness(0) saturate(100%) invert(64%) sepia(68%) saturate(1030%) hue-rotate(174deg) brightness(100%) contrast(101%)',
+                damagedealer:'brightness(0) saturate(100%) invert(67%) sepia(60%) saturate(1260%) hue-rotate(337deg) brightness(102%) contrast(101%)',
+                damage:'brightness(0) saturate(100%) invert(67%) sepia(60%) saturate(1260%) hue-rotate(337deg) brightness(102%) contrast(101%)',
+                marksman:'brightness(0) saturate(100%) invert(65%) sepia(30%) saturate(1197%) hue-rotate(214deg) brightness(101%) contrast(100%)',
+                marksmen:'brightness(0) saturate(100%) invert(65%) sepia(30%) saturate(1197%) hue-rotate(214deg) brightness(101%) contrast(100%)',
+                artillery:'brightness(0) saturate(100%) invert(77%) sepia(38%) saturate(700%) hue-rotate(111deg) brightness(96%) contrast(98%)',
+                support:'brightness(0) saturate(100%) invert(81%) sepia(33%) saturate(800%) hue-rotate(145deg) brightness(97%) contrast(96%)'
+            };
+            return filters[key]||'brightness(0) saturate(100%) invert(78%) sepia(20%) saturate(900%) hue-rotate(185deg)';
+        };
         const blankCounts=()=>{const counts={};names.forEach(name=>counts[name]=0);return counts;};
         const currentCounts=blankCounts(),currentBrawlers={};names.forEach(name=>currentBrawlers[name]={});
         let currentTotal=0;
@@ -1900,20 +1925,21 @@ function renderizarDetalhesTime(time) {
         const currentTop={};
         names.forEach(name=>{currentTop[name]=Object.keys(currentBrawlers[name]).sort((a,b)=>currentBrawlers[name][b]-currentBrawlers[name][a]||a.localeCompare(b))[0]||'';});
 
-        // Radar compacto: uso relativo de cada classe no conjunto filtrado.
-        const radarCx=120,radarCy=94,radarRadius=65,radarN=names.length;
-        const radarPoint=(level,index)=>{const angle=(-Math.PI/2)+(Math.PI*2*index/radarN),radius=radarRadius*level;return [radarCx+Math.cos(angle)*radius,radarCy+Math.sin(angle)*radius];};
-        const radarPolygon=level=>names.map((name,index)=>radarPoint(level,index).map(v=>v.toFixed(1)).join(',')).join(' ');
+        const radarCx=160,radarCy=138,radarRadius=76,radarN=names.length;
+        const radarPoint=(level,index)=>{const angle=(-Math.PI/2)+(Math.PI*2*index/radarN),radius=radarRadius*level;return [radarCx+Math.cos(angle)*radius,radarCy+Math.sin(angle)*radius,Math.cos(angle),Math.sin(angle)];};
+        const radarPolygon=level=>names.map((name,index)=>radarPoint(level,index).slice(0,2).map(v=>v.toFixed(1)).join(',')).join(' ');
         const radarScale=Math.max(1,...names.map(name=>currentCounts[name]));
-        const radarData=names.map((name,index)=>radarPoint(currentCounts[name]/radarScale,index).map(v=>v.toFixed(1)).join(',')).join(' ');
+        const radarData=names.map((name,index)=>radarPoint(currentCounts[name]/radarScale,index).slice(0,2).map(v=>v.toFixed(1)).join(',')).join(' ');
         const radarGrid=[.25,.5,.75,1].map(level=>'<polygon points="'+radarPolygon(level)+'" fill="none" stroke="rgba(150,170,200,.2)" stroke-width="1"/>').join('');
         const radarAxes=names.map((name,index)=>{const p=radarPoint(1,index);return '<line x1="'+radarCx+'" y1="'+radarCy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="rgba(150,170,200,.2)"/>';}).join('');
-        const radarLegend=names.map(name=>{
-            const top=currentTop[name],icon=top?'<img src="'+safe(pinUrl(top))+'" alt="" title="'+safe(top)+'" loading="lazy">':'<span class="team-class-no-pin">—</span>';
-            return '<span class="team-class-radar-legend-item"><b>'+safe(name)+'</b>'+icon+'<small>'+(currentTotal?(currentCounts[name]/currentTotal*100).toFixed(1):'0.0')+'%</small></span>';
+        const radarLabels=names.map((name,index)=>{
+            const tip=radarPoint(1.08,index),label=radarPoint(1.36,index);
+            const anchor=label[2]>.25?'start':(label[2]<-.25?'end':'middle');
+            const top=currentTop[name],icon=top?'<image href="'+safe(pinUrl(top))+'" x="'+(tip[0]-10).toFixed(1)+'" y="'+(tip[1]-10).toFixed(1)+'" width="20" height="20" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(top)+'</title></image>':'';
+            const labelY=label[1]+(label[3]<-.25?-3:(label[3]>.25?10:4));
+            return icon+'<text x="'+label[0].toFixed(1)+'" y="'+labelY.toFixed(1)+'" text-anchor="'+anchor+'" fill="#c9d9ed" font-size="10" font-weight="800">'+safe(name)+'</text>';
         }).join('');
 
-        // Sete janelas temporais; a série usa a mesma seleção regional e os filtros ativos.
         const DAY=86400000,now=Date.now(),today=new Date(now);
         const todayStart=new Date(today.getFullYear(),today.getMonth(),today.getDate()).getTime();
         const yesterdayStart=todayStart-DAY;
@@ -1950,10 +1976,10 @@ function renderizarDetalhesTime(time) {
             const usage={};names.forEach(name=>{usage[name]=total?counts[name]/total*100:0;});
             return {counts:counts,total:total,top:top,usage:usage};
         });
-        const linePalette=['#54a7ff','#40d7b0','#ffb454','#d18cff','#ff718d','#7bd0e8','#d4d96c','#a7b7ff'];
+        const linePalette=names.map(classColor);
         const maxUsage=Math.max(10,...periodStats.flatMap(item=>names.map(name=>item.usage[name])));
         const lineMax=Math.min(100,Math.ceil(maxUsage/10)*10||10);
-        const chartWidth=780,chartHeight=244,left=42,right=765,top=35,bottom=190,step=(right-left)/(periods.length-1);
+        const chartWidth=1020,chartHeight=244,left=54,right=1000,top=35,bottom=190,step=(right-left)/(periods.length-1);
         const xAt=index=>left+step*index;
         const yAt=value=>bottom-(value/lineMax)*(bottom-top);
         const gridLines=[0,.25,.5,.75,1].map(level=>{
@@ -1961,7 +1987,7 @@ function renderizarDetalhesTime(time) {
             return '<line x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'" stroke="rgba(150,170,200,.16)" stroke-dasharray="3 4"/><text x="5" y="'+(y+3).toFixed(1)+'" fill="#8298b5" font-size="9">'+Math.round(level*lineMax)+'%</text>';
         }).join('');
         const series=names.map((name,classIndex)=>{
-            const color=linePalette[classIndex%linePalette.length];
+            const color=linePalette[classIndex];
             const pts=periodStats.map((item,index)=>[xAt(index),yAt(item.usage[name])]);
             const line=pts.map(point=>point.map(v=>v.toFixed(1)).join(',')).join(' ');
             const markers=pts.map((point,index)=>{
@@ -1969,20 +1995,21 @@ function renderizarDetalhesTime(time) {
                 const icon=brawler?'<image href="'+safe(pinUrl(brawler))+'" x="'+(point[0]-7).toFixed(1)+'" y="'+(point[1]-25-(classIndex%3)*5).toFixed(1)+'" width="14" height="14" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(brawler)+' · '+periods[index].label+'</title></image>':'';
                 return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="3.2" fill="'+color+'" stroke="#0b1524" stroke-width="1.2"/>'+icon;
             }).join('');
-            return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>'+markers;
+            const classIcon='<image href="'+safe(classFile(name))+'" x="'+(left-21)+'" y="'+(pts[0][1]-8).toFixed(1)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
+            return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
         }).join('');
-        const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="218" text-anchor="middle" fill="#9db2ce" font-size="9">'+period.label+'</text>').join('');
-        const legend=names.map((name,index)=>'<span class="team-class-line-legend-item"><i style="background:'+linePalette[index%linePalette.length]+'"></i>'+safe(name)+'</span>').join('');
+        const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="218" text-anchor="middle" fill="#9db2ce" font-size="10">'+period.label+'</text>').join('');
+        const legend=names.map(name=>'<span class="team-class-line-legend-item"><img class="team-class-line-class-icon" src="'+safe(classFile(name))+'" alt="" title="'+safe(name)+'" style="filter:'+classFilter(name)+'"><b>'+safe(name)+'</b></span>').join('');
         return '<div class="team-class-analytics-grid">'+
             '<section class="team-class-radar-card"><h3>USO DE CADA CLASSE</h3>'+
-            '<svg class="team-class-radar-svg" viewBox="0 0 240 190" role="img" aria-label="Radar de picks por classe">'+radarGrid+radarAxes+
+            '<svg class="team-class-radar-svg" viewBox="0 0 320 280" role="img" aria-label="Radar de picks por classe">'+radarGrid+radarAxes+
             '<polygon points="'+radarData+'" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/>'+
-            '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#68aaff"/></svg>'+
-            '<div class="team-class-radar-legend">'+radarLegend+'</div></section>'+
-            '<section class="team-class-line-card"><h3>CONSTÂNCIA DE USO POR CLASSE</h3><p>Percentual dos picks do time em cada janela; o ícone sobre cada ponto indica o Brawler mais usado daquela classe.</p>'+
+            '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#68aaff"/>'+radarLabels+'</svg></section>'+
+            '<section class="team-class-line-card"><h3>CONSTÂNCIA DE USO POR CLASSE</h3><p>Percentual dos picks do time em cada janela; o ícone sobre cada ponto indica o Brawler mais usado daquela classe. O ícone da classe identifica cada linha.</p>'+
             '<svg class="team-class-line-svg" viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="Constância de uso das classes em sete períodos">'+gridLines+series+xLabels+'</svg>'+
             '<div class="team-class-line-legend">'+legend+'</div></section></div>';
-    })();    let html = `
+    })();
+    let html = `
         <div class="bsc-team-overview-head" style="display:flex; align-items:center; gap:20px; margin-bottom:30px; border-bottom:1px solid var(--borda-destaque); padding-bottom:20px;">
             <img src="${logoUrl}" style="width:80px; height:80px; object-fit:contain; background:var(--bg-cards); border-radius:12px; border:2px solid var(--borda-destaque);" onerror="${teamLogoOnError(time.id_time)}">
             <div>
