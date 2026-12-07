@@ -52,43 +52,65 @@ function addFavoriteControls(){
  bindList('#lista-times-sidebar','team');
  bindList('.bsc-player-card-list','player');
 }
-function dateOf(row){var s=String(row.data_adicao||'');var p=s.split(' '),dmy=(p[0]||'').split('/');if(dmy.length!==3)return 0;return new Date(+dmy[2],+dmy[1]-1,+dmy[0]).getTime()}
 function metaRows(){
  var a=api();if(!a)return [];
- var rows=a.rows({filtered:false}),cut=Date.now()-period*86400000;
- return rows.filter(function(r){var ts=dateOf(r);return ts&&ts>=cut&&r.pick&&String(r.pick).toLowerCase()!=='buzz lightyear'&&String(r.pick).toLowerCase()!=='buzzlightyear'});
+ var cut=new Date(Date.now()-period*86400000).toISOString().slice(0,10);
+ return a.rows({filtered:false,from:cut});
 }
+function iconBrawler(name){var src=brawlerIcon(name);return '<img class="bsc-meta-icon bsc-meta-brawler" src="'+esc(src)+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=\\'brawlers/default.png\\'">'}
+function teamIcon(id){var safe=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'')||'unknow';return '<img class="bsc-meta-icon bsc-meta-team" src="element/teams/'+esc(safe)+'.png" alt="" loading="lazy" onerror="this.onerror=null;this.src=\\'element/teams/unknow.png\\'">'}
+function playerIcon(tag,name){return w.BSC_PLAYER_AVATAR?w.BSC_PLAYER_AVATAR(tag,name):'<span class="bsc-meta-player-fallback">'+esc(String(name||tag||'?').charAt(0).toUpperCase())+'</span>'}
 function buildMeta(){
  var host=$('#conteudo-meta');if(!host)return;
- var old=$('#bsc-meta-period-panel');if(old)old.remove();var oldBottom=$('.bsc-meta-bottom-grid');if(oldBottom)oldBottom.remove();
- var rows=metaRows(),games={},by={},first={},last={},maps={},teams={},players={};
- rows.forEach(function(r){
-  var id=String(r.id_partida||''),team=String(r.id_time||r.nome_time||'');if(!id||!team)return;
-  var game=games[id]||(games[id]={teams:{},map:String(r.mapa||'—')});
-  var side=game.teams[team]||(game.teams[team]={name:r.nome_time||team,id:r.id_time,rows:[],players:{},win:false});
-  side.rows.push(r);side.win=Number(r.win)===1;
- });
- Object.keys(games).forEach(function(id){
-  var g=games[id],map=maps[g.map]||(maps[g.map]={name:g.map,g:0});map.g++;
-  Object.keys(g.teams).forEach(function(tid){
-   var side=g.teams[tid],t=teams[tid]||(teams[tid]={name:side.name,id:side.id,g:0,w:0});t.g++;if(side.win)t.w++;
-   side.rows.forEach(function(r,index){
-    var name=String(r.pick||''),key=name.toLowerCase(),win=Number(r.win)===1;if(!name)return;
-    var x=by[key]||(by[key]={name:name,p:0,w:0});x.p++;if(win)x.w++;
-    if(index===0){var f=first[key]||(first[key]={name:name,p:0,w:0});f.p++;if(win)f.w++}
-    if(index===2){var l=last[key]||(last[key]={name:name,p:0,w:0});l.p++;if(win)l.w++}
-    var tag=String(r.player_tag||'');if(tag){var p=players[tag]||(players[tag]={tag:tag,name:r.player_name||tag,g:0,w:0});if(!side.players[tag]){side.players[tag]=true;p.g++;if(side.win)p.w++}}
+ var old=$('#bsc-meta-period-panel');if(old)old.remove();
+ var oldBottom=$('.bsc-meta-bottom-grid');if(oldBottom)oldBottom.remove();
+ var a=api();if(!a||typeof a.sets!=='function')return;
+ var cut=new Date(Date.now()-period*86400000).toISOString().slice(0,10),opts={filtered:false,from:cut};
+ var sets=a.sets(opts)||[],order=typeof a.getPickOrderAnalysis==='function'?a.getPickOrderAnalysis(opts):{brawlers:[]};
+ var teams={},maps={},players={},freq={};
+ sets.forEach(function(set){
+  var map=maps[set.map]||(maps[set.map]={name:set.map,g:0});map.g++;
+  [set.teamA,set.teamB].forEach(function(side){
+   if(!side)return;
+   var t=teams[side.id]||(teams[side.id]={id:side.id,name:side.name,g:0,w:0});t.g++;if(set.winner===side.id)t.w++;
+   var seen={};
+   (side.rows||[]).forEach(function(r){
+    var tag=String(r.player_tag||r.tag||'').toUpperCase();if(!tag||seen[tag])return;seen[tag]=1;
+    var p=players[tag]||(players[tag]={tag:tag,name:r.player_name||tag,g:0,w:0,p:0});p.g++;if(set.winner===side.id)p.w++;if(r.pick&&String(r.pick).toLowerCase()!=='buzzlightyear')p.p++;
    });
   });
+  [set.teamA,set.teamB].forEach(function(side){(side&&side.rows||[]).forEach(function(r){var n=String(r.pick||'').trim();if(!n||n.toLowerCase()==='buzzlightyear')return;var k=n.toLowerCase(),x=freq[k]||(freq[k]={name:n,p:0,w:0});x.p++;if(Number(r.win)===1)x.w++;});});
  });
- function list(obj,sort,min){return Object.keys(obj).map(function(k){var x=obj[k];return Object.assign({},x,{wr:x.p?100*x.w/x.p:x.g?100*x.w/x.g:0})}).filter(function(x){return !min||x.g>=min}).sort(sort).slice(0,5)}
- var bestFirst=list(first,function(a,b){return b.wr-a.wr||b.p-a.p},2),bestLast=list(last,function(a,b){return b.wr-a.wr||b.p-a.p},2);
- var bestPicks=list(by,function(a,b){return b.wr-a.wr||b.p-a.p},3),frequent=list(by,function(a,b){return b.p-a.p});
- var bestTeams=list(teams,function(a,b){return b.wr-a.wr||b.g-a.g},3),mostMaps=list(maps,function(a,b){return b.g-a.g}),bestPlayers=list(players,function(a,b){return b.wr-a.wr||b.g-a.g},3);
- function table(title,arr,metric,extra){return '<section class="bsc-meta-mini"><h4>'+title+'</h4><table><thead><tr><th>Nome</th><th>'+metric+'</th><th>'+extra+'</th></tr></thead><tbody>'+(arr.length?arr.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(metric==='WR'?x.wr.toFixed(1)+'%':metric==='Picks'?x.p+' picks':x.g+' games')+'</td><td>'+esc(extra==='Amostra'?x.p+' picks':extra==='WR'?x.wr.toFixed(1)+'%':extra==='Games'?x.g+' games':'')+'</td></tr>'}).join(''):'<tr><td colspan="3">Sem amostra suficiente</td></tr>')+'</tbody></table></section>'}
- var wrap=d.createElement('section');wrap.id='bsc-meta-period-panel';wrap.innerHTML='<header><div><small>RECORTE TEMPORAL</small><h3>META · ÚLTIMOS '+period+' DIAS</h3></div><div class="bsc-meta-period-buttons"><button data-days="7">7 dias</button><button data-days="15">15 dias</button><button data-days="30">30 dias</button></div></header><div class="bsc-meta-period-grid">'+table('Melhores First Pick',bestFirst,'WR','Amostra')+table('Melhores Last Pick',bestLast,'WR','Amostra')+table('Melhores picks',bestPicks,'WR','Amostra')+table('Picks frequentes',frequent,'Picks','WR')+'</div>';
- host.insertBefore(wrap,host.firstChild);
- var bottom=d.createElement('section');bottom.className='bsc-meta-bottom-grid';bottom.innerHTML=table('5 melhores times',bestTeams,'WR','Games')+table('5 mapas mais jogados',mostMaps,'Games','')+table('5 melhores players',bestPlayers,'WR','Games');host.appendChild(bottom);
+ function rank(list,metric,min){return (list||[]).filter(function(x){return Number(x[metric]||0)>=min}).slice().sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks}).slice(0,5)}
+ var first=rank(order.brawlers.filter(function(x){return x.firstPicks>0}).map(function(x){return {name:x.brawler,winRate:Number(x.firstWinRate),picks:x.firstPicks}}),'picks',2);
+ var last=rank(order.brawlers.filter(function(x){return x.lastPicks>0}).map(function(x){return {name:x.brawler,winRate:Number(x.lastWinRate),picks:x.lastPicks}}),'picks',2);
+ var best=Object.keys(freq).map(function(k){var x=freq[k];return {name:x.name,picks:x.p,winRate:x.p?100*x.w/x.p:0}}).filter(function(x){return x.picks>=3}).sort(function(x,y){return y.winRate-x.winRate||y.picks-x.picks}).slice(0,5);
+ var frequent=Object.keys(freq).map(function(k){var x=freq[k];return {name:x.name,picks:x.p,winRate:x.p?100*x.w/x.p:0}}).sort(function(x,y){return y.picks-x.picks}).slice(0,5);
+ var bestTeams=Object.keys(teams).map(function(k){var x=teams[k];return {id:x.id,name:x.name,g:x.g,wr:x.g?100*x.w/x.g:0}}).filter(function(x){return x.g>=3}).sort(function(x,y){return y.wr-x.wr||y.g-x.g}).slice(0,5);
+ var topMaps=Object.keys(maps).map(function(k){return maps[k]}).sort(function(x,y){return y.g-x.g}).slice(0,5);
+ var topPlayers=Object.keys(players).map(function(k){var x=players[k];return {tag:x.tag,name:x.name,g:x.g,wr:x.g?100*x.w/x.g:0}}).filter(function(x){return x.g>=3}).sort(function(x,y){return y.wr-x.wr||y.g-x.g}).slice(0,5);
+ function table(title,arr,kind,metric,extra){
+  return '<section class="bsc-meta-mini"><h4>'+title+'</h4><table><thead><tr><th>Nome</th><th>'+metric+'</th><th>'+extra+'</th></tr></thead><tbody>'+(arr.length?arr.map(function(x){
+   var icon=kind==='brawler'?iconBrawler(x.name):kind==='team'?teamIcon(x.id):kind==='player'?playerIcon(x.tag,x.name):'';
+   var value=metric==='WR'?Number(x.wr||x.winRate||0).toFixed(1)+'%':metric==='Picks'?x.picks+' picks':x.g+' games';
+   var detail=extra==='Amostra'?x.picks+' picks':extra==='WR'?Number(x.wr||x.winRate||0).toFixed(1)+'%':extra==='Games'?x.g+' games':'';
+   return '<tr><td><span class="bsc-meta-name">'+icon+'<span>'+esc(x.name)+'</span></span></td><td>'+esc(value)+'</td><td>'+esc(detail)+'</td></tr>';
+  }).join(''):'<tr><td colspan="3">Sem dados suficientes neste período</td></tr>')+'</tbody></table></section>';
+ }
+ var wrap=d.createElement('section');wrap.id='bsc-meta-period-panel';
+ wrap.innerHTML='<header><div><small>DESEMPENHO RECENTE</small><h3>META · ÚLTIMOS '+period+' DIAS</h3><p>'+sets.length+' partidas válidas no período</p></div><div class="bsc-meta-period-buttons"><button data-days="7">7 dias</button><button data-days="15">15 dias</button><button data-days="30">30 dias</button></div></header><div class="bsc-meta-period-grid">'+
+ table('Melhores First Pick',first,'brawler','WR','Amostra')+
+ table('Melhores Last Pick',last,'brawler','WR','Amostra')+
+ table('Melhores picks',best,'brawler','WR','Amostra')+
+ table('Picks frequentes',frequent,'brawler','Picks','WR')+'</div>';
+ var bottom=d.createElement('section');bottom.className='bsc-meta-bottom-grid';
+ bottom.innerHTML=table('5 melhores times',bestTeams,'team','WR','Games')+
+ table('5 mapas mais jogados',topMaps.map(function(x){return {name:x.name,g:x.g}}),'map','Games','')+
+ table('5 melhores players',topPlayers,'player','WR','Games');
+ // O bloco fica imediatamente abaixo da tabela ALL MODES/ALL MAPS (GERAL).
+ var allMaps=$('#modo-content-allmaps',host);
+ if(allMaps&&allMaps.parentNode){allMaps.insertAdjacentElement('afterend',wrap);wrap.insertAdjacentElement('afterend',bottom);}
+ else{host.appendChild(wrap);host.appendChild(bottom);}
  wrap.querySelectorAll('[data-days]').forEach(function(btn){btn.classList.toggle('active',Number(btn.dataset.days)===period);btn.onclick=function(){period=Number(btn.dataset.days);buildMeta()}});
 }
 function loadEvents(){return fetch(EVENTS+'?v=20261207',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){events=Array.isArray(j.events)?j.events:[];return events}).catch(function(){events=[];return events})}
