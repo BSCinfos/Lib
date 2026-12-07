@@ -53,6 +53,36 @@ ARQUIVO_BRUTO = "historico_bruto.csv"
 ARQUIVO_BANS = "bans_matcherino.csv"
 ARQUIVO_ROSTERS = "rosters.json"
 
+ARQUIVO_TIMES_PRIVADOS = "times_privados.json"
+ARQUIVO_HISTORICO_PRIVADOS = "historico_bruto_privados.csv"
+COLUNAS_PICKS_PRIVADOS = COLUNAS_PICKS + ["owner_time"]
+
+def carregar_times_privados():
+    tags, times = {}, []
+    if not os.path.exists(ARQUIVO_TIMES_PRIVADOS):
+        print(f"[PRIVADOS] {ARQUIVO_TIMES_PRIVADOS} não encontrado.")
+        return tags, times
+    with open(ARQUIVO_TIMES_PRIVADOS, "r", encoding="utf-8") as arquivo:
+        dados = json.load(arquivo)
+    for time_info in dados.get("times", []):
+        nome = str(time_info.get("nome") or time_info.get("nome_time") or "Time privado").strip()
+        time_id = str(time_info.get("id") or time_info.get("id_time") or nome).strip()
+        owner = str(time_info.get("owner") or "").strip()
+        regiao = str(time_info.get("regiao") or "SA").upper()
+        roster = time_info.get("roster") or time_info.get("jogadores") or []
+        time_tags = []
+        for jogador in roster:
+            tag = str(jogador.get("tag") if isinstance(jogador, dict) else jogador).strip().upper()
+            if tag and not tag.startswith("#"):
+                tag = "#" + tag
+            if tag:
+                tags[tag] = {"id_time": time_id, "nome_time": nome, "regiao": regiao, "owner_time": owner}
+                time_tags.append(tag)
+        times.append({"id": time_id, "nome": nome, "owner": owner, "regiao": regiao, "tags": time_tags})
+    print(f"[PRIVADOS] {len(times)} time(s), {len(tags)} jogador(es) carregados.")
+    return tags, times
+
+
 COLUNAS_PICKS = ["id_partida", "regiao", "id_players", "name_players", "pick", "win", "win_rate", "modo", "mapa", "data_adicao", "player_tag", "player_name", "id_time", "nome_time", "tipo"]
 COLUNAS_REMOVIDAS = ["gadget", "star_power", "gadget_image", "star_power_image"]  # removidas do gerador
 COLUNAS_BANS = ["id_partida", "regiao", "mapa", "modo", "id_time", "nome_time", "brawler_banido", "data_adicao", "tipo"]
@@ -703,9 +733,11 @@ def minerar_dados(forcar=False):
                     except Exception as e:
                         print(f"Erro Matcherino {t_id}: {e}")
 
+    tags_privados, times_privados = carregar_times_privados()
+    MAPEAMENTO_PLAYERS.update(tags_privados)
     TAG_PARA_REGIAO = {t: i.get("regiao", "SA") for t, i in MAPEAMENTO_PLAYERS.items()}
 
-    ids_registrados, ids_bans = set(), set()
+    ids_registrados, ids_bans, ids_privados = set(), set(), set()
     assinaturas_registradas = {}
     if os.path.exists(ARQUIVO_BRUTO):
         try:
@@ -739,13 +771,18 @@ def minerar_dados(forcar=False):
         except Exception as erro:
             print(f"[HISTÓRICO] Não foi possível reconstruir as assinaturas existentes: {erro}")
 
+    if os.path.exists(ARQUIVO_HISTORICO_PRIVADOS):
+        df_priv_existente = pd.read_csv(ARQUIVO_HISTORICO_PRIVADOS, dtype=str).fillna("")
+        if "id_partida" in df_priv_existente.columns:
+            ids_privados = set(df_priv_existente["id_partida"].dropna().astype(str).unique())
+
     if os.path.exists(ARQUIVO_BANS):
         try:
             dfb = pd.read_csv(ARQUIVO_BANS)
             if "id_partida" in dfb.columns: ids_bans = set(dfb["id_partida"].dropna().astype(str).unique())
         except: pass
 
-    novas_picks, novos_bans = [], []
+    novas_picks, novas_picks_privados, novos_bans = [], [], []
     resultados_verificados = {}
     resultados_conflitantes = set()
     nicks_atuais = {}
@@ -931,18 +968,25 @@ def minerar_dados(forcar=False):
                         t1_id, t1_nome = MAPEAMENTO_PLAYERS[p['tag']]["id_time"], MAPEAMENTO_PLAYERS[p['tag']]["nome_time"]
                         break
 
-                if pid not in ids_registrados:
+                partida_privada = any(str(t).strip().upper() in tags_privados for t in tags_list)
+                ids_destino = ids_privados if partida_privada else ids_registrados
+                if pid not in ids_destino:
                     stats['items_novos'] += 1
                     stats_jogadores[tag_busca]['novas'] += 1
                     for i in range(6):
                         venceu = 1 if str(tags_list[i]).strip().upper() in set(tags_vencedoras) else 0
                         id_t, nm_t = (t0_id, t0_nome) if i < 3 else (t1_id, t1_nome)
-                        novas_picks.append([
+                        linha = [
                             pid, reg_final, ";".join(tags_list), ";".join(nicks_list),
                             brawlers_list[i], venceu, f"{venceu*100}.0%", modo, mapa,
                             momento, tags_list[i], nicks_list[i], id_t, nm_t, tipo_final
-                        ])
-                    ids_registrados.add(pid)
+                        ]
+                        if partida_privada:
+                            owner = next((tags_privados[t]["owner_time"] for t in tags_list if str(t).strip().upper() in tags_privados), "")
+                            novas_picks_privados.append(linha + [owner])
+                        else:
+                            novas_picks.append(linha)
+                    ids_destino.add(pid)
                 else:
                     stats['items_ja_existentes'] += 1
                     stats_jogadores[tag_busca]['existentes'] += 1
@@ -993,6 +1037,29 @@ def minerar_dados(forcar=False):
         df_p = pd.DataFrame(novas_picks, columns=COLUNAS_PICKS)
         df_p.to_csv(ARQUIVO_BRUTO, mode='a', header=not os.path.exists(ARQUIVO_BRUTO), index=False)
         print(f"Salvo: {len(df_p)//6} jogos no {ARQUIVO_BRUTO}")
+
+    if novas_picks_privados:
+        df_novas_privadas = pd.DataFrame(novas_picks_privados, columns=COLUNAS_PICKS_PRIVADOS)
+        if os.path.exists(ARQUIVO_HISTORICO_PRIVADOS):
+            df_antigo_privado = pd.read_csv(ARQUIVO_HISTORICO_PRIVADOS, dtype=str).fillna("")
+            for coluna in COLUNAS_PICKS_PRIVADOS:
+                if coluna not in df_antigo_privado.columns:
+                    df_antigo_privado[coluna] = ""
+            df_novas_privadas = pd.concat([df_antigo_privado[COLUNAS_PICKS_PRIVADOS], df_novas_privadas], ignore_index=True)
+        df_novas_privadas = df_novas_privadas.drop_duplicates(subset=["id_partida", "player_tag"], keep="first")
+        temporario_privado = ARQUIVO_HISTORICO_PRIVADOS + ".tmp"
+        df_novas_privadas.to_csv(temporario_privado, index=False)
+        os.replace(temporario_privado, ARQUIVO_HISTORICO_PRIVADOS)
+        print(f"[PRIVADOS] Histórico atualizado: {len(novas_picks_privados)//6} partida(s) nova(s).")
+
+    if os.path.exists(ARQUIVO_HISTORICO_PRIVADOS):
+        df_relatorio_privado = pd.read_csv(ARQUIVO_HISTORICO_PRIVADOS, dtype=str).fillna("")
+        print("\\n========== RELATÓRIO DOS TIMES PRIVADOS ==========")
+        for time_info in times_privados:
+            partidas_time = df_relatorio_privado[df_relatorio_privado["player_tag"].astype(str).str.upper().isin(set(time_info["tags"]))]["id_partida"].nunique()
+            print(f"{time_info['nome']} | Owner: {time_info['owner'] or 'não informado'} | Região: {time_info['regiao']} | Roster atual: {len(time_info['tags'])} | Partidas coletadas: {partidas_time}")
+        print(f"[PRIVADOS] Total: {df_relatorio_privado['id_partida'].nunique()} partidas, {len(df_relatorio_privado)} linhas.")
+        print("===================================================")
 
     # Corrige partidas já existentes quando a API fornece uma observação válida.
     # Se jogadores consultados produzirem vencedores diferentes para o mesmo ID,
