@@ -2312,8 +2312,11 @@ function resumoVisualScrim(scrim) {
         var playerPhoto=null;
         try{playerPhoto=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starPlayer.tag,starPlayer.name);}catch(e){}
         var playerName=String(starPlayer.name||starPlayer.tag||'Player').replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});
-        var playerImage=playerPhoto&&playerPhoto.image?'<img src="'+String(playerPhoto.image).replace(/["<>]/g,'')+'" alt="'+playerName+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span class="scrim-player-avatar scrim-player-initial" data-bsc-remote-photo-tag="'+String(starPlayer.tag||'').replace(/["<>]/g,'')+'" data-bsc-remote-photo-name="'+playerName+'">'+playerName.charAt(0).toUpperCase()+'</span>';
-        starPlayerHtml='<span class="scrim-star-player" style="display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;min-width:72px;">'+playerImage.replace('<img ','<img style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #f4c542;" ').replace('<span ','<span style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25364d;border:2px solid #f4c542;" ')+'<b style="font-size:11px;">'+playerName+'</b><small>'+starPlayer.count+'×</small></span>';
+        var safeStarTag=String(starPlayer.tag||'').replace(/["<>]/g,'');
+        var playerImage=playerPhoto&&playerPhoto.image
+            ?'<img class="scrim-star-player-avatar" src="'+String(playerPhoto.image).replace(/["<>]/g,'')+'" alt="'+playerName+'" loading="lazy" onerror="this.style.display=\'none\'">'
+            :'<span class="scrim-star-player-avatar scrim-star-player-initial" data-bsc-remote-photo-tag="'+safeStarTag+'" data-bsc-remote-photo-name="'+playerName+'">'+playerName.charAt(0).toUpperCase()+'</span>';
+        starPlayerHtml='<span class="scrim-star-player">'+playerImage+'<span class="scrim-star-player-info"><b>'+playerName+'</b><small>'+starPlayer.count+'× STAR PLAYER</small></span></span>';
     }
     var maisPickado=listaBrawlers.slice().sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);})[0]||null;
     var candidatosWR=listaBrawlers.filter(function(x){return x.picks>=2;});
@@ -2484,9 +2487,11 @@ function renderizarListaScrims(scrimsOriginais) {
           '<div class="scrim-stats-strip">'+
             '<div class="scrim-stat-games"><div class="scrim-stat-count"><strong>'+resumo.partidas+'</strong><small>PARTIDAS</small></div><div class="scrim-stat-count scrim-stat-count-sets"><strong>'+resumo.sets+'</strong><small>SETS</small></div></div>'+
             '<div class="scrim-stat-modes"><small>MODOS</small><div class="scrim-stat-mode-list">'+resumo.modesHtml+'</div></div>'+
-            '<div class="scrim-stat-highlight"><small>MAIOR WR</small>'+resumo.bestWR+'</div>'+
-            '<div class="scrim-stat-highlight"><small>STAR PLAYER</small>'+resumo.starPlayer+'</div>'+
-            '<div class="scrim-stat-highlight"><small>MAIS PICKADO</small>'+resumo.mostPicked+'</div>'+
+            '<div class="scrim-stat-featured">'+
+              '<div class="scrim-stat-highlight"><small>MAIOR WR</small>'+resumo.bestWR+'</div>'+
+              '<div class="scrim-stat-highlight"><small>MAIS PICKADO</small>'+resumo.mostPicked+'</div>'+
+              '<div class="scrim-stat-highlight"><small>STARR PLAYER</small>'+resumo.starPlayer+'</div>'+
+            '</div>'+
           '</div>'+
           '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Sets: '+resumo.sets+'</b></div>';
         div.onclick=function(){renderizarDetalheScrim(scrim);};
