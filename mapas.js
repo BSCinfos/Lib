@@ -750,6 +750,11 @@
     renderizarSidebarMapas();
   }
 
+  // O radar depende do catálogo de classes carregado de forma assíncrona.
+  window.addEventListener("bsc:class-ready", () => {
+    if (mapaSelecionado) renderizarDetalhesMapa(mapaSelecionado.modo, mapaSelecionado.mapa);
+  });
+
   function instalarIntegracaoComApp() {
     /* * processarDadosGlobais já existe no app.js. * Envolvemos a função sem apagar a original. */
     if (
