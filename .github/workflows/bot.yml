@@ -110,6 +110,10 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py descriptografar
 
+      - name: Abrindo histórico privado protegido
+        if: steps.gate.outputs.run == 'true'
+        run: python proteger_dados.py descriptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
+
       - name: Rodando o Gerador (Bot)
         if: steps.gate.outputs.run == 'true'
         shell: bash
@@ -120,6 +124,10 @@ jobs:
           else
             python -u gerador.py
           fi
+
+      - name: Protegendo histórico privado
+        if: steps.gate.outputs.run == 'true'
+        run: python proteger_dados.py criptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
 
       - name: Protegendo o histórico novamente
         if: steps.gate.outputs.run == 'true'
@@ -145,7 +153,7 @@ jobs:
           # Guardamos a saída desta leitura para poder reaplicá-la sobre a main
           # mais recente se outro bot/commit publicar dados enquanto esta execução roda.
           mkdir -p /tmp/bscinfos-bot
-          cp historico_bruto.csv /tmp/bscinfos-bot/historico_gerado.csv
+          cp historico_bruto.csv /tmp/bscinfos-bot/historico_gerado.csv\n          cp historico_bruto_privados.csv /tmp/bscinfos-bot/historico_privados_gerado.csv
           cp status_bot.json /tmp/bscinfos-bot/status_gerado.json
           trap 'rm -f historico_bruto.csv historico_bruto.csv.tmp' EXIT
 
@@ -236,6 +244,18 @@ jobs:
           else:
               print("[HISTÓRICO] Nenhuma linha nova/corrigida; mantendo o arquivo criptografado remoto.")
 
+          # Mescla o histórico privado em separado, mantendo-o fora do histórico público.
+          privado_atual = pd.read_csv("historico_bruto_privados.csv", dtype=str, keep_default_na=False)
+          privado_novo = pd.read_csv("/tmp/bscinfos-bot/historico_privados_gerado.csv", dtype=str, keep_default_na=False)
+          cols_priv = list(dict.fromkeys(list(privado_atual.columns) + list(privado_novo.columns)))
+          privado_atual = privado_atual.reindex(columns=cols_priv, fill_value="").fillna("").astype(str)
+          privado_novo = privado_novo.reindex(columns=cols_priv, fill_value="").fillna("").astype(str)
+          privado_final = pd.concat([privado_atual, privado_novo], ignore_index=True)
+          if "id_partida" in privado_final.columns and "player_tag" in privado_final.columns:
+              privado_final = privado_final.drop_duplicates(subset=["id_partida", "player_tag"], keep="first")
+          privado_final.to_csv("historico_bruto_privados.csv", index=False)
+          print(f"[PRIVADOS] Sincronizado: {privado_final['id_partida'].nunique() if 'id_partida' in privado_final.columns else len(privado_final)} partidas.")
+
           # O status mais recente controla também a rotação correta das API Keys.
           if leitura_local_mais_nova:
               status_path.write_text(
@@ -255,7 +275,7 @@ jobs:
 
             # O CSV puro está ignorado e nunca é adicionado. Não use git add api/
             # porque outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc rosters.json status_bot.json api/found_players.json
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
