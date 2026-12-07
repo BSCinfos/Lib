@@ -215,11 +215,12 @@ function brawlerCharts(force){
   var examples=[],seen={};
   (item.examples||[]).forEach(function(ex){var id=String(ex&&(ex.seriesId||ex.id)||'');if(ex&&ex.seriesCompleted!==false&&id&&!seen[id]&&examples.length<3){seen[id]=1;examples.push(ex);}});
   var photoAvatar=function(player){
-   var tag=String(player&&player.tag||'').trim().toUpperCase(),rowName=String(player&&player.name||'').trim(),photo=null;
+   var tag=String(player&&player.tag||'').trim().toUpperCase(),rowName=String(player&&player.name||'').trim(),photo=null,avatar='';
    try{photo=w.BSC_PLAYER_PHOTO_FOR&&w.BSC_PLAYER_PHOTO_FOR(tag,rowName)}catch(e){}
-   var name=rowName&&rowName!==tag?rowName:String(photo&&photo.name||rowName||tag||'Player'),initial=esc((name.trim().charAt(0)||'?').toUpperCase());
-   var image=photo&&photo.image?'<img src="'+esc(String(photo.image).replace(/["<>]/g,''))+'" alt="'+esc(name)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">':'';
-   return '<span class="bsc-brawler-example-player">'+image+'<i'+(image?' style="display:none"':' data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name)+'"')+'>'+initial+'</i><small>'+esc(name)+'</small></span>';
+   var name=rowName&&rowName!==tag?rowName:String(photo&&photo.name||rowName||tag||'Player');
+   try{avatar=w.BSC_PLAYER_AVATAR?w.BSC_PLAYER_AVATAR(tag,name):''}catch(e){}
+   if(!avatar){var initial=esc((name.trim().charAt(0)||'?').toUpperCase());avatar='<span class="bsc-player-avatar-fallback">'+initial+'</span>';}
+   return '<span class="bsc-brawler-example-player">'+avatar+'<small>'+esc(name)+'</small></span>';
   };
   var pin=function(name){return '<img class="bsc-pin-image bsc-example-brawler-pin" src="'+esc(brawlerIcon(name))+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy">';};
   var side=function(name,id,players){
