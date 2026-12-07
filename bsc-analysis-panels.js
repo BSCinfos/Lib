@@ -231,16 +231,20 @@
     var values=items.map(function(x,i){return point((x.picks||0)/max,i).map(function(v){return v.toFixed(1);}).join(',');}).join(' ');
     var labels=items.map(function(x,i){
       var q=point(1.35,i),anchor=q[0]<cx-12?'end':q[0]>cx+12?'start':'middle';
-      var icon='';try{icon=api&&typeof api.classIcon==='function'?api.classIcon(x.name):'';}catch(_){}
-      var image=icon?'<image href="'+esc(icon)+'" x="'+(q[0]-8).toFixed(1)+'" y="'+(q[1]-8).toFixed(1)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet"/>' :'';
-      return image+'<text x="'+q[0].toFixed(1)+'" y="'+(q[1]+16).toFixed(1)+'" text-anchor="'+anchor+'" fill="#c9d9ed" font-size="9" font-weight="800">'+esc(x.name)+'</text>';
+      var classIcon='',topBrawler=(x.brawlers||[]).slice().sort(function(a,b){return b.picks-a.picks||a.brawler.localeCompare(b.brawler);})[0],pin='';
+      try{classIcon=api&&typeof api.classIcon==='function'?api.classIcon(x.name):'';}catch(_){}
+      try{pin=topBrawler&&api&&typeof api.pin==='function'?api.pin(topBrawler.brawler):'';}catch(_){}
+      var icons=(classIcon?'<image href="'+esc(classIcon)+'" x="'+(q[0]-19).toFixed(1)+'" y="'+(q[1]-10).toFixed(1)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>':'')+
+        (pin?'<image href="'+esc(pin)+'" x="'+(q[0]+1).toFixed(1)+'" y="'+(q[1]-10).toFixed(1)+'" width="19" height="19" preserveAspectRatio="xMidYMid meet"><title>'+esc(topBrawler.brawler)+'</title></image>':'');
+      return icons+'<text x="'+q[0].toFixed(1)+'" y="'+(q[1]+18).toFixed(1)+'" text-anchor="'+anchor+'" fill="#c9d9ed" font-size="9" font-weight="800">'+esc(x.name)+'</text>'+
+        '<text x="'+q[0].toFixed(1)+'" y="'+(q[1]+30).toFixed(1)+'" text-anchor="'+anchor+'" fill="#8fb5df" font-size="8" font-weight="750">'+fmt(x.picks)+' picks</text>';
     }).join('');
     var bars=items.map(function(x){
       var width=Math.max(2,(x.picks/max)*100),wr=Number(x.winRate)||0,pr=Number(x.pickRate)||0,icon='';
       try{icon=api&&typeof api.classIcon==='function'?api.classIcon(x.name):'';}catch(_){}
       return '<div class="bsc-player-class-bar-row">'+(icon?'<img src="'+esc(icon)+'" alt="" loading="lazy">':'')+'<span>'+esc(x.name)+'</span><i><b style="width:'+width.toFixed(1)+'%"></b></i><strong>'+fmt(x.picks)+'</strong><small>'+pr.toFixed(1)+'% PR · '+wr.toFixed(1)+'% WR</small></div>';
     }).join('');
-    return '<section class="bsc-analysis-panel bsc-player-panel-wide bsc-player-class-analytics"><h3>USO POR CLASSE</h3><div class="bsc-player-class-chart-grid"><div class="bsc-player-class-radar"><h4>RADAR DE CLASSES</h4><svg viewBox="0 0 300 245" role="img" aria-label="Distribuição de picks por classe">'+grid+axes+'<polygon points="'+values+'" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/><circle cx="'+cx+'" cy="'+cy+'" r="2.5" fill="#68aaff"/>'+labels+'</svg></div><div class="bsc-player-class-bars"><h4>PICKS E WIN RATE POR CLASSE</h4>'+bars+'</div></div></section>';
+    return '<section class="bsc-analysis-panel bsc-player-panel-wide bsc-player-class-analytics"><h3>USO POR CLASSE</h3><div class="bsc-player-class-chart-grid"><div class="bsc-player-class-radar"><h4>RADAR DE CLASSES</h4><svg viewBox="0 0 300 270" role="img" aria-label="Distribuição de picks por classe">'+grid+axes+'<polygon points="'+values+'" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/><circle cx="'+cx+'" cy="'+cy+'" r="2.5" fill="#68aaff"/>'+labels+'</svg></div><div class="bsc-player-class-bars"><h4>PICKS E WIN RATE POR CLASSE</h4>'+bars+'</div></div></section>';
   }
   function playerProfileMarkup(p){
     var photo=photoFor(p.tag);
