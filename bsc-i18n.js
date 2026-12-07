@@ -134,6 +134,20 @@
     'Placar': ['Placar', 'Score', 'Score', 'Marcador', 'Score', 'Stand', 'スコア']
   };
 
+  // ---- Competitive Hub ----
+  ROWS['Competitive Hub'] = ['Competitive Hub','Competitive Hub','Competitive Hub','Centro competitivo','Centre compétitif','Wettkampfzentrum','競技ハブ'];
+  ROWS['ANÁLISES'] = ['ANÁLISES','ANALYTICS','ANALYTICS','ANÁLISIS','ANALYSES','ANALYSEN','分析'];
+  ROWS['FAVORITOS'] = ['FAVORITOS','FAVOURITES','FAVORITES','FAVORITOS','FAVORIS','FAVORITEN','お気に入り'];
+  ROWS['CALENDÁRIO'] = ['CALENDÁRIO','CALENDAR','CALENDAR','CALENDARIO','CALENDRIER','KALENDER','カレンダー'];
+  ROWS['Desempenho dos jogadores'] = ['Desempenho dos jogadores','Player performance','Player performance','Rendimiento de jugadores','Performance des joueurs','Spielerleistung','プレイヤー成績'];
+  ROWS['Evolução semanal do META'] = ['Evolução semanal do META','Weekly META evolution','Weekly META evolution','Evolución semanal del META','Évolution hebdomadaire de la META','Wöchentliche META-Entwicklung','週ごとのメタ推移'];
+  ROWS['Calendário competitivo'] = ['Calendário competitivo','Competitive calendar','Competitive calendar','Calendario competitivo','Calendrier compétitif','Wettkampfkalender','大会カレンダー'];
+  ROWS['First Pick / Last Pick'] = ['First Pick / Last Pick','First Pick / Last Pick','First Pick / Last Pick','First Pick / Last Pick','First Pick / Last Pick','First Pick / Last Pick','ファーストピック / ラストピック'];
+  ROWS['Times favoritos'] = ['Times favoritos','Favourite teams','Favorite teams','Equipos favoritos','Équipes favorites','Lieblingsteams','お気に入りチーム'];
+  ROWS['Brawlers favoritos'] = ['Brawlers favoritos','Favourite Brawlers','Favorite Brawlers','Brawlers favoritos','Brawlers favoris','Lieblings-Brawler','お気に入りブロウラー'];
+  ROWS['Seus favoritos e alertas'] = ['Seus favoritos e alertas','Your favourites and alerts','Your favorites and alerts','Tus favoritos y alertas','Vos favoris et alertes','Deine Favoriten und Benachrichtigungen','お気に入りと通知'];
+  ROWS['Ativar alertas neste navegador'] = ['Ativar alertas neste navegador','Enable alerts in this browser','Enable alerts in this browser','Activar alertas en este navegador','Activer les alertes dans ce navigateur','Benachrichtigungen in diesem Browser aktivieren','このブラウザーで通知を有効にする'];
+  ROWS['Criar campeonato'] = ['Criar campeonato','Create championship','Create championship','Crear campeonato','Créer un championnat','Meisterschaft erstellen','大会を作成'];
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
