@@ -634,7 +634,7 @@
     if(!target)return Promise.resolve(null);
     var overviewRows=kind==='player'?playerRows(options):rows(options);
     return buildSetsAsync(overviewRows).then(function(sets){
-      var games=0,wins=0,name=target,teamName='',modeStats={},mapStats={},pickStats={},history=[],trend=[];
+      var games=0,wins=0,totalPicks=0,name=target,teamName='',modeStats={},mapStats={},pickStats={},history=[],trend=[];
       sets.forEach(function(set){
         var own=null,opp=null,ownRows=[];
         if(kind==='player'){
@@ -661,6 +661,7 @@
         mapItem.games++;if(won)mapItem.wins++;
         ownRows.forEach(function(row){
           var pick=text(row.pick);if(!pick||norm(pick)==='buzzlightyear')return;
+          totalPicks++;
           var p=pickStats[norm(pick)]||(pickStats[norm(pick)]={brawler:pick,picks:0,wins:0});
           p.picks++;if(n(row.win)===1)p.wins++;
         });
@@ -672,7 +673,7 @@
       var mapList=Object.keys(mapStats).map(function(k){var x=mapStats[k];x.winRate=pct(x.wins,x.games);return x;}).sort(function(a,b){return b.games-a.games;});
       var pickList=Object.keys(pickStats).map(function(k){var x=pickStats[k];x.winRate=pct(x.wins,x.picks);return x;}).sort(function(a,b){return b.picks-a.picks;}).slice(0,5);
       history.sort(function(a,b){return b.timestamp-a.timestamp;});
-      return {type:kind,id:target,name:name,team:teamName,games:games,wins:wins,losses:games-wins,winRate:pct(wins,games),
+      return {type:kind,id:target,name:name,team:teamName,games:games,wins:wins,losses:games-wins,winRate:pct(wins,games),totalPicks:totalPicks,
         modeStats:modeList,mapStats:mapList,topPicks:pickList,trend:trend.slice(-40),history:history.slice(0,20)};
     });
   }
