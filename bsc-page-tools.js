@@ -259,19 +259,8 @@ function brawlerCharts(force){
   a.getBrawlerAnalysis(name,opts).then(function(data){
    if(current!==request||!host.isConnected)return;
    if(!data){result.innerHTML='<p class="bsc-page-empty">Não há dados para este Brawler.</p>';return;}
-   var maps=(data.maps||[]).slice(0,3).map(function(x){return {
-    label:x.map,mode:x.mode,value:Number(x.winRate)||0,sample:Number(x.picks)||0,
-    wins:Number(x.wins)||0,pickRate:Number(x.pickRate)||0,
-    mapImage:mapIcon(x.map),modeImage:modeIcon(x.mode)
-   };});
-   var mapChart=selectedMap?'':'<article class="bsc-counter-chart bsc-counter-map-chart"><h4>WIN RATE POR MAPA</h4>'+(maps.length?'<div class="bsc-counter-map-cards">'+maps.map(function(x){
-    return '<article class="bsc-counter-map-card">'+
-     '<div class="bsc-counter-map-card-art">'+x.mapImage+
-      '<div class="bsc-counter-map-card-overlay"><span>'+esc(x.label)+'</span>'+x.modeImage+'</div></div>'+
-     '<div class="bsc-counter-map-card-meta"><b>'+fmt(x.sample)+' picks</b><small>'+x.pickRate.toFixed(1)+'% PR</small></div>'+
-     '<div class="bsc-counter-map-card-result"><span>'+esc(String(x.mode||'').toLowerCase())+'</span><b>'+fmt(x.wins)+' vitórias · '+x.value.toFixed(1)+'% WR</b></div>'+
-    '</article>';
-   }).join('')+'</div>':'<p>Sem dados de mapa neste recorte.</p>')+'</article>';
+   // A seção "Win Rate por Mapa" foi retirada deste painel superior.
+   // O detalhamento dos mapas permanece na área inferior da análise do Brawler.
    var counters=data.countersTop||[],countered=data.counteradosTop||[];
    function bars(title,items,flip){
     return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(items.length?items.slice(0,5).map(function(x,index){
@@ -282,7 +271,7 @@ function brawlerCharts(force){
     }).join(''):'<p>Sem amostra suficiente.</p>')+'</article>';
    }
    result.innerHTML='<div class="bsc-brawler-chart-kpis"><span><b>'+fmt(data.totalPicks)+'</b> picks</span><span><b>'+Number(data.winRate||0).toFixed(1)+'%</b> WR</span><span><b>'+fmt(counters.concat(countered).reduce(function(total,x){return total+Number(x.matches||0);},0))+'</b> confrontos</span></div>'+
-    '<div class="bsc-counter-chart-grid '+(selectedMap?'is-map-filtered':'')+'">'+mapChart+bars('BRAWLERS QUE ESTE BRAWLER COUNTERA',counters,false)+bars('BRAWLERS QUE COUNTERAM ESTE BRAWLER',countered,true)+'</div>';
+    '<div class="bsc-counter-chart-grid '+(selectedMap?'is-map-filtered':'')+'">'+bars('BRAWLERS QUE ESTE BRAWLER COUNTERA',counters,false)+bars('BRAWLERS QUE COUNTERAM ESTE BRAWLER',countered,true)+'</div>';
    if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(result);
   }).catch(function(error){console.error('[BSC BRAWLER FILTERS]',error);if(current===request&&host.isConnected)result.innerHTML='<p class="bsc-page-empty">Não foi possível calcular este recorte.</p>';});
  }
