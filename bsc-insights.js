@@ -185,32 +185,12 @@
     'tela-meta': function (r) {
       var tb = topBrawlers(r, 10), mp = ordenar(r.mapas, 'n')[0], md = Object.keys(r.modos).sort(function (a, b) { return r.modos[b] - r.modos[a]; })[0];
       var pk = tb.pick[0], wr = tb.wr[0];
-      var bestModeFor=function(name){
-        var modes=r.brawlerModes[name]||{};
-        return Object.keys(modes).sort(function(a,b){return modes[b]-modes[a]||a.localeCompare(b);})[0]||'';
-      };
-      var table=tb.pick.slice(0,10).map(function(x){
-        var best=bestModeFor(x.k);
-        return '<tr><td>'+brawlerImg(x.k)+' '+esc(x.k)+'</td><td>'+fmt(x.o.p)+'</td><td>'+(best?modoImg(best)+' '+esc(MODO[norm(best)]||best):'—')+'</td><td>'+pct(x.o.w,x.o.p).toFixed(1)+'%</td></tr>';
-      }).join('');
-      var teams=Object.keys(r.tm).map(function(id){return {id:id,o:r.tm[id]};}).filter(function(x){return x.o.s>=3;})
-        .sort(function(a,b){return pct(b.o.w,b.o.s)-pct(a.o.w,a.o.s)||b.o.s-a.o.s;}).slice(0,5);
-      var teamRows=teams.map(function(x){
-        var src='element/teams/'+String(x.id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'')+'.png';
-        return {img:'<img class="ins-img" src="'+esc(src)+'" alt="" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">',nome:x.o.nome,val:pct(x.o.w,x.o.s).toFixed(1)+'% WR · '+fmt(x.o.s)+' picks'};
-      });
-      var maps=ordenar(r.mapas,'n').slice(0,5).map(function(x){
-        var topMode=Object.keys(x.o.modos||{}).sort(function(a,b){return x.o.modos[b]-x.o.modos[a]||a.localeCompare(b);})[0]||x.o.modo||'';
-        return {img:'<img class="ins-img ins-map" src="element/maps/'+norm(x.k)+'.png" alt="" onerror="this.style.visibility=\'hidden\'">'+(topMode?modoImg(topMode):''),nome:x.k,val:fmt(x.o.n)+' partidas'};
-      });
       return '<div class="ins-kpis">' +
         kpi('Games', fmt(r.games)) + kpi('Times', fmt(r.times.size)) + kpi('Players', fmt(r.players.size)) + kpi('Brawlers usados', fmt(Object.keys(r.brawl).length)) +
         kpi('Mais pickado', brawlerMetric(pk), pk ? fmt(pk.o.p) + ' picks' : '') +
         kpi('Maior win rate', brawlerMetric(wr), wr ? pct(wr.o.w, wr.o.p).toFixed(1) + '% · ' + wr.o.p + ' picks' : '') +
         kpi('Mapa mais jogado', mp ? esc(mp.k) : '—', mp ? mp.o.n + ' partidas' : '') +
-        kpi('Modo mais jogado', md ? esc(MODO[norm(md)] || md) : '—', md ? r.modos[md] + ' partidas' : '') + '</div>' +
-        '<div class="ins-meta-lower"><section class="ins-list ins-meta-picks"><h4>TOP BRAWLERS · META</h4><div class="ins-meta-table-wrap"><table><thead><tr><th>BRAWLER</th><th>PICKS</th><th>BEST MODE</th><th>WIN RATE</th></tr></thead><tbody>'+(table||'<tr><td colspan="4">Sem dados no filtro atual.</td></tr>')+'</tbody></table></div></section>' +
-        lista('5 melhores times',teamRows)+' '+lista('5 mapas mais jogados',maps)+'</div>';
+        kpi('Modo mais jogado', md ? esc(MODO[norm(md)] || md) : '—', md ? r.modos[md] + ' partidas' : '') + '</div>';
     },
     'tela-brawlers': function (r) {
       var tb = topBrawlers(r, 10);

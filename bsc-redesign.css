@@ -987,3 +987,193 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){.bsc-player-last-duo-grid,.bsc-h2h-overall-grid{grid-template-columns:1fr}.bsc-h2h-mode-row{grid-template-columns:90px minmax(50px,1fr) 82px;gap:6px}}
 
 .bsc-player-last-duo-grid{grid-column:1/-1;width:100%}
+
+
+/* =========================================================
+   2026-12 analytics layout refinements
+   ========================================================= */
+
+/* Team class usage: compact radar beside a wider rolling trend chart. */
+.team-class-analytics-grid{
+  display:grid;grid-template-columns:minmax(225px,.72fr) minmax(0,1.65fr);
+  gap:14px;align-items:stretch;margin:0 0 24px;
+}
+.team-class-radar-card,.team-class-line-card{
+  min-width:0;padding:13px;background:var(--bg-cards,#121d2d);
+  border:1px solid var(--borda-destaque,#263b58);border-radius:12px;
+}
+.team-class-radar-card h3,.team-class-line-card h3{
+  margin:0 0 8px;font-size:12px;font-weight:950;letter-spacing:.07em;color:var(--texto,#eef5ff);
+}
+.team-class-radar-svg{display:block;width:min(100%,230px);height:190px;margin:0 auto;overflow:visible}
+.team-class-radar-legend{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:6px;
+}
+.team-class-radar-legend-item{
+  min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 24px auto;
+  align-items:center;gap:5px;padding:5px 6px;background:rgba(255,255,255,.025);
+  border:1px solid rgba(140,170,210,.1);border-radius:7px;
+}
+.team-class-radar-legend-item>b{
+  min-width:0;font-size:9px;color:#c9d9ed;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.team-class-radar-legend-item>img{width:23px;height:23px;object-fit:contain}
+.team-class-radar-legend-item>small{font-size:8px;color:#8fa8c5;font-weight:850}
+.team-class-no-pin{width:23px;text-align:center;color:#8298b5;font-size:10px}
+.team-class-line-card>p{margin:0 0 6px;color:#8fa8c5;font-size:9px;line-height:1.45}
+.team-class-line-svg{display:block;width:100%;height:auto;min-height:190px;overflow:visible}
+.team-class-line-legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;margin-top:4px}
+.team-class-line-legend-item{display:inline-flex;align-items:center;gap:5px;color:#a9bed8;font-size:9px;font-weight:800}
+.team-class-line-legend-item>i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 9px}
+
+/* CLASS: keep the Brawler roster visually to the right of Picks / Win Rate. */
+.bscbc-class-card header{
+  display:flex!important;align-items:center!important;gap:12px!important;min-width:0;
+}
+.bscbc-class-card .bscbc-class-heading{flex:0 0 auto;min-width:150px}
+.bscbc-class-card .bscbc-class-brawler-icons{
+  flex:1 1 230px;min-width:0;max-width:55%;margin-left:auto;
+  display:flex;align-items:center;align-content:center;justify-content:center;
+  flex-wrap:wrap;gap:3px 4px;
+}
+.bscbc-class-card .bscbc-class-brawler-icon{width:23px;height:23px;object-fit:contain;flex:0 0 23px}
+.bscbc-class-card .bscbc-class-total{flex:0 0 auto;margin-left:0}
+.bscbc-example-class-picks{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px;
+  padding:5px 7px;background:rgba(63,133,205,.08);
+  border:1px solid rgba(106,165,230,.16);border-radius:7px;
+}
+.bscbc-example-class-picks>small{font-size:8px;font-weight:900;letter-spacing:.05em;color:#8ebcf0}
+.bscbc-example-class-picks>span{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
+.bscbc-example-class-pin{width:22px;height:22px;object-fit:contain}
+.bscbc-example-class-picks em{font-size:8px;color:#8399b6;font-style:normal}
+
+/* BRAWLERS: correct map/mode icon proportions in Win Rate por Mapa. */
+.bsc-counter-map-bar>img.bsc-counter-map-icon{
+  width:58px!important;height:36px!important;max-width:100%;object-fit:contain!important;
+  border-radius:5px;flex:none;
+}
+.bsc-counter-map-bar>img.bsc-counter-mode-icon{
+  width:22px!important;height:22px!important;object-fit:contain!important;flex:none;
+}
+.bsc-counter-map-bar{grid-template-columns:60px 24px minmax(55px,1fr) minmax(65px,1.35fr) 68px!important}
+.bsc-counter-chart-grid{gap:14px}
+.bsc-counter-chart-grid .bsc-counter-chart{
+  padding:15px;min-height:170px;background:rgba(10,20,35,.72);
+}
+.bsc-counter-chart-grid .bsc-counter-chart h4{font-size:12px;margin-bottom:13px}
+.bsc-counter-bar-row{gap:8px;margin:11px 0;font-size:10px}
+.bsc-counter-bar-row>span{font-size:10px}
+.bsc-counter-bar-row>i{height:8px}
+.bsc-counter-icon{width:27px;height:27px}
+.bsc-brawler-example-versus-icons{gap:8px}
+.bsc-example-brawler-pin.is-primary{width:42px;height:42px}
+.bsc-example-brawler-pin.is-teammate{width:18px;height:18px;opacity:.88}
+.bsc-brawler-icon-extras{gap:2px}
+.bsc-counter-entry{padding:5px 0 10px;border-bottom:1px solid rgba(140,170,210,.12)}
+.bsc-counter-entry:last-child{border-bottom:0}
+.bsc-counter-entry .bsc-counter-examples{margin:7px 0 0 34px;padding:8px 10px}
+.bsc-counter-entry .bsc-counter-examples>summary{font-size:10px}
+.bsc-counter-entry .bsc-brawler-example{padding:10px 0}
+
+/* H2H: three control groups aligned on one row, then wrap cleanly on tablet/mobile. */
+.bsc-h2h-controls{
+  display:grid!important;grid-template-columns:auto minmax(300px,1fr) auto;
+  align-items:center;gap:10px 14px;margin-top:14px;
+}
+.bsc-h2h-controls>.bsc-h2h-switch{display:flex;align-items:center;justify-content:flex-start;gap:6px}
+.bsc-h2h-controls>.bsc-analysis-team-selects{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;
+}
+.bsc-h2h-controls .bsc-analysis-team-selects label{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;
+  min-width:0;color:#a9bed8;font-size:9px;font-weight:900;white-space:nowrap;
+}
+.bsc-h2h-controls .bsc-analysis-team-selects select{
+  width:100%;min-width:0;max-width:100%;height:36px;padding:7px 9px;
+  border:1px solid #304966;border-radius:8px;background:#0d1a2b;color:#e8f1ff;font-size:10px;
+}
+.bsc-h2h-controls .bsc-h2h-switch button{white-space:nowrap;padding:8px 10px}
+
+/* General mobile/tablet protections for analysis screens and tables. */
+@media(max-width:1050px){
+  .team-class-analytics-grid{grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr)}
+  .bsc-h2h-controls{grid-template-columns:1fr 1.5fr;align-items:stretch}
+  .bsc-h2h-controls>.bsc-h2h-switch:last-child{grid-column:1/-1}
+}
+@media(max-width:760px){
+  .team-class-analytics-grid{grid-template-columns:minmax(0,1fr)}
+  .team-class-radar-card{display:grid;grid-template-columns:minmax(130px,.72fr) minmax(0,1.28fr);align-items:center;gap:8px}
+  .team-class-radar-card h3{grid-column:1/-1}
+  .team-class-radar-svg{width:100%;max-width:190px;height:auto;grid-column:1;grid-row:2}
+  .team-class-radar-legend{grid-column:2;grid-row:2;grid-template-columns:1fr}
+  .team-class-line-svg{min-height:0}
+  .bsc-h2h-controls{grid-template-columns:minmax(0,1fr);gap:9px}
+  .bsc-h2h-controls>.bsc-h2h-switch:last-child{grid-column:auto}
+  .bsc-h2h-controls>.bsc-analysis-team-selects{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bsc-h2h-controls .bsc-h2h-switch button{flex:1;min-width:0;white-space:normal}
+  .bscbc-class-card header{flex-wrap:wrap!important;align-items:flex-start!important}
+  .bscbc-class-card .bscbc-class-heading{min-width:0;flex:1 1 160px}
+  .bscbc-class-card .bscbc-class-brawler-icons{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin:5px 0 0 48px}
+  .bscbc-class-card .bscbc-class-total{margin-left:auto}
+}
+@media(max-width:520px){
+  .team-class-radar-card{grid-template-columns:minmax(0,1fr)}
+  .team-class-radar-card h3,.team-class-radar-svg,.team-class-radar-legend{grid-column:1;grid-row:auto}
+  .team-class-radar-svg{max-width:205px}
+  .team-class-radar-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .team-class-line-card{padding:10px}
+  .team-class-line-svg{width:100%;transform:none}
+  .team-class-line-legend-item{font-size:8px}
+  .bsc-h2h-controls>.bsc-analysis-team-selects{grid-template-columns:1fr}
+  .bsc-h2h-controls .bsc-analysis-team-selects label{grid-template-columns:54px minmax(0,1fr)}
+  .bsc-counter-chart-grid{grid-template-columns:minmax(0,1fr)!important}
+  .bsc-counter-chart-grid .bsc-counter-chart{padding:12px}
+  .bsc-counter-map-bar{grid-template-columns:50px 21px minmax(40px,1fr) minmax(45px,1fr) 58px!important;gap:5px!important}
+  .bsc-counter-map-bar>img.bsc-counter-map-icon{width:48px!important;height:31px!important}
+  .bsc-counter-map-bar>img.bsc-counter-mode-icon{width:19px!important;height:19px!important}
+  .bsc-example-brawler-pin.is-primary{width:34px;height:34px}
+  .bsc-example-brawler-pin.is-teammate{width:15px;height:15px}
+  .bsc-counter-entry .bsc-counter-examples{margin-left:0}
+  .bsc-counter-tables{grid-template-columns:1fr!important}
+  .bsc-analysis-heading{align-items:flex-start;flex-direction:column}
+  .bsc-analysis-heading>div:last-child{width:100%}
+  .bsc-analysis-screen .bsc-analysis-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .main-container{width:100%;max-width:100%;padding-left:10px;padding-right:10px}
+  .mapa-content{grid-template-columns:minmax(0,1fr)!important}
+  .excel-table{min-width:620px}
+  .modo-section .mapa-content{overflow-x:auto}
+}
+
+
+/* H2H controls occupy a full, aligned row below the panel heading. */
+.bsc-analysis-heading:has(.bsc-h2h-controls){display:flex;flex-wrap:wrap;align-items:flex-start}
+.bsc-analysis-heading:has(.bsc-h2h-controls)>div:first-child{flex:1 1 100%;min-width:0}
+.bsc-analysis-heading>.bsc-h2h-controls{flex:1 1 100%;width:100%;min-width:0}
+@media(max-width:760px){
+  .bsc-analysis-heading:has(.bsc-h2h-controls){display:block}
+  .bsc-analysis-heading>.bsc-h2h-controls{width:100%;margin-top:12px}
+}
+@media(max-width:520px){
+  .bsc-analysis-screen{min-width:0;width:100%}
+  .bsc-analysis-panel,.bsc-player-profile,.bsc-h2h-result{min-width:0;max-width:100%}
+  .bsc-analysis-screen table{display:block;max-width:100%;overflow-x:auto}
+  .bsc-h2h-mode-row{grid-template-columns:minmax(75px,.7fr) minmax(55px,1fr) auto;gap:5px}
+  .bsc-h2h-mode-value{font-size:9px}
+  .bscbc-example-class-picks{gap:4px;padding:4px}
+  .bscbc-example-class-pin{width:19px;height:19px}
+}
+
+.bsc-counter-chart-grid.is-map-filtered{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.bsc-counter-chart-grid.is-map-filtered{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Radar legend: keep the class name above its filtered top-Brawler icon. */
+.team-class-radar-legend-item{grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto}
+.team-class-radar-legend-item>b{grid-column:1/-1;grid-row:1}
+.team-class-radar-legend-item>img,.team-class-radar-legend-item>.team-class-no-pin{grid-column:1;grid-row:2}
+.team-class-radar-legend-item>small{grid-column:2;grid-row:2;text-align:right}
+@media(max-width:760px){
+  .team-class-line-card{overflow-x:auto}
+  .team-class-line-svg{width:700px;max-width:none;min-height:0}
+}

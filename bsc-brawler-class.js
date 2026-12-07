@@ -420,6 +420,12 @@
     if(!target)return '<p class="bscbc-muted">'+(countered?'Sem evidência suficiente de uma classe que countera esta.':'Sem evidência suficiente de uma classe counterada por esta.')+'</p>';
     var examples=(countered?target.v.lossExamples:target.v.winExamples)||[];
     var safe=function(v){return esc(v||'Não informado');};
+    var classPickIndicators=function(picks,classLabel){
+      var members=(picks||[]).filter(function(pick){var b=catalog[norm(pick)];return b&&norm(className(b))===norm(classLabel);});
+      return '<div class="bscbc-example-class-picks"><small>'+safe(classLabel)+'</small><span>'+
+        (members.length?members.map(function(pick){return brawlerLogoMarkup(pick).replace('class="bscbc-brawler-logo"','class="bscbc-example-class-pin"');}).join(''):'<em>Sem pick desta classe</em>')+
+        '</span></div>';
+    };
     return '<div class="bscbc-matchup"><div class="bscbc-matchup-head"><strong>'+
       (countered?'É counterada por ':'Countera ')+classBadgeHtml(target.name)+'</strong><small>'+
       'PICKS '+fmt(target.v.picks)+' · PICKRATE '+target.pr.toFixed(1)+'% · WINS '+fmt(target.v.wins)+' · WIN RATE '+(target.wr*100).toFixed(1)+'%</small></div>'+
@@ -427,10 +433,10 @@
         return '<article class="bscbc-example"><div class="bscbc-example-top"><b>PARTIDA '+(i+1)+'</b><span class="'+(match.won?'is-win':'is-loss')+'">'+(match.won?'VITÓRIA':'DERROTA')+'</span></div>'+
           '<div class="bscbc-example-meta">'+safe(match.mode)+' · '+safe(match.map)+(match.date?' · '+safe(match.date):'')+'</div>'+
           '<div class="bscbc-example-sides"><div><small>CLASSE '+safe(cls)+'</small><div class="bscbc-example-logos">'+
-            teamLogo({id:match.ownTeamId,name:match.ownTeam})+match.ownPicks.map(brawlerLogoMarkup).join('')+'</div></div>'+
+            teamLogo({id:match.ownTeamId,name:match.ownTeam})+match.ownPicks.map(brawlerLogoMarkup).join('')+'</div>'+classPickIndicators(match.ownPicks,cls)+'</div>'+
           '<div><small>CLASSE '+safe(target.name)+'</small><div class="bscbc-example-logos">'+
-            teamLogo({id:match.enemyTeamId,name:match.enemyTeam})+match.enemyPicks.map(brawlerLogoMarkup).join('')+'</div></div></div>'+
-          '<small class="bscbc-example-id">ID: '+safe(match.id)+'</small></article>';
+            teamLogo({id:match.enemyTeamId,name:match.enemyTeam})+match.enemyPicks.map(brawlerLogoMarkup).join('')+'</div>'+classPickIndicators(match.enemyPicks,target.name)+'</div></div>'+
+          '</article>';
       }).join('')+'</div></div>';
   }
 
@@ -518,10 +524,10 @@
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       html += '<article class="bscbc-class-card'+(norm(cls)===norm(activeName)?' is-active':'')+'" id="bsc-class-'+norm(cls)+'" data-class-panel="'+esc(norm(cls))+'">' +
         '<header><span class="bscbc-class-icon">'+classIconMarkup(cls,'bscbc-class-card-icon')+'</span>' +
-        '<span class="bscbc-class-brawler-icons">'+classBrawlers.map(function(b){return brawlerLogoMarkup(b.name).replace('class="bscbc-brawler-logo"','class="bscbc-class-brawler-icon" style="width:21px;height:21px;object-fit:contain"');}).join('')+'</span>' +
         '<div class="bscbc-class-heading"><h3>'+esc(cls)+'</h3><small>Estatísticas da classe no filtro atual</small><div class="bscbc-class-kpis">' +
         '<span><b>'+classPicks.toLocaleString('pt-BR')+'</b><small>PICKS</small></span>' +
         '<span><b>'+(classPicks?classWR.toFixed(1)+'%':'—')+'</b><small>WIN RATE</small></span></div></div>' +
+        '<span class="bscbc-class-brawler-icons">'+classBrawlers.map(function(b){return brawlerLogoMarkup(b.name).replace('class="bscbc-brawler-logo"','class="bscbc-class-brawler-icon"');}).join('')+'</span>' +
         '<span class="bscbc-class-total">'+(classes[cls]||[]).length+' Brawlers</span></header>' +
         '<section class="bscbc-class-block"><h4>TOP 5 MELHORES DA CLASSE</h4><div class="bscbc-minirow">' +
         (top.length ? top.map(function(n){var x=stats.bStats[n];return brawlerCard(n,(x.w/x.p*100).toFixed(1)+'% WR · '+x.p+' picks');}).join('') :
