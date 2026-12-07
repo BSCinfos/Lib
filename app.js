@@ -2782,7 +2782,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     const starRowB=starIndexB>=0?rowsB[starIndexB]:null;
     const starPlayerRow=starRowA||starRowB;
     const starSideA=starIndexA>=0?true:starIndexB>=0?false:
-      (starInfo&&starInfo.teamId?String(starInfo.teamId)===String(window.scrimAtual.tAId):
+      (starInfo&&starInfo.teamId?String(starInfo.teamId)===String(firstSet.tAId||roundMD3.tAId||window.scrimAtual.tAId):
       (starRow&&rowsA.includes(starRow)));
     const starPicks=starSideA?(firstSet.picksA||[]):(firstSet.picksB||[]);
     const starBrawler=String((starPlayerRow&&(starPlayerRow.pick||starPlayerRow.brawler))||
