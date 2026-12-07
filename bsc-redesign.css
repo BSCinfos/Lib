@@ -1144,3 +1144,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .excel-table{min-width:620px}
   .modo-section .mapa-content{overflow-x:auto}
 }
+
+
+/* H2H controls occupy a full, aligned row below the panel heading. */
+.bsc-analysis-heading:has(.bsc-h2h-controls){display:flex;flex-wrap:wrap;align-items:flex-start}
+.bsc-analysis-heading:has(.bsc-h2h-controls)>div:first-child{flex:1 1 100%;min-width:0}
+.bsc-analysis-heading>.bsc-h2h-controls{flex:1 1 100%;width:100%;min-width:0}
+@media(max-width:760px){
+  .bsc-analysis-heading:has(.bsc-h2h-controls){display:block}
+  .bsc-analysis-heading>.bsc-h2h-controls{width:100%;margin-top:12px}
+}
+@media(max-width:520px){
+  .bsc-analysis-screen{min-width:0;width:100%}
+  .bsc-analysis-panel,.bsc-player-profile,.bsc-h2h-result{min-width:0;max-width:100%}
+  .bsc-analysis-screen table{display:block;max-width:100%;overflow-x:auto}
+  .bsc-h2h-mode-row{grid-template-columns:minmax(75px,.7fr) minmax(55px,1fr) auto;gap:5px}
+  .bsc-h2h-mode-value{font-size:9px}
+  .bscbc-example-class-picks{gap:4px;padding:4px}
+  .bscbc-example-class-pin{width:19px;height:19px}
+}
