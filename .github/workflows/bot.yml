@@ -113,7 +113,9 @@ jobs:
       - name: Abrindo histórico privado protegido
         if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py descriptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
-        # Cria o CSV vazio na primeira execução, antes da etapa de sincronização.
+
+      - name: Inicializar CSV privado se ainda não existir
+        if: steps.gate.outputs.run == 'true'
         shell: bash
         run: |
           if [ ! -f historico_bruto_privados.csv ]; then
