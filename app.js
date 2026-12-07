@@ -1706,18 +1706,12 @@ function renderizarDetalhesBrawler(brawler) {
             '<div class="bsc-brawler-player-leaders-grid"><div><h4>MELHOR DESEMPENHO (mín. 5 picks)</h4>' +
             playerLeaderCards(data.bestPlayers, 'wr') + '</div><div><h4>MAIS UTILIZARAM</h4>' +
             playerLeaderCards(data.mostUsedPlayers, 'picks') + '</div></div></section>';
-        const counters = (data.countersTop || []).map(item => renderCounter(item, true)).join('') ||
-            '<p class="bsc-analysis-empty">Sem dados suficientes de confrontos favoráveis.</p>';
-        const counteredBy = (data.counteradosTop || []).map(item => renderCounter(item, false)).join('') ||
-            '<p class="bsc-analysis-empty">Sem dados suficientes de confrontos desfavoráveis.</p>';
         painel.innerHTML =
             '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">Brawler analytics</span><h2>' + esc(brawler) + '</h2><p>' +
             '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
             (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
             '</p></div></header>' +
             playerLeaders +
-            '<div class="bsc-brawler-counter-grid"><section class="bsc-brawler-detail-section bsc-brawler-counter-panel"><h3>BRAWLERS QUE ESTE BRAWLER COUNTERA</h3><div class="bsc-brawler-counter-list">' + counters + '</div></section>' +
-            '<section class="bsc-brawler-detail-section bsc-brawler-counter-panel"><h3>BRAWLERS QUE COUNTERAM ESTE BRAWLER</h3><div class="bsc-brawler-counter-list">' + counteredBy + '</div></section></div>' +
             mapsSection +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
