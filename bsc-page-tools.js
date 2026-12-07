@@ -44,35 +44,35 @@ function metaRows(){
 }
 function buildMeta(){
  var host=$('#conteudo-meta');if(!host)return;
- var old=$('#bsc-meta-period-panel');if(old)old.remove();
- var rows=metaRows(),by={},teams={},maps={},players={},first={},last={},freq={};
+ var old=$('#bsc-meta-period-panel');if(old)old.remove();var oldBottom=$('.bsc-meta-bottom-grid');if(oldBottom)oldBottom.remove();
+ var rows=metaRows(),games={},by={},first={},last={},maps={},teams={},players={};
  rows.forEach(function(r){
-  var b=String(r.pick),k=b.toLowerCase(),win=Number(r.win)===1;
-  var x=by[k]||(by[k]={name:b,p:0,w:0});x.p++;if(win)x.w++;
-  var pos=Number(r.bsc_pick_order||r.pick_order||r.pick_position||r.pick_index||0);
-  if(pos===1){var f=first[k]||(first[k]={name:b,p:0,w:0});f.p++;if(win)f.w++}
-  if(pos===3){var l=last[k]||(last[k]={name:b,p:0,w:0});l.p++;if(win)l.w++}
-  freq[k]=x.p;
-  var map=String(r.mapa||'—'),m=maps[map]||(maps[map]={name:map,g:0});m.g++;
-  var team=String(r.nome_time||r.id_time||'—'),t=teams[team]||(teams[team]={name:team,g:0,w:0,id:r.id_time});t.g++;if(win)t.w++;
-  var tag=String(r.player_tag||''),p=players[tag]||(players[tag]={tag:tag,name:r.player_name||tag,g:0,w:0});p.g++;if(win)p.w++;
+  var id=String(r.id_partida||''),team=String(r.id_time||r.nome_time||'');if(!id||!team)return;
+  var game=games[id]||(games[id]={teams:{},map:String(r.mapa||'—')});
+  var side=game.teams[team]||(game.teams[team]={name:r.nome_time||team,id:r.id_time,rows:[],players:{},win:false});
+  side.rows.push(r);side.win=Number(r.win)===1;
  });
- function rank(obj,score,min){return Object.keys(obj).map(function(k){var x=obj[k];return Object.assign({},x,{wr:x.p?100*x.w/x.p:x.g?100*x.w/x.g:0})}).filter(function(x){return !min||x.g>=min}).sort(function(a,b){return score(a,b)}).slice(0,5)}
- var topFirst=rank(first,function(a,b){return b.wr-a.wr||b.p-a.p},2),topLast=rank(last,function(a,b){return b.wr-a.wr||b.p-a.p},2),topFreq=rank(by,function(a,b){return b.p-a.p});
- var topTeams=rank(teams,function(a,b){return b.wr-a.wr||b.g-a.g},3),topMaps=rank(maps,function(a,b){return b.g-a.g}),topPlayers=rank(players,function(a,b){return b.wr-a.wr||b.g-a.g},3);
- function table(title,arr,cols){return '<section class="bsc-meta-mini"><h4>'+title+'</h4><table><thead><tr>'+cols.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+(arr.length?arr.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.metric)+'</td><td>'+esc(x.extra)+'</td></tr>'}).join(''):'<tr><td colspan="3">Sem dados suficientes</td></tr>')+'</tbody></table></section>'}
- function rowsFmt(a,metric,extra){return a.map(function(x){return {name:x.name,metric:metric(x),extra:extra(x)}})}
- var wrap=d.createElement('section');wrap.id='bsc-meta-period-panel';wrap.innerHTML='<header><div><small>RECORTE TEMPORAL</small><h3>META · Últimos '+period+' dias</h3></div><div class="bsc-meta-period-buttons"><button data-days="7">7 dias</button><button data-days="15">15 dias</button><button data-days="30">30 dias</button></div></header><div class="bsc-meta-period-grid">'+
- table('Melhores First Pick',rowsFmt(topFirst,x=>x.wr.toFixed(1)+'%',x=>x.p+' picks'),['Brawler','WR','Amostra'])+
- table('Melhores Last Pick',rowsFmt(topLast,x=>x.wr.toFixed(1)+'%',x=>x.p+' picks'),['Brawler','WR','Amostra'])+
- table('Melhores picks',rowsFmt(rank(by,function(a,b){return b.wr-a.wr||b.p-a.p},3),x=>x.wr.toFixed(1)+'%',x=>x.p+' picks'),['Brawler','WR','Picks'])+
- table('Picks frequentes',rowsFmt(topFreq,x=>x.p+' picks',x=>x.wr.toFixed(1)+'% WR'),['Brawler','Picks','WR'])+'</div>';
- var all=$('#conteudo-meta');all.insertBefore(wrap,all.firstChild);
- var below=d.createElement('section');below.className='bsc-meta-bottom-grid';below.innerHTML=
- table('5 melhores times',rowsFmt(topTeams,x=>x.wr.toFixed(1)+'%',x=>x.g+' games'),['Time','WR','Games'])+
- table('5 mapas mais jogados',rowsFmt(topMaps,x=>x.g+' games',x=>''),['Mapa','Games',''])+
- table('5 melhores players',rowsFmt(topPlayers,x=>x.wr.toFixed(1)+'%',x=>x.g+' games'),['Player','WR','Games']);
- var modes=$('#conteudo-meta');modes.appendChild(below);
+ Object.keys(games).forEach(function(id){
+  var g=games[id],map=maps[g.map]||(maps[g.map]={name:g.map,g:0});map.g++;
+  Object.keys(g.teams).forEach(function(tid){
+   var side=g.teams[tid],t=teams[tid]||(teams[tid]={name:side.name,id:side.id,g:0,w:0});t.g++;if(side.win)t.w++;
+   side.rows.forEach(function(r,index){
+    var name=String(r.pick||''),key=name.toLowerCase(),win=Number(r.win)===1;if(!name)return;
+    var x=by[key]||(by[key]={name:name,p:0,w:0});x.p++;if(win)x.w++;
+    if(index===0){var f=first[key]||(first[key]={name:name,p:0,w:0});f.p++;if(win)f.w++}
+    if(index===2){var l=last[key]||(last[key]={name:name,p:0,w:0});l.p++;if(win)l.w++}
+    var tag=String(r.player_tag||'');if(tag){var p=players[tag]||(players[tag]={tag:tag,name:r.player_name||tag,g:0,w:0});if(!side.players[tag]){side.players[tag]=true;p.g++;if(side.win)p.w++}}
+   });
+  });
+ });
+ function list(obj,sort,min){return Object.keys(obj).map(function(k){var x=obj[k];return Object.assign({},x,{wr:x.p?100*x.w/x.p:x.g?100*x.w/x.g:0})}).filter(function(x){return !min||x.g>=min}).sort(sort).slice(0,5)}
+ var bestFirst=list(first,function(a,b){return b.wr-a.wr||b.p-a.p},2),bestLast=list(last,function(a,b){return b.wr-a.wr||b.p-a.p},2);
+ var bestPicks=list(by,function(a,b){return b.wr-a.wr||b.p-a.p},3),frequent=list(by,function(a,b){return b.p-a.p});
+ var bestTeams=list(teams,function(a,b){return b.wr-a.wr||b.g-a.g},3),mostMaps=list(maps,function(a,b){return b.g-a.g}),bestPlayers=list(players,function(a,b){return b.wr-a.wr||b.g-a.g},3);
+ function table(title,arr,metric,extra){return '<section class="bsc-meta-mini"><h4>'+title+'</h4><table><thead><tr><th>Nome</th><th>'+metric+'</th><th>'+extra+'</th></tr></thead><tbody>'+(arr.length?arr.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(metric==='WR'?x.wr.toFixed(1)+'%':metric==='Picks'?x.p+' picks':x.g+' games')+'</td><td>'+esc(extra==='Amostra'?x.p+' picks':extra==='WR'?x.wr.toFixed(1)+'%':extra==='Games'?x.g+' games':'')+'</td></tr>'}).join(''):'<tr><td colspan="3">Sem amostra suficiente</td></tr>')+'</tbody></table></section>'}
+ var wrap=d.createElement('section');wrap.id='bsc-meta-period-panel';wrap.innerHTML='<header><div><small>RECORTE TEMPORAL</small><h3>META · ÚLTIMOS '+period+' DIAS</h3></div><div class="bsc-meta-period-buttons"><button data-days="7">7 dias</button><button data-days="15">15 dias</button><button data-days="30">30 dias</button></div></header><div class="bsc-meta-period-grid">'+table('Melhores First Pick',bestFirst,'WR','Amostra')+table('Melhores Last Pick',bestLast,'WR','Amostra')+table('Melhores picks',bestPicks,'WR','Amostra')+table('Picks frequentes',frequent,'Picks','WR')+'</div>';
+ host.insertBefore(wrap,host.firstChild);
+ var bottom=d.createElement('section');bottom.className='bsc-meta-bottom-grid';bottom.innerHTML=table('5 melhores times',bestTeams,'WR','Games')+table('5 mapas mais jogados',mostMaps,'Games','')+table('5 melhores players',bestPlayers,'WR','Games');host.appendChild(bottom);
  wrap.querySelectorAll('[data-days]').forEach(function(btn){btn.classList.toggle('active',Number(btn.dataset.days)===period);btn.onclick=function(){period=Number(btn.dataset.days);buildMeta()}});
 }
 function loadEvents(){return fetch(EVENTS+'?v=20261207',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){events=Array.isArray(j.events)?j.events:[];return events}).catch(function(){events=[];return events})}
@@ -118,7 +118,7 @@ function saveEvent(){
 }
 function brawlerCharts(){
  var panel=$('#painel-info-brawler');if(!panel||!w.BSC_ANALYSIS_API||!w.BSC_ANALYSIS_API.getBrawlerAnalysis)return;
- var name=String(w.brawlerSelecionado||'').trim();if(!name)return;
+ var active=$('#lista-brawlers-sidebar .sidebar-item.active');var name=active?String(active.innerText||'').trim().replace(/[☆★]/g,''):'';if(!name)return;
  var id='bsc-brawler-charts';var old=$('#'+id,panel);if(old)old.remove();
  var host=d.createElement('section');host.id=id;host.className='bsc-brawler-chart-panel';host.innerHTML='<h3>GRÁFICOS DE DESEMPENHO</h3><div class="bsc-brawler-chart-grid"><article><h4>Win rate por mapa</h4><canvas id="bsc-brawler-map-chart"></canvas></article><article><h4>Contadores · partidas</h4><canvas id="bsc-brawler-counter-chart"></canvas></article><article><h4>Sinergias · partidas</h4><canvas id="bsc-brawler-synergy-chart"></canvas></article></div>';
  panel.appendChild(host);
