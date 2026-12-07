@@ -17,6 +17,8 @@ function ensureFavorites(){
  if(!filter)return;
  var btn=d.createElement('button');btn.id='bsc-favorites-trigger';btn.type='button';btn.title='Favoritos';btn.setAttribute('aria-label','Abrir favoritos');btn.innerHTML='★';
  filter.parentNode.insertBefore(btn,filter.nextSibling);
+ function position(){var r=filter.getBoundingClientRect();if(!r.width)return;btn.style.left=Math.max(6,r.left-44)+'px';btn.style.top=(r.top+(r.height-38)/2)+'px'}
+ position();w.addEventListener('resize',position);
  var modal=d.createElement('div');modal.id='bsc-favorites-modal';modal.hidden=true;modal.innerHTML='<div class="bsc-page-backdrop" data-fav-close></div><section class="bsc-page-dialog"><header><b>FAVORITOS</b><button type="button" data-fav-close>×</button></header><nav><button data-fav-tab="team" class="active">TIMES</button><button data-fav-tab="player">PLAYERS</button><button data-fav-tab="brawler">BRAWLERS</button></nav><div id="bsc-favorites-list"></div></section>';d.body.appendChild(modal);
  btn.addEventListener('click',function(){modal.hidden=false;renderFavs()});
  modal.addEventListener('click',function(e){if(e.target.hasAttribute('data-fav-close'))modal.hidden=true;var tab=e.target.closest('[data-fav-tab]');if(tab){modal.querySelectorAll('[data-fav-tab]').forEach(function(x){x.classList.toggle('active',x===tab)});renderFavs()}});
@@ -203,7 +205,7 @@ function init(){
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
  w.addEventListener('bscinfos:filters-applied',function(){buildMeta()});
- var observer=new MutationObserver(function(){ensureFavorites();addCalendarButton();addFavoriteControls();var p=$('#painel-info-brawler');if(p&&p.children.length&&!p.querySelector('#bsc-brawler-charts'))brawlerCharts()});
+ var observer=new MutationObserver(function(){ensureFavorites();addCalendarButton();addFavoriteControls();var p=$('#painel-info-brawler');if(p&&p.querySelector('.bsc-brawler-detail-head,.brawler-profile-header'))brawlerCharts();var m=$('#conteudo-meta');if(m&&$('#modo-content-allmaps',m)&&!$('#bsc-meta-period-panel',m))w.setTimeout(buildMeta,180)});
  observer.observe(d.body,{childList:true,subtree:true});
  if($('#conteudo-meta'))buildMeta();
 }
