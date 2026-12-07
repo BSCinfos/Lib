@@ -734,6 +734,8 @@ def minerar_dados(forcar=False):
                         print(f"Erro Matcherino {t_id}: {e}")
 
     tags_privados, times_privados = carregar_times_privados()
+    if not os.path.exists(ARQUIVO_HISTORICO_PRIVADOS):
+        pd.DataFrame(columns=COLUNAS_PICKS_PRIVADOS).to_csv(ARQUIVO_HISTORICO_PRIVADOS, index=False)
     MAPEAMENTO_PLAYERS.update(tags_privados)
     TAG_PARA_REGIAO = {t: i.get("regiao", "SA") for t, i in MAPEAMENTO_PLAYERS.items()}
 
