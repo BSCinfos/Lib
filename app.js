@@ -2715,26 +2715,78 @@ window.selecionarRoundMD3 = function(index, btnElement) {
         hasStarValue(row.star_player_name)||hasStarValue(row.starPlayerName)||
         !!(nested&&(hasStarValue(nested.tag)||hasStarValue(nested.name)));
     };
-    const starRow=rowsA.concat(rowsB).find(taggedStar)||
-      (taggedStar(firstSet)?firstSet:null)||(taggedStar(roundMD3)?roundMD3:null);
-    const starObject=nestedStar(starRow);
-    const starTag=String(starRow&&(starRow.star_player_tag||starRow.starPlayerTag||
-      (starObject&&starObject.tag)||starRow.player_tag||starRow.tag)||'').trim().toUpperCase();
-    const starName=String(starRow&&(starRow.star_player_name||starRow.starPlayerName||
-      (starObject&&starObject.name)||starRow.player_name||starRow.name)||starTag||'').trim();
-    const starIndexA=starTag?rowsA.findIndex(row=>String(row&&(row.player_tag||row.tag)||'').trim().toUpperCase()===starTag):-1;
-    const starIndexB=starTag?rowsB.findIndex(row=>String(row&&(row.player_tag||row.tag)||'').trim().toUpperCase()===starTag):-1;
+    const normalizedStarTag=value=>String(value||'').trim().replace(/^#/,'').toUpperCase();
+    const normalizedStarName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    const starInfoFromSet=set=>{
+      if(!set)return null;
+      const setRows=[].concat(Array.isArray(set.t0Full)?set.t0Full:[],Array.isArray(set.t1Full)?set.t1Full:[]);
+      const record=setRows.find(taggedStar)||(taggedStar(set)?set:null);
+      if(!record)return null;
+      const nested=nestedStar(record)||nestedStar(set);
+      const tag=String(record.star_player_tag||record.starPlayerTag||(nested&&nested.tag)||
+        set.star_player_tag||set.starPlayerTag||'').trim().toUpperCase();
+      const name=String(record.star_player_name||record.starPlayerName||(nested&&nested.name)||
+        set.star_player_name||set.starPlayerName||'').trim();
+      if(!hasStarValue(tag)&&!hasStarValue(name))return null;
+      const playerRow=setRows.find(row=>{
+        const rowTag=normalizedStarTag(row&&(row.player_tag||row.tag));
+        const rowName=normalizedStarName(row&&(row.player_name||row.nome_jogador||row.name));
+        return (tag&&rowTag===normalizedStarTag(tag))||(name&&rowName===normalizedStarName(name));
+      })||null;
+      return {
+        tag:hasStarValue(tag)?tag:'',
+        name:hasStarValue(name)?name:'',
+        brawler:String((playerRow&&(playerRow.pick||playerRow.brawler))||
+          record.star_player_brawler||record.starPlayerBrawler||set.star_player_brawler||set.starPlayerBrawler||'').trim(),
+        teamId:String((playerRow&&playerRow.id_time)||record.star_player_team_id||record.starPlayerTeamId||
+          set.star_player_team_id||set.starPlayerTeamId||''),
+        record:record
+      };
+    };
+    const bestStarFromSets=sets=>{
+      const counts=new Map();
+      (Array.isArray(sets)?sets:[]).forEach(set=>{
+        const info=starInfoFromSet(set);
+        if(!info)return;
+        const gameId=String(set.id_partida||set.id||set.timestamp||'');
+        const key=normalizedStarTag(info.tag)||normalizedStarName(info.name);
+        if(!key)return;
+        const current=counts.get(key)||{info:info,count:0,seen:new Set()};
+        if(gameId&&current.seen.has(gameId))return;
+        if(gameId)current.seen.add(gameId);
+        current.count++;
+        if(!current.info.name&&info.name)current.info.name=info.name;
+        counts.set(key,current);
+      });
+      return Array.from(counts.values()).sort((a,b)=>b.count-a.count||
+        String(a.info.name||a.info.tag).localeCompare(String(b.info.name||b.info.tag)))[0]?.info||null;
+    };
+    // O primeiro jogo é a fonte correta. Se não tiver MVP informado, procura
+    // nos outros jogos do mesmo round e depois usa o destaque agregado da série,
+    // que é exatamente o que aparece na prévia do BATTLELOG.
+    const starInfo=starInfoFromSet(firstSet)||
+      bestStarFromSets(roundMD3.sets)||
+      bestStarFromSets(window.scrimAtual&&window.scrimAtual.sets);
+    const starRow=starInfo&&starInfo.record||null;
+    const starTag=String(starInfo&&starInfo.tag||'').trim().toUpperCase();
+    const starName=String(starInfo&&starInfo.name||starTag||'').trim();
+    const matchesStarPlayer=row=>{
+      const rowTag=normalizedStarTag(row&&(row.player_tag||row.tag));
+      const rowName=normalizedStarName(row&&(row.player_name||row.nome_jogador||row.name));
+      return (starTag&&rowTag===normalizedStarTag(starTag))||
+        (!starTag&&starName&&rowName===normalizedStarName(starName));
+    };
+    const starIndexA=rowsA.findIndex(matchesStarPlayer);
+    const starIndexB=rowsB.findIndex(matchesStarPlayer);
     const starRowA=starIndexA>=0?rowsA[starIndexA]:null;
     const starRowB=starIndexB>=0?rowsB[starIndexB]:null;
+    const starPlayerRow=starRowA||starRowB;
     const starSideA=starIndexA>=0?true:starIndexB>=0?false:
-      (starRow&&rowsA.indexOf(starRow)>=0?true:
-      (starRow&&rowsB.indexOf(starRow)>=0?false:
-      String(starRow&&(starRow.star_player_team_id||starRow.starPlayerTeamId||starRow.team_id||starRow.id_time)||'')===String(window.scrimAtual.tAId)));
-    const starPlayerRow=starRowA||starRowB||(starRow&&(rowsA.includes(starRow)||rowsB.includes(starRow))?starRow:null);
+      (starInfo&&starInfo.teamId?String(starInfo.teamId)===String(window.scrimAtual.tAId):
+      (starRow&&rowsA.includes(starRow)));
     const starPicks=starSideA?(firstSet.picksA||[]):(firstSet.picksB||[]);
-    const starBrawler=String(starPlayerRow&&(starPlayerRow.pick||starPlayerRow.brawler)||
-      (starRow&&(starRow.star_player_brawler||starRow.starPlayerBrawler||starRow.brawler))||
-      starPicks[starSideA?Math.max(0,starIndexA):Math.max(0,starIndexB)]||'').trim();
+    const starBrawler=String((starPlayerRow&&(starPlayerRow.pick||starPlayerRow.brawler))||
+      (starInfo&&starInfo.brawler)||starPicks[starSideA?Math.max(0,starIndexA):Math.max(0,starIndexB)]||'').trim();
     let starPhoto=null,starAvatar='';
     try{starPhoto=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starTag,starName);}catch(_){}
     if(starPhoto&&starPhoto.image)starAvatar='<img class="bsc-round-star-avatar" src="'+safeRoundText(starPhoto.image)+'" alt="'+safeRoundText(starName)+'" loading="lazy">';
@@ -2744,7 +2796,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     try{if(starBrawler&&window.BSC_ASSETS&&typeof window.BSC_ASSETS.pin==='function')starPinUrl=window.BSC_ASSETS.pin(starBrawler);}catch(_){}
     if(!starPinUrl&&starBrawler)starPinUrl='brawlers/'+formatImg(starBrawler)+'.png';
     const starPin=starBrawler?'<img class="bsc-round-star-brawler" src="'+safeRoundText(starPinUrl)+'" alt="'+safeRoundText(starBrawler)+'" title="'+safeRoundText(starBrawler)+'" loading="lazy" onerror="this.style.display=&#39;none&#39;">':'';
-    const hasStarrPlayer=!!starRow&&(hasStarValue(starTag)||hasStarValue(starName));
+    const hasStarrPlayer=!!starInfo&&(hasStarValue(starTag)||hasStarValue(starName));
     const winnerBrawlerLabel=starBrawler?'<span class="bsc-round-star-brawler-name">'+safeRoundText(starBrawler)+'</span>':'';
     const roundFeatured=hasStarrPlayer
       ?'<div class="bsc-round-featured"><span class="bsc-round-star-person"><span class="bsc-round-star-team-label">'+safeRoundText(starSideA?window.scrimAtual.tANome:window.scrimAtual.tBNome)+'</span><img class="bsc-round-star-team-logo" src="'+safeRoundText(teamLogoUrl(starSideA?window.scrimAtual.tAId:window.scrimAtual.tBId))+'" alt="" loading="lazy"><span class="bsc-round-star-avatar-wrap">'+starAvatar+'</span><span><b>'+safeRoundText(starName||starTag||'Starr Player')+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
