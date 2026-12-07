@@ -474,12 +474,12 @@
     if(!names.length)return '<p class="bscbc-muted">Nenhuma classe disponível no catálogo.</p>';
     if(!names.some(function(cls){return norm(cls)===selectedClass;}))selectedClass=norm(names[0]);
     var activeName=names.filter(function(cls){return norm(cls)===selectedClass;})[0]||names[0];
-    var html = '<nav class="bscbc-class-nav" aria-label="Selecione uma classe">' +
+    var html = '<div class="bscbc-class-toolbar"><nav class="bscbc-class-nav" aria-label="Selecione uma classe">' +
       names.map(function(cls){
         var active=norm(cls)===norm(activeName);
         return '<button type="button" class="bscbc-class-tab'+(active?' is-active':'')+'" data-class="'+esc(norm(cls))+'" aria-pressed="'+String(active)+'">'+classBadgeHtml(cls)+'</button>';
       }).join('') +
-      '</nav><div class="bscbc-class-grid">';
+      '</nav><div class="bscbc-class-search"><input type="search" data-bsc-class-search placeholder="Pesquisar Brawler..." autocomplete="off" aria-label="Pesquisar Brawler"><div class="bscbc-class-search-results" hidden></div></div></div><div class="bscbc-class-grid">';
     names.forEach(function (cls) {
       var top = rankBest(stats, cls).slice(0,5);
       var teams = Object.keys(stats.teamTotals || {}).map(function(id){
@@ -594,6 +594,35 @@
     var stats = aggregate(filtered);
     box.innerHTML = '<div class="bscbc-intro"><h2>CLASS ANALYSIS</h2><p>Use os filtros de modo e mapa para atualizar os dados das classes e os exemplos de confronto.</p></div>' +
       classFilterToolbar(source) + classSection(stats);
+    if(!box.__bscClassSearchBound){
+      box.__bscClassSearchBound=true;
+      box.addEventListener('input',function(event){
+        var input=event.target.closest('[data-bsc-class-search]');
+        if(!input)return;
+        var q=norm(input.value||''),results=box.querySelector('.bscbc-class-search-results');
+        if(!results)return;
+        if(!q){results.hidden=true;results.innerHTML='';return;}
+        var matches=Object.keys(catalog).map(function(key){return catalog[key];}).filter(function(b){return norm(b.name).indexOf(q)>=0;}).slice(0,8);
+        results.innerHTML=matches.map(function(b){
+          var cls=className(b);
+          return '<button type="button" class="bscbc-class-search-result" data-class-search-result="'+esc(norm(cls))+'" data-brawler-search-name="'+esc(b.name)+'">'+brawlerLogoMarkup(b.name)+'<strong>'+esc(b.name)+'</strong>'+classIconMarkup(cls)+'</button>';
+        }).join('')||'<span class="bscbc-class-search-empty">Nenhum Brawler encontrado.</span>';
+        results.hidden=false;
+      });
+      box.addEventListener('click',function(event){
+        var result=event.target.closest('[data-class-search-result]');
+        if(result&&box.contains(result)){
+          selectedClass=result.getAttribute('data-class-search-result')||'';
+          var input=box.querySelector('[data-bsc-class-search]');
+          if(input)input.value=result.getAttribute('data-brawler-search-name')||'';
+          var list=box.querySelector('.bscbc-class-search-results');if(list)list.hidden=true;
+          box.querySelectorAll('.bscbc-class-tab').forEach(function(tab){var active=tab.getAttribute('data-class')===selectedClass;tab.classList.toggle('is-active',active);tab.setAttribute('aria-pressed',String(active));});
+          box.querySelectorAll('.bscbc-class-card').forEach(function(card){card.classList.toggle('is-active',card.getAttribute('data-class-panel')===selectedClass);});
+          var target=box.querySelector('[data-class-panel="'+selectedClass+'"]');if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+          return;
+        }
+      });
+    }
     if(!box.__bscClassTabsBound){
       box.__bscClassTabsBound=true;
       box.addEventListener('click',function(event){
