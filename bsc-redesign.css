@@ -1369,3 +1369,36 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .bsc-example-brawler-pin.is-primary{width:27px!important;height:27px!important}
   .bsc-example-brawler-pin.is-teammate{width:11px!important;height:11px!important}
 }
+
+
+/* TEAMS — ícones da legenda usam a cor exata da linha e preservam o traço preto original. */
+.team-class-line-legend-item{gap:8px!important}
+.team-class-line-class-icon{
+  position:relative!important;display:inline-block!important;
+  width:25px!important;height:25px!important;flex:0 0 25px!important;
+  padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+}
+.team-class-line-class-icon::before{
+  content:"";position:absolute;inset:0;display:block;
+  background:var(--team-class-line-color);
+  -webkit-mask-image:var(--team-class-icon-url);
+  mask-image:var(--team-class-icon-url);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center;
+  -webkit-mask-size:contain;mask-size:contain;
+}
+.team-class-line-class-original{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;object-fit:contain!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  padding:0!important;box-shadow:none!important;filter:none!important;
+  mix-blend-mode:multiply;
+}
+.team-class-line-legend-item>b{font-size:10px!important}
+
+/* A identificação do Starr Player fica dourada junto ao mapa e ao draft do time. */
+.team-battle-star-player b{
+  color:#f4c542!important;font-weight:950!important;
+  text-shadow:0 0 7px rgba(244,197,66,.22);
+}
