@@ -1402,3 +1402,40 @@ button:disabled{opacity:.45;cursor:not-allowed}
   color:#f4c542!important;font-weight:950!important;
   text-shadow:0 0 7px rgba(244,197,66,.22);
 }
+
+
+/* BRAWLERS — exemplos de matchup centralizados e com resultado acima do identificador. */
+.bsc-brawler-counter-list{display:grid;gap:8px}
+.bsc-brawler-counter-row{min-width:0}
+.bsc-brawler-example{display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:11px}
+.bsc-brawler-example-meta{justify-content:center;gap:12px;margin-bottom:10px}
+.bsc-brawler-example-meta>span{display:inline-flex;align-items:center;justify-content:center}
+.bsc-brawler-example-sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,1.2fr) minmax(0,1fr);align-items:center;gap:10px;width:100%}
+.bsc-brawler-example-side{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:4px;min-width:0}
+.bsc-brawler-example-side>strong{width:100%;text-align:center}
+.bsc-brawler-example-roster{justify-content:center;align-items:center;width:100%;gap:6px}
+.bsc-brawler-example-vs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0}
+.bsc-brawler-example-result{display:block;font-size:11px;font-weight:950;letter-spacing:.06em}
+.bsc-brawler-example-result.is-win{color:#49dc9a}
+.bsc-brawler-example-result.is-loss{color:#ff8297}
+.bsc-brawler-example-series{display:block;max-width:100%;overflow-wrap:anywhere;text-align:center;font-size:8px;line-height:1.35;color:#9fb6d2}
+.bsc-brawler-example-versus-icons{display:flex;align-items:center;justify-content:center;gap:7px;width:100%}
+.bsc-brawler-icon-cluster{display:inline-flex;align-items:center;gap:3px;min-width:0}
+.bsc-brawler-icon-extras{display:inline-flex;align-items:center;gap:2px}
+.bsc-example-brawler-pin.is-primary{width:34px;height:34px;object-fit:contain}
+.bsc-example-brawler-pin.is-teammate{width:21px;height:21px;object-fit:contain}
+.bsc-brawler-example-versus-icons> b{font-size:10px;color:#d7e6fa}
+.bsc-brawler-example-date{text-align:center}
+.bsc-brawler-synergy-card{justify-content:flex-start}
+.bsc-brawler-synergy-pair{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;width:100%}
+.bsc-brawler-synergy-pair>b{font-size:15px;color:#8fc4ff;font-weight:950}
+.bsc-brawler-synergy-pair .bsc-example-brawler-pin.is-primary{width:37px;height:37px}
+.bsc-brawler-synergy-pair .bsc-example-brawler-pin.is-teammate{width:25px;height:25px}
+@media(max-width:700px){
+ .bsc-brawler-example{padding:8px}
+ .bsc-brawler-example-sides{grid-template-columns:minmax(0,1fr) minmax(88px,1fr) minmax(0,1fr);gap:4px}
+ .bsc-example-brawler-pin.is-primary{width:29px;height:29px}
+ .bsc-example-brawler-pin.is-teammate{width:17px;height:17px}
+ .bsc-brawler-example-versus-icons{gap:4px}
+ .bsc-brawler-example-meta{gap:7px}
+}
