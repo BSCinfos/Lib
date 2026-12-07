@@ -1886,7 +1886,7 @@ function renderizarDetalhesTime(time) {
         const catalog=classApi&&typeof classApi.brawlers==='function'?classApi.brawlers():[];
         const names=[...new Set(catalog.map(b=>b&&b.class&&b.class.name).filter(Boolean))].sort();
         if(!names.length)return '';
-        const normalizeClass=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+        const normalizeClass=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
         const classNameByKey={};names.forEach(name=>classNameByKey[normalizeClass(name)]=name);
         const safe=value=>String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const pinUrl=name=>{try{return typeof urlPinBrawler==='function'?urlPinBrawler(name):'brawlers/'+formatImg(name)+'.png';}catch(_){return 'brawlers/'+formatImg(name)+'.png';}};
