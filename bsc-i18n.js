@@ -230,6 +230,12 @@
   var translationCache = new Map();
   var rowLookup = {};
   Object.keys(ROWS).forEach(function (key) { rowLookup[key.toLocaleLowerCase()] = key; });
+  var phraseRules = Object.keys(ROWS).filter(function (key) { return key.indexOf(' ') >= 0; })
+    .sort(function (a, b) { return b.length - a.length; })
+    .map(function (key) {
+      var phrase = key.replace(/[.*+?^()|[\]\\]/g, '\\  Object.keys(ROWS).forEach(function (key) { rowLookup[key.toLocaleLowerCase()] = key; });').replace(/\s+/g, '\\s+');
+      return { key: key, pattern: new RegExp('(^|[^A-Za-zÀ-ÿ0-9])(' + phrase + ')(?=$|[^A-Za-zÀ-ÿ0-9])', 'gi') };
+    });
   function current() {
     if (langCache) return langCache;
     try { var saved = localStorage.getItem(KEY); if (saved && LANGS.some(function (l) { return l[0] === saved; })) return (langCache = saved); } catch (e) {}
@@ -246,21 +252,28 @@
     if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
     var exact = rowTranslation(source, lang);
     if (exact) { translationCache.set(cacheKey, exact); return exact; }
-    var parts = source.split(/([^\p{L}\p{N}_]+)/u);
+
+    // Protege frases inteiras antes de traduzir palavras isoladas.
+    var protectedSource = source, phraseValues = [];
+    phraseRules.forEach(function (rule, index) {
+      var value = rowTranslation(rule.key, lang);
+      if (!value) return;
+      protectedSource = protectedSource.replace(rule.pattern, function (match, lead) {
+        var marker = '\uE000' + index + '\uE001';
+        phraseValues[index] = { marker: marker, value: value };
+        return lead + marker;
+      });
+    });
+
+    var parts = protectedSource.split(/([^\p{L}\p{N}_]+)/u);
     var translated = parts.map(function (part) {
       if (!part || /^[^\p{L}\p{N}_]+$/u.test(part) || /^\d+(?:[.,]\d+)?%?$/.test(part)) return part;
       var key = rowLookup[part.toLocaleLowerCase()];
       return key ? (rowTranslation(key, lang) || part) : part;
     }).join('');
-    var keys = Object.keys(ROWS).filter(function (key) { return key.indexOf(' ') >= 0; }).sort(function (a, b) { return b.length - a.length; });
-    keys.some(function (key) {
-      var value = rowTranslation(key, lang);
-      if (!value) return false;
-      var phrase = key.replace(/[.*+?^()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-      var regex = new RegExp('(^|[^A-Za-zÀ-ÿ0-9])(' + phrase + ')(?=$|[^A-Za-zÀ-ÿ0-9])', 'i');
-      var next = translated.replace(regex, function (_, lead) { return lead + value; });
-      if (next !== translated) translated = next;
-      return false;
+
+    phraseValues.forEach(function (entry) {
+      if (entry) translated = translated.split(entry.marker).join(entry.value);
     });
     translationCache.set(cacheKey, translated);
     if (translationCache.size > 2500) translationCache.clear();
