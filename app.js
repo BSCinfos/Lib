@@ -2310,9 +2310,11 @@ function campeonatoDaScrim(scrim){
     return events.find(function(event){
         var eventTeams=(event.teams||[]).map(String);
         var exactIds=(event.matchIds||[]).some(function(id){return matchIds.has(String(id));});
-        var sameTeams=ids.size===2&&ids.has(eventTeams[0])&&ids.has(eventTeams[1]);
+        var sameTeams=ids.size===2&&eventTeams.length>=2&&eventTeams.indexOf(String(scrim.tAId))>=0&&eventTeams.indexOf(String(scrim.tBId))>=0;
         var eventDay=event.start?new Date(event.start).toISOString().slice(0,10):'';
-        return (exactIds||sameTeams)&&(!eventDay||!day||eventDay===day);
+        var dayDelta=eventDay&&day?Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(eventDay+'T00:00:00Z'))/86400000):0;
+        var tournamentType=/tournament|matcherino/i.test(String(event.type||''));
+        return (exactIds||(sameTeams&&tournamentType))&&(!eventDay||!day||dayDelta>=0&&dayDelta<=7);
     })||null;
 }
 function renderizarListaScrims(scrimsOriginais) {
