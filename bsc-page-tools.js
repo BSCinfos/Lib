@@ -219,7 +219,7 @@ function brawlerCharts(force){
   }).join('')||'<span class="bsc-page-empty">Sem mapas nos seis modos principais neste filtro.</span>';
   return '<div class="bscbc-filter-toolbar"><div><small>MODO</small><nav>'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav>'+mapButtons+'</nav></div></div>';
  }
- host.innerHTML='<header class="bsc-brawler-chart-header"><div><h3>COUNTERS E DESEMPENHO</h3><p>Filtros com os seis modos principais; ALL soma somente esses modos. Cada modo mostra os três mapas mais jogados.</p></div></header>'+
+ host.innerHTML='<header class="bsc-brawler-chart-header"><div><h3>ANÁLISE DE MAPAS</h3><p>Escolha um dos seis modos e consulte os três mapas mais jogados para este Brawler.</p></div></header>'+
   '<div id="bsc-counter-filter-controls">'+controls()+'</div><div id="bsc-brawler-chart-results"><p class="bsc-page-empty">Carregando estatísticas…</p></div>';
  panel.appendChild(host);
  var controlHost=$('#bsc-counter-filter-controls',host),result=$('#bsc-brawler-chart-results',host);
