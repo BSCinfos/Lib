@@ -1995,11 +1995,11 @@ function renderizarDetalhesTime(time) {
             const line=pts.map(point=>point.map(v=>v.toFixed(1)).join(',')).join(' ');
             const markers=pts.map((point,index)=>{
                 const brawler=periodStats[index].top[name];
-                const icon=brawler?'<image href="'+safe(pinUrl(brawler))+'" x="'+(point[0]-7).toFixed(1)+'" y="'+(point[1]-25-(classIndex%3)*5).toFixed(1)+'" width="14" height="14" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(brawler)+' · '+periods[index].label+'</title></image>':'';
-                return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="3.2" fill="'+color+'" stroke="#0b1524" stroke-width="1.2"/>'+icon;
+                const icon=brawler?'<image href="'+safe(pinUrl(brawler))+'" x="'+(point[0]-8.5).toFixed(1)+'" y="'+(point[1]-29-(classIndex%3)*5).toFixed(1)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(brawler)+' · '+periods[index].label+'</title></image>':'';
+                return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="4" fill="'+color+'" stroke="#0b1524" stroke-width="1.4"/>'+icon;
             }).join('');
-            const classIcon='<image href="'+safe(classFile(name))+'" x="'+(left-21)+'" y="'+(pts[0][1]-8).toFixed(1)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
-            return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
+            const classIcon='<image href="'+safe(classFile(name))+'" x="'+(left-25)+'" y="'+(pts[0][1]-10).toFixed(1)+'" width="20" height="20" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
+            return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
         }).join('');
         const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="264" text-anchor="middle" fill="#9db2ce" font-size="11">'+period.label+'</text>').join('');
         const legend=names.map(name=>'<span class="team-class-line-legend-item"><img class="team-class-line-class-icon" src="'+safe(classFile(name))+'" alt="" title="'+safe(name)+'" style="filter:'+classFilter(name)+'"><b>'+safe(name)+'</b></span>').join('');
