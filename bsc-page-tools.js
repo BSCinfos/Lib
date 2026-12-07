@@ -203,7 +203,7 @@ function brawlerCharts(force){
   var maps=currentMaps();
   if(selectedMap&&!maps.some(function(x){return keyNorm(x.map)===keyNorm(selectedMap.map)&&x.modeKey===selectedMap.modeKey;}))selectedMap=null;
   var mapButtons=maps.map(function(x){var active=selectedMap&&keyNorm(selectedMap.map)===keyNorm(x.map)&&selectedMap.modeKey===x.modeKey;
-   return '<button type="button" data-map="'+esc(x.map)+'" data-map-mode="'+x.modeKey+'" class="'+(active?'is-active':'')+'">'+mapIcon(x.map)+'<span>'+esc(x.map)+'</span>'+(selectedMode==='all'?modeIcon(x.mode):'')+'</button>';
+   return '<button type="button" data-map="'+esc(x.map)+'" data-map-mode="'+x.modeKey+'" class="'+(active?'is-active':'')+'">'+mapIcon(x.map)+'<span>'+esc(x.map)+'</span>'+modeIcon(x.mode)+'</button>';
   }).join('')||'<span class="bsc-page-empty">Sem mapas nos seis modos principais neste filtro.</span>';
   return '<div class="bsc-counter-filter-block"><div><small>MODO</small><nav class="bsc-counter-mode-buttons">'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav class="bsc-counter-map-buttons">'+mapButtons+'</nav></div></div>';
  }
