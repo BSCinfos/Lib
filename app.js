@@ -978,6 +978,17 @@ function estruturarMD3(dadosPeriodo) {
     const idsPartidasComPickDuplicado = new Set();
     const normalizarPickBattlelog = valor => String(valor || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     porPartida.forEach((linhas, idPartida) => {
+        // Battlelogs de treino contra bots podem chegar como 3v3 na estrutura,
+        // mas não representam uma partida competitiva real. O jogo nomeia esses
+        // participantes como "Bot 1", "Bot 2", etc. Excluímos o confronto inteiro
+        // quando há no máximo um jogador humano entre os seis participantes.
+        const ehBot = linha => {
+            const nome = String(linha && linha.player_name || '').trim();
+            return /^bot\\s*#?\\s*\\d+$/i.test(nome) || /^bot$/i.test(nome);
+        };
+        const jogadoresReais = linhas.filter(linha => !ehBot(linha));
+        if (jogadoresReais.length <= 1) return;
+
         const porTime = new Map();
         linhas.forEach(linha => {
             const idNormalizado = String(linha.id_time || '').trim().toUpperCase();
