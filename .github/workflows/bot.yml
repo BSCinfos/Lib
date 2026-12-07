@@ -219,7 +219,13 @@ jobs:
           # Guardamos a saída desta leitura para poder reaplicá-la sobre a main
           # mais recente se outro bot/commit publicar dados enquanto esta execução roda.
           mkdir -p /tmp/bscinfos-bot
-          cp historico_bruto.csv /tmp/bscinfos-bot/historico_gerado.csv\n          cp historico_bruto_privados.csv /tmp/bscinfos-bot/historico_privados_gerado.csv
+          # O gerador pode não criar o CSV privado quando ainda não há partidas novas.
+          # Garanta o arquivo com cabeçalho antes de salvar o snapshot da execução.
+          if [ ! -f historico_bruto_privados.csv ]; then
+            printf '%s\n' 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,owner_time' > historico_bruto_privados.csv
+          fi
+          cp historico_bruto.csv /tmp/bscinfos-bot/historico_gerado.csv
+          cp historico_bruto_privados.csv /tmp/bscinfos-bot/historico_privados_gerado.csv
           cp status_bot.json /tmp/bscinfos-bot/status_gerado.json
           trap 'rm -f historico_bruto.csv historico_bruto.csv.tmp' EXIT
 
