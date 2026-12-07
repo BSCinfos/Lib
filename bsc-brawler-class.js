@@ -290,7 +290,7 @@
   }
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
-    var regionIndex=teamRegionsIndex(), bStats = {}, brawlerUsageStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {};
+    var regionIndex=teamRegionsIndex(), bStats = {}, brawlerUsageStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {}, classPlayerStats = {};
     var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {}, allMatches = new Set(), scopedMatches = new Set();
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
@@ -325,7 +325,7 @@
       if(!usage._modes[usageModeKey]){usage._modes[usageModeKey]=1;usage.modes[usageMode]=(usage.modes[usageMode]||0)+1;}
       if(!usage._maps[usageMapKey]){usage._maps[usageMapKey]=1;usage.maps[usageMap]=(usage.maps[usageMap]||0)+1;}
       var playerTag=String(r.player_tag||'').trim().toUpperCase(),playerName=String(r.player_name||playerTag||'Player').trim();
-      if(playerTag){var player=usage.players[playerTag]||(usage.players[playerTag]={tag:playerTag,name:playerName,picks:0,wins:0});player.picks++;if(win)player.wins++;if(playerName)player.name=playerName;}
+      if(playerTag){var player=usage.players[playerTag]||(usage.players[playerTag]={tag:playerTag,name:playerName,picks:0,wins:0});player.picks++;if(win)player.wins++;if(playerName)player.name=playerName;var classPlayerKey=cls+'|'+playerTag,classPlayer=classPlayerStats[classPlayerKey]||(classPlayerStats[classPlayerKey]={tag:playerTag,name:playerName,teamId:teamId,teamName:String(r.nome_time||teamId),picks:0,wins:0,brawlers:{}});classPlayer.picks++;if(win)classPlayer.wins++;if(playerName)classPlayer.name=playerName;if(teamId)classPlayer.teamId=teamId;if(r.nome_time)classPlayer.teamName=String(r.nome_time);var classBrawler=classPlayer.brawlers[name]||(classPlayer.brawlers[name]={name:name,picks:0,wins:0});classBrawler.picks++;if(win)classBrawler.wins++;}
       if (teamId && !isUnknownTeam(teamId, r.nome_time)) {
         var totalKey=matchId+'|'+teamId;
         var total=teamTotals[teamId] || (teamTotals[teamId]={id:teamId,name:r.nome_time||teamId,n:0});
@@ -368,7 +368,7 @@
         });
       });
     });
-    return {bStats:bStats,brawlerUsageStats:brawlerUsageStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classMatchups:classMatchups,totalMatches:scopedMatches.size || allMatches.size};
+    return {bStats:bStats,brawlerUsageStats:brawlerUsageStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classPlayerStats:classPlayerStats,classMatchups:classMatchups,totalMatches:scopedMatches.size || allMatches.size};
   }
 
   function brawlerUsage(stats, name) {
@@ -517,11 +517,21 @@
       var classWR=classPicks?(classWins/classPicks*100):0;
       var classBrawlers=Object.keys(catalog).map(function(key){return catalog[key];}).filter(function(b){return b&&norm(className(b))===norm(cls);}).sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});
       var teamsHtml = teams.length ? teams.slice(0,3).map(function(t){
-        return '<div class="bscbc-team-row" title="'+esc(t.name)+'">'+teamLogo(t)+'<b>'+t.n+'</b></div>';
+        var total=(stats.teamTotals[t.id]&&stats.teamTotals[t.id].n)||0,share=total?t.n/total*100:0;
+        return '<div class="bscbc-team-row bscbc-team-row-detailed" title="'+esc(t.name)+'">'+teamLogo(t)+'<span><strong>'+esc(t.name)+'</strong><small>'+fmt(t.n)+' jogos com a classe · '+fmt(total)+' jogos no filtro</small></span><b>'+share.toFixed(1)+'%</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       var leastHtml = teams.length ? teams.slice(-3).reverse().map(function(t){
-        return '<div class="bscbc-team-row" title="'+esc(t.name)+'">'+teamLogo(t)+'<b>'+t.n+'</b></div>';
+        var total=(stats.teamTotals[t.id]&&stats.teamTotals[t.id].n)||0,share=total?t.n/total*100:0;
+        return '<div class="bscbc-team-row bscbc-team-row-detailed" title="'+esc(t.name)+'">'+teamLogo(t)+'<span><strong>'+esc(t.name)+'</strong><small>'+fmt(t.n)+' jogos com a classe · '+fmt(total)+' jogos no filtro</small></span><b>'+share.toFixed(1)+'%</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
+      var classPlayers=Object.keys(stats.classPlayerStats||{}).filter(function(key){return key.indexOf(cls+'|')===0;}).map(function(key){return stats.classPlayerStats[key];}).sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);}).slice(0,5);
+      var classPlayersHtml=classPlayers.map(function(player,index){
+        var avatar='';try{avatar=w.BSC_PLAYER_AVATAR?w.BSC_PLAYER_AVATAR(player.tag,player.name):'';}catch(_){}
+        if(!avatar)avatar='<span class="bscbc-player-initial">'+esc((player.name||player.tag||'?').charAt(0).toUpperCase())+'</span>';
+        var favourite=Object.keys(player.brawlers||{}).map(function(key){return player.brawlers[key];}).sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);})[0];
+        var pickRate=classPicks?player.picks/classPicks*100:0,wr=player.picks?player.wins/player.picks*100:0;
+        return '<article class="bscbc-class-player"><b class="bscbc-usage-rank">'+(index+1)+'</b>'+avatar+'<span class="bscbc-class-player-main"><strong>'+esc(player.name||player.tag)+'</strong><small>'+esc(player.tag)+'</small><span>'+teamLogo({id:player.teamId,name:player.teamName})+'<em>'+esc(player.teamName||'Equipe não identificada')+'</em></span></span><span class="bscbc-class-player-brawler">'+(favourite?brawlerLogoMarkup(favourite.name):'')+'</span><span class="bscbc-class-player-metrics"><b>'+fmt(player.picks)+' picks</b><small>'+pickRate.toFixed(1)+'% PR · '+wr.toFixed(1)+'% WR</small></span></article>';
+      }).join('')||'<p class="bscbc-muted">Nenhum jogador identificado neste filtro.</p>';
       html += '<article class="bscbc-class-card'+(norm(cls)===norm(activeName)?' is-active':'')+'" id="bsc-class-'+norm(cls)+'" data-class-panel="'+esc(norm(cls))+'">' +
         '<header><span class="bscbc-class-icon">'+classIconMarkup(cls,'bscbc-class-card-icon')+'</span>' +
         '<div class="bscbc-class-heading"><h3>'+esc(cls)+'</h3><small>Estatísticas da classe no filtro atual</small><div class="bscbc-class-kpis">' +
@@ -534,6 +544,7 @@
           '<p class="bscbc-muted">Sem amostra suficiente no filtro atual.</p>') + '</div></section>' +
         '<div class="bscbc-two bscbc-class-block"><section><h4>TIMES QUE MAIS USAM</h4>'+teamsHtml+'</section>' +
         '<section><h4>TIMES QUE MENOS USAM</h4>'+leastHtml+'</section></div>' +
+        '<section class="bscbc-class-block"><h4>TOP 5 PLAYERS QUE MAIS USAM ESTA CLASSE</h4><div class="bscbc-class-player-list">'+classPlayersHtml+'</div></section>' +
         '<div class="bscbc-two bscbc-class-block"><section><h4>TOP 3 MAPAS MAIS USADOS</h4><div class="bscbc-map-list">'+
         (maps.length?maps.slice(0,3).map(mapMini).join(''):'<p class="bscbc-muted">Sem dados.</p>')+'</div></section>'+
         '<section><h4>TOP 3 MAPAS MENOS USADOS</h4><div class="bscbc-map-list">'+
