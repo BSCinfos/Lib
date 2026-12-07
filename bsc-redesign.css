@@ -1163,3 +1163,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .bscbc-example-class-picks{gap:4px;padding:4px}
   .bscbc-example-class-pin{width:19px;height:19px}
 }
+
+.bsc-counter-chart-grid.is-map-filtered{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.bsc-counter-chart-grid.is-map-filtered{grid-template-columns:minmax(0,1fr)}}
