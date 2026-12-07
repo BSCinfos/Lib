@@ -187,6 +187,42 @@
     'Sem dados.':['Sem dados.','No data.','No data.','Sin datos.','Aucune donnée.','Keine Daten.','データなし。'],
     'games juntos':['jogos juntos','games together','games together','partidas juntos','matchs ensemble','gemeinsame Spiele','一緒にプレイした試合']
   });
+
+  Object.assign(ROWS, {
+    'Starr':['Starr','Starr','Starr','Starr','Starr','Starr','スター'],
+    'Rate':['Taxa','Rate','Rate','Tasa','Taux','Rate','率'],
+    'pick':['pick','pick','pick','selección','sélection','Pick','ピック'],
+    'mais':['mais','more','more','más','plus','mehr','もっと'],
+    'menos':['menos','less','less','menos','moins','weniger','少ない'],
+    'maior':['maior','highest','highest','mayor','plus élevé','höchste','最大'],
+    'melhor':['melhor','best','best','mejor','meilleur','beste','最高'],
+    'média':['média','average','average','promedio','moyenne','Durchschnitt','平均'],
+    'filtro':['filtro','filter','filter','filtro','filtre','Filter','フィルター'],
+    'atual':['atual','current','current','actual','actuel','aktuell','現在'],
+    'atualizado':['atualizado','updated','updated','actualizado','mis à jour','aktualisiert','更新済み'],
+    'dados':['dados','data','data','datos','données','Daten','データ'],
+    'equipe':['equipa','team','team','equipo','équipe','Team','チーム'],
+    'equipes':['equipas','teams','teams','equipos','équipes','Teams','チーム'],
+    'classe':['classe','class','class','clase','classe','Klasse','クラス'],
+    'classes':['classes','classes','classes','clases','classes','Klassen','クラス'],
+    'mapas':['mapas','maps','maps','mapas','cartes','Karten','マップ'],
+    'modos':['modos','modes','modes','modos','modes','Modi','モード'],
+    'vitória':['vitória','win','win','victoria','victoire','Sieg','勝利'],
+    'derrota':['derrota','loss','loss','derrota','défaite','Niederlage','敗北'],
+    'jogos':['jogos','games','games','partidas','matchs','Spiele','試合'],
+    'jogo':['jogo','game','game','partida','match','Spiel','試合'],
+    'partida':['partida','match','match','partida','match','Spiel','試合'],
+    'partidas':['partidas','matches','matches','partidas','matchs','Spiele','試合'],
+    'player':['jogador','player','player','jugador','joueur','Spieler','プレイヤー'],
+    'players':['jogadores','players','players','jugadores','joueurs','Spieler','プレイヤー'],
+    'brawler':['brawler','brawler','brawler','brawler','brawler','Brawler','ブロウラー'],
+    'brawlers':['brawlers','brawlers','brawlers','brawlers','brawlers','Brawler','ブロウラー'],
+    'período':['período','period','period','período','période','Zeitraum','期間'],
+    'períodos':['períodos','periods','periods','períodos','périodes','Zeiträume','期間'],
+    'uso':['utilização','usage','usage','uso','utilisation','Nutzung','使用状況'],
+    'tempo':['tempo','time','time','tiempo','temps','Zeit','時間'],
+    'ao longo do tempo':['ao longo do tempo','over time','over time','a lo largo del tiempo','au fil du temps','im Zeitverlauf','時間の経過']
+  });
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
@@ -216,7 +252,11 @@
       var key = rowLookup[part.toLocaleLowerCase()];
       return key ? (rowTranslation(key, lang) || part) : part;
     }).join('');
-    if (translated === source) {
+    var keys = Object.keys(ROWS).filter(function (key) { return key.indexOf(' ') >= 0; }).sort(function (a, b) { return b.length - a.length; });
+    keys.some(function (key) {
+      var value = rowTranslation(key, lang);
+      if (!value) return false;
+      var phrase = key.replace(/[.*+?^()|[\]\\]/g, '\\    if (translated === source) {
       var keys = Object.keys(ROWS).filter(function (key) { return key.indexOf(' ') >= 0; }).sort(function (a, b) { return b.length - a.length; });
       keys.some(function (key) {
         var value = rowTranslation(key, lang);
@@ -227,7 +267,12 @@
         if (next !== source) translated = next;
         return translated !== source;
       });
-    }
+    }').replace(/\s+/g, '\\s+');
+      var regex = new RegExp('(^|[^A-Za-zÀ-ÿ0-9])(' + phrase + ')(?=$|[^A-Za-zÀ-ÿ0-9])', 'i');
+      var next = translated.replace(regex, function (_, lead) { return lead + value; });
+      if (next !== translated) translated = next;
+      return false;
+    });
     translationCache.set(cacheKey, translated);
     if (translationCache.size > 2500) translationCache.clear();
     return translated;
@@ -257,7 +302,10 @@
     }
     if (root.querySelectorAll) {
       var elements = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-title],[data-i18n-alt],[data-i18n-aria]');
-      Array.prototype.forEach.call(elements, function (e) {
+      var marked = [];
+      if (root.nodeType === 1 && root.matches && root.matches('[data-i18n],[data-i18n-ph],[data-i18n-title],[data-i18n-alt],[data-i18n-aria]')) marked.push(root);
+      Array.prototype.forEach.call(elements, function (e) { marked.push(e); });
+      Array.prototype.forEach.call(marked, function (e) {
         var key = e.getAttribute('data-i18n');
         if (key && !e.children.length) { if (!e.dataset.bscI18nSource) e.dataset.bscI18nSource = e.textContent.trim(); e.textContent = t(e.dataset.bscI18nSource); }
         var ph = e.getAttribute('data-i18n-ph'); if (ph) e.setAttribute('placeholder', t(ph));
