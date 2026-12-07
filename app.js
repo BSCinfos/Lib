@@ -1940,6 +1940,11 @@ function renderizarDetalhesTime(time) {
             return icon+'<text x="'+label[0].toFixed(1)+'" y="'+labelY.toFixed(1)+'" text-anchor="'+anchor+'" fill="#c9d9ed" font-size="10" font-weight="800">'+safe(name)+'</text>';
         }).join('');
 
+        const radarLegend=names.map(name=>{
+            const share=currentTotal?currentCounts[name]/currentTotal*100:0;
+            return '<div class="team-class-radar-legend-item"><b>'+safe(name)+'</b><img src="'+safe(classFile(name))+'" alt="" style="filter:'+classFilter(name)+'"><small>'+share.toFixed(1)+'%</small></div>';
+        }).join('');
+
         const DAY=86400000,now=Date.now(),today=new Date(now);
         const todayStart=new Date(today.getFullYear(),today.getMonth(),today.getDate()).getTime();
         const yesterdayStart=todayStart-DAY;
@@ -2004,7 +2009,7 @@ function renderizarDetalhesTime(time) {
             '<section class="team-class-radar-card"><h3>USO DE CADA CLASSE</h3>'+
             '<svg class="team-class-radar-svg" viewBox="0 0 320 280" role="img" aria-label="Radar de picks por classe">'+radarGrid+radarAxes+
             '<polygon points="'+radarData+'" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/>'+
-            '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#68aaff"/>'+radarLabels+'</svg></section>'+
+            '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#68aaff"/>'+radarLabels+'</svg><div class="team-class-radar-legend">'+radarLegend+'</div></section>'+
             '<section class="team-class-line-card"><h3>CONSTÂNCIA DE USO POR CLASSE</h3><p>Percentual dos picks do time em cada janela; o ícone sobre cada ponto indica o Brawler mais usado daquela classe. O ícone da classe identifica cada linha.</p>'+
             '<svg class="team-class-line-svg" viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="Constância de uso das classes em sete períodos">'+gridLines+series+xLabels+'</svg>'+
             '<div class="team-class-line-legend">'+legend+'</div></section></div>';
@@ -2709,14 +2714,17 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     const starPin=starBrawler?'<img class="bsc-round-star-brawler" src="'+safeRoundText(starPinUrl)+'" alt="'+safeRoundText(starBrawler)+'" title="'+safeRoundText(starBrawler)+'" loading="lazy" onerror="this.style.display=&#39;none&#39;">':'';
     const winnerName=empateRound?'EMPATE':(venceuA?window.scrimAtual.tANome:window.scrimAtual.tBNome);
     const winnerBrawlerLabel=starBrawler?'<span class="bsc-round-star-brawler-name">'+safeRoundText(starBrawler)+'</span>':'';
-    const roundFeatured=starRow
-      ?'<div class="bsc-round-featured '+(empateRound?'is-center':(venceuA?'is-left':'is-right'))+'">'+starPin+'<span class="bsc-round-star-person">'+starAvatar+'<span><b>'+safeRoundText(starName)+'</b><small>STARR PLAYER · CRAQUE DO GAME</small>'+winnerBrawlerLabel+'</span></span></div>'
+    const winnerHasStarrPlayer=!!starRow&&starSideA===venceuA&&!empateRound;
+    const roundFeatured=winnerHasStarrPlayer
+      ?'<div class="bsc-round-featured">'+starPin+'<span class="bsc-round-star-person">'+starAvatar+'<span><b>'+safeRoundText(starName)+'</b><small>STARR PLAYER · CRAQUE DO GAME</small>'+winnerBrawlerLabel+'</span></span></div>'
       :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
+    const roundTeamA='<div class="bsc-round-team is-left '+(empateRound?'':(venceuA?'is-winner':'is-loser'))+'"><div class="bsc-round-team-main"><img src="'+teamLogoUrl(window.scrimAtual.tAId)+'" alt="'+safeRoundText(window.scrimAtual.tANome)+'" onerror="'+teamLogoOnError(window.scrimAtual.tAId)+'"><b>'+safeRoundText(window.scrimAtual.tANome)+'</b></div>'+(venceuA&&!empateRound?roundFeatured:'')+'</div>';
+    const roundTeamB='<div class="bsc-round-team is-right '+(empateRound?'':(!venceuA?'is-winner':'is-loser'))+'"><div class="bsc-round-team-main"><img src="'+teamLogoUrl(window.scrimAtual.tBId)+'" alt="'+safeRoundText(window.scrimAtual.tBNome)+'" onerror="'+teamLogoOnError(window.scrimAtual.tBId)+'"><b>'+safeRoundText(window.scrimAtual.tBNome)+'</b></div>'+(!venceuA&&!empateRound?roundFeatured:'')+'</div>';
+    const tieFeatured=empateRound?'<div class="bsc-round-tie-note">Starr Player não identificado neste game</div>':'';
     const roundSpotlight='<div class="bsc-round-spotlight">'+
-      '<div class="bsc-round-team '+(empateRound?'':(venceuA?'is-winner':'is-loser'))+'"><img src="'+teamLogoUrl(window.scrimAtual.tAId)+'" alt="'+safeRoundText(window.scrimAtual.tANome)+'" onerror="'+teamLogoOnError(window.scrimAtual.tAId)+'"><b>'+safeRoundText(window.scrimAtual.tANome)+'</b></div>'+
-      '<div class="bsc-round-set-score"><small>SETS DO GAME</small><strong>'+Number(roundMD3.scoreA||0)+' <i>–</i> '+Number(roundMD3.scoreB||0)+'</strong><small>'+safeRoundText(winnerName)+'</small></div>'+
-      '<div class="bsc-round-team is-right '+(empateRound?'':(!venceuA?'is-winner':'is-loser'))+'"><img src="'+teamLogoUrl(window.scrimAtual.tBId)+'" alt="'+safeRoundText(window.scrimAtual.tBNome)+'" onerror="'+teamLogoOnError(window.scrimAtual.tBId)+'"><b>'+safeRoundText(window.scrimAtual.tBNome)+'</b></div>'+
-      roundFeatured+'</div>';
+      roundTeamA+
+      '<div class="bsc-round-set-score"><small>SETS DO GAME</small><strong>'+Number(roundMD3.scoreA||0)+' <i>–</i> '+Number(roundMD3.scoreB||0)+'</strong><small>'+safeRoundText(winnerName)+'</small>'+tieFeatured+'</div>'+
+      roundTeamB+'</div>';
 
     let playersA = firstSet.t0Full.map(p => p.player_name), playersB = firstSet.t1Full.map(p => p.player_name);
     const buildIcones = (player, lado) => {
