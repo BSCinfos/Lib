@@ -261,10 +261,10 @@ function brawlerCharts(force){
    }).join(''):'<p>Sem dados de mapa neste recorte.</p>')+'</article>';
    var counters=data.countersTop||[],countered=data.counteradosTop||[];
    function bars(title,items,flip){
-    return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(items.length?items.slice(0,6).map(function(x,index){
+    return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(items.length?items.slice(0,5).map(function(x,index){
      var value=flip?100-(Number(x.winRate)||0):(Number(x.winRate)||0);
      var row='<div class="bsc-counter-bar-row"><img class="bsc-counter-icon" src="'+esc(brawlerIcon(x.name))+'" alt="" loading="lazy"><span>'+esc(x.name)+'</span><i><b style="width:'+Math.max(2,Math.min(100,value))+'%"></b></i><strong>'+value.toFixed(1)+'%</strong></div>';
-     var examples=index<3?'<details class="bsc-counter-examples"><summary>VER ATÉ 3 EXEMPLOS</summary>'+renderExamples(x)+'</details>':'';
+     var examples='<details class="bsc-counter-examples"><summary>VER ATÉ 3 EXEMPLOS</summary>'+renderExamples(x)+'</details>';
      return '<div class="bsc-counter-entry">'+row+examples+'</div>';
     }).join(''):'<p>Sem amostra suficiente.</p>')+'</article>';
    }
@@ -282,7 +282,7 @@ function brawlerCharts(force){
  draw();
 }
 function init(){
- var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261207-analytics3';d.head.appendChild(css);
+ var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261208-counter-examples5';d.head.appendChild(css);
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
  w.addEventListener('bscinfos:filters-applied',function(){buildMeta();brawlerCharts(true)});
