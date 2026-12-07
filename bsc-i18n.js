@@ -233,7 +233,7 @@
   var phraseRules = Object.keys(ROWS).filter(function (key) { return key.indexOf(' ') >= 0; })
     .sort(function (a, b) { return b.length - a.length; })
     .map(function (key) {
-      var phrase = key.replace(/[.*+?^()|[\]\\]/g, '\\  Object.keys(ROWS).forEach(function (key) { rowLookup[key.toLocaleLowerCase()] = key; });').replace(/\s+/g, '\\s+');
+      var phrase = key.replace(/[.*+?^()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
       return { key: key, pattern: new RegExp('(^|[^A-Za-zÀ-ÿ0-9])(' + phrase + ')(?=$|[^A-Za-zÀ-ÿ0-9])', 'gi') };
     });
   function current() {
