@@ -97,7 +97,7 @@ function buildMeta(){
  function table(title,arr,kind,metric,extra){
   var brawlerTable=kind==='brawler',extraLabel=extra==='Amostra'?'Picks':extra;
   return '<section class="bsc-meta-mini"><h4>'+title+'</h4><table><thead><tr><th>Nome</th><th>'+metric+'</th><th>'+extraLabel+'</th>'+(brawlerTable?'<th>BEST MODE</th>':'')+'</tr></thead><tbody>'+(arr.length?arr.map(function(x){
-   var icon=kind==='brawler'?iconBrawler(x.name):kind==='team'?teamIcon(x.id):kind==='player'?playerIcon(x.tag,x.name):'';
+   var icon=kind==='brawler'?iconBrawler(x.name):kind==='team'?teamIcon(x.id):kind==='player'?playerIcon(x.tag,x.name):kind==='map'?'<span class="bsc-meta-map-icons"><img class="bsc-meta-icon bsc-meta-map" src="element/maps/'+esc(String(x.name||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,''))+'.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'+(x.mode?modeIcon(x.mode):'')+'</span>':'';
    var value=metric==='WR'?Number(x.wr||x.winRate||0).toFixed(1)+'%':metric==='Picks'?x.picks+' picks':x.g+' games';
    var detail=extra==='Amostra'||extra==='Picks'?x.picks+' picks':extra==='WR'?Number(x.wr||x.winRate||0).toFixed(1)+'%':extra==='Games'?x.g+' games':'';
    var mode=bestMode(x.name);
@@ -174,6 +174,7 @@ function brawlerCharts(force){
  if(host)host.remove();
  host=d.createElement('section');host.id=id;host.dataset.brawler=name;host.className='bsc-brawler-chart-panel';
  var rows=a.rows({})||[];
+ var keyNorm=function(value){return String(value==null?'':value).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')};
  var primary=[
   {key:'brawlball',label:'Brawl Ball'},
   {key:'gemgrab',label:'Gem Grab'},
@@ -181,18 +182,18 @@ function brawlerCharts(force){
   {key:'heist',label:'Heist'},
   {key:'bounty',label:'Bounty'},
   {key:'knockout',label:'Knockout'}
- ].map(function(item){item.name=(rows.find(function(row){return norm(row.modo)===item.key;})||{}).modo||item.label;return item});
+ ].map(function(item){item.name=(rows.find(function(row){return keyNorm(row.modo)===item.key;})||{}).modo||item.label;return item});
  var games={};
  rows.forEach(function(row){
-  var mode=primary.find(function(item){return norm(row.modo)===item.key;}),map=String(row.mapa||'').trim(),idGame=String(row.id_partida||'');
+  var mode=primary.find(function(item){return keyNorm(row.modo)===item.key;}),map=String(row.mapa||'').trim(),idGame=String(row.id_partida||'');
   if(!mode||!map||!idGame)return;
-  var key=mode.key+'|'+norm(map),item=games[key]||(games[key]={map:map,mode:mode.name,modeKey:mode.key,games:0,seen:{}});
+  var key=mode.key+'|'+keyNorm(map),item=games[key]||(games[key]={map:map,mode:mode.name,modeKey:mode.key,games:0,seen:{}});
   if(!item.seen[idGame]){item.seen[idGame]=1;item.games++;}
  });
  var mapData=Object.keys(games).map(function(key){return games[key]});
  var selectedMode='all',selectedMap=null,request=0;
- var modeIcon=function(mode){var src='';try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.modoUrl==='function')src=w.BSC_ASSETS.modoUrl(mode)}catch(e){}return '<img class="bsc-counter-mode-icon" src="'+esc(src||('element/modes/'+norm(mode)+'.png'))+'" title="'+esc(mode)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'};
- var mapIcon=function(map){return '<img class="bsc-counter-map-icon" src="element/maps/'+esc(norm(map))+'.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'};
+ var modeIcon=function(mode){var src='';try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.modoUrl==='function')src=w.BSC_ASSETS.modoUrl(mode)}catch(e){}return '<img class="bsc-counter-mode-icon" src="'+esc(src||('element/modes/'+keyNorm(mode)+'.png'))+'" title="'+esc(mode)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'};
+ var mapIcon=function(map){return '<img class="bsc-counter-map-icon" src="element/maps/'+esc(keyNorm(map))+'.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'};
  function currentMaps(){
   return selectedMode==='all'?primary.reduce(function(out,mode){return out.concat(mapData.filter(function(x){return x.modeKey===mode.key;}).sort(function(x,y){return y.games-x.games||x.map.localeCompare(y.map);}).slice(0,3));},[])
    :mapData.filter(function(x){return x.modeKey===selectedMode;}).sort(function(x,y){return y.games-x.games||x.map.localeCompare(y.map);}).slice(0,3);
@@ -200,8 +201,8 @@ function brawlerCharts(force){
  function controls(){
   var modeButtons='<button type="button" data-mode="all" class="'+(selectedMode==='all'?'is-active':'')+'">ALL</button>'+primary.map(function(mode){return '<button type="button" data-mode="'+mode.key+'" class="'+(selectedMode===mode.key?'is-active':'')+'">'+modeIcon(mode.name)+esc(mode.label)+'</button>';}).join('');
   var maps=currentMaps();
-  if(selectedMap&&!maps.some(function(x){return norm(x.map)===norm(selectedMap.map)&&x.modeKey===selectedMap.modeKey;}))selectedMap=null;
-  var mapButtons=maps.map(function(x){var active=selectedMap&&norm(selectedMap.map)===norm(x.map)&&selectedMap.modeKey===x.modeKey;
+  if(selectedMap&&!maps.some(function(x){return keyNorm(x.map)===keyNorm(selectedMap.map)&&x.modeKey===selectedMap.modeKey;}))selectedMap=null;
+  var mapButtons=maps.map(function(x){var active=selectedMap&&keyNorm(selectedMap.map)===keyNorm(x.map)&&selectedMap.modeKey===x.modeKey;
    return '<button type="button" data-map="'+esc(x.map)+'" data-map-mode="'+x.modeKey+'" class="'+(active?'is-active':'')+'">'+mapIcon(x.map)+'<span>'+esc(x.map)+'</span>'+(selectedMode==='all'?modeIcon(x.mode):'')+'</button>';
   }).join('')||'<span class="bsc-page-empty">Sem mapas nos seis modos principais neste filtro.</span>';
   return '<div class="bsc-counter-filter-block"><div><small>MODO</small><nav class="bsc-counter-mode-buttons">'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav class="bsc-counter-map-buttons">'+mapButtons+'</nav></div></div>';
