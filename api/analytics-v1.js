@@ -504,7 +504,7 @@
     var target=text(tag).toUpperCase(),source=playerRows(options);
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
-      var totalMatches=0,wins=0,totalPicks=0,pickStats={},teamStats={},duos={},mapStats={},last=null,recent=[];
+      var totalMatches=0,wins=0,totalPicks=0,starrGames=0,pickStats={},classStats={},teamStats={},duos={},mapStats={},last=null,recent=[];
       var memberName={};
       for(var i=0;i<sets.length;i++){
         var set=sets[i],own=set.teamA.players.indexOf(target)>=0?set.teamA:(set.teamB.players.indexOf(target)>=0?set.teamB:null);
@@ -513,6 +513,11 @@
         var playerRows=own.rows.filter(function(r){return text(r.player_tag).toUpperCase()===target;});
         if(!playerRows.length)continue;
         totalMatches++;var won=!!set.winner&&set.winner===own.id;if(won)wins++;
+        var allSetRows=[].concat(own.rows||[],opp.rows||[]),starRecord=allSetRows.find(function(row){var nested=row&&(row.starPlayer||row.star_player);return row&&(row.star_player_tag||row.starPlayerTag||row.star_player_name||row.starPlayerName||(nested&&(nested.tag||nested.name)));})||set;
+        var starObject=starRecord&&(starRecord.starPlayer||starRecord.star_player),starTag=text(starRecord&&(starRecord.star_player_tag||starRecord.starPlayerTag||(starObject&&starObject.tag))).toUpperCase();
+        var starName=text(starRecord&&(starRecord.star_player_name||starRecord.starPlayerName||(starObject&&starObject.name)||starRecord.player_name||starRecord.name));
+        var ownPlayerName=playerRows[0]&&text(playerRows[0].player_name);
+        if(starTag?starTag===target:!!starName&&starName.toLowerCase()===(ownPlayerName||'').toLowerCase())starrGames++;
         var mapName=text(set.map)||'Unknown',mapItem=mapStats[mapName]||(mapStats[mapName]={map:mapName,games:0,wins:0});
         mapItem.games++;if(won)mapItem.wins++;
         playerRows.forEach(function(r){
@@ -520,6 +525,8 @@
           var b=text(r.pick);if(!b)return;
           totalPicks++;var key=b.toUpperCase(),ps=pickStats[key]||(pickStats[key]={name:b,picks:0,wins:0});
           ps.picks++;if(n(r.win)===1)ps.wins++;
+          var classApi=w.BSC_BRAWLER_CLASS,className='';try{className=classApi&&typeof classApi.classOf==='function'?text(classApi.classOf(b)):'';}catch(_){}
+          if(className){var classItem=classStats[className]||(classStats[className]={name:className,picks:0,wins:0,brawlers:{}});classItem.picks++;if(n(r.win)===1)classItem.wins++;var classBrawler=classItem.brawlers[key]||(classItem.brawlers[key]={brawler:b,picks:0,wins:0});classBrawler.picks++;if(n(r.win)===1)classBrawler.wins++;}
         });
         if(isTrackedTeam(own)){
           var ts=teamStats[own.id]||(teamStats[own.id]={id:own.id,name:own.name,sets:0,last:set.timestamp});
@@ -563,8 +570,9 @@
         id:last.set.id,date:last.set.date,timestamp:last.set.timestamp,mode:last.set.mode,map:last.set.map,type:last.set.type,won:last.won,
         teamA:last.set.teamA,teamB:last.set.teamB,winner:last.set.winner
       }:null;
+      var classUsage=Object.keys(classStats).map(function(key){var item=classStats[key],brawlers=Object.keys(item.brawlers).map(function(b){return item.brawlers[b];}).sort(function(a,b){return b.picks-a.picks||a.brawler.localeCompare(b.brawler);});return {name:item.name,picks:item.picks,wins:item.wins,pickRate:pct(item.picks,totalPicks),winRate:pct(item.wins,item.picks),brawlers:brawlers};}).sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);});
       return {tag:target,name:memberName[target]||target,games:totalMatches,matches:totalMatches,wins:wins,losses:totalMatches-wins,winRate:pct(wins,totalMatches),
-        totalPicks:totalPicks,topPicks:topPicks,bestMap:bestMap,mapHistory:mapHistory,previousTeams:previousTeams,
+        starrGames:starrGames,starrRate:pct(starrGames,totalMatches),totalPicks:totalPicks,classStats:classUsage,topPicks:topPicks,bestMap:bestMap,mapHistory:mapHistory,previousTeams:previousTeams,
         recentPartners:lastPartners,bestDuo:bestDuo,lastMatch:lastMatch,recentMatches:recent.slice(0,8)};
     });
   }
