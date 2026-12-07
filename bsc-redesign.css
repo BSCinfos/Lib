@@ -1254,3 +1254,67 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .bsc-h2h-choice-preview{min-height:34px}
   .bsc-h2h-choice-preview>img,.bsc-h2h-choice-preview>.bsc-player-avatar,.bsc-h2h-choice-preview>.bsc-player-photo-wrap,.bsc-h2h-choice-preview .bsc-player-avatar{width:30px!important;height:30px!important;flex-basis:30px!important}
 }
+
+
+/* BRAWLERS — ampliar o retângulo dos exemplos e distribuir pins/jogadores. */
+.bsc-counter-entry .bsc-counter-examples{
+  display:block!important;width:100%!important;max-width:100%!important;
+  margin:8px 0 0!important;padding:9px 12px!important;box-sizing:border-box!important;
+}
+.bsc-counter-entry .bsc-counter-examples>summary{display:block;width:100%}
+.bsc-counter-entry .bsc-counter-examples[open]{width:100%!important}
+.bsc-brawler-example{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+.bsc-brawler-example-sides{
+  grid-template-columns:minmax(0,1fr) minmax(174px,190px) minmax(0,1fr)!important;
+  align-items:center!important;gap:13px!important;width:100%;min-width:0;
+}
+.bsc-brawler-example-vs{width:100%;min-width:0!important;max-width:100%}
+.bsc-brawler-example-versus-icons{display:flex;align-items:center;justify-content:center;gap:8px!important;min-width:0}
+.bsc-brawler-icon-cluster{gap:4px!important}
+.bsc-example-brawler-pin.is-primary{width:36px!important;height:36px!important}
+.bsc-example-brawler-pin.is-teammate{width:14px!important;height:14px!important;opacity:.88}
+.bsc-brawler-icon-extras{gap:4px!important}
+.bsc-brawler-example-roster{
+  display:flex!important;align-items:flex-start;justify-content:flex-start;
+  gap:12px!important;width:100%;max-width:100%;min-width:0;
+}
+.bsc-brawler-example-player{width:44px!important;flex:0 0 44px;gap:4px!important}
+.bsc-brawler-example-player img,.bsc-brawler-example-player i{width:32px!important;height:32px!important}
+.bsc-brawler-example-player small{max-width:48px!important}
+.bsc-brawler-example-side{min-width:0;width:100%}
+@media(max-width:700px){
+  .bsc-counter-entry .bsc-counter-examples{padding:8px!important}
+  .bsc-brawler-example-sides{
+    grid-template-columns:minmax(0,1fr) minmax(124px,142px) minmax(0,1fr)!important;
+    gap:4px!important;
+  }
+  .bsc-brawler-example-versus-icons{gap:4px!important}
+  .bsc-example-brawler-pin.is-primary{width:27px!important;height:27px!important}
+  .bsc-example-brawler-pin.is-teammate{width:11px!important;height:11px!important}
+  .bsc-brawler-icon-extras{gap:2px!important}
+  .bsc-brawler-example-roster{gap:6px!important}
+  .bsc-brawler-example-player{width:34px!important;flex-basis:34px}
+  .bsc-brawler-example-player img,.bsc-brawler-example-player i{width:26px!important;height:26px!important}
+  .bsc-brawler-example-player small{max-width:36px!important;font-size:7px}
+}
+
+/* BRAWLERS — roda lateral e painel de dados com a mesma altura visual. */
+.brawlers-container{
+  align-items:stretch!important;min-height:620px!important;
+}
+.brawlers-container>.sidebar,
+.brawlers-container>#painel-info-brawler{
+  height:auto!important;min-height:620px!important;max-height:none!important;
+  align-self:stretch!important;box-sizing:border-box!important;
+}
+.brawlers-container>.sidebar{display:flex!important;flex-direction:column!important;overflow:hidden!important}
+.brawlers-container>#painel-info-brawler{min-width:0;overflow-y:auto!important}
+.brawlers-container>.sidebar #lista-brawlers-sidebar{
+  flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+}
+@media(max-width:760px){
+  .brawlers-container{height:auto!important;min-height:0!important}
+  .brawlers-container>.sidebar,.brawlers-container>#painel-info-brawler{
+    min-height:420px!important;height:auto!important;max-height:none!important
+  }
+}
