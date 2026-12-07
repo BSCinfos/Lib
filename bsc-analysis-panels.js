@@ -387,10 +387,15 @@
           return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+wa+'%"></span><span class="bsc-h2h-bar-b" style="width:'+wb+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+wa.toFixed(1)+'%</b><i>:</i><b>'+wb.toFixed(1)+'%</b></span></div>';
         }).join('')||'<div class="bsc-analysis-empty">Sem partidas por modo.</div>';
         var topPicks=function(x){return (x.topPicks||[]).map(function(p){return '<div class="bsc-player-pick-row">'+brawlerPin(p.brawler)+'<strong>'+esc(p.brawler)+'</strong><span>'+fmt(p.picks)+' picks</span><b>'+pct(p.winRate)+'</b></div>';}).join('')||'<p class="bsc-analysis-muted">Sem picks.</p>';};
+        var trendLength=Math.max((a.trend||[]).length,(b.trend||[]).length),overallTrend=[];
+        for(var ti=0;ti<trendLength;ti++){
+          var ta=(a.trend||[])[ti]||(a.trend||[])[(a.trend||[]).length-1]||{},tb=(b.trend||[])[ti]||(b.trend||[])[(b.trend||[]).length-1]||{};
+          overallTrend.push({winRateA:Number(ta.winRateA)||0,winRateB:Number(tb.winRateA)||0});
+        }
         result.innerHTML='<section class="bsc-h2h-overall"><h4>DADOS GERAIS · TODAS AS PARTIDAS</h4><div class="bsc-h2h-overall-grid">'+statCard(a,iconA)+statCard(b,iconB)+'</div></section>'+
           '<section class="bsc-analysis-panel"><h3>WIN RATE POR MODO</h3>'+modeRows+'</section>'+
           '<div class="bsc-h2h-overall-grid"><section class="bsc-analysis-panel"><h3>TOP PICKS · '+esc(nameA)+'</h3>'+topPicks(a)+'</section><section class="bsc-analysis-panel"><h3>TOP PICKS · '+esc(nameB)+'</h3>'+topPicks(b)+'</section></div>'+
-          '<section class="bsc-analysis-panel"><h3>EVOLUÇÃO GERAL</h3>'+trendSvg(a.trend,nameA,nameB)+'</section>';
+          '<section class="bsc-analysis-panel"><h3>EVOLUÇÃO GERAL</h3>'+trendSvg(overallTrend,nameA,nameB)+'</section>';
         if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(result);
       }).catch(function(err){console.error('[BSC H2H geral]',err);if(request===h2hRequest)result.innerHTML='<div class="bsc-analysis-empty">Não foi possível calcular os dados gerais.</div>';});
       return;
