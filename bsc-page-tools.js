@@ -269,7 +269,7 @@ function brawlerCharts(force){
     }).join(''):'<p>Sem amostra suficiente.</p>')+'</article>';
    }
    result.innerHTML='<div class="bsc-brawler-chart-kpis"><span><b>'+fmt(data.totalPicks)+'</b> picks</span><span><b>'+Number(data.winRate||0).toFixed(1)+'%</b> WR</span><span><b>'+fmt(counters.concat(countered).reduce(function(total,x){return total+Number(x.matches||0);},0))+'</b> confrontos</span></div>'+
-    '<div class="bsc-counter-chart-grid">'+mapChart+bars('BRAWLERS QUE ESTE BRAWLER COUNTERA',counters,false)+bars('BRAWLERS QUE COUNTERAM ESTE BRAWLER',countered,true)+'</div>';
+    '<div class="bsc-counter-chart-grid '+(selectedMap?'is-map-filtered':'')+'">'+mapChart+bars('BRAWLERS QUE ESTE BRAWLER COUNTERA',counters,false)+bars('BRAWLERS QUE COUNTERAM ESTE BRAWLER',countered,true)+'</div>';
    if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(result);
   }).catch(function(error){console.error('[BSC BRAWLER FILTERS]',error);if(current===request&&host.isConnected)result.innerHTML='<p class="bsc-page-empty">Não foi possível calcular este recorte.</p>';});
  }
