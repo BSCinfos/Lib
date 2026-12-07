@@ -1,0 +1,141 @@
+/* BSCinfos page tools: favorites, period META and Battlelog calendar. No floating HUB. */
+(function(w,d){
+'use strict';
+var $=function(s,r){return (r||d).querySelector(s)}, esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var KEY='bsc_page_favorites_v2',EVENTS='api/championships.json',period=7,events=[];
+function favs(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
+function saveFavs(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}
+function isFav(type,id){return favs().some(function(x){return x.type===type&&String(x.id)===String(id)})}
+function toggleFav(type,id,name){var a=favs(),i=a.findIndex(function(x){return x.type===type&&String(x.id)===String(id)});if(i>=0)a.splice(i,1);else a.push({type:type,id:id,name:name||id});saveFavs(a);renderFavs()}
+function teamLogo(id){var key=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');return 'element/teams/'+key+'.png'}
+function playerPhoto(p){var x=null;try{x=w.BSC_PLAYER_PHOTO_FOR&&w.BSC_PLAYER_PHOTO_FOR(p.tag,p.name)}catch(e){}return x&&x.image?x.image:'https://cdn.brawlify.com/profile/28000000.png'}
+function brawlerIcon(name){try{return w.BSC_ASSETS&&w.BSC_ASSETS.pin(name)||'brawlers/default.png'}catch(e){return 'brawlers/default.png'}}
+function api(){return w.BSC_ANALYSIS_API}
+function ensureFavorites(){
+ if($('#bsc-favorites-trigger'))return;
+ var filter=$('.bsc-filtros-btn')||$('#bsc-filter-toggle');
+ if(!filter)return;
+ var btn=d.createElement('button');btn.id='bsc-favorites-trigger';btn.type='button';btn.title='Favoritos';btn.setAttribute('aria-label','Abrir favoritos');btn.innerHTML='★';
+ filter.parentNode.insertBefore(btn,filter.nextSibling);
+ var modal=d.createElement('div');modal.id='bsc-favorites-modal';modal.hidden=true;modal.innerHTML='<div class="bsc-page-backdrop" data-fav-close></div><section class="bsc-page-dialog"><header><b>FAVORITOS</b><button type="button" data-fav-close>×</button></header><nav><button data-fav-tab="team" class="active">TIMES</button><button data-fav-tab="player">PLAYERS</button><button data-fav-tab="brawler">BRAWLERS</button></nav><div id="bsc-favorites-list"></div></section>';d.body.appendChild(modal);
+ btn.addEventListener('click',function(){modal.hidden=false;renderFavs()});
+ modal.addEventListener('click',function(e){if(e.target.hasAttribute('data-fav-close'))modal.hidden=true;var tab=e.target.closest('[data-fav-tab]');if(tab){modal.querySelectorAll('[data-fav-tab]').forEach(function(x){x.classList.toggle('active',x===tab)});renderFavs()}});
+ modal.addEventListener('click',function(e){var del=e.target.closest('[data-remove-fav]');if(del)toggleFav(del.dataset.type,del.dataset.id,del.dataset.name)});
+}
+function renderFavs(){
+ var box=$('#bsc-favorites-list');if(!box)return;
+ var tab=$('#bsc-favorites-modal [data-fav-tab].active');var type=tab?tab.dataset.favTab:'team';
+ var items=favs().filter(function(x){return x.type===type});
+ if(!items.length){box.innerHTML='<p class="bsc-page-empty">Nenhum favorito salvo nesta categoria.</p>';return}
+ box.innerHTML=items.map(function(x){
+  var img=type==='team'?teamLogo(x.id):type==='player'?playerPhoto({tag:x.id,name:x.name}):brawlerIcon(x.id);
+  return '<article class="bsc-favorite-row"><img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>'+esc(x.name||x.id)+'</b><button data-remove-fav data-type="'+esc(type)+'" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'" title="Remover">★</button></article>'
+ }).join('');
+}
+function addFavoriteControls(){
+ var brawlers=$('#lista-brawlers-sidebar'),teams=$('#lista-times-sidebar');
+ if(brawlers&&!brawlers.dataset.favBound){brawlers.dataset.favBound='1';var obs=new MutationObserver(function(){brawlers.querySelectorAll('.sidebar-item').forEach(function(el){var name=(el.innerText||'').trim().toUpperCase();if(!name||el.querySelector('[data-inline-fav]'))return;var btn=d.createElement('button');btn.dataset.inlineFav='1';btn.className='bsc-inline-fav';btn.textContent=isFav('brawler',name)?'★':'☆';btn.onclick=function(e){e.stopPropagation();toggleFav('brawler',name,name);btn.textContent=isFav('brawler',name)?'★':'☆'};el.appendChild(btn)})});obs.observe(brawlers,{childList:true,subtree:true});}
+}
+function dateOf(row){var s=String(row.data_adicao||'');var p=s.split(' '),dmy=(p[0]||'').split('/');if(dmy.length!==3)return 0;return new Date(+dmy[2],+dmy[1]-1,+dmy[0]).getTime()}
+function metaRows(){
+ var a=api();if(!a)return [];
+ var rows=a.rows({filtered:false}),cut=Date.now()-period*86400000;
+ return rows.filter(function(r){var ts=dateOf(r);return ts&&ts>=cut&&r.pick&&String(r.pick).toLowerCase()!=='buzz lightyear'&&String(r.pick).toLowerCase()!=='buzzlightyear'});
+}
+function buildMeta(){
+ var host=$('#conteudo-meta');if(!host)return;
+ var old=$('#bsc-meta-period-panel');if(old)old.remove();
+ var rows=metaRows(),by={},teams={},maps={},players={},first={},last={},freq={};
+ rows.forEach(function(r){
+  var b=String(r.pick),k=b.toLowerCase(),win=Number(r.win)===1;
+  var x=by[k]||(by[k]={name:b,p:0,w:0});x.p++;if(win)x.w++;
+  var pos=Number(r.bsc_pick_order||r.pick_order||r.pick_position||r.pick_index||0);
+  if(pos===1){var f=first[k]||(first[k]={name:b,p:0,w:0});f.p++;if(win)f.w++}
+  if(pos===3){var l=last[k]||(last[k]={name:b,p:0,w:0});l.p++;if(win)l.w++}
+  freq[k]=x.p;
+  var map=String(r.mapa||'—'),m=maps[map]||(maps[map]={name:map,g:0});m.g++;
+  var team=String(r.nome_time||r.id_time||'—'),t=teams[team]||(teams[team]={name:team,g:0,w:0,id:r.id_time});t.g++;if(win)t.w++;
+  var tag=String(r.player_tag||''),p=players[tag]||(players[tag]={tag:tag,name:r.player_name||tag,g:0,w:0});p.g++;if(win)p.w++;
+ });
+ function rank(obj,score,min){return Object.keys(obj).map(function(k){var x=obj[k];return Object.assign({},x,{wr:x.p?100*x.w/x.p:x.g?100*x.w/x.g:0})}).filter(function(x){return !min||x.g>=min}).sort(function(a,b){return score(a,b)}).slice(0,5)}
+ var topFirst=rank(first,function(a,b){return b.wr-a.wr||b.p-a.p},2),topLast=rank(last,function(a,b){return b.wr-a.wr||b.p-a.p},2),topFreq=rank(by,function(a,b){return b.p-a.p});
+ var topTeams=rank(teams,function(a,b){return b.wr-a.wr||b.g-a.g},3),topMaps=rank(maps,function(a,b){return b.g-a.g}),topPlayers=rank(players,function(a,b){return b.wr-a.wr||b.g-a.g},3);
+ function table(title,arr,cols){return '<section class="bsc-meta-mini"><h4>'+title+'</h4><table><thead><tr>'+cols.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+(arr.length?arr.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.metric)+'</td><td>'+esc(x.extra)+'</td></tr>'}).join(''):'<tr><td colspan="3">Sem dados suficientes</td></tr>')+'</tbody></table></section>'}
+ function rowsFmt(a,metric,extra){return a.map(function(x){return {name:x.name,metric:metric(x),extra:extra(x)}})}
+ var wrap=d.createElement('section');wrap.id='bsc-meta-period-panel';wrap.innerHTML='<header><div><small>RECORTE TEMPORAL</small><h3>META · Últimos '+period+' dias</h3></div><div class="bsc-meta-period-buttons"><button data-days="7">7 dias</button><button data-days="15">15 dias</button><button data-days="30">30 dias</button></div></header><div class="bsc-meta-period-grid">'+
+ table('Melhores First Pick',rowsFmt(topFirst,x=>x.wr.toFixed(1)+'%',x=>x.p+' picks'),['Brawler','WR','Amostra'])+
+ table('Melhores Last Pick',rowsFmt(topLast,x=>x.wr.toFixed(1)+'%',x=>x.p+' picks'),['Brawler','WR','Amostra'])+
+ table('Melhores picks',rowsFmt(rank(by,function(a,b){return b.wr-a.wr||b.p-a.p},3),x=>x.wr.toFixed(1)+'%',x=>x.p+' picks'),['Brawler','WR','Picks'])+
+ table('Picks frequentes',rowsFmt(topFreq,x=>x.p+' picks',x=>x.wr.toFixed(1)+'% WR'),['Brawler','Picks','WR'])+'</div>';
+ var all=$('#conteudo-meta');all.insertBefore(wrap,all.firstChild);
+ var below=d.createElement('section');below.className='bsc-meta-bottom-grid';below.innerHTML=
+ table('5 melhores times',rowsFmt(topTeams,x=>x.wr.toFixed(1)+'%',x=>x.g+' games'),['Time','WR','Games'])+
+ table('5 mapas mais jogados',rowsFmt(topMaps,x=>x.g+' games',x=>''),['Mapa','Games',''])+
+ table('5 melhores players',rowsFmt(topPlayers,x=>x.wr.toFixed(1)+'%',x=>x.g+' games'),['Player','WR','Games']);
+ var modes=$('#conteudo-meta');modes.appendChild(below);
+ wrap.querySelectorAll('[data-days]').forEach(function(btn){btn.classList.toggle('active',Number(btn.dataset.days)===period);btn.onclick=function(){period=Number(btn.dataset.days);buildMeta()}});
+}
+function loadEvents(){return fetch(EVENTS+'?v=20261207',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){events=Array.isArray(j.events)?j.events:[];return events}).catch(function(){events=[];return events})}
+function teamList(){var a=api();return a&&a.getTeams?a.getTeams({filtered:false}):[]}
+function addCalendarButton(){
+ var list=$('#scrims-lista');if(!list||$('#bsc-calendar-add'))return;
+ var bar=d.createElement('div');bar.id='bsc-battlelog-tools';bar.innerHTML='<button id="bsc-calendar-add" type="button" title="Calendário e cadastrar campeonato">＋</button><span>CALENDÁRIO</span><button id="bsc-calendar-view" type="button">Ver eventos</button>';
+ list.parentNode.insertBefore(bar,list);
+ $('#bsc-calendar-add').onclick=function(){openCalendarEditor()};
+ $('#bsc-calendar-view').onclick=function(){openCalendarView()};
+}
+function openCalendarView(){loadEvents().then(function(items){var modal=calendarModal();modal.querySelector('.bsc-page-calendar-body').innerHTML=items.length?items.map(function(e){return '<article><img src="'+esc(e.logo||'')+'" onerror="this.style.display=\'none\'"><div><b>'+esc(e.name)+'</b><small>'+esc(new Date(e.start).toLocaleString('pt-BR'))+' · '+esc(e.format)+' · '+esc(e.type)+'</small><p>'+esc((e.teams||[]).length)+' times · '+(e.stage==='groups'?'Grupos':'Bracket')+'</p></div></article>'}).join(''):'<p class="bsc-page-empty">Nenhum evento cadastrado.</p>';})}
+function calendarModal(){var m=$('#bsc-calendar-modal');if(m)return m;m=d.createElement('div');m.id='bsc-calendar-modal';m.hidden=true;m.innerHTML='<div class="bsc-page-backdrop" data-calendar-close></div><section class="bsc-page-dialog bsc-calendar-dialog"><header><b>CALENDÁRIO COMPETITIVO</b><button data-calendar-close>×</button></header><div class="bsc-page-calendar-body"></div></section>';d.body.appendChild(m);m.addEventListener('click',function(e){if(e.target.hasAttribute('data-calendar-close'))m.hidden=true});return m}
+function openCalendarEditor(){
+ var modal=calendarModal(),teams=teamList(),admin=w.BSC_USER&&w.BSC_USER()==='admin'&&!(w.BSC_IS_TRIAL&&w.BSC_IS_TRIAL());
+ if(!admin){openCalendarView();return}
+ modal.querySelector('.bsc-page-calendar-body').innerHTML='<div class="bsc-event-form"><label>Nome<input id="bsc-event-name" maxlength="90"></label><label>Logo URL<input id="bsc-event-logo" type="url" placeholder="https://..."></label><div class="bsc-event-grid"><label>Data e hora<input id="bsc-event-date" type="datetime-local"></label><label>Tipo<select id="bsc-event-type"><option value="Tournament">Torneio</option><option value="Matcherino">Matcherino</option><option value="Scrim">Scrim</option></select></label><label>Formato<select id="bsc-event-format"><option>MD3</option><option>MD5</option><option>MD7</option></select></label><label>Estrutura<select id="bsc-event-stage"><option value="groups">Fase de grupos</option><option value="bracket">Bracket eliminatório</option></select></label></div><h4>Selecione e arraste os times para a estrutura</h4><div class="bsc-event-builder"><div><b>TIMES DISPONÍVEIS</b><div id="bsc-event-pool" class="bsc-event-pool">'+teams.map(function(t){return '<div class="bsc-event-team" draggable="true" data-team="'+esc(t.id)+'"><img src="'+esc(teamLogo(t.id))+'" onerror="this.src=\'element/teams/unknow.png\'"><span>'+esc(t.name)+'</span></div>'}).join('')+'</div></div><div><b>ESTRUTURA DO TORNEIO</b><div id="bsc-event-target" class="bsc-event-target"></div></div></div><button id="bsc-event-save">Salvar campeonato</button><p class="bsc-page-help">O token é solicitado apenas ao salvar e não é guardado pelo site.</p></div>';
+ var pool=$('#bsc-event-pool'),target=$('#bsc-event-target'),stage=$('#bsc-event-stage');
+ function draw(){var isGroup=stage.value==='groups';target.innerHTML=isGroup?['A','B','C','D'].map(function(g){return '<section class="bsc-event-drop" data-group="'+g+'"><b>GRUPO '+g+'</b><div class="bsc-event-slots"></div></section>'}).join(''):'<section class="bsc-event-drop" data-round="1"><b>QUARTAS / RODADA 1</b><div class="bsc-event-slots">'+Array.from({length:8},function(_,i){return '<div class="bsc-event-slot" data-slot="'+i+'">Confronto '+(i+1)+'</div>'}).join('')+'</div></section>';
+  target.querySelectorAll('.bsc-event-drop,.bsc-event-slot').forEach(function(el){el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('drag-over')});el.addEventListener('dragleave',function(){el.classList.remove('drag-over')});el.addEventListener('drop',function(e){e.preventDefault();el.classList.remove('drag-over');var id=e.dataTransfer.getData('text/plain'),item=pool.querySelector('[data-team="'+CSS.escape(id)+'"]');if(!item)return;var slot=el.classList.contains('bsc-event-slot')?el:el.querySelector('.bsc-event-slots');if(!slot)return;var clone=item.cloneNode(true);clone.draggable=true;slot.appendChild(clone);item.remove();bindDrag(clone)})});
+ }
+ function bindDrag(el){el.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',el.dataset.team)})}
+ pool.querySelectorAll('.bsc-event-team').forEach(bindDrag);stage.onchange=draw;draw();
+ $('#bsc-event-save').onclick=saveEvent;
+ modal.hidden=false;
+}
+function saveEvent(){
+ var name=$('#bsc-event-name').value.trim(),start=$('#bsc-event-date').value,stage=$('#bsc-event-stage').value;
+ var assigned=Array.from($('#bsc-event-target').querySelectorAll('[data-team]')),ids=assigned.map(function(x){return x.dataset.team});
+ if(!name||!start||ids.length<2||new Set(ids).size!==ids.length){alert('Informe nome, data e distribua pelo menos dois times.');return}
+ var groups=Array.from($('#bsc-event-target').querySelectorAll('[data-group]')).map(function(g){var ts=Array.from(g.querySelectorAll('[data-team]')).map(function(x){return x.dataset.team});return {name:g.dataset.group,teams:ts,matches:[]}}).filter(function(g){return g.teams.length});
+ var bracket=Array.from($('#bsc-event-target').querySelectorAll('[data-slot]')).map(function(s){var ts=Array.from(s.querySelectorAll('[data-team]')).map(function(x){return x.dataset.team});return {round:1,teamA:ts[0]||null,teamB:ts[1]||null,winner:null}});
+ var token=prompt('Token Fine-grained temporário com Contents: Read and write. Não o compartilhe.');
+ if(!token)return;
+ fetch(EVENTS).then(function(r){return r.ok?r.json().then(function(j){return {data:j,sha:r.headers.get('ETag')}}):{data:{events:[]},sha:null}}).then(async function(old){
+  var url='https://api.github.com/repos/BSCinfos/Lib/contents/'+EVENTS,read=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}}),file=read.ok?await read.json():null;
+  var data=old.data;data.events=Array.isArray(data.events)?data.events:[];
+  data.events.push({id:'evt-'+Date.now().toString(36),name:name,start:new Date(start).toISOString(),logo:$('#bsc-event-logo').value.trim(),type:$('#bsc-event-type').value,format:$('#bsc-event-format').value,stage:stage,teams:ids,groups:stage==='groups'?groups:[],bracket:stage==='bracket'?bracket:[]});
+  var encoded=btoa(unescape(encodeURIComponent(JSON.stringify(data,null,2))));
+  var put=await fetch(url,{method:'PUT',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'Admin: criar campeonato '+name,content:encoded,sha:file&&file.sha,branch:'main'})});
+  if(!put.ok)throw new Error('GitHub HTTP '+put.status);alert('Campeonato salvo no repositório.');$('#bsc-calendar-modal').hidden=true;
+ }).catch(function(e){alert(e.message||'Falha ao salvar campeonato')});
+}
+function brawlerCharts(){
+ var panel=$('#painel-info-brawler');if(!panel||!w.BSC_ANALYSIS_API||!w.BSC_ANALYSIS_API.getBrawlerAnalysis)return;
+ var name=String(w.brawlerSelecionado||'').trim();if(!name)return;
+ var id='bsc-brawler-charts';var old=$('#'+id,panel);if(old)old.remove();
+ var host=d.createElement('section');host.id=id;host.className='bsc-brawler-chart-panel';host.innerHTML='<h3>GRÁFICOS DE DESEMPENHO</h3><div class="bsc-brawler-chart-grid"><article><h4>Win rate por mapa</h4><canvas id="bsc-brawler-map-chart"></canvas></article><article><h4>Contadores · partidas</h4><canvas id="bsc-brawler-counter-chart"></canvas></article><article><h4>Sinergias · partidas</h4><canvas id="bsc-brawler-synergy-chart"></canvas></article></div>';
+ panel.appendChild(host);
+ w.BSC_ANALYSIS_API.getBrawlerAnalysis(name).then(function(data){if(!data||!host.isConnected)return;
+  function draw(canvas,labels,values,label){if(!w.Chart||!labels.length)return;new Chart($(canvas,host),{type:'bar',data:{labels:labels,datasets:[{label:label,data:values,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}})}
+  draw('#bsc-brawler-map-chart',(data.maps||[]).map(function(x){return x.map}), (data.maps||[]).map(function(x){return Number(String(x.winRate).replace('%',''))}),'Win rate %');
+  draw('#bsc-brawler-counter-chart',(data.matchups||[]).slice(0,7).map(function(x){return x.name}), (data.matchups||[]).slice(0,7).map(function(x){return x.matches}),'Partidas');
+  draw('#bsc-brawler-synergy-chart',(data.synergiesTop||[]).map(function(x){return x.name}),(data.synergiesTop||[]).map(function(x){return x.matches}),'Partidas');
+ });
+}
+function init(){
+ ensureFavorites();addCalendarButton();addFavoriteControls();
+ w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
+ w.addEventListener('bscinfos:filters-applied',function(){buildMeta()});
+ var observer=new MutationObserver(function(){ensureFavorites();addCalendarButton();addFavoriteControls();var p=$('#painel-info-brawler');if(p&&p.children.length&&!p.querySelector('#bsc-brawler-charts'))brawlerCharts()});
+ observer.observe(d.body,{childList:true,subtree:true});
+ if($('#conteudo-meta'))buildMeta();
+}
+if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();
+})(window,document);
