@@ -1642,16 +1642,19 @@ function renderizarDetalhesBrawler(brawler) {
             const ownPicks = Array.isArray(ex.ownPicks) ? ex.ownPicks : [brawler];
             const enemyPicks = Array.isArray(ex.enemyPicks) ? ex.enemyPicks : [item.name];
             const totalGames = Number(ex.seriesGames || ex.seriesSets || 1);
-            const seriesLabel = 'GAMES ' + totalGames + ' · SÉRIE ' + (ex.seriesScore || 'PLACAR INDISPONÍVEL');
+            const gameId = String(ex.id || '').trim();
+            const gameLabel = gameId.length > 18 ? gameId.slice(0, 18) + '…' : (gameId || 'ID indisponível');
+            const seriesLabel = 'GAME ' + gameLabel + ' · SETS ' + totalGames + ' · SÉRIE ' + (ex.seriesScore || 'PLACAR INDISPONÍVEL');
             const versus = '<div class="bsc-brawler-example-vs">' +
-                '<small class="bsc-brawler-example-series">' + esc(seriesLabel) + '</small>' +
+                '<b class="bsc-brawler-example-result ' + (ex.result === 'Vitória' ? 'is-win' : 'is-loss') + '">' + esc(ex.result || 'Resultado indisponível') + '</b>' +
+                '<small class="bsc-brawler-example-series" title="' + esc(gameId) + '">' + esc(seriesLabel) + '</small>' +
                 '<div class="bsc-brawler-example-versus-icons">' +
                 brawlerCluster(brawler, ownPicks, 'is-left') + '<b>VS</b>' +
                 brawlerCluster(item.name, enemyPicks, 'is-right') + '</div>' +
                 '<small class="bsc-brawler-example-date">' + esc(ex.date || 'Data indisponível') + '</small></div>';
             return '<article class="bsc-brawler-example">' +
                 '<header class="bsc-brawler-example-meta"><span><img src="' + esc(modeImage) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' + esc(ex.mode || 'Modo não informado') +
-                '</span><span>' + esc(ex.map || 'Mapa não informado') + '</span><b class="' + (ex.result === 'Vitória' ? 'is-win' : 'is-loss') + '">' + esc(ex.result || 'Resultado indisponível') + '</b></header>' +
+                '</span><span>' + esc(ex.map || 'Mapa não informado') + '</span></header>' +
                 '<div class="bsc-brawler-example-sides">' +
                 sideMarkup(ex.team, ex.teamId, ex.teamPlayers) + versus +
                 sideMarkup(ex.opponent, ex.opponentId, ex.opponentPlayers) + '</div>' +
@@ -1686,7 +1689,9 @@ function renderizarDetalhesBrawler(brawler) {
             '<small>' + modeIconForMap(m.mode) + esc(m.mode||'Modo não informado') + ' · ' + m.wins + ' vitórias · ' + m.winRate.toFixed(1) + '% WR</small></article>'
         ).join('');
         const synergies = (data.synergiesTop || []).map(x =>
-            '<article class="bsc-brawler-synergy-card"><img src="brawlers/' + formatImg(x.name) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
+            '<article class="bsc-brawler-synergy-card">' +
+            '<div class="bsc-brawler-synergy-pair">' + brawlerPin(brawler, 'is-primary') +
+            '<b>+</b>' + brawlerPin(x.name, 'is-teammate') + '</div>' +
             '<strong>' + esc(x.name) + '</strong><span>' + x.matches + ' jogos juntos</span><b>' + x.winRate.toFixed(1) + '% WR</b></article>'
         ).join('') || '<p class="bsc-analysis-empty">Sem dados suficientes de sinergia.</p>';
         const playerLeaderCards = (items, label) => (items || []).map(player => {
@@ -1700,13 +1705,18 @@ function renderizarDetalhesBrawler(brawler) {
             '<div class="bsc-brawler-player-leaders-grid"><div><h4>MELHOR DESEMPENHO (mín. 5 picks)</h4>' +
             playerLeaderCards(data.bestPlayers, 'wr') + '</div><div><h4>MAIS UTILIZARAM</h4>' +
             playerLeaderCards(data.mostUsedPlayers, 'picks') + '</div></div></section>';
+        const counters = (data.countersTop || []).map(item => renderCounter(item, true)).join('') ||
+            '<p class="bsc-analysis-empty">Sem dados suficientes de confrontos favoráveis.</p>';
+        const counteredBy = (data.counteradosTop || []).map(item => renderCounter(item, false)).join('') ||
+            '<p class="bsc-analysis-empty">Sem dados suficientes de confrontos desfavoráveis.</p>';
         painel.innerHTML =
             '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">Brawler analytics</span><h2>' + esc(brawler) + '</h2><p>' +
             '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
             (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
             '</p></div></header>' +
             playerLeaders +
-            '<section class="bsc-brawler-detail-section"><h3>WIN RATE POR MAPA</h3><div class="bsc-brawler-maps-grid">' + (maps || '<p class="bsc-analysis-empty">Sem dados de mapas.</p>') + '</div></section>' +
+            '<section class="bsc-brawler-detail-section"><h3>BRAWLERS QUE ESTE BRAWLER COUNTERA</h3><div class="bsc-brawler-counter-list">' + counters + '</div></section>' +
+            '<section class="bsc-brawler-detail-section"><h3>BRAWLERS QUE COUNTERAM ESTE BRAWLER</h3><div class="bsc-brawler-counter-list">' + counteredBy + '</div></section>' +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
         try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.decorar === 'function') window.BSC_ASSETS.decorar(painel); }
