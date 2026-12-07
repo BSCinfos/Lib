@@ -83,8 +83,7 @@ function buildMeta(){
     var p=players[tag]||(players[tag]={tag:tag,name:r.player_name||tag,g:0,w:0,p:0});p.g++;if(set.winner===side.id)p.w++;if(r.pick&&String(r.pick).toLowerCase()!=='buzzlightyear')p.p++;
    });
   });
-  var seenBrawlerMode={};
-  [set.teamA,set.teamB].forEach(function(side){(side&&side.rows||[]).forEach(function(r){var n=String(r.pick||'').trim();if(!n||n.toLowerCase()==='buzzlightyear')return;var k=n.toLowerCase(),x=freq[k]||(freq[k]={name:n,p:0,w:0});x.p++;if(Number(r.win)===1)x.w++;if(set.mode&&!seenBrawlerMode[k]){seenBrawlerMode[k]=1;var modes=brawlerModes[k]||(brawlerModes[k]={});modes[set.mode]=(modes[set.mode]||0)+1;}});});
+  [set.teamA,set.teamB].forEach(function(side){(side&&side.rows||[]).forEach(function(r){var n=String(r.pick||'').trim();if(!n||n.toLowerCase()==='buzzlightyear')return;var k=n.toLowerCase(),x=freq[k]||(freq[k]={name:n,p:0,w:0});x.p++;if(Number(r.win)===1)x.w++;if(set.mode){var modes=brawlerModes[k]||(brawlerModes[k]={});modes[set.mode]=(modes[set.mode]||0)+1;}});});
  });
  function rank(list,metric,min){return (list||[]).filter(function(x){return Number(x[metric]||0)>=min}).slice().sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks}).slice(0,5)}
  var first=rank(order.brawlers.filter(function(x){return x.firstPicks>0}).map(function(x){return {name:x.brawler,winRate:Number(x.firstWinRate),picks:x.firstPicks}}),'picks',2);
