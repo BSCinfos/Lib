@@ -154,18 +154,49 @@ function saveEvent(){
   if(!put.ok)throw new Error('GitHub HTTP '+put.status);alert('Campeonato salvo no repositório.');$('#bsc-calendar-modal').hidden=true;
  }).catch(function(e){alert(e.message||'Falha ao salvar campeonato')});
 }
+function selectedBrawlerName(panel){
+ var h=panel.querySelector('.bsc-brawler-detail-head h2,.brawler-profile-header h2');if(!h)return '';
+ var node=Array.prototype.find.call(h.childNodes,function(x){return x.nodeType===3&&String(x.textContent||'').trim()});
+ return String(node?node.textContent:h.textContent||'').trim().replace(/[☆★]/g,'').trim();
+}
 function brawlerCharts(){
- var panel=$('#painel-info-brawler');if(!panel||!w.BSC_ANALYSIS_API||!w.BSC_ANALYSIS_API.getBrawlerAnalysis)return;
- var active=$('#lista-brawlers-sidebar .sidebar-item.active');var name=active?String(active.innerText||'').trim().replace(/[☆★]/g,''):'';if(!name)return;
- var id='bsc-brawler-charts';var old=$('#'+id,panel);if(old)old.remove();
- var host=d.createElement('section');host.id=id;host.className='bsc-brawler-chart-panel';host.innerHTML='<h3>GRÁFICOS DE DESEMPENHO</h3><div class="bsc-brawler-chart-grid"><article><h4>Win rate por mapa</h4><canvas id="bsc-brawler-map-chart"></canvas></article><article><h4>Contadores · partidas</h4><canvas id="bsc-brawler-counter-chart"></canvas></article><article><h4>Sinergias · partidas</h4><canvas id="bsc-brawler-synergy-chart"></canvas></article></div>';
+ var panel=$('#painel-info-brawler'),a=api();if(!panel||!a||typeof a.getBrawlerAnalysis!=='function')return;
+ var name=selectedBrawlerName(panel);if(!name)return;
+ var id='bsc-brawler-charts',host=$('#'+id,panel);
+ if(host&&host.dataset.brawler===name)return;
+ if(host)host.remove();
+ host=d.createElement('section');host.id=id;host.dataset.brawler=name;host.className='bsc-brawler-chart-panel';
+ var rows=a.rows({filtered:false})||[],modes=Array.from(new Set(rows.map(function(r){return String(r.modo||'').trim()}).filter(Boolean))).sort();
+ host.innerHTML='<header class="bsc-brawler-chart-header"><div><h3>COUNTERS E DESEMPENHO</h3><p>Selecione um modo e, opcionalmente, um mapa. ALL MODES considera todos os modos.</p></div><div class="bsc-brawler-chart-filters"><label>Modo<select id="bsc-brawler-mode"><option value="">ALL MODES</option>'+modes.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('')+'</select></label><label>Mapa (opcional)<select id="bsc-brawler-map"><option value="">Todos os mapas</option></select></label></div></header><div id="bsc-brawler-chart-results"><p class="bsc-page-empty">Carregando estatísticas…</p></div>';
  panel.appendChild(host);
- w.BSC_ANALYSIS_API.getBrawlerAnalysis(name).then(function(data){if(!data||!host.isConnected)return;
-  function draw(canvas,labels,values,label){if(!w.Chart||!labels.length)return;new Chart($(canvas,host),{type:'bar',data:{labels:labels,datasets:[{label:label,data:values,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}})}
-  draw('#bsc-brawler-map-chart',(data.maps||[]).map(function(x){return x.map}), (data.maps||[]).map(function(x){return Number(String(x.winRate).replace('%',''))}),'Win rate %');
-  draw('#bsc-brawler-counter-chart',(data.matchups||[]).slice(0,7).map(function(x){return x.name}), (data.matchups||[]).slice(0,7).map(function(x){return x.matches}),'Partidas');
-  draw('#bsc-brawler-synergy-chart',(data.synergiesTop||[]).map(function(x){return x.name}),(data.synergiesTop||[]).map(function(x){return x.matches}),'Partidas');
- });
+ var modeSel=$('#bsc-brawler-mode',host),mapSel=$('#bsc-brawler-map',host),result=$('#bsc-brawler-chart-results',host),request=0;
+ function updateMaps(){
+  var maps=Array.from(new Set(rows.filter(function(r){return !modeSel.value||String(r.modo||'')===modeSel.value}).map(function(r){return String(r.mapa||'').trim()}).filter(Boolean))).sort();
+  mapSel.innerHTML='<option value="">Todos os mapas</option>'+maps.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
+ }
+ function draw(){
+  var current=++request,opts={filtered:false};if(modeSel.value)opts.mode=modeSel.value;if(mapSel.value)opts.map=mapSel.value;
+  result.innerHTML='<p class="bsc-page-empty">Calculando counters…</p>';
+  a.getBrawlerAnalysis(name,opts).then(function(data){
+   if(current!==request||!host.isConnected)return;
+   if(!data){result.innerHTML='<p class="bsc-page-empty">Não há dados para este Brawler.</p>';return}
+   function icon(n){return '<img class="bsc-counter-icon" src="'+esc(brawlerIcon(n))+'" alt="" loading="lazy">'}
+   function bars(title,items,field,format){
+    var list=(items||[]).slice(0,6);return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(list.length?list.map(function(x){var val=Number(x[field])||0,max=100;return '<div class="bsc-counter-bar-row">'+icon(x.name||x.brawler)+'<span>'+esc(x.name||x.brawler)+'</span><i><b style="width:'+Math.max(2,Math.min(100,val/max*100))+'%"></b></i><strong>'+format(val,x)+'</strong></div>'}).join(''):'<p>Sem amostra suficiente.</p>')+'</article>';
+   }
+   function counterTable(title,items,positive){
+    return '<article class="bsc-counter-list"><h4>'+title+'</h4>'+(items&&items.length?items.slice(0,8).map(function(x){var rate=Number(x.winRate)||0;return '<div class="bsc-counter-row">'+icon(x.name)+'<div><b>'+esc(x.name)+'</b><small>'+x.matches+' partidas · '+x.wins+' vitórias / '+x.losses+' derrotas</small></div><strong class="'+(positive?'is-positive':'is-negative')+'">'+rate.toFixed(1)+'% WR</strong></div>'}).join(''):'<p>Sem dados suficientes para este recorte.</p>')+'</article>';
+   }
+   var maps=(data.maps||[]).map(function(x){return {name:x.map,winRate:Number(x.winRate),matches:x.picks}});
+   var mapChart=bars('Win rate por mapa',maps,'winRate',function(v){return v.toFixed(1)+'%'});
+   var counters=(data.countersTop||[]),countered=(data.counteradosTop||[]);
+   var cChart=bars('Brawlers que este Brawler countera',counters.map(function(x){return {name:x.name,winRate:Number(x.winRate)}}),'winRate',function(v){return v.toFixed(1)+'%'});
+   var dChart=bars('Brawlers que counteram este Brawler',countered.map(function(x){return {name:x.name,winRate:Number(100-x.winRate)}}),'winRate',function(v){return v.toFixed(1)+'%'});
+   result.innerHTML='<div class="bsc-brawler-chart-kpis"><span><b>'+data.totalPicks+'</b> picks</span><span><b>'+Number(data.winRate||0).toFixed(1)+'%</b> WR</span><span><b>'+((counters.reduce(function(n,x){return n+x.matches},0))+(countered.reduce(function(n,x){return n+x.matches},0)))+'</b> confrontos</span></div><div class="bsc-counter-chart-grid">'+mapChart+cChart+dChart+'</div><div class="bsc-counter-tables">'+counterTable('COUNTERS FAVORÁVEIS · COUNTERA',counters,true)+counterTable('COUNTERADO POR',countered,false)+'</div>';
+   if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(result);
+  }).catch(function(err){console.error('[BSC BRAWLER FILTERS]',err);if(current===request&&host.isConnected)result.innerHTML='<p class="bsc-page-empty">Não foi possível calcular este recorte. Verifique os dados disponíveis.</p>'});
+ }
+ updateMaps();modeSel.addEventListener('change',function(){updateMaps();draw()});mapSel.addEventListener('change',draw);draw();
 }
 function init(){
  var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261207-layout2';d.head.appendChild(css);
