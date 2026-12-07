@@ -1678,17 +1678,6 @@ function renderizarDetalhesBrawler(brawler) {
             painel.innerHTML = '<div class="placeholder-text">Nenhuma partida encontrada para este Brawler com os filtros atuais.</div>';
             return;
         }
-        const modeIconForMap = mode => {
-            let src='';
-            try { if(window.BSC_ASSETS&&typeof window.BSC_ASSETS.modoUrl==='function')src=window.BSC_ASSETS.modoUrl(mode); } catch (_) {}
-            return '<img class="bsc-brawler-map-mode-icon" src="'+esc(src||('element/modes/'+formatImg(mode)+'.png'))+'" alt="'+esc(mode||'Modo')+'" title="'+esc(mode||'Modo')+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
-        };
-        const maps = (data.maps || []).map(m =>
-            '<article class="bsc-brawler-map-card"><img src="element/maps/' + formatImg(m.map) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'element/maps/default.png\')">' +
-            '<strong>' + esc(m.map) + '</strong><div><span>' + m.picks + ' picks</span><span>' + m.pickRate.toFixed(1) + '% PR</span></div>' +
-            '<small>' + modeIconForMap(m.mode) + esc(m.mode||'Modo não informado') + ' · ' + m.wins + ' vitórias · ' + m.winRate.toFixed(1) + '% WR</small></article>'
-        ).join('');
-        const mapsSection='<section class="bsc-brawler-detail-section"><h3>WIN RATE POR MAPA</h3><div class="bsc-brawler-maps-grid">'+(maps||'<p class="bsc-analysis-empty">Sem dados de mapa neste filtro.</p>')+'</div></section>';
         const synergies = (data.synergiesTop || []).map(x =>
             '<article class="bsc-brawler-synergy-card">' +
             '<div class="bsc-brawler-synergy-pair">' + brawlerPin(brawler, 'is-primary') +
@@ -1712,7 +1701,6 @@ function renderizarDetalhesBrawler(brawler) {
             (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
             '</p></div></header>' +
             playerLeaders +
-            mapsSection +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
         try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.decorar === 'function') window.BSC_ASSETS.decorar(painel); }
