@@ -1701,44 +1701,6 @@ function renderizarDetalhesBrawler(brawler) {
             '<div class="bsc-brawler-player-leaders-grid"><div><h4>MELHOR DESEMPENHO (mín. 5 picks)</h4>' +
             playerLeaderCards(data.bestPlayers, 'wr') + '</div><div><h4>MAIS UTILIZARAM</h4>' +
             playerLeaderCards(data.mostUsedPlayers, 'picks') + '</div></div></section>';
-        const counterBaseRows = api.rows({});
-        const mainCounterModes = [
-            {key:'brawlball',label:'Brawl Ball'},
-            {key:'gemgrab',label:'Gem Grab'},
-            {key:'hotzone',label:'Hot Zone'},
-            {key:'heist',label:'Heist'},
-            {key:'bounty',label:'Bounty'},
-            {key:'knockout',label:'Knockout'}
-        ].map(def => Object.assign({},def,{name:(counterBaseRows.find(row=>formatImg(row.modo)===def.key)||{}).modo||def.label}));
-        const counterMapCounts = {};
-        counterBaseRows.forEach(row => {
-            const mode = mainCounterModes.find(x=>formatImg(row.modo)===x.key);
-            const map = String(row.mapa||'').trim();
-            if(!mode||!map)return;
-            const key=mode.key+'|'+formatImg(map);
-            const item=counterMapCounts[key]||(counterMapCounts[key]={mode:mode.name,modeKey:mode.key,map:map,games:0,seen:new Set()});
-            const id=String(row.id_partida||'');
-            if(id&&!item.seen.has(id)){item.seen.add(id);item.games++;}
-        });
-        const allCounterMaps = Object.keys(counterMapCounts).map(key=>counterMapCounts[key]);
-        let selectedCounterMode='all', selectedCounterMap=null, counterResultRequest=0;
-        const counterModeIcon = mode => '<img src="element/modes/'+formatImg(mode)+'.png" alt="" title="'+esc(mode)+'" style="width:21px;height:21px;object-fit:contain;vertical-align:middle" onerror="this.style.visibility=\'hidden\'">';
-        const counterMapIcon = map => '<img src="element/maps/'+formatImg(map)+'.png" alt="" style="width:27px;height:27px;object-fit:cover;border-radius:5px;vertical-align:middle" onerror="this.style.visibility=\'hidden\'">';
-        const counterFilterControls = () => {
-            const modesHtml='<button type="button" data-counter-mode="all" class="'+(selectedCounterMode==='all'?'is-active':'')+'">ALL</button>'+
-                mainCounterModes.map(mode=>'<button type="button" data-counter-mode="'+mode.key+'" class="'+(selectedCounterMode===mode.key?'is-active':'')+'">'+counterModeIcon(mode.name)+esc(mode.label)+'</button>').join('');
-            const maps=selectedCounterMode==='all'
-                ?mainCounterModes.reduce((out,mode)=>out.concat(allCounterMaps.filter(x=>x.modeKey===mode.key).sort((a,b)=>b.games-a.games||a.map.localeCompare(b.map)).slice(0,3)),[])
-                :allCounterMaps.filter(x=>x.modeKey===selectedCounterMode).sort((a,b)=>b.games-a.games||a.map.localeCompare(b.map)).slice(0,3);
-            if(selectedCounterMap&&!maps.some(x=>formatImg(x.map)===formatImg(selectedCounterMap.map)&&x.modeKey===selectedCounterMap.modeKey))selectedCounterMap=null;
-            const mapsHtml=maps.map(item=>'<button type="button" data-counter-map="'+esc(item.map)+'" data-counter-map-mode="'+item.modeKey+'" class="'+(selectedCounterMap&&formatImg(selectedCounterMap.map)===formatImg(item.map)&&selectedCounterMap.modeKey===item.modeKey?'is-active':'')+'">'+counterMapIcon(item.map)+'<span>'+esc(item.map)+'</span>'+(selectedCounterMode==='all'?counterModeIcon(item.mode):'')+'</button>').join('')||'<span class="bsc-analysis-muted">Sem mapas nos seis modos principais.</span>';
-            return '<div class="bsc-brawler-mode-map-filters"><div><small>MODO</small><nav>'+modesHtml+'</nav></div><div><small>MAPA · TOP 3</small><nav>'+mapsHtml+'</nav></div></div>';
-        };
-        const counterFilterPanel = '<section class="bsc-brawler-detail-section bsc-brawler-filtered-counter-panel"><h3>COUNTERS E DESEMPENHO</h3>'+
-            '<div id="bsc-brawler-counter-controls">'+counterFilterControls()+'</div>'+
-            '<div id="bsc-brawler-filtered-map-cards" class="bsc-brawler-maps-grid"></div>'+
-            '<div id="bsc-brawler-filtered-counters" class="bsc-brawler-counters-grid"><div class="bsc-analysis-empty">Selecione um modo ou mapa.</div></div></section>';
-
         painel.innerHTML =
             '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">Brawler analytics</span><h2>' + esc(brawler) + '</h2><p>' +
             '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
@@ -1748,57 +1710,7 @@ function renderizarDetalhesBrawler(brawler) {
             '<section class="bsc-brawler-detail-section"><h3>WIN RATE POR MAPA</h3><div class="bsc-brawler-maps-grid">' + (maps || '<p class="bsc-analysis-empty">Sem dados de mapas.</p>') + '</div></section>' +
             '<div class="bsc-brawler-counters-grid"><section class="bsc-brawler-detail-section"><h3>COUNTERS FAVORÁVEIS</h3>' + counters + '</section>' +
             '<section class="bsc-brawler-detail-section"><h3>COUNTERADO POR</h3>' + counterados + '</section></div>' +
-            counterFilterPanel +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
-        const counterControlsRoot=panel.querySelector('#bsc-brawler-counter-controls');
-        const filteredMapCards=panel.querySelector('#bsc-brawler-filtered-map-cards');
-        const filteredCounters=panel.querySelector('#bsc-brawler-filtered-counters');
-        const renderFilteredCounters=()=>{
-            if(!filteredCounters||!filteredMapCards)return;
-            const request=++counterResultRequest;
-            const options={};
-            if(selectedCounterMode==='all')options.modes=mainCounterModes.map(x=>x.name);
-            else options.mode=(mainCounterModes.find(x=>x.key===selectedCounterMode)||{}).name;
-            if(selectedCounterMap){options.mode=selectedCounterMap.mode;options.map=selectedCounterMap.map;delete options.modes;}
-            filteredCounters.innerHTML='<div class="bsc-analysis-empty">Calculando counters e desempenho...</div>';
-            filteredMapCards.innerHTML='';
-            api.getBrawlerAnalysis(brawler,options).then(result=>{
-                if(request!==counterResultRequest||!panel.isConnected)return;
-                const mapHtml=(result.maps||[]).map(m=>'<article class="bsc-brawler-map-card">'+
-                    '<img src="element/maps/'+formatImg(m.map)+'.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'element/maps/default.png\')">'+
-                    '<strong>'+esc(m.map)+'</strong><small>'+counterModeIcon(m.mode)+esc(m.mode||'Modo')+'</small>'+
-                    '<div><span>'+m.picks+' picks</span><span>'+m.pickRate.toFixed(1)+'% PR</span></div>'+
-                    '<small>'+m.wins+' vitórias · '+m.winRate.toFixed(1)+'% WR</small></article>').join('');
-                filteredMapCards.innerHTML=mapHtml||'<p class="bsc-analysis-empty">Sem mapas neste recorte.</p>';
-                const positive=(result.countersTop||[]).map(x=>renderCounter(x,true)).join('')||'<p class="bsc-analysis-empty">Sem counters favoráveis neste modo/mapa.</p>';
-                const negative=(result.counteradosTop||[]).map(x=>renderCounter(x,false)).join('')||'<p class="bsc-analysis-empty">Sem counters desfavoráveis neste modo/mapa.</p>';
-                filteredCounters.innerHTML='<section class="bsc-brawler-detail-section"><h3>COUNTERS FAVORÁVEIS</h3>'+positive+'</section>'+
-                    '<section class="bsc-brawler-detail-section"><h3>COUNTERADO POR</h3>'+negative+'</section>';
-                if(window.BSC_ASSETS)window.BSC_ASSETS.decorar(filteredCounters);
-            }).catch(error=>{
-                console.error('[BRAWLERS] Falha nos filtros por modo/mapa:',error);
-                if(request===counterResultRequest)filteredCounters.innerHTML='<div class="bsc-analysis-empty">Não foi possível calcular este filtro.</div>';
-            });
-        };
-        const refreshCounterControls=()=>{
-            if(counterControlsRoot)counterControlsRoot.innerHTML=counterFilterControls();
-            renderFilteredCounters();
-        };
-        if(counterControlsRoot&&!counterControlsRoot.dataset.bound){
-            counterControlsRoot.dataset.bound='1';
-            counterControlsRoot.addEventListener('click',event=>{
-                const modeButton=event.target.closest('[data-counter-mode]');
-                const mapButton=event.target.closest('[data-counter-map]');
-                if(modeButton){selectedCounterMode=modeButton.getAttribute('data-counter-mode')||'all';selectedCounterMap=null;refreshCounterControls();return;}
-                if(mapButton){
-                    const modeKey=mapButton.getAttribute('data-counter-map-mode')||'';
-                    const mode=mainCounterModes.find(x=>x.key===modeKey);
-                    selectedCounterMap={map:mapButton.getAttribute('data-counter-map')||'',mode:mode?mode.name:''};
-                    refreshCounterControls();
-                }
-            });
-        }
-        refreshCounterControls();
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
         try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.decorar === 'function') window.BSC_ASSETS.decorar(painel); }
         catch (decorError) { console.warn('[BRAWLERS] Dados carregados; falha ao decorar imagens:', decorError); }
