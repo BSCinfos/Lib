@@ -222,7 +222,7 @@ function brawlerCharts(force){
    if(!avatar){var initial=esc((name.trim().charAt(0)||'?').toUpperCase());avatar='<span class="bsc-player-avatar-fallback">'+initial+'</span>';}
    return '<span class="bsc-brawler-example-player">'+avatar+'<small>'+esc(name)+'</small></span>';
   };
-  var pin=function(name){return '<img class="bsc-pin-image bsc-example-brawler-pin" src="'+esc(brawlerIcon(name))+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy">';};
+  var pin=function(name,role){return '<img class="bsc-pin-image bsc-example-brawler-pin '+(role==='primary'?'is-primary':'is-teammate')+'" src="'+esc(brawlerIcon(name))+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy">';};
   var side=function(name,id,players){
    var safe=String(id||'').replace(/[^a-z0-9_-]/gi,'').toLowerCase(),logo='<img class="bsc-brawler-example-team-logo" src="element/teams/'+esc(safe)+'.png" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">',roster=(players||[]).slice(0,3).map(photoAvatar).join('');
    return '<div class="bsc-brawler-example-side">'+logo+'<strong>'+esc(name||'Equipe não identificada')+'</strong><div class="bsc-brawler-example-roster">'+(roster||'<small>Players não identificados</small>')+'</div></div>';
@@ -231,8 +231,8 @@ function brawlerCharts(force){
    var ownPicks=Array.isArray(ex.ownPicks)?ex.ownPicks:[name],enemyPicks=Array.isArray(ex.enemyPicks)?ex.enemyPicks:[item.name];
    var cluster=function(primary,picks,sideClass){
     var extras=(picks||[]).filter(function(value){return keyNorm(value)!==keyNorm(primary);}).slice(0,2);
-    var extraIcons=extras.map(pin).join('');
-    return '<span class="bsc-brawler-icon-cluster '+sideClass+'">'+(sideClass==='is-left'?'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>'+pin(primary):pin(primary)+'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>')+'</span>';
+    var extraIcons=extras.map(function(value){return pin(value,'teammate');}).join('');
+    return '<span class="bsc-brawler-icon-cluster '+sideClass+'">'+(sideClass==='is-left'?'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>'+pin(primary,'primary'):pin(primary,'primary')+'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>')+'</span>';
    };
    var mode=modeIcon(ex.mode);
    var versus='<div class="bsc-brawler-example-vs"><small class="bsc-brawler-example-series">GAMES '+Number(ex.seriesGames||ex.seriesSets||1)+' · SÉRIE '+esc(ex.seriesScore||'PLACAR INDISPONÍVEL')+'</small><div class="bsc-brawler-example-versus-icons">'+cluster(name,ownPicks,'is-left')+'<b>VS</b>'+cluster(item.name,enemyPicks,'is-right')+'</div><small class="bsc-brawler-example-date">'+esc(ex.date||'Data indisponível')+'</small></div>';
@@ -256,19 +256,20 @@ function brawlerCharts(force){
    if(current!==request||!host.isConnected)return;
    if(!data){result.innerHTML='<p class="bsc-page-empty">Não há dados para este Brawler.</p>';return;}
    var maps=(data.maps||[]).map(function(x){return {label:x.map,value:Number(x.winRate)||0,sample:x.picks,img:mapIcon(x.map)+modeIcon(x.mode)};});
-   var mapChart='<article class="bsc-counter-chart"><h4>WIN RATE POR MAPA</h4>'+(maps.length?maps.map(function(x){
+   var mapChart=selectedMap?'':'<article class="bsc-counter-chart"><h4>WIN RATE POR MAPA</h4>'+(maps.length?maps.map(function(x){
     return '<div class="bsc-counter-bar-row bsc-counter-map-bar">'+x.img+'<span>'+esc(x.label)+'</span><i><b style="width:'+Math.max(2,Math.min(100,x.value))+'%"></b></i><strong>'+x.value.toFixed(1)+'%<small>'+fmt(x.sample)+' picks</small></strong></div>';
    }).join(''):'<p>Sem dados de mapa neste recorte.</p>')+'</article>';
    var counters=data.countersTop||[],countered=data.counteradosTop||[];
    function bars(title,items,flip){
-    return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(items.length?items.slice(0,6).map(function(x){
+    return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(items.length?items.slice(0,6).map(function(x,index){
      var value=flip?100-(Number(x.winRate)||0):(Number(x.winRate)||0);
-     return '<div class="bsc-counter-bar-row"><img class="bsc-counter-icon" src="'+esc(brawlerIcon(x.name))+'" alt="" loading="lazy"><span>'+esc(x.name)+'</span><i><b style="width:'+Math.max(2,Math.min(100,value))+'%"></b></i><strong>'+value.toFixed(1)+'%</strong></div>';
+     var row='<div class="bsc-counter-bar-row"><img class="bsc-counter-icon" src="'+esc(brawlerIcon(x.name))+'" alt="" loading="lazy"><span>'+esc(x.name)+'</span><i><b style="width:'+Math.max(2,Math.min(100,value))+'%"></b></i><strong>'+value.toFixed(1)+'%</strong></div>';
+     var examples=index<3?'<details class="bsc-counter-examples"><summary>VER ATÉ 3 EXEMPLOS</summary>'+renderExamples(x)+'</details>':'';
+     return '<div class="bsc-counter-entry">'+row+examples+'</div>';
     }).join(''):'<p>Sem amostra suficiente.</p>')+'</article>';
    }
    result.innerHTML='<div class="bsc-brawler-chart-kpis"><span><b>'+fmt(data.totalPicks)+'</b> picks</span><span><b>'+Number(data.winRate||0).toFixed(1)+'%</b> WR</span><span><b>'+fmt(counters.concat(countered).reduce(function(total,x){return total+Number(x.matches||0);},0))+'</b> confrontos</span></div>'+
-    '<div class="bsc-counter-chart-grid">'+mapChart+bars('BRAWLERS QUE ESTE BRAWLER COUNTERA',counters,false)+bars('BRAWLERS QUE COUNTERAM ESTE BRAWLER',countered,true)+'</div>'+
-    '<div class="bsc-counter-tables">'+counterTable('COUNTERS FAVORÁVEIS · COUNTERA',counters,true)+counterTable('COUNTERADO POR',countered,false)+'</div>';
+    '<div class="bsc-counter-chart-grid">'+mapChart+bars('BRAWLERS QUE ESTE BRAWLER COUNTERA',counters,false)+bars('BRAWLERS QUE COUNTERAM ESTE BRAWLER',countered,true)+'</div>';
    if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(result);
   }).catch(function(error){console.error('[BSC BRAWLER FILTERS]',error);if(current===request&&host.isConnected)result.innerHTML='<p class="bsc-page-empty">Não foi possível calcular este recorte.</p>';});
  }
