@@ -203,11 +203,11 @@ function brawlerCharts(force){
   if(selectedMap&&!maps.some(function(x){return keyNorm(x.map)===keyNorm(selectedMap.map)&&x.modeKey===selectedMap.modeKey;}))selectedMap=null;
   var modeButtons='<button type="button" data-class-mode="all" class="bscbc-filter-btn '+(selectedMode==='all'?'is-active':'')+'">ALL</button>'+
    primary.map(function(mode){return '<button type="button" data-class-mode="'+mode.key+'" class="bscbc-filter-btn '+(selectedMode===mode.key?'is-active':'')+'">'+
-    modeIcon(mode.name).replace('<img ','<img class="bscbc-filter-mode-icon" ')+esc(mode.label)+'</button>';}).join('');
+    modeIcon(mode.name).replace('class="bsc-counter-mode-icon"','class="bscbc-filter-mode-icon bsc-counter-mode-icon"')+esc(mode.label)+'</button>';}).join('');
   var mapButtons=maps.map(function(x){
    var active=selectedMap&&keyNorm(selectedMap.map)===keyNorm(x.map)&&selectedMap.modeKey===x.modeKey;
    return '<button type="button" data-class-map="'+esc(x.map)+'" data-class-map-mode="'+x.modeKey+'" class="bscbc-filter-btn bscbc-map-filter-btn '+(active?'is-active':'')+'">'+
-    mapIcon(x.map)+esc(x.map)+modeIcon(x.mode).replace('<img ','<img class="bscbc-filter-mode-icon" ')+'</button>';
+    mapIcon(x.map)+esc(x.map)+modeIcon(x.mode).replace('class="bsc-counter-mode-icon"','class="bscbc-filter-mode-icon bsc-counter-mode-icon"')+'</button>';
   }).join('')||'<span class="bsc-page-empty">Sem mapas nos seis modos principais neste filtro.</span>';
   return '<div class="bscbc-filter-toolbar"><div><small>MODO</small><nav>'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav>'+mapButtons+'</nav></div></div>';
  }
