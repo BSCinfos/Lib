@@ -85,7 +85,7 @@ function bindPatchSave(){
    var url='https://api.github.com/repos/BSCinfos/Lib/contents/'+PATCHES;
    var response=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
    var old=response.ok?await response.json():null;if(!response.ok&&response.status!==404)throw new Error('GitHub HTTP '+response.status);
-   var data=old?JSON.parse(decodeURIComponent(escape(atob(old.content.replace(/\\n/g,''))))):{patches:[]};
+   var data=old?JSON.parse(decodeURIComponent(escape(atob(old.content.replace(/\n/g,''))))):{patches:[]};
    data.patches=Array.isArray(data.patches)?data.patches:[];
    if(data.patches.some(function(p){return p.date===date||norm(p.name)===norm(name)}))throw new Error('Já existe um patch com esse nome ou data.');
    data.patches.push({id:'patch-'+Date.now().toString(36),name:name,date:date,windowDays:days});
