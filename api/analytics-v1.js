@@ -553,7 +553,10 @@
         var p=pickStats[k];return {brawler:p.name,picks:p.picks,wins:p.wins,pickRate:pct(p.picks,totalPicks),winRate:pct(p.wins,p.picks)};
       }).sort(function(a,b){return b.picks-a.picks;}).slice(0,5);
       var mapHistory=Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,games:m.games,wins:m.wins,winRate:pct(m.wins,m.games)};}).sort(function(a,b){return b.games-a.games||parseFloat(b.winRate)-parseFloat(a.winRate);});
-      var bestMap=mapHistory[0]||null;
+      // "Melhor mapa" privilegia WR com amostra mínima de 2 partidas; evita eleger 100% em uma única partida.
+      var mapCandidates=mapHistory.filter(function(m){return m.games>=2;});
+      if(!mapCandidates.length)mapCandidates=mapHistory;
+      var bestMap=mapCandidates.slice().sort(function(a,b){return parseFloat(b.winRate)-parseFloat(a.winRate)||b.games-a.games;})[0]||null;
       var previousTeams=Object.keys(teamStats).map(function(k){return teamStats[k];}).sort(function(a,b){return b.last-a.last;});
       var lastMatch=last?{
         id:last.set.id,date:last.set.date,timestamp:last.set.timestamp,mode:last.set.mode,map:last.set.map,type:last.set.type,won:last.won,
