@@ -632,7 +632,8 @@
     var kind=norm(type)==='player'?'player':'team',target=text(entity);
     if(kind==='player')target=target.toUpperCase();
     if(!target)return Promise.resolve(null);
-    return buildSetsAsync(rows(options)).then(function(sets){
+    var overviewRows=kind==='player'?playerRows(options):rows(options);
+    return buildSetsAsync(overviewRows).then(function(sets){
       var games=0,wins=0,name=target,teamName='',modeStats={},mapStats={},pickStats={},history=[],trend=[];
       sets.forEach(function(set){
         var own=null,opp=null,ownRows=[];
