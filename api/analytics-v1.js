@@ -503,7 +503,8 @@
   function playerProfile(tag,options){
     var target=text(tag).toUpperCase(),source=playerRows(options);
     if(!target)return Promise.resolve(null);
-    return buildSetsAsync(source).then(async function(sets){
+    var classReady=w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.load==='function'?w.BSC_BRAWLER_CLASS.load():Promise.resolve(true);
+    return Promise.resolve(classReady).catch(function(){return false;}).then(function(){return buildSetsAsync(source);}).then(async function(sets){
       var totalMatches=0,wins=0,totalPicks=0,starrGames=0,pickStats={},classStats={},teamStats={},duos={},mapStats={},last=null,recent=[];
       var memberName={};
       for(var i=0;i<sets.length;i++){
