@@ -414,3 +414,60 @@ body.has-side-navigation.side-nav-open .bsc-social-footer { padding-left: calc(v
   .scrim-stat-brawler,.scrim-star-player{gap:5px}
   .scrim-stat-brawler b,.scrim-star-player-info>b{font-size:9px}
 }
+
+
+/* BATTLELOG — resultado do game/MD3 e identificação real do Starr Player. */
+.bsc-round-spotlight{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:12px 16px;margin:0 0 18px;padding:13px 15px;
+  background:linear-gradient(145deg,rgba(20,42,69,.92),rgba(8,19,33,.96));
+  border:1px solid rgba(106,153,207,.3);border-radius:12px;
+}
+.bsc-round-team{display:flex;align-items:center;gap:9px;min-width:0;color:#b6c6dc}
+.bsc-round-team>img{width:46px;height:46px;flex:0 0 46px;object-fit:contain;transition:width .15s,height .15s}
+.bsc-round-team.is-winner>img{width:70px;height:70px;flex-basis:70px;filter:drop-shadow(0 0 9px rgba(75,220,145,.3))}
+.bsc-round-team.is-loser{opacity:.66}
+.bsc-round-team>b{font-size:11px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.bsc-round-team.is-right{flex-direction:row-reverse;text-align:right}
+.bsc-round-set-score{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:100px}
+.bsc-round-set-score>small:first-child{font-size:8px;font-weight:950;letter-spacing:.12em;color:#8da8c8}
+.bsc-round-set-score>strong{font-size:clamp(24px,3vw,34px);font-weight:950;color:#f5f8ff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bsc-round-set-score>strong>i{font-style:normal;color:#7fa1c7;padding:0 4px}
+.bsc-round-set-score>small:last-child{max-width:160px;color:#62dfa4;font-size:8px;font-weight:900;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-round-featured{
+  grid-column:1/-1;display:flex;align-items:center;gap:9px;min-width:0;
+  padding-top:10px;border-top:1px solid rgba(132,169,211,.16)
+}
+.bsc-round-featured.is-left{justify-self:start}
+.bsc-round-featured.is-right{justify-self:end;flex-direction:row-reverse;text-align:right}
+.bsc-round-featured.is-center{justify-self:center}
+.bsc-round-star-brawler{width:42px;height:42px;flex:0 0 42px;object-fit:contain;padding:2px;background:rgba(255,255,255,.05);border:1px solid rgba(242,200,75,.4);border-radius:9px}
+.bsc-round-star-person{display:flex;align-items:center;gap:8px;min-width:0}
+.bsc-round-star-avatar{width:38px;height:38px;flex:0 0 38px;object-fit:cover;object-position:center;border:2px solid #f4c542;border-radius:50%;background:#233b58}
+.bsc-round-star-fallback{display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:950}
+.bsc-round-star-person>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bsc-round-star-person b{max-width:230px;color:#f1f6ff;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bsc-round-star-person small{color:#f4c542;font-size:8px;font-weight:950;letter-spacing:.08em}
+.bsc-round-star-brawler-name{color:#a9c5e4;font-size:8px;font-weight:800}
+.bsc-round-featured-empty{color:#8398b4;font-size:9px;font-weight:800}
+@media(max-width:700px){
+  .bsc-round-spotlight{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:9px;padding:10px}
+  .bsc-round-team{gap:5px}
+  .bsc-round-team>img{width:36px;height:36px;flex-basis:36px}
+  .bsc-round-team.is-winner>img{width:52px;height:52px;flex-basis:52px}
+  .bsc-round-team>b{font-size:9px}
+  .bsc-round-set-score{min-width:72px}
+  .bsc-round-set-score>strong{font-size:23px}
+  .bsc-round-star-brawler{width:34px;height:34px;flex-basis:34px}
+  .bsc-round-star-avatar{width:32px;height:32px;flex-basis:32px}
+  .bsc-round-star-person b{max-width:145px}
+}
+@media(max-width:440px){
+  .bsc-round-spotlight{gap:7px;padding:8px}
+  .bsc-round-team{flex-direction:column;justify-content:center;text-align:center}
+  .bsc-round-team.is-right{flex-direction:column;text-align:center}
+  .bsc-round-team>img{width:32px;height:32px;flex-basis:32px}
+  .bsc-round-team.is-winner>img{width:44px;height:44px;flex-basis:44px}
+  .bsc-round-featured{max-width:100%}
+  .bsc-round-star-person b{max-width:115px}
+}

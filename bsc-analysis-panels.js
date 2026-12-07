@@ -357,10 +357,17 @@
     if(!list.some(function(x){return idOf(x)===selectedH2HB;})||selectedH2HA===selectedH2HB){
       var second=list.find(function(x){return idOf(x)!==selectedH2HA;});selectedH2HB=second?idOf(second):'';
     }
+    var choiceA=list.find(function(x){return idOf(x)===selectedH2HA;})||null;
+    var choiceB=list.find(function(x){return idOf(x)===selectedH2HB;})||null;
     var opts=list.map(function(x){return '<option value="'+esc(idOf(x))+'">'+esc(nameOf(x))+(isPlayer?' · '+esc(x.tag||''):' · '+fmt(x.games)+' games')+'</option>';}).join('');
+    var choicePreview=function(item){
+      if(!item)return '<span class="bsc-h2h-choice-preview is-empty">Prévia indisponível</span>';
+      var id=idOf(item),name=nameOf(item),visual=isPlayer?playerAvatar(id,name,false):teamLogo(id,name);
+      return '<span class="bsc-h2h-choice-preview">'+visual+'<span><b>'+esc(name)+'</b><small>'+esc(id)+'</small></span></span>';
+    };
     var controls='<div class="bsc-h2h-controls">'+
       '<div class="bsc-h2h-switch"><button type="button" data-kind="team" class="'+(!isPlayer?'is-active':'')+'">TIMES</button><button type="button" data-kind="player" class="'+(isPlayer?'is-active':'')+'">PLAYERS</button></div>'+
-      '<div class="bsc-analysis-controls bsc-analysis-team-selects"><label>'+(isPlayer?'Player A':'Time A')+'<select data-select="a">'+opts+'</select></label><label>'+(isPlayer?'Player B':'Time B')+'<select data-select="b">'+opts+'</select></label></div>'+
+      '<div class="bsc-analysis-controls bsc-analysis-team-selects"><label><span>'+(isPlayer?'Player A':'Time A')+'</span><select data-select="a">'+opts+'</select>'+choicePreview(choiceA)+'</label><label><span>'+(isPlayer?'Player B':'Time B')+'</span><select data-select="b">'+opts+'</select>'+choicePreview(choiceB)+'</label></div>'+
       '<div class="bsc-h2h-switch"><button type="button" data-view="direct" class="'+(selectedH2HView==='direct'?'is-active':'')+'">CONFRONTO ENTRE OS DOIS</button><button type="button" data-view="overall" class="'+(selectedH2HView==='overall'?'is-active':'')+'">DADOS GERAIS</button></div></div>';
     node.innerHTML=wrap('head-to-head',heading('Head to head','Selecione dois times ou jogadores e alterne entre o confronto direto e todas as partidas de cada um.',controls));
     var sa=node.querySelector('[data-select="a"]'),sb=node.querySelector('[data-select="b"]');

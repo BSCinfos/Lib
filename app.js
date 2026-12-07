@@ -1685,10 +1685,6 @@ function renderizarDetalhesBrawler(brawler) {
             '<strong>' + esc(m.map) + '</strong><div><span>' + m.picks + ' picks</span><span>' + m.pickRate.toFixed(1) + '% PR</span></div>' +
             '<small>' + modeIconForMap(m.mode) + esc(m.mode||'Modo não informado') + ' · ' + m.wins + ' vitórias · ' + m.winRate.toFixed(1) + '% WR</small></article>'
         ).join('');
-        const counters = (data.countersTop || []).map(x => renderCounter(x, true)).join('') ||
-            '<p class="bsc-analysis-empty">Sem counters favoráveis com a amostra atual.</p>';
-        const counterados = (data.counteradosTop || []).map(x => renderCounter(x, false)).join('') ||
-            '<p class="bsc-analysis-empty">Sem matchups desfavoráveis com a amostra atual.</p>';
         const synergies = (data.synergiesTop || []).map(x =>
             '<article class="bsc-brawler-synergy-card"><img src="brawlers/' + formatImg(x.name) + '.png" alt="" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
             '<strong>' + esc(x.name) + '</strong><span>' + x.matches + ' jogos juntos</span><b>' + x.winRate.toFixed(1) + '% WR</b></article>'
@@ -1711,8 +1707,6 @@ function renderizarDetalhesBrawler(brawler) {
             '</p></div></header>' +
             playerLeaders +
             '<section class="bsc-brawler-detail-section"><h3>WIN RATE POR MAPA</h3><div class="bsc-brawler-maps-grid">' + (maps || '<p class="bsc-analysis-empty">Sem dados de mapas.</p>') + '</div></section>' +
-            '<div class="bsc-brawler-counters-grid"><section class="bsc-brawler-detail-section"><h3>COUNTERS FAVORÁVEIS</h3>' + counters + '</section>' +
-            '<section class="bsc-brawler-detail-section"><h3>COUNTERADO POR</h3>' + counterados + '</section></div>' +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
         try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.decorar === 'function') window.BSC_ASSETS.decorar(painel); }
@@ -1890,6 +1884,31 @@ function renderizarDetalhesTime(time) {
         const classNameByKey={};names.forEach(name=>classNameByKey[normalizeClass(name)]=name);
         const safe=value=>String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const pinUrl=name=>{try{return typeof urlPinBrawler==='function'?urlPinBrawler(name):'brawlers/'+formatImg(name)+'.png';}catch(_){return 'brawlers/'+formatImg(name)+'.png';}};
+        const classFile=name=>{
+            const key=normalizeClass(name);
+            const files={tank:'tank',assassin:'assassin',controller:'controller',damagedealer:'damage',damage:'damage',marksman:'marksmen',marksmen:'marksmen',artillery:'artillery'};
+            return 'element/classes/'+(files[key]||'support')+(files[key]?'.png':'.svg');
+        };
+        const classColor=name=>{
+            const key=normalizeClass(name);
+            const colors={tank:'#f4c542',assassin:'#ff647c',controller:'#50b8ff',damagedealer:'#ff994f',damage:'#ff994f',marksman:'#a58bff',marksmen:'#a58bff',artillery:'#40d7b0',support:'#7bd0e8'};
+            return colors[key]||'#a7b7ff';
+        };
+        const classFilter=name=>{
+            const key=normalizeClass(name);
+            const filters={
+                tank:'brightness(0) saturate(100%) invert(81%) sepia(73%) saturate(690%) hue-rotate(359deg) brightness(103%) contrast(103%)',
+                assassin:'brightness(0) saturate(100%) invert(54%) sepia(55%) saturate(1880%) hue-rotate(309deg) brightness(101%) contrast(101%)',
+                controller:'brightness(0) saturate(100%) invert(64%) sepia(68%) saturate(1030%) hue-rotate(174deg) brightness(100%) contrast(101%)',
+                damagedealer:'brightness(0) saturate(100%) invert(67%) sepia(60%) saturate(1260%) hue-rotate(337deg) brightness(102%) contrast(101%)',
+                damage:'brightness(0) saturate(100%) invert(67%) sepia(60%) saturate(1260%) hue-rotate(337deg) brightness(102%) contrast(101%)',
+                marksman:'brightness(0) saturate(100%) invert(65%) sepia(30%) saturate(1197%) hue-rotate(214deg) brightness(101%) contrast(100%)',
+                marksmen:'brightness(0) saturate(100%) invert(65%) sepia(30%) saturate(1197%) hue-rotate(214deg) brightness(101%) contrast(100%)',
+                artillery:'brightness(0) saturate(100%) invert(77%) sepia(38%) saturate(700%) hue-rotate(111deg) brightness(96%) contrast(98%)',
+                support:'brightness(0) saturate(100%) invert(81%) sepia(33%) saturate(800%) hue-rotate(145deg) brightness(97%) contrast(96%)'
+            };
+            return filters[key]||'brightness(0) saturate(100%) invert(78%) sepia(20%) saturate(900%) hue-rotate(185deg)';
+        };
         const blankCounts=()=>{const counts={};names.forEach(name=>counts[name]=0);return counts;};
         const currentCounts=blankCounts(),currentBrawlers={};names.forEach(name=>currentBrawlers[name]={});
         let currentTotal=0;
@@ -1906,20 +1925,21 @@ function renderizarDetalhesTime(time) {
         const currentTop={};
         names.forEach(name=>{currentTop[name]=Object.keys(currentBrawlers[name]).sort((a,b)=>currentBrawlers[name][b]-currentBrawlers[name][a]||a.localeCompare(b))[0]||'';});
 
-        // Radar compacto: uso relativo de cada classe no conjunto filtrado.
-        const radarCx=120,radarCy=94,radarRadius=65,radarN=names.length;
-        const radarPoint=(level,index)=>{const angle=(-Math.PI/2)+(Math.PI*2*index/radarN),radius=radarRadius*level;return [radarCx+Math.cos(angle)*radius,radarCy+Math.sin(angle)*radius];};
-        const radarPolygon=level=>names.map((name,index)=>radarPoint(level,index).map(v=>v.toFixed(1)).join(',')).join(' ');
+        const radarCx=160,radarCy=138,radarRadius=76,radarN=names.length;
+        const radarPoint=(level,index)=>{const angle=(-Math.PI/2)+(Math.PI*2*index/radarN),radius=radarRadius*level;return [radarCx+Math.cos(angle)*radius,radarCy+Math.sin(angle)*radius,Math.cos(angle),Math.sin(angle)];};
+        const radarPolygon=level=>names.map((name,index)=>radarPoint(level,index).slice(0,2).map(v=>v.toFixed(1)).join(',')).join(' ');
         const radarScale=Math.max(1,...names.map(name=>currentCounts[name]));
-        const radarData=names.map((name,index)=>radarPoint(currentCounts[name]/radarScale,index).map(v=>v.toFixed(1)).join(',')).join(' ');
+        const radarData=names.map((name,index)=>radarPoint(currentCounts[name]/radarScale,index).slice(0,2).map(v=>v.toFixed(1)).join(',')).join(' ');
         const radarGrid=[.25,.5,.75,1].map(level=>'<polygon points="'+radarPolygon(level)+'" fill="none" stroke="rgba(150,170,200,.2)" stroke-width="1"/>').join('');
         const radarAxes=names.map((name,index)=>{const p=radarPoint(1,index);return '<line x1="'+radarCx+'" y1="'+radarCy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="rgba(150,170,200,.2)"/>';}).join('');
-        const radarLegend=names.map(name=>{
-            const top=currentTop[name],icon=top?'<img src="'+safe(pinUrl(top))+'" alt="" title="'+safe(top)+'" loading="lazy">':'<span class="team-class-no-pin">—</span>';
-            return '<span class="team-class-radar-legend-item"><b>'+safe(name)+'</b>'+icon+'<small>'+(currentTotal?(currentCounts[name]/currentTotal*100).toFixed(1):'0.0')+'%</small></span>';
+        const radarLabels=names.map((name,index)=>{
+            const tip=radarPoint(1.08,index),label=radarPoint(1.36,index);
+            const anchor=label[2]>.25?'start':(label[2]<-.25?'end':'middle');
+            const top=currentTop[name],icon=top?'<image href="'+safe(pinUrl(top))+'" x="'+(tip[0]-10).toFixed(1)+'" y="'+(tip[1]-10).toFixed(1)+'" width="20" height="20" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(top)+'</title></image>':'';
+            const labelY=label[1]+(label[3]<-.25?-3:(label[3]>.25?10:4));
+            return icon+'<text x="'+label[0].toFixed(1)+'" y="'+labelY.toFixed(1)+'" text-anchor="'+anchor+'" fill="#c9d9ed" font-size="10" font-weight="800">'+safe(name)+'</text>';
         }).join('');
 
-        // Sete janelas temporais; a série usa a mesma seleção regional e os filtros ativos.
         const DAY=86400000,now=Date.now(),today=new Date(now);
         const todayStart=new Date(today.getFullYear(),today.getMonth(),today.getDate()).getTime();
         const yesterdayStart=todayStart-DAY;
@@ -1956,10 +1976,10 @@ function renderizarDetalhesTime(time) {
             const usage={};names.forEach(name=>{usage[name]=total?counts[name]/total*100:0;});
             return {counts:counts,total:total,top:top,usage:usage};
         });
-        const linePalette=['#54a7ff','#40d7b0','#ffb454','#d18cff','#ff718d','#7bd0e8','#d4d96c','#a7b7ff'];
+        const linePalette=names.map(classColor);
         const maxUsage=Math.max(10,...periodStats.flatMap(item=>names.map(name=>item.usage[name])));
         const lineMax=Math.min(100,Math.ceil(maxUsage/10)*10||10);
-        const chartWidth=780,chartHeight=244,left=42,right=765,top=35,bottom=190,step=(right-left)/(periods.length-1);
+        const chartWidth=1020,chartHeight=244,left=54,right=1000,top=35,bottom=190,step=(right-left)/(periods.length-1);
         const xAt=index=>left+step*index;
         const yAt=value=>bottom-(value/lineMax)*(bottom-top);
         const gridLines=[0,.25,.5,.75,1].map(level=>{
@@ -1967,7 +1987,7 @@ function renderizarDetalhesTime(time) {
             return '<line x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'" stroke="rgba(150,170,200,.16)" stroke-dasharray="3 4"/><text x="5" y="'+(y+3).toFixed(1)+'" fill="#8298b5" font-size="9">'+Math.round(level*lineMax)+'%</text>';
         }).join('');
         const series=names.map((name,classIndex)=>{
-            const color=linePalette[classIndex%linePalette.length];
+            const color=linePalette[classIndex];
             const pts=periodStats.map((item,index)=>[xAt(index),yAt(item.usage[name])]);
             const line=pts.map(point=>point.map(v=>v.toFixed(1)).join(',')).join(' ');
             const markers=pts.map((point,index)=>{
@@ -1975,20 +1995,21 @@ function renderizarDetalhesTime(time) {
                 const icon=brawler?'<image href="'+safe(pinUrl(brawler))+'" x="'+(point[0]-7).toFixed(1)+'" y="'+(point[1]-25-(classIndex%3)*5).toFixed(1)+'" width="14" height="14" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(brawler)+' · '+periods[index].label+'</title></image>':'';
                 return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="3.2" fill="'+color+'" stroke="#0b1524" stroke-width="1.2"/>'+icon;
             }).join('');
-            return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>'+markers;
+            const classIcon='<image href="'+safe(classFile(name))+'" x="'+(left-21)+'" y="'+(pts[0][1]-8).toFixed(1)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
+            return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
         }).join('');
-        const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="218" text-anchor="middle" fill="#9db2ce" font-size="9">'+period.label+'</text>').join('');
-        const legend=names.map((name,index)=>'<span class="team-class-line-legend-item"><i style="background:'+linePalette[index%linePalette.length]+'"></i>'+safe(name)+'</span>').join('');
+        const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="218" text-anchor="middle" fill="#9db2ce" font-size="10">'+period.label+'</text>').join('');
+        const legend=names.map(name=>'<span class="team-class-line-legend-item"><img class="team-class-line-class-icon" src="'+safe(classFile(name))+'" alt="" title="'+safe(name)+'" style="filter:'+classFilter(name)+'"><b>'+safe(name)+'</b></span>').join('');
         return '<div class="team-class-analytics-grid">'+
             '<section class="team-class-radar-card"><h3>USO DE CADA CLASSE</h3>'+
-            '<svg class="team-class-radar-svg" viewBox="0 0 240 190" role="img" aria-label="Radar de picks por classe">'+radarGrid+radarAxes+
+            '<svg class="team-class-radar-svg" viewBox="0 0 320 280" role="img" aria-label="Radar de picks por classe">'+radarGrid+radarAxes+
             '<polygon points="'+radarData+'" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/>'+
-            '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#68aaff"/></svg>'+
-            '<div class="team-class-radar-legend">'+radarLegend+'</div></section>'+
-            '<section class="team-class-line-card"><h3>CONSTÂNCIA DE USO POR CLASSE</h3><p>Percentual dos picks do time em cada janela; o ícone sobre cada ponto indica o Brawler mais usado daquela classe.</p>'+
+            '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#68aaff"/>'+radarLabels+'</svg></section>'+
+            '<section class="team-class-line-card"><h3>CONSTÂNCIA DE USO POR CLASSE</h3><p>Percentual dos picks do time em cada janela; o ícone sobre cada ponto indica o Brawler mais usado daquela classe. O ícone da classe identifica cada linha.</p>'+
             '<svg class="team-class-line-svg" viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="Constância de uso das classes em sete períodos">'+gridLines+series+xLabels+'</svg>'+
             '<div class="team-class-line-legend">'+legend+'</div></section></div>';
-    })();    let html = `
+    })();
+    let html = `
         <div class="bsc-team-overview-head" style="display:flex; align-items:center; gap:20px; margin-bottom:30px; border-bottom:1px solid var(--borda-destaque); padding-bottom:20px;">
             <img src="${logoUrl}" style="width:80px; height:80px; object-fit:contain; background:var(--bg-cards); border-radius:12px; border:2px solid var(--borda-destaque);" onerror="${teamLogoOnError(time.id_time)}">
             <div>
@@ -2009,7 +2030,7 @@ function renderizarDetalhesTime(time) {
         let avatarJogador='';
         try { avatarJogador=window.BSC_PLAYER_AVATAR?window.BSC_PLAYER_AVATAR(jogador.tag,jogador.nick):''; } catch (_) {}
         if(!avatarJogador)avatarJogador='<span class="bsc-player-avatar-fallback">'+String(jogador.nick||'?').charAt(0).toUpperCase()+'</span>';
-        html += `<div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque);"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;"><span style="display:flex;align-items:center;gap:8px;min-width:0;"><span style="width:34px;height:34px;flex:0 0 34px;overflow:hidden;border-radius:50%;">${avatarJogador}</span><button type="button" class="bsc-team-player-link" data-player-tag="${encodeURIComponent(jogador.tag || "")}">${jogador.nick}</button></span><span style="font-size:10px; background:#000; padding:3px 6px; border-radius:4px; color:var(--texto-secundario);">${jogador.tag}</span></div><p style="color:var(--texto-secundario); font-size:12px; margin-bottom:20px; font-weight:bold;">Total de Picks: ${pT}</p><div style="display:flex; flex-direction:column; gap:8px;">${top5.length > 0 ? top5.map(([b, qtd], idx) => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave);"><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:900; color:var(--texto-secundario); font-size:11px;">#${idx+1}</span><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-size:13px; font-weight:bold;">${b}</span></div><span style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">${qtd}</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:12px;">Sem picks no filtro.</span>'}</div></div>`;
+        html += `<div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque);"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;"><span style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="bsc-team-player-photo" style="width:34px;height:34px;flex:0 0 34px;overflow:hidden;border-radius:50%;">${avatarJogador}</span><button type="button" class="bsc-team-player-link" data-player-tag="${encodeURIComponent(jogador.tag || "")}">${jogador.nick}</button></span><span style="font-size:10px; background:#000; padding:3px 6px; border-radius:4px; color:var(--texto-secundario);">${jogador.tag}</span></div><p style="color:var(--texto-secundario); font-size:12px; margin-bottom:20px; font-weight:bold;">Total de Picks: ${pT}</p><div style="display:flex; flex-direction:column; gap:8px;">${top5.length > 0 ? top5.map(([b, qtd], idx) => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave);"><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:900; color:var(--texto-secundario); font-size:11px;">#${idx+1}</span><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-size:13px; font-weight:bold;">${b}</span></div><span style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">${qtd}</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:12px;">Sem picks no filtro.</span>'}</div></div>`;
     });
     // Fecha a grade dos três jogadores antes de inserir as estatísticas.
     // Assim os jogadores ficam alinhados em uma linha e as abas ocupam a linha abaixo.
@@ -2665,6 +2686,37 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     let venceuA = !empateRound && roundMD3.vencedor === window.scrimAtual.tAId;
     let corSetA = empateRound ? '#fff' : (venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff');
     let corSetB = empateRound ? '#fff' : (!venceuA ? 'var(--winrate-color, #2ecc71)' : '#fff');
+    const safeRoundText=value=>String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const rowsA=firstSet.t0Full,rowsB=firstSet.t1Full;
+    const taggedStar=row=>row&&(row.star_player_tag||row.starPlayerTag||row.star_player_name||row.starPlayerName);
+    const starRow=rowsA.find(taggedStar)||rowsB.find(taggedStar)||null;
+    const starTag=String(starRow&&(starRow.star_player_tag||starRow.starPlayerTag||starRow.player_tag||starRow.tag)||'').trim().toUpperCase();
+    const starName=String(starRow&&(starRow.star_player_name||starRow.starPlayerName||starRow.player_name||starRow.name)||starTag||'Starr Player').trim();
+    const starIndexA=starTag?rowsA.findIndex(row=>String(row&&(row.player_tag||row.tag)||'').trim().toUpperCase()===starTag):-1;
+    const starIndexB=starTag?rowsB.findIndex(row=>String(row&&(row.player_tag||row.tag)||'').trim().toUpperCase()===starTag):-1;
+    const starSideA=starIndexA>=0||(starIndexB<0&&starRow&&rowsA.indexOf(starRow)>=0);
+    const starIndex=starSideA?Math.max(0,starIndexA):Math.max(0,starIndexB);
+    const starPicks=starSideA?(firstSet.picksA||[]):(firstSet.picksB||[]);
+    const starBrawler=String(starRow&&(starRow.pick||starRow.brawler)||starPicks[starIndex]||'').trim();
+    let starPhoto=null,starAvatar='';
+    try{starPhoto=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starTag,starName);}catch(_){}
+    if(starPhoto&&starPhoto.image)starAvatar='<img class="bsc-round-star-avatar" src="'+safeRoundText(starPhoto.image)+'" alt="'+safeRoundText(starName)+'" loading="lazy">';
+    else{try{starAvatar=window.BSC_PLAYER_AVATAR?window.BSC_PLAYER_AVATAR(starTag,starName):'';}catch(_){}}
+    if(!starAvatar)starAvatar='<span class="bsc-round-star-avatar bsc-round-star-fallback">'+safeRoundText((starName.charAt(0)||'?').toUpperCase())+'</span>';
+    let starPinUrl='';
+    try{if(starBrawler&&window.BSC_ASSETS&&typeof window.BSC_ASSETS.pin==='function')starPinUrl=window.BSC_ASSETS.pin(starBrawler);}catch(_){}
+    if(!starPinUrl&&starBrawler)starPinUrl='brawlers/'+formatImg(starBrawler)+'.png';
+    const starPin=starBrawler?'<img class="bsc-round-star-brawler" src="'+safeRoundText(starPinUrl)+'" alt="'+safeRoundText(starBrawler)+'" title="'+safeRoundText(starBrawler)+'" loading="lazy" onerror="this.style.display=&#39;none&#39;">':'';
+    const winnerName=empateRound?'EMPATE':(venceuA?window.scrimAtual.tANome:window.scrimAtual.tBNome);
+    const winnerBrawlerLabel=starBrawler?'<span class="bsc-round-star-brawler-name">'+safeRoundText(starBrawler)+'</span>':'';
+    const roundFeatured=starRow
+      ?'<div class="bsc-round-featured '+(empateRound?'is-center':(venceuA?'is-left':'is-right'))+'">'+starPin+'<span class="bsc-round-star-person">'+starAvatar+'<span><b>'+safeRoundText(starName)+'</b><small>STARR PLAYER · CRAQUE DO GAME</small>'+winnerBrawlerLabel+'</span></span></div>'
+      :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
+    const roundSpotlight='<div class="bsc-round-spotlight">'+
+      '<div class="bsc-round-team '+(empateRound?'':(venceuA?'is-winner':'is-loser'))+'"><img src="'+teamLogoUrl(window.scrimAtual.tAId)+'" alt="'+safeRoundText(window.scrimAtual.tANome)+'" onerror="'+teamLogoOnError(window.scrimAtual.tAId)+'"><b>'+safeRoundText(window.scrimAtual.tANome)+'</b></div>'+
+      '<div class="bsc-round-set-score"><small>SETS DO GAME</small><strong>'+Number(roundMD3.scoreA||0)+' <i>–</i> '+Number(roundMD3.scoreB||0)+'</strong><small>'+safeRoundText(winnerName)+'</small></div>'+
+      '<div class="bsc-round-team is-right '+(empateRound?'':(!venceuA?'is-winner':'is-loser'))+'"><img src="'+teamLogoUrl(window.scrimAtual.tBId)+'" alt="'+safeRoundText(window.scrimAtual.tBNome)+'" onerror="'+teamLogoOnError(window.scrimAtual.tBId)+'"><b>'+safeRoundText(window.scrimAtual.tBNome)+'</b></div>'+
+      roundFeatured+'</div>';
 
     let playersA = firstSet.t0Full.map(p => p.player_name), playersB = firstSet.t1Full.map(p => p.player_name);
     const buildIcones = (player, lado) => {
@@ -2683,6 +2735,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
 container.innerHTML = `
     <div class="round-details-view" style="background: var(--bg-cards); padding: 25px; border-radius: 12px; border: 1px solid var(--borda-destaque);">
         
+        ${roundSpotlight}
         <div class="picks-container" style="display:flex; justify-content:center; align-items:center; gap: 40px; margin-top: 15px;">
             
             <div style="display:flex; flex-direction:column; gap:15px; color:${corSetA};">
