@@ -503,7 +503,7 @@
     var target=text(tag).toUpperCase(),source=playerRows(options);
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
-      var totalMatches=0,wins=0,totalPicks=0,pickStats={},teamStats={},duos={},last=null,recent=[];
+      var totalMatches=0,wins=0,totalPicks=0,pickStats={},teamStats={},duos={},mapStats={},last=null,recent=[];
       var memberName={};
       for(var i=0;i<sets.length;i++){
         var set=sets[i],own=set.teamA.players.indexOf(target)>=0?set.teamA:(set.teamB.players.indexOf(target)>=0?set.teamB:null);
@@ -512,6 +512,8 @@
         var playerRows=own.rows.filter(function(r){return text(r.player_tag).toUpperCase()===target;});
         if(!playerRows.length)continue;
         totalMatches++;var won=!!set.winner&&set.winner===own.id;if(won)wins++;
+        var mapName=text(set.map)||'Unknown',mapItem=mapStats[mapName]||(mapStats[mapName]={map:mapName,games:0,wins:0});
+        mapItem.games++;if(won)mapItem.wins++;
         playerRows.forEach(function(r){
           var nick=text(r.player_name);if(nick)memberName[target]=nick;
           var b=text(r.pick);if(!b)return;
@@ -550,13 +552,15 @@
       var topPicks=Object.keys(pickStats).map(function(k){
         var p=pickStats[k];return {brawler:p.name,picks:p.picks,wins:p.wins,pickRate:pct(p.picks,totalPicks),winRate:pct(p.wins,p.picks)};
       }).sort(function(a,b){return b.picks-a.picks;}).slice(0,5);
+      var mapHistory=Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,games:m.games,wins:m.wins,winRate:pct(m.wins,m.games)};}).sort(function(a,b){return b.games-a.games||parseFloat(b.winRate)-parseFloat(a.winRate);});
+      var bestMap=mapHistory[0]||null;
       var previousTeams=Object.keys(teamStats).map(function(k){return teamStats[k];}).sort(function(a,b){return b.last-a.last;});
       var lastMatch=last?{
         id:last.set.id,date:last.set.date,timestamp:last.set.timestamp,mode:last.set.mode,map:last.set.map,type:last.set.type,won:last.won,
         teamA:last.set.teamA,teamB:last.set.teamB,winner:last.set.winner
       }:null;
       return {tag:target,name:memberName[target]||target,games:totalMatches,matches:totalMatches,wins:wins,losses:totalMatches-wins,winRate:pct(wins,totalMatches),
-        totalPicks:totalPicks,topPicks:topPicks,previousTeams:previousTeams,
+        totalPicks:totalPicks,topPicks:topPicks,bestMap:bestMap,mapHistory:mapHistory,previousTeams:previousTeams,
         recentPartners:lastPartners,bestDuo:bestDuo,lastMatch:lastMatch,recentMatches:recent.slice(0,8)};
     });
   }
