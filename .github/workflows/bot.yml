@@ -254,6 +254,7 @@ jobs:
           if "id_partida" in privado_final.columns and "player_tag" in privado_final.columns:
               privado_final = privado_final.drop_duplicates(subset=["id_partida", "player_tag"], keep="first")
           privado_final.to_csv("historico_bruto_privados.csv", index=False)
+          Path("/tmp/bscinfos-bot/historico_alterado").write_text("1", encoding="utf-8")
           print(f"[PRIVADOS] Sincronizado: {privado_final['id_partida'].nunique() if 'id_partida' in privado_final.columns else len(privado_final)} partidas.")
 
           # O status mais recente controla também a rotação correta das API Keys.
@@ -271,6 +272,7 @@ jobs:
             # Evita trocar o IV e criar commits artificiais quando o gerador não coletou.
             if [ -f /tmp/bscinfos-bot/historico_alterado ]; then
               python proteger_dados.py criptografar
+              python proteger_dados.py criptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
             fi
 
             # O CSV puro está ignorado e nunca é adicionado. Não use git add api/
