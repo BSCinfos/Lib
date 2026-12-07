@@ -199,13 +199,17 @@ function brawlerCharts(force){
    :mapData.filter(function(x){return x.modeKey===selectedMode;}).sort(function(x,y){return y.games-x.games||x.map.localeCompare(y.map);}).slice(0,3);
  }
  function controls(){
-  var modeButtons='<button type="button" data-mode="all" class="'+(selectedMode==='all'?'is-active':'')+'">ALL</button>'+primary.map(function(mode){return '<button type="button" data-mode="'+mode.key+'" class="'+(selectedMode===mode.key?'is-active':'')+'">'+modeIcon(mode.name)+esc(mode.label)+'</button>';}).join('');
   var maps=currentMaps();
   if(selectedMap&&!maps.some(function(x){return keyNorm(x.map)===keyNorm(selectedMap.map)&&x.modeKey===selectedMap.modeKey;}))selectedMap=null;
-  var mapButtons=maps.map(function(x){var active=selectedMap&&keyNorm(selectedMap.map)===keyNorm(x.map)&&selectedMap.modeKey===x.modeKey;
-   return '<button type="button" data-map="'+esc(x.map)+'" data-map-mode="'+x.modeKey+'" class="'+(active?'is-active':'')+'">'+mapIcon(x.map)+'<span>'+esc(x.map)+'</span>'+modeIcon(x.mode)+'</button>';
+  var modeButtons='<button type="button" data-class-mode="all" class="bscbc-filter-btn '+(selectedMode==='all'?'is-active':'')+'">ALL</button>'+
+   primary.map(function(mode){return '<button type="button" data-class-mode="'+mode.key+'" class="bscbc-filter-btn '+(selectedMode===mode.key?'is-active':'')+'">'+
+    modeIcon(mode.name).replace('<img ','<img class="bscbc-filter-mode-icon" ')+esc(mode.label)+'</button>';}).join('');
+  var mapButtons=maps.map(function(x){
+   var active=selectedMap&&keyNorm(selectedMap.map)===keyNorm(x.map)&&selectedMap.modeKey===x.modeKey;
+   return '<button type="button" data-class-map="'+esc(x.map)+'" data-class-map-mode="'+x.modeKey+'" class="bscbc-filter-btn bscbc-map-filter-btn '+(active?'is-active':'')+'">'+
+    mapIcon(x.map)+esc(x.map)+modeIcon(x.mode).replace('<img ','<img class="bscbc-filter-mode-icon" ')+'</button>';
   }).join('')||'<span class="bsc-page-empty">Sem mapas nos seis modos principais neste filtro.</span>';
-  return '<div class="bsc-counter-filter-block"><div><small>MODO</small><nav class="bsc-counter-mode-buttons">'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav class="bsc-counter-map-buttons">'+mapButtons+'</nav></div></div>';
+  return '<div class="bscbc-filter-toolbar"><div><small>MODO</small><nav>'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav>'+mapButtons+'</nav></div></div>';
  }
  host.innerHTML='<header class="bsc-brawler-chart-header"><div><h3>COUNTERS E DESEMPENHO</h3><p>Filtros com os seis modos principais; ALL soma somente esses modos. Cada modo mostra os três mapas mais jogados.</p></div></header>'+
   '<div id="bsc-counter-filter-controls">'+controls()+'</div><div id="bsc-brawler-chart-results"><p class="bsc-page-empty">Carregando estatísticas…</p></div>';
@@ -262,9 +266,9 @@ function brawlerCharts(force){
    };});
    var mapChart=selectedMap?'':'<article class="bsc-counter-chart bsc-counter-map-chart"><h4>WIN RATE POR MAPA</h4>'+(maps.length?'<div class="bsc-counter-map-cards">'+maps.map(function(x){
     return '<article class="bsc-counter-map-card">'+
-     '<div class="bsc-counter-map-card-art">'+x.mapImage+'<span>'+esc(x.label)+'</span></div>'+
+     '<div class="bsc-counter-map-card-art">'+x.mapImage+
+      '<div class="bsc-counter-map-card-overlay"><span>'+esc(x.label)+'</span>'+x.modeImage+'</div></div>'+
      '<div class="bsc-counter-map-card-meta"><b>'+fmt(x.sample)+' picks</b><small>'+x.pickRate.toFixed(1)+'% PR</small></div>'+
-     '<div class="bsc-counter-map-card-mode">'+x.modeImage+'</div>'+
      '<div class="bsc-counter-map-card-result"><span>'+esc(String(x.mode||'').toLowerCase())+'</span><b>'+fmt(x.wins)+' vitórias · '+x.value.toFixed(1)+'% WR</b></div>'+
     '</article>';
    }).join('')+'</div>':'<p>Sem dados de mapa neste recorte.</p>')+'</article>';
@@ -283,15 +287,15 @@ function brawlerCharts(force){
   }).catch(function(error){console.error('[BSC BRAWLER FILTERS]',error);if(current===request&&host.isConnected)result.innerHTML='<p class="bsc-page-empty">Não foi possível calcular este recorte.</p>';});
  }
  if(controlHost&&!controlHost.dataset.bound){controlHost.dataset.bound='1';controlHost.addEventListener('click',function(event){
-  var mode=event.target.closest('[data-mode]'),map=event.target.closest('[data-map]');
-  if(mode){selectedMode=mode.getAttribute('data-mode')||'all';selectedMap=null;controlHost.innerHTML=controls();draw();return;}
-  if(map){var key=map.getAttribute('data-map-mode')||'',selected=primary.find(function(x){return x.key===key;});
-   selectedMap={map:map.getAttribute('data-map')||'',modeKey:key,mode:selected?selected.name:''};controlHost.innerHTML=controls();draw();}
+  var mode=event.target.closest('[data-class-mode]'),map=event.target.closest('[data-class-map]');
+  if(mode&&controlHost.contains(mode)){selectedMode=mode.getAttribute('data-class-mode')||'all';selectedMap=null;controlHost.innerHTML=controls();draw();return;}
+  if(map&&controlHost.contains(map)){var key=map.getAttribute('data-class-map-mode')||'',selected=primary.find(function(x){return x.key===key;});
+   selectedMap={map:map.getAttribute('data-class-map')||'',modeKey:key,mode:selected?selected.name:''};controlHost.innerHTML=controls();draw();}
  });}
  draw();
 }
 function init(){
- var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261208-counter-mapcards6';d.head.appendChild(css);
+ var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261208-counter-class-toolbar7';d.head.appendChild(css);
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
  w.addEventListener('bscinfos:filters-applied',function(){buildMeta();brawlerCharts(true)});
