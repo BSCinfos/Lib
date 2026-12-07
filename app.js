@@ -1831,7 +1831,8 @@ function renderizarDetalhesTime(time) {
         if(classApi&&typeof classApi.load==='function'&&typeof classApi.brawlers==='function'&&!classApi.brawlers().length&&!painel.dataset.bscTeamClassLoadRequested){
             painel.dataset.bscTeamClassLoadRequested='1';
             classApi.load().then(function(ok){
-                if(ok&&classApi.brawlers().length&&painel.dataset.bscTeamId===String(time&&time.id_time||''))renderizarDetalhesTime(time);
+                const currentTime=(typeof timeSelecionado!=='undefined'&&timeSelecionado)?timeSelecionado:time;
+                if(ok&&classApi.brawlers().length&&painel.dataset.bscTeamId===String(currentTime&&currentTime.id_time||''))renderizarDetalhesTime(currentTime);
             }).catch(function(error){console.warn('[BSC TEAM RADAR] Catálogo de classes indisponível:',error);});
         }
     }
