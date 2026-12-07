@@ -802,8 +802,9 @@
       chars = res[2] || {};
       skills = res[3] || {};
       buildClassIconIds(res[4] || {});
-      ready = true;
       if (!Object.keys(catalog).length) throw new Error('Catálogo de Brawlers vazio.');
+      ready = true;
+      try { w.dispatchEvent(new Event('bsc:class-ready')); } catch (_) {}
       return true;
     }).catch(function (e) {
       console.warn('[BSC CLASS] Não foi possível carregar os dados:', e);
