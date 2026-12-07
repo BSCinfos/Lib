@@ -1887,7 +1887,7 @@ function renderizarDetalhesTime(time) {
     partidasDoTime.forEach(r => { let b = (r.pick||'').toUpperCase(); if(b) { timeBrawlers[b] = (timeBrawlers[b] || 0) + 1; } });
     let top10Time = Object.entries(timeBrawlers).sort((a,b) => b[1] - a[1]).slice(0,10);
 
-    const radarMarkup = (() => {
+    const buildTeamClassAnalyticsMarkup = (classRows) => {
         const classApi=window.BSC_BRAWLER_CLASS;
         const catalog=classApi&&typeof classApi.brawlers==='function'?classApi.brawlers():[];
         const names=[...new Set(catalog.map(b=>b&&b.class&&b.class.name).filter(Boolean))].sort();
@@ -1924,7 +1924,7 @@ function renderizarDetalhesTime(time) {
         const blankCounts=()=>{const counts={};names.forEach(name=>counts[name]=0);return counts;};
         const currentCounts=blankCounts(),currentBrawlers={};names.forEach(name=>currentBrawlers[name]={});
         let currentTotal=0;
-        partidasDoTime.forEach(row=>{
+        classRows.forEach(row=>{
             const pick=String(row.pick||'').trim();
             if(!pick||/^(BUZZ ?LIGHTYEAR)$/i.test(pick))return;
             const cls=classApi&&typeof classApi.classOf==='function'?classApi.classOf(pick):'';
@@ -1975,7 +1975,7 @@ function renderizarDetalhesTime(time) {
         const periodStats=periods.map(period=>{
             const counts=blankCounts(),brawlers={};names.forEach(name=>brawlers[name]={});
             let total=0;
-            partidasDoTime.forEach(row=>{
+            classRows.forEach(row=>{
                 const timestamp=timestampOf(row);
                 if(!timestamp||timestamp<period.from||timestamp>=period.to)return;
                 const pick=String(row.pick||'').trim();
@@ -2010,7 +2010,7 @@ function renderizarDetalhesTime(time) {
                 const icon=brawler?'<image href="'+safe(pinUrl(brawler))+'" x="'+(point[0]-8.5).toFixed(1)+'" y="'+(point[1]-29-(classIndex%3)*5).toFixed(1)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(brawler)+' · '+periods[index].label+'</title></image>':'';
                 return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="4" fill="'+color+'" stroke="#0b1524" stroke-width="1.4"/>'+icon;
             }).join('');
-            const classIcon='<image href="'+safe(classFile(name))+'" x="'+(left-25)+'" y="'+(top+classIndex*19)+'" width="15" height="15" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
+            const classIcon='<circle cx="'+(left-18+classIndex*22)+'" cy="'+(top-20)+'" r="10" fill="#0b1524" stroke="'+color+'" stroke-width="1.4"/><image href="'+safe(classFile(name))+'" x="'+(left-26+classIndex*22)+'" y="'+(top-28)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
             return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
         }).join('');
         const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="264" text-anchor="middle" fill="#9db2ce" font-size="11">'+period.label+'</text>').join('');
@@ -2023,7 +2023,8 @@ function renderizarDetalhesTime(time) {
             '<section class="team-class-line-card"><h3>USO DAS CLASSES AO LONGO DO TEMPO</h3><p>Percentual de picks em cada período. O ícone sobre os pontos identifica o Brawler mais usado de cada classe.</p>'+
             '<svg class="team-class-line-svg" viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="Constância de uso das classes em sete períodos">'+gridLines+series+xLabels+'</svg>'+
             '<div class="team-class-line-legend">'+legend+'</div></section></div>';
-    })();
+    };
+    const radarMarkup = buildTeamClassAnalyticsMarkup(partidasDoTime);
     let html = `
         <div class="bsc-team-overview-head" style="display:flex; align-items:center; gap:20px; margin-bottom:30px; border-bottom:1px solid var(--borda-destaque); padding-bottom:20px;">
             <img src="${logoUrl}" style="width:80px; height:80px; object-fit:contain; background:var(--bg-cards); border-radius:12px; border:2px solid var(--borda-destaque);" onerror="${teamLogoOnError(time.id_time)}">
@@ -2033,7 +2034,6 @@ function renderizarDetalhesTime(time) {
             </div>
         </div>
         <div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque); margin-bottom:30px;"><h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">TOP 10 BRAWLERS DA EQUIPE</h3><div style="display:flex; flex-wrap:wrap; gap:10px;">${top10Time.length > 0 ? top10Time.map(([b, qtd]) => `<div style="background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave); display:flex; align-items:center; gap:10px;"><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-weight:bold; font-size:13px;">${b}</span><span style="color:var(--texto-secundario); font-size:12px; font-weight:bold;">(${qtd})</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:13px;">Sem dados suficientes no filtro.</span>'}</div></div>
-        ${radarMarkup}
         <h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">JOGADORES (ROSTER OFICIAL)</h3><div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px;">
     `;
 
@@ -2050,6 +2050,8 @@ function renderizarDetalhesTime(time) {
     // Fecha a grade dos três jogadores antes de inserir as estatísticas.
     // Assim os jogadores ficam alinhados em uma linha e as abas ocupam a linha abaixo.
     html += `</div>`;
+    // Os gráficos de classes ficam abaixo do roster oficial.
+    html += radarMarkup;
 
     // Painel de desempenho do time: modos, mapas e partidas recentes.
     // Cada id_partida distinto é contado uma única vez para evitar duplicar sets pelos picks dos jogadores.
@@ -2205,7 +2207,7 @@ function renderizarDetalhesTime(time) {
         const worst = [...ranks].sort((a,b)=>a.pct-b.pct||b.played-a.played)[0];
         const recent = modeGames.slice(0,5);
         const modeAttr = String(modo).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-        return `<div class="team-mode-detail" data-mode-detail="${modeAttr}" hidden><div class="team-mode-detail-head"><h3>${imgModo(modo)} ${modo}</h3><button type="button" onclick="window.bscHideModeDetail(this)">FECHAR ×</button></div><div class="team-mode-detail-stats"><div><small>Melhor mapa</small><strong>${best ? `${imgMapa(best.mapa)} ${best.mapa}` : 'Sem dados'}</strong><span>${best ? `${best.pct.toFixed(1)}% de vitórias (${best.wins}/${best.played})` : ''}</span></div><div><small>Pior mapa</small><strong>${worst ? `${imgMapa(worst.mapa)} ${worst.mapa}` : 'Sem dados'}</strong><span>${worst ? `${worst.pct.toFixed(1)}% de vitórias (${worst.wins}/${worst.played})` : ''}</span></div></div><div class="team-mode-detail-picks"><section><h4>MELHORES FIRST PICKS</h4>${pickStatsRows(modeGames,0)}</section><section><h4>MELHORES LAST PICKS</h4>${pickStatsRows(modeGames,2)}</section></div><div class="team-mode-detail-recent"><h4>PARTIDAS MAIS RECENTES NESTE MODO</h4>${recent.length ? recent.map(recentRowsForMode).join('') : '<p class="team-empty">Sem partidas neste modo.</p>'}</div></div>`;
+        return `<div class="team-mode-detail" data-mode-detail="${modeAttr}" hidden><div class="team-mode-detail-head"><h3>${imgModo(modo)} ${modo}</h3><button type="button" onclick="window.bscHideModeDetail(this)">FECHAR ×</button></div><div class="team-mode-detail-stats"><div><small>Melhor mapa</small><strong>${best ? `${imgMapa(best.mapa)} ${best.mapa}` : 'Sem dados'}</strong><span>${best ? `${best.pct.toFixed(1)}% de vitórias (${best.wins}/${best.played})` : ''}</span></div><div><small>Pior mapa</small><strong>${worst ? `${imgMapa(worst.mapa)} ${worst.mapa}` : 'Sem dados'}</strong><span>${worst ? `${worst.pct.toFixed(1)}% de vitórias (${worst.wins}/${worst.played})` : ''}</span></div></div><div class="team-mode-detail-picks"><section><h4>MELHORES FIRST PICKS</h4>${pickStatsRows(modeGames,0)}</section><section><h4>MELHORES LAST PICKS</h4>${pickStatsRows(modeGames,2)}</section></div>${buildTeamClassAnalyticsMarkup(partidasDoTime.filter(row => normalizarChave(row.modo) === normalizarChave(modo)))}<div class="team-mode-detail-recent"><h4>PARTIDAS MAIS RECENTES NESTE MODO</h4>${recent.length ? recent.map(recentRowsForMode).join('') : '<p class="team-empty">Sem partidas neste modo.</p>'}</div></div>`;
     }).join('');
 
     html += `<style>
