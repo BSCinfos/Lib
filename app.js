@@ -1579,6 +1579,19 @@ function renderizarDetalhesBrawler(brawler) {
         return;
     }
     const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    // Ícone PIN reutilizado nos confrontos e nas combinações de sinergia.
+    const brawlerPin = (name, sizeClass) => {
+        let pinUrl = '';
+        try {
+            pinUrl = window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function'
+                ? window.BSC_ASSETS.pin(name)
+                : '';
+        } catch (_) {}
+        return '<img class="bsc-pin-image bsc-example-brawler-pin ' + (sizeClass || '') +
+            '" data-brawler="' + esc(name) + '" src="' + esc(pinUrl || 'brawlers/default.png') +
+            '" alt="' + esc(name) + '" title="' + esc(name) +
+            '" loading="lazy" onerror="this.onerror=null;this.src=\\'brawlers/default.png\\'">';
+    };
     function renderCounter(item, positive) {
         const photoAvatar = player => {
             const tag = String(player && player.tag || '').trim().toUpperCase();
@@ -1603,19 +1616,6 @@ function renderizarDetalhesBrawler(brawler) {
             const roster = (players || []).slice(0, 3).map(photoAvatar).join('');
             return '<div class="bsc-brawler-example-side">' + logo + '<strong>' + esc(name || 'Equipe não identificada') + '</strong>' +
                 '<div class="bsc-brawler-example-roster">' + (roster || '<small>Players não identificados</small>') + '</div></div>';
-        };
-        // Compartilhado pelo card do counter e pelos três exemplos.
-        const brawlerPin = (name, sizeClass) => {
-            let pinUrl = '';
-            try {
-                pinUrl = window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function'
-                    ? window.BSC_ASSETS.pin(name)
-                    : '';
-            } catch (_) {}
-            return '<img class="bsc-pin-image bsc-example-brawler-pin ' + (sizeClass || '') +
-                '" data-brawler="' + esc(name) + '" src="' + esc(pinUrl || 'brawlers/default.png') +
-                '" alt="' + esc(name) + '" title="' + esc(name) +
-                '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
         };
         const exemplosUnicos = [];
         const idsExemplos = new Set();
