@@ -290,13 +290,26 @@
       if (n.nodeValue !== out) n.nodeValue = out;
     }
     if (root.querySelectorAll) {
-      var elements = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-title],[data-i18n-alt],[data-i18n-aria]');
+      var selector = '[data-i18n],[data-i18n-ph],[data-i18n-title],[data-i18n-alt],[data-i18n-aria],[placeholder],[title],[aria-label],[alt],input[type="button"],input[type="submit"],input[type="reset"]';
+      var elements = root.querySelectorAll(selector);
       var marked = [];
-      if (root.nodeType === 1 && root.matches && root.matches('[data-i18n],[data-i18n-ph],[data-i18n-title],[data-i18n-alt],[data-i18n-aria]')) marked.push(root);
+      if (root.nodeType === 1 && root.matches && root.matches(selector)) marked.push(root);
       Array.prototype.forEach.call(elements, function (e) { marked.push(e); });
       Array.prototype.forEach.call(marked, function (e) {
         var key = e.getAttribute('data-i18n');
         if (key && !e.children.length) { if (!e.dataset.bscI18nSource) e.dataset.bscI18nSource = e.textContent.trim(); e.textContent = t(e.dataset.bscI18nSource); }
+        var attrs = ['placeholder','title','alt','aria-label'];
+        attrs.forEach(function (attr) {
+          var value = e.getAttribute(attr);
+          if (!value) return;
+          var dataKey = 'bscI18nAttr' + attr.split('-').map(function (part) { return part.charAt(0).toUpperCase() + part.slice(1); }).join('');
+          if (!e.dataset[dataKey]) e.dataset[dataKey] = value;
+          if (canTranslate(e.dataset[dataKey])) e.setAttribute(attr, t(e.dataset[dataKey]));
+        });
+        if (/^INPUT$/i.test(e.tagName) && /^(button|submit|reset)$/i.test(e.type || '')) {
+          if (!e.dataset.bscI18nValue) e.dataset.bscI18nValue = e.value;
+          if (canTranslate(e.dataset.bscI18nValue)) e.value = t(e.dataset.bscI18nValue);
+        }
         var ph = e.getAttribute('data-i18n-ph'); if (ph) e.setAttribute('placeholder', t(ph));
         var title = e.getAttribute('data-i18n-title'); if (title) e.setAttribute('title', t(title));
         var alt = e.getAttribute('data-i18n-alt'); if (alt) e.setAttribute('alt', t(alt));
