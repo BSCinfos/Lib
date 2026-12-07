@@ -1688,6 +1688,7 @@ function renderizarDetalhesBrawler(brawler) {
             '<strong>' + esc(m.map) + '</strong><div><span>' + m.picks + ' picks</span><span>' + m.pickRate.toFixed(1) + '% PR</span></div>' +
             '<small>' + modeIconForMap(m.mode) + esc(m.mode||'Modo não informado') + ' · ' + m.wins + ' vitórias · ' + m.winRate.toFixed(1) + '% WR</small></article>'
         ).join('');
+        const mapsSection='<section class="bsc-brawler-detail-section"><h3>WIN RATE POR MAPA</h3><div class="bsc-brawler-maps-grid">'+(maps||'<p class="bsc-analysis-empty">Sem dados de mapa neste filtro.</p>')+'</div></section>';
         const synergies = (data.synergiesTop || []).map(x =>
             '<article class="bsc-brawler-synergy-card">' +
             '<div class="bsc-brawler-synergy-pair">' + brawlerPin(brawler, 'is-primary') +
@@ -1717,6 +1718,7 @@ function renderizarDetalhesBrawler(brawler) {
             playerLeaders +
             '<div class="bsc-brawler-counter-grid"><section class="bsc-brawler-detail-section bsc-brawler-counter-panel"><h3>BRAWLERS QUE ESTE BRAWLER COUNTERA</h3><div class="bsc-brawler-counter-list">' + counters + '</div></section>' +
             '<section class="bsc-brawler-detail-section bsc-brawler-counter-panel"><h3>BRAWLERS QUE COUNTERAM ESTE BRAWLER</h3><div class="bsc-brawler-counter-list">' + counteredBy + '</div></section></div>' +
+            mapsSection +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
         try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.decorar === 'function') window.BSC_ASSETS.decorar(painel); }
