@@ -256,18 +256,7 @@
     keys.some(function (key) {
       var value = rowTranslation(key, lang);
       if (!value) return false;
-      var phrase = key.replace(/[.*+?^()|[\]\\]/g, '\\    if (translated === source) {
-      var keys = Object.keys(ROWS).filter(function (key) { return key.indexOf(' ') >= 0; }).sort(function (a, b) { return b.length - a.length; });
-      keys.some(function (key) {
-        var value = rowTranslation(key, lang);
-        if (!value || source.toLocaleLowerCase().indexOf(key.toLocaleLowerCase()) < 0) return false;
-        var phrase = key.replace(/\s+/g, '\\s+');
-        var regex = new RegExp('(^|[^A-Za-zÀ-ÿ0-9])(' + phrase + ')(?=$|[^A-Za-zÀ-ÿ0-9])', 'i');
-        var next = source.replace(regex, function (_, lead) { return lead + value; });
-        if (next !== source) translated = next;
-        return translated !== source;
-      });
-    }').replace(/\s+/g, '\\s+');
+      var phrase = key.replace(/[.*+?^()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
       var regex = new RegExp('(^|[^A-Za-zÀ-ÿ0-9])(' + phrase + ')(?=$|[^A-Za-zÀ-ÿ0-9])', 'i');
       var next = translated.replace(regex, function (_, lead) { return lead + value; });
       if (next !== translated) translated = next;
