@@ -5,3 +5,6 @@ usuarios_senhas.json
 SEGREDOS_NAO_COMMITAR.txt
 *.key
 __pycache__/
+
+historico_bruto_privados.csv
+historico_bruto_privados.csv.tmp
