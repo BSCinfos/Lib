@@ -552,11 +552,12 @@
     var maps=selectedClassMode==='all'
       ?main.reduce(function(out,m){return out.concat(list.filter(function(x){return x.mode===m.key;}).sort(function(a,b){return b.n-a.n||a.map.localeCompare(b.map);}).slice(0,3));},[])
       :list.filter(function(x){return x.mode===selectedClassMode;}).sort(function(a,b){return b.n-a.n||a.map.localeCompare(b.map);}).slice(0,3);
+    var modeFilterIcon=function(name){var src='';try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.modoUrl==='function')src=w.BSC_ASSETS.modoUrl(name)}catch(e){}return '<img src="'+esc(src||('element/modes/'+norm(name)+'.png'))+'" alt="" loading="lazy" onerror="this.remove()">'};
     var modeButtons='<button type="button" data-class-mode="all" class="bscbc-filter-btn '+(selectedClassMode==='all'?'is-active':'')+'">ALL</button>'+
-      main.map(function(m){return '<button type="button" data-class-mode="'+m.key+'" class="bscbc-filter-btn '+(selectedClassMode===m.key?'is-active':'')+'"><img src="element/modes/'+m.key+'.png" alt="">'+m.label+'</button>';}).join('');
+      main.map(function(m){return '<button type="button" data-class-mode="'+m.key+'" class="bscbc-filter-btn '+(selectedClassMode===m.key?'is-active':'')+'">'+modeFilterIcon(m.label)+m.label+'</button>';}).join('');
     var mapButtons=maps.map(function(x){
       var selected=selectedClassMap===norm(x.map)&&selectedClassMapMode===x.mode;
-      return '<button type="button" data-class-map="'+esc(x.map)+'" data-class-map-mode="'+x.mode+'" class="bscbc-filter-btn bscbc-map-filter-btn '+(selected?'is-active':'')+'"><img src="element/maps/'+norm(x.map)+'.png" alt="">'+esc(x.map)+(selectedClassMode==='all'?'<img class="bscbc-filter-mode-icon" src="element/modes/'+x.mode+'.png" alt="'+x.modeLabel+'">':'')+'</button>';
+      return '<button type="button" data-class-map="'+esc(x.map)+'" data-class-map-mode="'+x.mode+'" class="bscbc-filter-btn bscbc-map-filter-btn '+(selected?'is-active':'')+'"><img src="element/maps/'+norm(x.map)+'.png" alt="">'+esc(x.map)+(selectedClassMode==='all'?modeFilterIcon(x.modeLabel).replace('<img ','<img class="bscbc-filter-mode-icon" '):'')+'</button>';
     }).join('')||'<span class="bscbc-muted">Sem mapas nos seis modos principais.</span>';
     if(selectedClassMap&&!maps.some(function(x){return norm(x.map)===selectedClassMap&&x.mode===selectedClassMapMode;})){selectedClassMap='';selectedClassMapMode='';}
     return '<div class="bscbc-filter-toolbar"><div><small>MODO</small><nav>'+modeButtons+'</nav></div><div><small>MAPA · TOP 3</small><nav>'+mapButtons+'</nav></div></div>';
