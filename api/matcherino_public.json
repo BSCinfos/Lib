@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-08T04:51:41.291545+00:00",
+  "updated_at": "2026-12-08T16:11:32.990735+00:00",
   "source": "https://matcherino.com/supercell?gameId=122",
   "coverage_note": "Somente eventos com tier Gold ou Silver explícito no cartão público. Eventos sem classificação são descartados; campos ausentes não são inventados.",
   "events": [
@@ -65,7 +65,7 @@
       },
       "url": "https://matcherino.com/tournaments/228400",
       "source": "public_multilayer",
-      "last_seen": "2026-12-08T04:51:29.571354+00:00"
+      "last_seen": "2026-12-08T16:11:08.274966+00:00"
     }
   ]
 }
