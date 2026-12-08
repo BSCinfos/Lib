@@ -18,6 +18,7 @@
             if (Date.now() >= Number(obj.exp)) {
                 sessionStorage.removeItem(SESSION_KEY);
                 sessionStorage.removeItem('bsc_dk');
+                sessionStorage.removeItem('bsc_private_session_token');
                 if (obj.isTrial && window.location.pathname.split('/').pop().toLowerCase() !== 'login.html') {
                     window.location.replace('login.html');
                 }
