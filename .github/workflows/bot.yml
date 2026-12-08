@@ -210,21 +210,16 @@ jobs:
                   f"ID: {team_id} | Região: {region}"
               )
               print(f"[ROSTER] {team_id} | {roster_text}")
-              if team.get("leitura_executada") is False:
-                  print(
-                      f"[LEITURA] {team_id} | {owner} | {anchor} | "
-                      f"Lidas: — | 3v3: — | Novas: — | Existentes: — | "
-                      f"Erros: — (leitura não executada: intervalo de 20 min) MATCH COUNTER"
-                  )
-              else:
-                  print(
-                      f"[LEITURA] {team_id} | {owner} | {anchor} | "
-                      f"Lidas: {team.get('lidas', 0)} | "
-                      f"3v3: {team.get('validas_3v3', 0)} | "
-                      f"Novas: {team.get('novas', 0)} | "
-                      f"Existentes: {team.get('existentes', 0)} | "
-                      f"Erros: {team.get('erros', 0)} MATCH COUNTER"
-                  )
+              leitura_executada = team.get("leitura_executada") is not False
+              marcador = "[LEITURA]" if leitura_executada else "[ÚLTIMA LEITURA]"
+              print(
+                  f"{marcador} {team_id} | {owner} | {anchor} | "
+                  f"Lidas: {int(team.get('lidas') or 0)} | "
+                  f"3v3: {int(team.get('validas_3v3') or 0)} | "
+                  f"Novas: {int(team.get('novas') or 0)} | "
+                  f"Existentes: {int(team.get('existentes') or 0)} | "
+                  f"Erros: {int(team.get('erros') or 0)} MATCH COUNTER"
+              )
           print("=============================================")
           PY
 
@@ -410,6 +405,11 @@ jobs:
                           current["roster"] = generated_team.get("roster", [])
                           registry_changed = True
                       current["roster_atualizado_em"] = generated_stamp
+                  generated_stats = generated_team.get("ultima_leitura")
+                  if isinstance(generated_stats, dict) and generated_stats:
+                      if current.get("ultima_leitura") != generated_stats:
+                          current["ultima_leitura"] = generated_stats
+                          registry_changed = True
               if registry_changed:
                   remote_registry["versao"] = max(1, int(remote_registry.get("versao") or 1))
                   remote_registry["times"] = remote_teams
