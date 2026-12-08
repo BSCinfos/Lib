@@ -9,7 +9,7 @@
     const NAV_KEY = "bscinfos_nav_open";
     const VALID = ["pc", "tablet", "mobile"];
     // URL /exec do Google Apps Script; será preenchida após a implantação.
-    const PRIVATE_REGISTRATION_URL = "";
+    const PRIVATE_REGISTRATION_URL = "https://script.google.com/macros/s/AKfycbx4Spi7aAGdc8PsN0vX5F44dMwdFAZRh0Rr080OCIxIfShQhu7fXPKcKRUEJTf2YSN8eA/exec";
 
     function detectPlatform() {
         const width = window.innerWidth || document.documentElement.clientWidth || 1200;
@@ -197,7 +197,6 @@
         const aside = document.createElement("aside");
         aside.className = "bsc-side-nav";
         aside.setAttribute("aria-label", "Navegação principal");
-
         const header = document.createElement("div");
         header.className = "side-nav-header";
         header.innerHTML = '<a href="index.html" class="side-nav-brand" aria-label="BSCinfos"><img class="brand-mark" src="favicon.png" alt=""><span class="brand-word">BSCinfos</span></a>';
