@@ -4,11 +4,13 @@
 (function (w) {
   'use strict';
   var ARQUIVO = 'historico_bruto.enc';
+  var ARQUIVO_PRIVADO = 'historico_bruto_privados.enc';
   var ARQUIVO_LEGADO = 'historico_bruto.csv';
   // O arquivo criptografado é versionado e imutável entre atualizações.
   // Permite cache HTTP do navegador em vez de baixar ~25 MB a cada visita.
   var VERSAO_DADOS = '20261206-region-refresh1';
   var cache = null;
+  var cachePrivado = null;
 
   function ub64(b64) {
     var bin = atob(b64), a = new Uint8Array(bin.length);
@@ -97,31 +99,61 @@
     return { data: dados, errors: [], meta: { fields: cabecalhos } };
   }
 
-  function papaHistorico(opts) {
-    opts = opts || {};
-    csvTexto().then(function (texto) {
-      var resultado;
-      if (w.Papa && typeof w.Papa.parse === 'function') {
-        try {
-          resultado = w.Papa.parse(texto, {
-            header: opts.header !== false,
-            skipEmptyLines: opts.skipEmptyLines !== false
-          });
-        } catch (e) {
-          if (w.console) console.warn('[BSC_DADOS] PapaParse falhou; usando parser local.', e);
-          resultado = parseCSVLocal(texto);
-        }
-      } else {
-        if (w.console) console.warn('[BSC_DADOS] PapaParse indisponível; usando parser local.');
+  function parseHistorico(texto, opts) {
+    var resultado;
+    if (w.Papa && typeof w.Papa.parse === 'function') {
+      try {
+        resultado = w.Papa.parse(texto, {
+          header: opts.header !== false,
+          skipEmptyLines: opts.skipEmptyLines !== false
+        });
+      } catch (e) {
+        if (w.console) console.warn('[BSC_DADOS] PapaParse falhou; usando parser local.', e);
         resultado = parseCSVLocal(texto);
       }
+    } else {
+      resultado = parseCSVLocal(texto);
+    }
+    return resultado;
+  }
+
+  function finalizarLeitura(promise, opts, descricao) {
+    opts = opts || {};
+    promise.then(function (texto) {
+      var resultado = parseHistorico(texto, opts);
       if (typeof opts.complete === 'function') opts.complete(resultado);
     }).catch(function (e) {
-      if (w.console) console.error('[BSC_DADOS] Falha ao carregar histórico:', e && e.message);
+      if (w.console) console.error('[BSC_DADOS] Falha ao carregar ' + descricao + ':', e && e.message);
       if (typeof opts.error === 'function') opts.error(e);
       else if (typeof opts.complete === 'function') opts.complete({ data: [], errors: [{ message: e && e.message }], meta: { fields: [] } });
     });
   }
 
-  w.BSC_DADOS = { csvTexto: csvTexto, papaHistorico: papaHistorico };
+  function papaHistorico(opts) {
+    finalizarLeitura(csvTexto(), opts, 'histórico público');
+  }
+
+  function csvTextoPrivado() {
+    if (cachePrivado) return cachePrivado;
+    cachePrivado = versaoAtualDados().then(function (versao) {
+      return fetch(ARQUIVO_PRIVADO + '?v=' + versao, { cache: 'force-cache' }).then(function (r) {
+        if (r.status === 404) return 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time\\n';
+        if (!r.ok) throw new Error('histórico privado criptografado: HTTP ' + r.status);
+        return r.arrayBuffer().then(decifrar);
+      });
+    });
+    cachePrivado.catch(function () { cachePrivado = null; });
+    return cachePrivado;
+  }
+
+  function papaHistoricoPrivado(opts) {
+    finalizarLeitura(csvTextoPrivado(), opts, 'histórico privado');
+  }
+
+  w.BSC_DADOS = {
+    csvTexto: csvTexto,
+    papaHistorico: papaHistorico,
+    csvTextoPrivado: csvTextoPrivado,
+    papaHistoricoPrivado: papaHistoricoPrivado
+  };
 })(window);
