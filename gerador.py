@@ -87,19 +87,48 @@ def carregar_times_privados():
 
 
 def sincronizar_owner_historico_privado(df, times):
-    """Reatribui cada lado do histórico privado ao proprietário do ID daquele time."""
+    """Reclassifica IDs e proprietários com base nos tags privados cadastrados."""
     if df is None or df.empty or "id_time" not in df.columns:
         return df
-    owners = {str(t.get("id") or "").strip(): str(t.get("owner") or "").strip().lower()
-              for t in (times or []) if str(t.get("id") or "").strip()}
     if "owner_time" not in df.columns:
         df["owner_time"] = ""
+    if "player_tag" not in df.columns or "id_partida" not in df.columns:
+        return df
+
+    ids_por_tag = {}
+    for team in (times or []):
+        team_id = str(team.get("id") or "").strip()
+        owner = str(team.get("owner") or "").strip().lower()
+        name = str(team.get("nome") or "").strip()
+        region = str(team.get("regiao") or "SA").upper()
+        if not team_id:
+            continue
+        for tag in team.get("tags", []):
+            ids_por_tag[str(tag).strip().upper()] = {
+                "id_time": team_id, "owner": owner, "nome_time": name, "regiao": region
+            }
+
+    # Se um ID já aparecia como público antes do cadastro privado, atualiza
+    # todas as linhas daquele lado para o ID privado e preserva o jogo.
+    id_partidas = df["id_partida"].astype(str).str.strip()
+    player_tags = df["player_tag"].astype(str).str.strip().str.upper()
+    for tag, info in ids_por_tag.items():
+        mask_tag = player_tags.eq(tag)
+        for match_id in id_partidas[mask_tag].dropna().unique():
+            rows_tag = mask_tag & id_partidas.eq(str(match_id))
+            old_team_ids = set(df.loc[rows_tag, "id_time"].astype(str).str.strip())
+            for old_team_id in old_team_ids:
+                mask_side = id_partidas.eq(str(match_id)) & df["id_time"].astype(str).str.strip().eq(old_team_id)
+                df.loc[mask_side, "id_time"] = info["id_time"]
+                df.loc[mask_side, "nome_time"] = info["nome_time"]
+                df.loc[mask_side, "regiao"] = info["regiao"]
+                df.loc[mask_side, "owner_time"] = info["owner"]
+
+    owners = {str(t.get("id") or "").strip(): str(t.get("owner") or "").strip().lower()
+              for t in (times or []) if str(t.get("id") or "").strip()}
     ids = df["id_time"].astype(str).str.strip()
     novos = ids.map(owners).fillna("")
-    atuais = df["owner_time"].astype(str) if "owner_time" in df.columns else pd.Series([""] * len(df), index=df.index)
-    df["owner_time"] = novos.where(novos.ne(""), atuais)
-    # Linhas cujo ID corresponde a equipe pública não pertencem a um login privado.
-    df.loc[~ids.isin(set(owners.keys())), "owner_time"] = ""
+    df["owner_time"] = novos
     return df
 
 
@@ -861,8 +890,9 @@ def minerar_dados(forcar=False):
 
     if os.path.exists(ARQUIVO_HISTORICO_PRIVADOS):
         df_priv_existente = pd.read_csv(ARQUIVO_HISTORICO_PRIVADOS, dtype=str).fillna("")
+        df_priv_original = df_priv_existente.copy()
         df_priv_corrigido = sincronizar_owner_historico_privado(df_priv_existente, times_privados)
-        if not df_priv_corrigido.equals(df_priv_existente):
+        if not df_priv_corrigido.equals(df_priv_original):
             tmp_owner = ARQUIVO_HISTORICO_PRIVADOS + ".owner.tmp"
             df_priv_corrigido.to_csv(tmp_owner, index=False)
             os.replace(tmp_owner, ARQUIVO_HISTORICO_PRIVADOS)
