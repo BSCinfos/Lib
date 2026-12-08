@@ -113,8 +113,12 @@ function collect(rows,playerTag,rosters,team,owner){
    own.forEach(function(r){
     var tag=String(r.player_tag||'').trim(),key=tagKey(tag);
     if(!key||key===wanted)return;
-    var partner=coPlayStats[key]||(coPlayStats[key]={tag:tag,name:String(r.player_name||tag),games:[],lastTs:0});
-    if(partner.games.indexOf(id)<0)partner.games.push(id);
+    var partner=coPlayStats[key]||(coPlayStats[key]={tag:tag,name:String(r.player_name||tag),games:[],wins:0,picks:0,lastTs:0});
+    if(partner.games.indexOf(id)<0){
+     partner.games.push(id);
+     if(won)partner.wins++;
+     if(String(r.pick||'').trim())partner.picks++;
+    }
     if(ts>=(partner.lastTs||0)){
      if(r.player_name)partner.name=String(r.player_name);
      partner.lastTs=ts;
@@ -191,8 +195,13 @@ function collect(rows,playerTag,rosters,team,owner){
    addPlayer({tag:playerTag,name:anchors.values().next().value.player_name||playerTag});
  }
  current=current.slice(0,3).map(function(p){
-  var s=playerStats[tagKey(p.tag)]||{games:[],wins:0,picks:0};
-  return {tag:p.tag,name:p.name,matches:s.games.length,wins:s.wins,picks:s.picks};
+  var key=tagKey(p.tag);
+  var together=privateTeamId&&key!==wanted?coPlayStats[key]:null;
+  var s=together||playerStats[key]||{games:[],wins:0,picks:0};
+  return {
+   tag:p.tag,name:p.name,matches:s.games.length,wins:s.wins,picks:s.picks,
+   withMain:!!together
+  };
  });
  return {
   games:games,wins:wins,losses:losses,picks:picks,latest:latest,players:current,
@@ -210,7 +219,7 @@ function render(box,team,owner,rows,rosters){
  var total=st.wins+st.losses,wr=total?(st.wins/total*100).toFixed(1):'0.0';
  var topMode=st.modes[0],topMap=st.maps[0];
  var playerHtml=st.players.map(function(p,i){
-  return '<article class="custom-team-player"><span>PLAYER '+(i+1)+'</span><strong>'+esc(p.name)+'</strong><small>'+esc(p.tag)+' · '+p.matches.toLocaleString('pt-BR')+' partidas · '+p.picks.toLocaleString('pt-BR')+' picks</small><em>'+p.wins.toLocaleString('pt-BR')+' vitórias nas partidas vinculadas</em></article>';
+  return '<article class="custom-team-player"><span>PLAYER '+(i+1)+'</span><strong>'+esc(p.name)+'</strong><small>'+esc(p.tag)+' · '+p.matches.toLocaleString('pt-BR')+(p.withMain?' partidas com Player 1':' partidas')+' · '+p.picks.toLocaleString('pt-BR')+' picks</small><em>'+p.wins.toLocaleString('pt-BR')+(p.withMain?' vitórias com Player 1':' vitórias nas partidas vinculadas')+'</em></article>';
  }).join('');
  while(st.players.length<3){
   playerHtml+='<article class="custom-team-player custom-team-player-missing"><span>PLAYER '+(st.players.length+1)+'</span><strong>Não identificado no roster</strong><small>O gerador ainda não encontrou este integrante.</small></article>';
