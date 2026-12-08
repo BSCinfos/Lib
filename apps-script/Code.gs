@@ -234,6 +234,7 @@ function doPost(e) {
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
+    let logoUrl = "";
     try {
       const sheet = getSheet_();
       const values = sheet.getDataRange().getValues();
@@ -265,7 +266,7 @@ function doPost(e) {
         }
       }
       if (ownerCount >= 3) throw new Error("Este login já atingiu o limite de 3 times.");
-      const logoUrl = team.logoData ? saveTeamLogo_(team.logoData, team.id) : "";
+      logoUrl = team.logoData ? saveTeamLogo_(team.logoData, team.id) : "";
       ensureLogoColumn_(sheet);
       sheet.appendRow([
         team.id, team.owner, team.nome, team.sigla, team.anchor,
