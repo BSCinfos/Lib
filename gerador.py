@@ -189,7 +189,7 @@ def atualizar_rosters_privados(times):
             temporario = ARQUIVO_TIMES_PRIVADOS + ".tmp"
             with open(temporario, "w", encoding="utf-8") as arquivo:
                 json.dump(registry, arquivo, ensure_ascii=False, indent=2)
-                arquivo.write("\\n")
+                arquivo.write("\n")
             os.replace(temporario, ARQUIVO_TIMES_PRIVADOS)
             print("[PRIVADOS] Roster atual dos times sincronizado com o histórico mais recente.")
         return changed
