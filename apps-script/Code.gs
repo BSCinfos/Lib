@@ -57,11 +57,56 @@ function doGet() {
 }
 
 function doPost(e) {
+  let data = null;
   try {
-    const raw = e && e.postData && e.postData.contents;
+    const raw = e && e.parameter && e.parameter.payload
+      ? String(e.parameter.payload)
+      : String(e && e.postData && e.postData.contents || "");
     if (!raw || raw.length > 650000) throw new Error("Solicitação vazia ou muito grande.");
-    const data = JSON.parse(raw);
+    data = JSON.parse(raw);
     const action = String(data.action || "");
+
+    // Emite uma sessão curta para leitura remota dos times da própria conta.
+    if (action === "auth") {
+      const account = String(data.account || "").trim();
+      const password = String(data.password || "");
+      if (!account || !password || !verifyAccount_(account, password)) {
+        throw new Error("Conta ou senha inválida.");
+      }
+      const token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+      const sessionKey = "private_team_session_" + sha256Hex_(token);
+      CacheService.getScriptCache().put(sessionKey, account.toLowerCase(), 21600);
+      return outputFrameMessage_({ ok: true, token: token }, data.nonce);
+    }
+
+    // O proprietário só recebe seus próprios times; admin recebe todos.
+    if (action === "list") {
+      const token = String(data.token || "");
+      if (!token) throw new Error("Sessão privada ausente. Entre novamente.");
+      const sessionKey = "private_team_session_" + sha256Hex_(token);
+      const cache = CacheService.getScriptCache();
+      const owner = cache.get(sessionKey);
+      if (!owner) throw new Error("Sessão privada expirada. Entre novamente.");
+      cache.put(sessionKey, owner, 21600);
+      const values = getSheet_().getDataRange().getValues();
+      const items = [];
+      for (let i = 1; i < values.length; i++) {
+        const row = values[i];
+        const rowOwner = String(row[1] || "").trim().toLowerCase();
+        if (owner !== "admin" && rowOwner !== owner) continue;
+        items.push({
+          id: String(row[0] || ""),
+          owner: rowOwner,
+          nome: String(row[2] || ""),
+          sigla: String(row[3] || ""),
+          anchor: String(row[4] || ""),
+          regiao: String(row[5] || "SA"),
+          createdAt: row[6] instanceof Date ? row[6].toISOString() : String(row[6] || ""),
+          logoUrl: String(row[10] || "")
+        });
+      }
+      return outputFrameMessage_({ ok: true, items: items }, data.nonce);
+    }
     if (action === "register" && raw.length > 600000) {
       throw new Error("Cadastro muito grande.");
     }
@@ -166,7 +211,11 @@ function doPost(e) {
     return outputJson({ ok: true, status: "PENDENTE" });
   } catch (err) {
     // Não registrar o payload nem a senha nos logs.
-    return outputJson({ ok: false, error: String(err && err.message || err) });
+    const error = String(err && err.message || err);
+    if (data && (data.action === "auth" || data.action === "list")) {
+      return outputFrameMessage_({ ok: false, error: error }, data.nonce);
+    }
+    return outputJson({ ok: false, error: error });
   }
 }
 
@@ -293,6 +342,23 @@ function normalizeTag_(value) {
 
 function clean_(value, maxLength) {
   return String(value || "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, maxLength);
+}
+
+function outputFrameMessage_(value, nonce) {
+  const message = {
+    type: "BSC_PRIVATE_API_RESPONSE",
+    nonce: String(nonce || ""),
+    payload: value
+  };
+  const encoded = JSON.stringify(message)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+  const html = "<!doctype html><html><head><meta charset='utf-8'></head><body>" +
+    "<script>window.parent.postMessage(" + encoded + ",'*');</script>" +
+    "</body></html>";
+  return HtmlService.createHtmlOutput(html)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function outputJson(value) {
