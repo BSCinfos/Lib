@@ -18,6 +18,11 @@
     <script src="bsc-footer.js?v=20261201"></script>
 <style>
 .adm-private-card .adm-linha{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}
+.adm-private-import{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px;margin:12px 0}
+.adm-private-import label{display:grid;gap:6px;font-size:11px;font-weight:800;color:#c4d4e9}
+.adm-private-import input{max-width:100%;padding:8px;border:1px solid #334a68;border-radius:8px;background:#0b1728;color:#eaf2ff}
+.adm-private-import small{grid-column:1/-1;color:#8ea5c2;font-size:10px;line-height:1.5}
+@media(max-width:700px){.adm-private-import{grid-template-columns:1fr}}
 .adm-private-table{min-width:760px}
 .adm-private-table td{vertical-align:top;line-height:1.45}
 .adm-private-team-name{display:block;font-weight:900;color:#edf5ff}
@@ -50,6 +55,13 @@
       <div class="adm-linha">
         <button type="button" id="adm-private-refresh" class="adm-btn">Atualizar lista e leitura</button>
         <button type="button" id="adm-private-sync" class="adm-btn adm-primario">Publicar cadastro de times privados</button>
+      </div>
+      <div class="adm-form adm-private-import">
+        <label>Importar cadastro exportado por outro login
+          <input id="adm-private-file" type="file" accept="application/json,.json">
+        </label>
+        <button type="button" id="adm-private-import" class="adm-btn">Importar arquivo selecionado</button>
+        <small>O login proprietário pode usar “Exportar cadastro para o administrador” na barra lateral. Importe o JSON aqui e depois publique o cadastro central.</small>
       </div>
       <p id="adm-private-status" class="adm-status" role="status" aria-live="polite">Carregando times privados e histórico reservado…</p>
       <div class="adm-tabela-wrap">
