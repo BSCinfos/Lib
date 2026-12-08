@@ -106,6 +106,74 @@ def carregar_times_privados():
     return tags, times
 
 
+
+def salvar_relatorio_dados_privados(times, stats_jogadores=None, nicks_atuais=None, leitura_executada=True):
+    """Salva o resumo de times privados e métricas por ID consultado pelo leitor."""
+    stats_jogadores = stats_jogadores or {}
+    nicks_atuais = nicks_atuais or {}
+    relatorio = []
+
+    for time_info in (times or []):
+        anchor = str(time_info.get("anchor") or "").strip().upper()
+        if anchor and not anchor.startswith("#"):
+            anchor = "#" + anchor
+        dados_player = stats_jogadores.get(anchor, {})
+        nick_anchor = str(dados_player.get("nome") or "").strip()
+        if not nick_anchor:
+            nick_registro = nicks_atuais.get(anchor)
+            if isinstance(nick_registro, (tuple, list)) and len(nick_registro) > 1:
+                nick_anchor = str(nick_registro[1] or "").strip()
+        nick_anchor = nick_anchor or anchor or "Nick não identificado"
+
+        sigla = str(time_info.get("sigla") or time_info.get("id") or "").strip().upper()
+        roster = time_info.get("roster") or []
+        companions = []
+        seen = set()
+        for player in roster if isinstance(roster, list) else []:
+            if isinstance(player, dict):
+                tag = str(player.get("tag") or "").strip().upper()
+                nick = str(player.get("name") or player.get("nick") or player.get("nome") or "").strip()
+            else:
+                tag, nick = str(player or "").strip().upper(), ""
+            if tag and not tag.startswith("#"):
+                tag = "#" + tag
+            if not tag or tag == anchor or tag in seen:
+                continue
+            seen.add(tag)
+            if not nick:
+                latest = nicks_atuais.get(tag)
+                if isinstance(latest, (tuple, list)) and len(latest) > 1:
+                    nick = str(latest[1] or "").strip()
+            companions.append({"tag": tag, "nick": nick or tag})
+
+        record = {
+            "anchor": anchor,
+            "nick": nick_anchor,
+            "id_time": str(time_info.get("id") or "").strip(),
+            "sigla": sigla,
+            "nome_time": str(time_info.get("nome") or "Time privado").strip(),
+            "companheiros": companions,
+            "leitura_executada": bool(leitura_executada),
+        }
+        for source, target in (
+            ("lidas", "lidas"),
+            ("validas_3v3", "validas_3v3"),
+            ("novas", "novas"),
+            ("existentes", "existentes"),
+            ("erros", "erros"),
+        ):
+            value = dados_player.get(source, 0)
+            record[target] = int(value or 0) if leitura_executada else None
+        relatorio.append(record)
+
+    destino = "relatorio_dados_privados.json"
+    temporario = destino + ".tmp"
+    with open(temporario, "w", encoding="utf-8") as arquivo:
+        json.dump(relatorio, arquivo, ensure_ascii=False, indent=2)
+        arquivo.write("\n")
+    os.replace(temporario, destino)
+
+
 def sincronizar_owner_historico_privado(df, times):
     """Reclassifica IDs e proprietários com base nos tags privados cadastrados."""
     if df is None or df.empty or "id_time" not in df.columns:
@@ -843,6 +911,15 @@ def minerar_dados(forcar=False):
     if forcar:
         print("[AGENDA] Leitura manual forçada; ignorando o intervalo mínimo.")
     elif not leitura_esta_pendente():
+        # A execução do Actions pode ocorrer antes dos 20 minutos. Crie um
+        # relatório explícito sem inventar contadores nem consultar a API.
+        _, times_aguardando = carregar_times_privados()
+        salvar_relatorio_dados_privados(
+            times_aguardando,
+            stats_jogadores={},
+            nicks_atuais={},
+            leitura_executada=False,
+        )
         return
     if not API_KEY:
         raise RuntimeError("Nenhuma chave da API configurada. Cadastre BRAWL_STARS_API_KEY_1 (e BRAWL_STARS_API_KEY_2) nos Secrets do GitHub e disponibilize-as no workflow.")
@@ -1410,62 +1487,12 @@ def minerar_dados(forcar=False):
     print("===========================================")
     print("==============================================\\n")
 
-    # Registro estruturado para a etapa "Rodando Dados Privados" do GitHub Actions.
-    # Os contadores vêm da mesma consulta feita pelo gerador, sem repetir chamadas à API.
-    relatorio_privado = []
-    for time_info in times_privados:
-        anchor = str(time_info.get("anchor") or "").strip().upper()
-        if anchor and not anchor.startswith("#"):
-            anchor = "#" + anchor
-        jogador_stats = stats_jogadores.get(anchor, {})
-        nick_anchor = str(jogador_stats.get("nome") or anchor or "Nick não identificado").strip()
-        sigla = str(time_info.get("sigla") or time_info.get("id") or "").strip().upper()
-        nome_time = str(time_info.get("nome") or "Time privado").strip()
-
-        companions = []
-        roster = time_info.get("roster") or []
-        for player in roster:
-            if isinstance(player, dict):
-                tag = str(player.get("tag") or "").strip().upper()
-                nick = str(player.get("name") or player.get("nick") or player.get("nome") or "").strip()
-            else:
-                tag = str(player or "").strip().upper()
-                nick = ""
-            if tag and not tag.startswith("#"):
-                tag = "#" + tag
-            if not tag or tag == anchor:
-                continue
-            if not nick:
-                latest_nick = nicks_atuais.get(tag)
-                nick = str(latest_nick[1] if isinstance(latest_nick, (tuple, list)) and len(latest_nick) > 1 else "").strip()
-            companions.append({"tag": tag, "nick": nick or tag})
-
-        # Evita repetir companheiros caso o roster tenha entradas duplicadas.
-        seen_companions = set()
-        unique_companions = []
-        for player in companions:
-            if player["tag"] in seen_companions:
-                continue
-            seen_companions.add(player["tag"])
-            unique_companions.append(player)
-
-        relatorio_privado.append({
-            "anchor": anchor,
-            "nick": nick_anchor,
-            "id_time": str(time_info.get("id") or "").strip(),
-            "sigla": sigla,
-            "nome_time": nome_time,
-            "companheiros": unique_companions,
-            "lidas": int(jogador_stats.get("lidas", 0) or 0),
-            "validas_3v3": int(jogador_stats.get("validas_3v3", 0) or 0),
-            "novas": int(jogador_stats.get("novas", 0) or 0),
-            "existentes": int(jogador_stats.get("existentes", 0) or 0),
-            "erros": int(jogador_stats.get("erros", 0) or 0),
-        })
-
-    with open("relatorio_dados_privados.json", "w", encoding="utf-8") as arquivo:
-        json.dump(relatorio_privado, arquivo, ensure_ascii=False, indent=2)
-        arquivo.write("\n")
+    salvar_relatorio_dados_privados(
+        times_privados,
+        stats_jogadores=stats_jogadores,
+        nicks_atuais=nicks_atuais,
+        leitura_executada=True,
+    )
 
 if __name__ == "__main__":
     import argparse
