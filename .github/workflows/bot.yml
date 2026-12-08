@@ -193,20 +193,23 @@ jobs:
               sigla = str(team.get("sigla") or team.get("id_time") or "TIME")
               team_name = str(team.get("nome_time") or "Time privado")
               companions = team.get("companheiros") or []
-              companions_text = ", ".join(
-                  f"{sigla}|{player.get('nick') or player.get('tag')} ({player.get('tag')})"
-                  for player in companions
-              ) or "nenhum identificado"
+              roster_players = [f"{anchor} {nick}"]
+              for player in companions:
+                  tag = str(player.get("tag") or "").strip()
+                  player_name = str(player.get("nick") or player.get("tag") or "Nome não identificado").strip()
+                  if tag and not tag.startswith("#"):
+                      tag = "#" + tag
+                  if tag and tag.upper() != anchor.upper():
+                      roster_players.append(f"{tag} {player_name}")
+              roster_text = " | ".join(roster_players[:3])
               owner = str(team.get("owner") or "não informado")
               team_id = str(team.get("id_time") or "ID não informado")
               region = str(team.get("regiao") or "—")
               print(
                   f"[TIME PRIVADO] {owner} | {team_name} ({sigla}) | "
-                  f"ID: {team_id} | Região: {region} | Âncora: {anchor} | {nick}"
+                  f"ID: {team_id} | Região: {region}"
               )
-              print(f"[ROSTER] {team_id} | {companions_text} ROSTER")
-              consulted_tags = ", ".join(str(tag) for tag in (team.get("tags_consultadas") or []))
-              print(f"[IDS CONSULTADOS] {team_id} | {consulted_tags or anchor}")
+              print(f"[ROSTER] {team_id} | {roster_text}")
               if team.get("leitura_executada") is False:
                   print(
                       f"[LEITURA] {team_id} | {owner} | {anchor} | "
