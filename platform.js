@@ -519,8 +519,8 @@
                 throw new Error("Entre novamente como admin para carregar os times privados.");
             }
             const response = await fetch(
-                "https://raw.githubusercontent.com/BSCinfos/Lib/main/times_privados.enc?v=" + Date.now(),
-                { cache: "no-store" }
+                "https://api.github.com/repos/BSCinfos/Lib/contents/times_privados.enc?ref=main&v=" + Date.now(),
+                { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }
             );
             if (!response.ok) {
                 throw new Error(response.status === 404
@@ -535,7 +535,8 @@
                 return bytes;
             }
 
-            const packed = bytesFromBase64(await response.text());
+            const fileInfo = await response.json();
+            const packed = bytesFromBase64(fileInfo.content);
             if (packed.length < 32 || packed[0] !== 66 || packed[1] !== 83 ||
                 packed[2] !== 67 || packed[3] !== 49) {
                 throw new Error("O arquivo central de times privados está inválido.");
