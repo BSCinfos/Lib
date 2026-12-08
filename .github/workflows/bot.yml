@@ -201,13 +201,19 @@ jobs:
                   f"{anchor} | {nick} | {sigla} - {team_name} | "
                   f"companheiros: {companions_text} ROSTER"
               )
-              print(
-                  f"{anchor} | {nick} | Lidas: {team.get('lidas', 0)} | "
-                  f"3v3: {team.get('validas_3v3', 0)} | "
-                  f"Novas: {team.get('novas', 0)} | "
-                  f"Existentes: {team.get('existentes', 0)} | "
-                  f"Erros: {team.get('erros', 0)} MATCH COUNTER"
-              )
+              if team.get("leitura_executada") is False:
+                  print(
+                      f"{anchor} | {nick} | Lidas: — | 3v3: — | Novas: — | "
+                      f"Existentes: — | Erros: — (leitura não executada: intervalo de 20 min) MATCH COUNTER"
+                  )
+              else:
+                  print(
+                      f"{anchor} | {nick} | Lidas: {team.get('lidas', 0)} | "
+                      f"3v3: {team.get('validas_3v3', 0)} | "
+                      f"Novas: {team.get('novas', 0)} | "
+                      f"Existentes: {team.get('existentes', 0)} | "
+                      f"Erros: {team.get('erros', 0)} MATCH COUNTER"
+                  )
           print("=============================================")
           PY
 
