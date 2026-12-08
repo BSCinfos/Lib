@@ -359,6 +359,7 @@
     var ownersByTag = new Map(), duplicate = [];
     (teams || []).forEach(function (team) {
       var owner = String(team.owner || '').trim().toLowerCase(), id = String(team.id || '').trim();
+      if (!owner || !id) throw new Error('Cada time privado precisa ter um ID estável e um login proprietário.');
       var tags = privateRoster(team).map(function (player) { return player.tag; });
       var anchor = privateTag(team.anchor || team.playerTag || team.player_tag);
       if (anchor) tags.push(anchor);
