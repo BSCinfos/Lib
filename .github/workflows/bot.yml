@@ -244,8 +244,13 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
 
-            # Abre a versão mais recente do histórico que já está no GitHub.
+            # Abre as versões mais recentes dos históricos que já estão no GitHub.
             python proteger_dados.py descriptografar
+            rm -f historico_bruto_privados.csv
+            python proteger_dados.py descriptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
+            if [ ! -f historico_bruto_privados.csv ]; then
+              printf '%s\\n' 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time' > historico_bruto_privados.csv
+            fi
 
             python - <<'PY'
           import json
@@ -323,18 +328,23 @@ jobs:
           else:
               print("[HISTÓRICO] Nenhuma linha nova/corrigida; mantendo o arquivo criptografado remoto.")
 
-          # Mescla o histórico privado em separado, mantendo-o fora do histórico público.
+          # Mescla o histórico privado em separado, preservando o snapshot remoto.
           privado_atual = pd.read_csv("historico_bruto_privados.csv", dtype=str, keep_default_na=False)
           privado_novo = pd.read_csv("/tmp/bscinfos-bot/historico_privados_gerado.csv", dtype=str, keep_default_na=False)
-          cols_priv = list(dict.fromkeys(list(privado_atual.columns) + list(privado_novo.columns)))
-          privado_atual = privado_atual.reindex(columns=cols_priv, fill_value="").fillna("").astype(str)
-          privado_novo = privado_novo.reindex(columns=cols_priv, fill_value="").fillna("").astype(str)
-          privado_final = pd.concat([privado_atual, privado_novo], ignore_index=True)
+          cols_priv = list(dict.fromkeys(list(privado_novo.columns) + list(privado_atual.columns)))
+          base_priv = privado_novo.reindex(columns=cols_priv, fill_value="").fillna("").astype(str)
+          complemento_priv = privado_atual.reindex(columns=cols_priv, fill_value="").fillna("").astype(str)
+          privado_final = pd.concat([base_priv, complemento_priv], ignore_index=True)
           if "id_partida" in privado_final.columns and "player_tag" in privado_final.columns:
-              privado_final = privado_final.drop_duplicates(subset=["id_partida", "player_tag"], keep="first")
-          privado_final.to_csv("historico_bruto_privados.csv", index=False)
-          Path("/tmp/bscinfos-bot/historico_alterado").write_text("1", encoding="utf-8")
-          print(f"[PRIVADOS] Sincronizado: {privado_final['id_partida'].nunique() if 'id_partida' in privado_final.columns else len(privado_final)} partidas.")
+              privado_final = privado_final.drop_duplicates(subset=["id_partida", "player_tag"], keep="first").reset_index(drop=True)
+          remoto_priv_com_colunas = privado_atual.reindex(columns=cols_priv, fill_value="").fillna("").astype(str).reset_index(drop=True)
+          historico_privado_alterado = not privado_final.equals(remoto_priv_com_colunas)
+          if historico_privado_alterado:
+              privado_final.to_csv("historico_bruto_privados.csv", index=False)
+              Path("/tmp/bscinfos-bot/historico_privado_alterado").write_text("1", encoding="utf-8")
+              print(f"[PRIVADOS] Histórico atualizado: {privado_final['id_partida'].nunique() if 'id_partida' in privado_final.columns else len(privado_final)} partidas.")
+          else:
+              print(f"[PRIVADOS] Histórico sem alterações: {privado_final['id_partida'].nunique() if 'id_partida' in privado_final.columns else len(privado_final)} partidas.")
 
           # Preserva novos cadastros recebidos durante a leitura e aplica apenas
           # as atualizações de roster descobertas pelo gerador desta execução.
@@ -382,10 +392,11 @@ jobs:
               print("[STATUS] Mantido o status remoto, que é mais recente ou igual.")
           PY
 
-            # Só cifra novamente se o conteúdo do histórico realmente mudou.
-            # Evita trocar o IV e criar commits artificiais quando o gerador não coletou.
+            # Cada histórico só recebe um novo IV quando seu conteúdo muda.
             if [ -f /tmp/bscinfos-bot/historico_alterado ]; then
               python proteger_dados.py criptografar
+            fi
+            if [ -f /tmp/bscinfos-bot/historico_privado_alterado ]; then
               python proteger_dados.py criptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
             fi
 
