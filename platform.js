@@ -529,7 +529,7 @@
             }
 
             function bytesFromBase64(value) {
-                const binary = atob(String(value || "").replace(/\\s/g, ""));
+                const binary = atob(String(value || "").replace(/\s/g, ""));
                 const bytes = new Uint8Array(binary.length);
                 for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
                 return bytes;
@@ -627,7 +627,7 @@
                     return { owner: currentOwner, team: team, index: index };
                 });
             }
-            // O administrador lista os cadastros de todos os logins presentes neste navegador.
+            // A sincronização central popula o armazenamento do admin com os cadastros de todos os logins.
             // Cada usuário continua podendo excluir apenas os próprios times.
             const records = [];
             const owners = new Set();
