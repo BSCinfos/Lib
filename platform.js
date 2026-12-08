@@ -984,6 +984,15 @@
             }).catch(function (error) {
                 console.error("[BSC PRIVADOS] Falha ao carregar detalhes centrais:", error);
                 updateCreatedTeams();
+                // Não confunde falha de sincronização com ausência real de times.
+                if (!readVisibleTeamRecords().length) {
+                    const note = document.createElement("div");
+                    note.className = "side-created-team-empty";
+                    const details = String(error && error.message || error || "Erro desconhecido");
+                    note.textContent = "Não foi possível carregar os times privados do cadastro central. " +
+                        details.slice(0, 180);
+                    teamList.appendChild(note);
+                }
             });
         }
 
