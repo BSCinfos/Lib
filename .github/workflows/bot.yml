@@ -155,8 +155,8 @@ jobs:
             echo "id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time" > historico_bruto_privados.csv
           fi
 
-      - name: Importar novos times privados
-        if: steps.gate.outputs.run == 'true' && steps.private-feed.outputs.count != '0'
+      - name: Reconciliar cadastro completo de times privados
+        if: steps.gate.outputs.run == 'true'
         run: python scripts/bridge_times_privados.py importar
 
       - name: Rodando o Gerador (Bot)
