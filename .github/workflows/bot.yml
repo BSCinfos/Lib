@@ -453,7 +453,11 @@ jobs:
               fi
               rm -f times_privados.json
             fi
-            git add -A -- times_privados.json
+            # O JSON privado é temporário e normalmente já foi removido. Só
+            # registre uma exclusão se ele já tiver sido rastreado no Git legado.
+            if git ls-files --error-unmatch times_privados.json >/dev/null 2>&1; then
+              git add -u -- times_privados.json
+            fi
             # Não use git add api/: outros workflows publicam arquivos independentes nessa pasta.
             git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json times_privados.enc
 
