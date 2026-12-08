@@ -296,8 +296,10 @@
       var tr = d.createElement('tr');
       var ownerCell = d.createElement('td'); ownerCell.textContent = team.owner || 'Não informado';
       var teamCell = d.createElement('td');
-      var title = d.createElement('span'); title.className = 'adm-private-team-name'; title.textContent = team.nome || 'Time privado';
-      var id = d.createElement('span'); id.className = 'adm-private-team-id'; id.textContent = String(team.id || '');
+      var title = d.createElement('span'); title.className = 'adm-private-team-name';
+      title.textContent = (team.nome || 'Time privado') + (team.sigla ? ' · ' + String(team.sigla).toUpperCase() : '');
+      var id = d.createElement('span'); id.className = 'adm-private-team-id';
+      id.textContent = String(team.id || '') + (team.anchor ? ' · jogador âncora: ' + String(team.anchor) : '');
       teamCell.append(title, id);
       var rosterCell = d.createElement('td'); rosterCell.className = 'adm-private-roster';
       (stats.roster || []).forEach(function (player) {
