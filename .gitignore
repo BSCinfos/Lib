@@ -8,3 +8,8 @@ __pycache__/
 
 historico_bruto_privados.csv
 historico_bruto_privados.csv.tmp
+
+times_privados.json
+times_privados.json.tmp
+times_privados_pendentes.json
+times_privados_confirmar.json
