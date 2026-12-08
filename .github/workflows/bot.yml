@@ -21,6 +21,7 @@ on:
       - 'gerador.py'
       - 'proteger_dados.py'
       - 'times_privados.json'
+      - 'times_privados.enc'
       - 'scripts/bridge_times_privados.py'
 
 # Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
@@ -133,6 +134,18 @@ jobs:
       - name: Abrindo histórico privado protegido
         if: steps.gate.outputs.run == 'true'
         run: python proteger_dados.py descriptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
+
+      - name: Abrindo registro de times privados protegido
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        run: |
+          if [ -f times_privados.enc ]; then
+            python proteger_dados.py descriptografar --entrada times_privados.json --saida times_privados.enc
+          elif [ ! -f times_privados.json ]; then
+            printf '%s\\n' '{"versao":1,"times":[]}' > times_privados.json
+          else
+            echo "Migrando o registro JSON legado para o formato criptografado ao publicar esta execução."
+          fi
 
       - name: Inicializar CSV privado se ainda não existir
         if: steps.gate.outputs.run == 'true'
@@ -271,6 +284,11 @@ jobs:
             python proteger_dados.py descriptografar
             rm -f historico_bruto_privados.csv
             python proteger_dados.py descriptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
+            if [ -f times_privados.enc ]; then
+              python proteger_dados.py descriptografar --entrada times_privados.json --saida times_privados.enc
+            elif [ ! -f times_privados.json ]; then
+              printf '%s\\n' '{"versao":1,"times":[]}' > times_privados.json
+            fi
             if [ ! -f historico_bruto_privados.csv ]; then
               printf '%s\\n' 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time' > historico_bruto_privados.csv
             fi
@@ -423,9 +441,14 @@ jobs:
               python proteger_dados.py criptografar --entrada historico_bruto_privados.csv --saida historico_bruto_privados.enc
             fi
 
-            # O CSV puro está ignorado e nunca é adicionado. Não use git add api/
-            # porque outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json times_privados.json
+            # O histórico CSV e o registro JSON privados só existem em texto puro no runner.
+            if [ -f times_privados.json ]; then
+              python proteger_dados.py criptografar --entrada times_privados.json --saida times_privados.enc
+              rm -f times_privados.json
+            fi
+            git add -A -- times_privados.json
+            # Não use git add api/: outros workflows publicam arquivos independentes nessa pasta.
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json times_privados.enc
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
