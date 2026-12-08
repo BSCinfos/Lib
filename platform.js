@@ -510,6 +510,84 @@
             return saveTeamsForUser(getCurrentUsername(), teams);
         }
 
+        // O registro central criptografado é a fonte global dos times aprovados.
+        // Só o login admin o consulta; os dados continuam criptografados no GitHub.
+        async function loadCentralPrivateTeams() {
+            if (!isAdminLogin()) return;
+            const encodedKey = window.BSC_DATA_KEY && window.BSC_DATA_KEY();
+            if (!encodedKey || !window.crypto || !crypto.subtle) {
+                throw new Error("Entre novamente como admin para carregar os times privados.");
+            }
+            const response = await fetch(
+                "https://raw.githubusercontent.com/BSCinfos/Lib/main/times_privados.enc?v=" + Date.now(),
+                { cache: "no-store" }
+            );
+            if (!response.ok) {
+                throw new Error(response.status === 404
+                    ? "O registro central de times privados ainda não foi publicado pelo Actions."
+                    : "Não foi possível consultar o registro central (HTTP " + response.status + ").");
+            }
+
+            function bytesFromBase64(value) {
+                const binary = atob(String(value || "").replace(/\\s/g, ""));
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                return bytes;
+            }
+
+            const packed = bytesFromBase64(await response.text());
+            if (packed.length < 32 || packed[0] !== 66 || packed[1] !== 83 ||
+                packed[2] !== 67 || packed[3] !== 49) {
+                throw new Error("O arquivo central de times privados está inválido.");
+            }
+            const key = await crypto.subtle.importKey(
+                "raw", bytesFromBase64(encodedKey), { name: "AES-GCM" }, false, ["decrypt"]
+            );
+            const plain = await crypto.subtle.decrypt(
+                { name: "AES-GCM", iv: packed.slice(4, 16) }, key, packed.slice(16)
+            );
+            const registry = JSON.parse(new TextDecoder().decode(plain));
+            if (!registry || !Array.isArray(registry.times)) {
+                throw new Error("O registro central não contém uma lista válida de times.");
+            }
+
+            const byOwner = new Map();
+            registry.times.forEach(function (entry) {
+                const owner = String(entry && entry.owner || "").trim().toLowerCase();
+                const id = String(entry && (entry.id || entry.id_time) || "").trim();
+                const anchor = String(entry && (entry.anchor || entry.playerTag || entry.player_tag) || "").trim().toUpperCase();
+                if (!owner || !id || !anchor) return;
+                if (!byOwner.has(owner)) byOwner.set(owner, []);
+                const existing = readTeamsForUser(owner);
+                const previous = existing.find(function (team) {
+                    return String(team.privateId || team.id || "") === id;
+                }) || {};
+                byOwner.get(owner).push({
+                    name: String(entry.nome || entry.nome_time || previous.name || "Time privado"),
+                    logo: previous.logo || String(entry.logo || ""),
+                    playerTag: anchor.charAt(0) === "#" ? anchor : "#" + anchor,
+                    abbreviation: String(entry.sigla || entry.abbreviation || previous.abbreviation || ""),
+                    createdAt: String(entry.createdAt || previous.createdAt || ""),
+                    owner: owner,
+                    privateId: id,
+                    region: String(entry.regiao || entry.region || "SA").toUpperCase(),
+                    roster: Array.isArray(entry.roster) ? entry.roster : (previous.roster || [])
+                });
+            });
+
+            // Espelha o registro central no armazenamento local do admin para que
+            // time.html e o leitor de estatísticas abram o mesmo cadastro por owner/ID.
+            byOwner.forEach(function (central, owner) {
+                const local = readTeamsForUser(owner);
+                const centralIds = new Set(central.map(function (team) { return team.privateId; }));
+                const merged = central.concat(local.filter(function (team) {
+                    return !centralIds.has(String(team.privateId || team.id || ""));
+                }));
+                saveTeamsForUser(owner, merged.slice(0, 3));
+            });
+            return registry.times.length;
+        }
+
         async function enviarCadastroPrivado(team, account, password) {
             if (!PRIVATE_REGISTRATION_URL) {
                 throw new Error("A integração ainda não foi conectada. O administrador precisa publicar o Apps Script e configurar a URL.");
@@ -584,7 +662,9 @@
             if (!records.length) {
                 const empty = document.createElement("div");
                 empty.className = "side-created-team-empty";
-                empty.textContent = isAdminLogin() ? "Nenhum time cadastrado neste navegador." : "Você ainda não criou um time.";
+                empty.textContent = isAdminLogin()
+                    ? "Nenhum time cadastrado neste navegador."
+                    : "Você ainda não criou um time.";
                 teamList.appendChild(empty);
                 return;
             }
@@ -761,6 +841,20 @@
 
         createTeamButton.addEventListener("click", openCreateTeamDialog);
         updateCreatedTeams();
+        if (isAdminLogin()) {
+            loadCentralPrivateTeams().then(function (count) {
+                updateCreatedTeams();
+                if (count === 0 && !readVisibleTeamRecords().length) {
+                    teamList.querySelector(".side-created-team-empty").textContent = "Nenhum time cadastrado no registro central.";
+                }
+            }).catch(function (error) {
+                console.error("[BSC PRIVADOS] Falha ao carregar times centrais:", error);
+                const note = document.createElement("div");
+                note.className = "side-created-team-empty";
+                note.textContent = "Não foi possível atualizar a lista central. Abra ADMIN e atualize os dados privados.";
+                teamList.appendChild(note);
+            });
+        }
 
         const styleSection = document.createElement("div");
         styleSection.className = "side-nav-section side-style-section";
