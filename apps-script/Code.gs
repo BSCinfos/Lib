@@ -159,7 +159,7 @@ function verifyAccount_(username, password) {
     const end = source.lastIndexOf(";");
     if (start < 0 || end <= start) throw new Error("O arquivo users.js está em formato inesperado.");
     cfgText = source.substring(start + marker.length, end).trim();
-    cache.put("bsc_users_v2", cfgText, 21600);
+    cache.put("bsc_users_v2", cfgText, 300);
   }
 
   const cfg = JSON.parse(cfgText);
