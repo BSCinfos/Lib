@@ -291,6 +291,11 @@
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
     var regionIndex=teamRegionsIndex(), bStats = {}, brawlerUsageStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {}, classPlayerStats = {};
+    var classDateValue=function(value){
+      var text=String(value||''),match=text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if(match)return new Date(+match[3],+match[2]-1,+match[1],+(match[4]||0),+(match[5]||0),+(match[6]||0)).getTime()||0;
+      var parsed=Date.parse(text);return Number.isFinite(parsed)?parsed:0;
+    };
     var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {}, allMatches = new Set(), scopedMatches = new Set();
     rows.forEach(function (r) {
       var name = String(r.pick || '').trim();
@@ -305,7 +310,7 @@
 
       // Preserva os dois lados para calcular counters e recuperar partidas reais de exemplo.
       if (matchId && teamId) {
-        if (!byMatch[matchId]) byMatch[matchId] = {teams:{},map:String(r.mapa||''),mode:String(r.modo||''),date:String(r.data_adicao||'')};
+        if (!byMatch[matchId]) byMatch[matchId] = {teams:{},map:String(r.mapa||''),mode:String(r.modo||''),date:String(r.data_adicao||''),timestamp:classDateValue(r.data_adicao)};
         var match=byMatch[matchId];
         var side = match.teams[teamId] || (match.teams[teamId] = {id:teamId,classes:{},picks:[],win:win,inScope:false,teamName:String(r.nome_time||teamId)});
         side.classes[cls] = 1;
@@ -342,6 +347,51 @@
       var modeSeenKey = matchId + '|' + cls + '|' + mode;
       if (mode && !seenMode[modeSeenKey]) { seenMode[modeSeenKey] = 1; modeStats[cls + '|' + mode] = (modeStats[cls + '|' + mode] || 0) + 1; }
     });
+    // Agrupa mapas consecutivos entre as mesmas equipes em uma série MD3.
+    // Cada exemplo mantém o ID do jogo individual; a série só complementa o placar.
+    var classSeriesByMatch={};
+    var classSeriesPairs={};
+    Object.keys(byMatch).forEach(function(id){
+      var match=byMatch[id],ids=Object.keys(match.teams).sort();
+      if(ids.length!==2)return;
+      var pairKey=ids.join('||');
+      if(!classSeriesPairs[pairKey])classSeriesPairs[pairKey]=[];
+      classSeriesPairs[pairKey].push({id:id,match:match});
+    });
+    Object.keys(classSeriesPairs).forEach(function(pairKey){
+      var games=classSeriesPairs[pairKey].slice().sort(function(a,b){
+        return (a.match.timestamp||0)-(b.match.timestamp||0)||String(a.id).localeCompare(String(b.id));
+      }),cluster=[];
+      var saveCluster=function(){
+        if(!cluster.length)return;
+        var winsByTeam={};
+        cluster.forEach(function(entry){
+          Object.keys(entry.match.teams).forEach(function(teamId){
+            if(entry.match.teams[teamId].win)winsByTeam[teamId]=(winsByTeam[teamId]||0)+1;
+          });
+        });
+        var maxWins=Math.max.apply(null,Object.keys(winsByTeam).map(function(teamId){return winsByTeam[teamId];}).concat([0]));
+        var completed=maxWins>=2,played=completed?cluster.length:1;
+        cluster.forEach(function(entry){
+          classSeriesByMatch[entry.id]={played:played,completed:completed,winsByTeam:winsByTeam};
+        });
+        cluster=[];
+      };
+      games.forEach(function(entry){
+        var previous=cluster.length?cluster[cluster.length-1]:null;
+        if(previous&&previous.match.timestamp&&entry.match.timestamp&&entry.match.timestamp-previous.match.timestamp>2*60*60*1000)saveCluster();
+        cluster.push(entry);
+        var currentWins={};
+        cluster.forEach(function(game){
+          Object.keys(game.match.teams).forEach(function(teamId){
+            if(game.match.teams[teamId].win)currentWins[teamId]=(currentWins[teamId]||0)+1;
+          });
+        });
+        if(Object.keys(currentWins).some(function(teamId){return currentWins[teamId]>=2;}))saveCluster();
+      });
+      saveCluster();
+    });
+
     var classMatchups = {};
     Object.keys(byMatch).forEach(function (id) {
       var match=byMatch[id];
@@ -354,16 +404,24 @@
           Object.keys(enemy.classes).forEach(function (enemyClass) {
             if (ownClass === enemyClass) return;
             var key = ownClass + '|' + enemyClass;
-            var value = classMatchups[key] || (classMatchups[key] = {wins:0,total:0,picks:0,examples:[],winExamples:[],lossExamples:[]});
+            var value = classMatchups[key] || (classMatchups[key] = {wins:0,total:0,picks:0,examples:[],winExamples:[],lossExamples:[],seenExampleIds:{}});
             value.total++;
             value.picks++;
             if (side.win) value.wins++;
+            var series=classSeriesByMatch[id]||{played:1,completed:false,winsByTeam:{}};
+            var ownSeriesWins=Number(series.winsByTeam[side.id])|| (series.completed?0:(side.win?1:0));
+            var enemySeriesWins=Number(series.winsByTeam[enemy.id])|| (series.completed?0:(side.win?0:1));
             var example={id:id,won:side.win,map:match.map,mode:match.mode,date:match.date,
               ownTeam:side.teamName,enemyTeam:enemy.teamName,ownTeamId:side.id,enemyTeamId:enemy.id,
-              ownPicks:side.picks.slice(),enemyPicks:enemy.picks.slice()};
-            if(value.examples.length<6)value.examples.push(example);
-            var outcomeList=side.win?value.winExamples:value.lossExamples;
-            if(outcomeList.length<3)outcomeList.push(example);
+              ownPicks:side.picks.slice(0,3),enemyPicks:enemy.picks.slice(0,3),
+              seriesGames:series.played,seriesCompleted:series.completed,
+              seriesScore:ownSeriesWins+'–'+enemySeriesWins};
+            if(!value.seenExampleIds[id]){
+              value.seenExampleIds[id]=1;
+              if(value.examples.length<12)value.examples.push(example);
+              var outcomeList=side.win?value.winExamples:value.lossExamples;
+              if(outcomeList.length<6)outcomeList.push(example);
+            }
           });
         });
       });
@@ -418,25 +476,57 @@
       .sort(function(a,b){return (countered?a.wr-b.wr:b.wr-a.wr)||b.v.total-a.v.total;});
     var target=entries[0];
     if(!target)return '<p class="bscbc-muted">'+(countered?'Sem evidência suficiente de uma classe que countera esta.':'Sem evidência suficiente de uma classe counterada por esta.')+'</p>';
+    // winExamples/lossExamples guardam um único exemplo por ID de partida.
     var examples=(countered?target.v.lossExamples:target.v.winExamples)||[];
     var safe=function(v){return esc(v||'Não informado');};
-    var classPickIndicators=function(picks,classLabel){
-      var members=(picks||[]).filter(function(pick){var b=catalog[norm(pick)];return b&&norm(className(b))===norm(classLabel);});
-      return '<div class="bscbc-example-class-picks"><small>'+safe(classLabel)+'</small><span>'+
-        (members.length?members.map(function(pick){return brawlerLogoMarkup(pick).replace('class="bscbc-brawler-logo"','class="bscbc-example-class-pin"');}).join(''):'<em>Sem pick desta classe</em>')+
-        '</span></div>';
+    var modeIcon=function(mode){
+      var src='';
+      try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.modoUrl==='function')src=w.BSC_ASSETS.modoUrl(mode)||'';}catch(_){}
+      return src||('element/modes/'+norm(mode)+'.png');
     };
+    var focusPick=function(picks,classLabel){
+      var members=(picks||[]).filter(function(pick){var b=catalog[norm(pick)];return b&&norm(className(b))===norm(classLabel);});
+      return members[0]||((picks||[])[0]||'');
+    };
+    var pickIcon=function(name,extra){
+      return name?brawlerLogoMarkup(name).replace('class="bscbc-brawler-logo"','class="'+extra+'"'):'<span class="bscbc-example-no-pick">—</span>';
+    };
+    var classMark=function(picks,classLabel){
+      var brawler=focusPick(picks,classLabel);
+      return '<span class="bscbc-example-class-mark">'+
+        (brawler?pickIcon(brawler,'bscbc-example-class-brawler'):'')+
+        classIconMarkup(classLabel,'bscbc-example-class-symbol')+
+        '<small>'+safe(classLabel)+'</small></span>';
+    };
+    var exampleSide=function(teamName,teamId,picks,classLabel){
+      return '<section class="bscbc-example-side-detail">'+
+        '<header><span class="bscbc-example-side-name">'+teamLogo({id:teamId,name:teamName})+'<b>'+safe(teamName)+'</b></span></header>'+
+        '<div class="bscbc-example-picks-and-class"><div class="bscbc-example-logos">'+(picks||[]).slice(0,3).map(brawlerLogoMarkup).join('')+'</div>'+
+        classMark(picks,classLabel)+'</div></section>';
+    };
+    var visibleExamples=examples.filter(function(match,index,all){
+      return match&&match.id&&all.findIndex(function(other){return String(other.id)===String(match.id);})===index;
+    }).slice(0,6);
     return '<div class="bscbc-matchup"><div class="bscbc-matchup-head"><strong>'+
       (countered?'É counterada por ':'Countera ')+classBadgeHtml(target.name)+'</strong><small>'+
       'PICKS '+fmt(target.v.picks)+' · PICKRATE '+target.pr.toFixed(1)+'% · WINS '+fmt(target.v.wins)+' · WIN RATE '+(target.wr*100).toFixed(1)+'%</small></div>'+
-      '<div class="bscbc-examples">'+examples.map(function(match,i){
-        return '<article class="bscbc-example"><div class="bscbc-example-top"><b>PARTIDA '+(i+1)+'</b><span class="'+(match.won?'is-win':'is-loss')+'">'+(match.won?'VITÓRIA':'DERROTA')+'</span></div>'+
-          '<div class="bscbc-example-meta">'+safe(match.mode)+' · '+safe(match.map)+(match.date?' · '+safe(match.date):'')+'</div>'+
-          '<div class="bscbc-example-sides"><div><small>CLASSE '+safe(cls)+'</small><div class="bscbc-example-logos">'+
-            teamLogo({id:match.ownTeamId,name:match.ownTeam})+match.ownPicks.map(brawlerLogoMarkup).join('')+'</div>'+classPickIndicators(match.ownPicks,cls)+'</div>'+
-          '<div><small>CLASSE '+safe(target.name)+'</small><div class="bscbc-example-logos">'+
-            teamLogo({id:match.enemyTeamId,name:match.enemyTeam})+match.enemyPicks.map(brawlerLogoMarkup).join('')+'</div>'+classPickIndicators(match.enemyPicks,target.name)+'</div></div>'+
-          '</article>';
+      '<div class="bscbc-examples">'+visibleExamples.map(function(match,i){
+        var result=match.won?'VITÓRIA':'DERROTA';
+        var score=String(match.seriesScore||'1–0');
+        var setsText=match.seriesCompleted?('SÉRIE '+score+' · '+Number(match.seriesGames||1)+' SETS'):'1 SET';
+        var ownFocus=focusPick(match.ownPicks,cls),enemyFocus=focusPick(match.enemyPicks,target.name);
+        var preview='<summary class="bscbc-example-preview">'+
+          '<span class="bscbc-example-preview-game"><img src="'+safe(modeIcon(match.mode))+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>PARTIDA '+(i+1)+'</b></span>'+
+          '<span class="bscbc-example-preview-side">'+teamLogo({id:match.ownTeamId,name:match.ownTeam})+pickIcon(ownFocus,'bscbc-example-preview-pick')+'</span>'+
+          '<b class="bscbc-example-preview-vs">VS</b>'+
+          '<span class="bscbc-example-preview-side">'+teamLogo({id:match.enemyTeamId,name:match.enemyTeam})+pickIcon(enemyFocus,'bscbc-example-preview-pick')+'</span>'+
+          '<span class="bscbc-example-preview-result '+(match.won?'is-win':'is-loss')+'"><b>'+result+'</b><small>'+safe(setsText)+'</small></span></summary>';
+        var expanded='<div class="bscbc-example-expanded">'+
+          '<div class="bscbc-example-top"><span class="bscbc-example-game-label"><b>PARTIDA '+(i+1)+'</b><img src="'+safe(modeIcon(match.mode))+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><strong>'+safe(match.mode)+'</strong></span><span class="'+(match.won?'is-win':'is-loss')+'">'+result+'</span></div>'+
+          '<div class="bscbc-example-meta">'+safe(match.map)+(match.date?' · '+safe(match.date):'')+' · '+safe(setsText)+'</div>'+
+          '<div class="bscbc-example-sides">'+exampleSide(match.ownTeam,match.ownTeamId,match.ownPicks,cls)+
+          exampleSide(match.enemyTeam,match.enemyTeamId,match.enemyPicks,target.name)+'</div></div>';
+        return '<details class="bscbc-example-accordion">'+preview+expanded+'</details>';
       }).join('')+'</div></div>';
   }
 
