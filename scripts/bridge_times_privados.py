@@ -40,7 +40,11 @@ def baixar() -> int:
         print("[PRIVADOS] Feed ainda não configurado; nenhuma solicitação baixada.")
         return 0
 
-    response = requests.get(url, params={"mode": "pending", "token": token}, timeout=40)
+    response = requests.post(
+        url,
+        json={"action": "pending", "token": token},
+        timeout=40,
+    )
     response.raise_for_status()
     payload = response.json()
     if not payload.get("ok"):
@@ -143,9 +147,9 @@ def confirmar() -> int:
         print("[PRIVADOS] Nenhum cadastro para confirmar.")
         return 0
 
-    response = requests.get(
+    response = requests.post(
         url,
-        params={"mode": "ack", "token": token, "ids": ",".join(ids)},
+        json={"action": "ack", "token": token, "ids": ids},
         timeout=40,
     )
     response.raise_for_status()
