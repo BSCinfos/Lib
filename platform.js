@@ -686,7 +686,7 @@
                     window.location.href = "time.html?" + params.toString();
                 };
                 item.addEventListener("click", function (event) {
-                    if (event.target.closest(".side-created-team-remove")) return;
+                    if (event.target.closest(".side-created-team-remove, .side-created-team-sync-logo")) return;
                     openTeamPage();
                 });
                 item.addEventListener("keydown", function (event) {
@@ -715,6 +715,30 @@
                 }
                 const canManage = record.owner === getCurrentUsername().trim().toLowerCase();
                 if (canManage) {
+                    if (team.logo && /^data:image\//i.test(team.logo)) {
+                        const syncLogo = document.createElement("button");
+                        syncLogo.type = "button";
+                        syncLogo.className = "side-created-team-sync-logo";
+                        syncLogo.textContent = "Sincronizar logo";
+                        syncLogo.title = "Enviar a logo deste time para que o ADMIN também possa vê-la";
+                        syncLogo.style.cssText = "display:block;margin-top:5px;padding:4px 8px;border:1px solid #7650a8;border-radius:6px;background:transparent;color:#c9a7ff;font-size:10px;cursor:pointer;";
+                        syncLogo.addEventListener("click", async function (event) {
+                            event.stopPropagation();
+                            const password = window.prompt("Confirme sua senha para sincronizar a logo deste time:");
+                            if (!password) return;
+                            if (typeof window.BSC_LOGIN !== "function" || !(await window.BSC_LOGIN(record.owner, password))) {
+                                alert("A senha não confere. A logo não foi enviada.");
+                                return;
+                            }
+                            try {
+                                await enviarCadastroPrivado(team, record.owner, password);
+                                alert("Logo enviada. O GitHub Actions irá atualizar o cadastro central; depois atualize o painel ADMIN.");
+                            } catch (error) {
+                                alert(error && error.message ? error.message : "Não foi possível enviar a logo.");
+                            }
+                        });
+                        info.appendChild(syncLogo);
+                    }
                     const remove = document.createElement("button");
                     remove.type = "button";
                     remove.className = "side-created-team-remove";
