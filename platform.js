@@ -480,6 +480,37 @@
         let serverPrivateTeams = [];
         let centralPrivateTeams = [];
 
+        function teamLogoCandidates(value) {
+            const raw = String(value || "").trim();
+            if (!raw) return ["element/teams/unknow.png"];
+            const match = raw.match(/[?&]id=([^&#]+)/i) || raw.match(/\\/d\\/([^/?#]+)/i);
+            if (!match) return [raw, "element/teams/unknow.png"];
+            let fileId = match[1];
+            try { fileId = decodeURIComponent(fileId); } catch (e) {}
+            return [
+                "https://drive.google.com/thumbnail?id=" + encodeURIComponent(fileId) + "&sz=w512",
+                "https://lh3.googleusercontent.com/d/" + encodeURIComponent(fileId),
+                raw,
+                "element/teams/unknow.png"
+            ].filter(function (url, index, all) { return all.indexOf(url) === index; });
+        }
+
+        function setTeamLogoImage(image, value) {
+            const candidates = teamLogoCandidates(value);
+            let current = 0;
+            image.loading = "lazy";
+            image.onerror = function () {
+                current++;
+                if (current < candidates.length) {
+                    image.src = candidates[current];
+                    return;
+                }
+                image.onerror = null;
+                image.style.visibility = "hidden";
+            };
+            image.src = candidates[0];
+        }
+
         function mergePrivateTeamLists() {
             const lists = Array.prototype.slice.call(arguments);
             const merged = [];
@@ -793,7 +824,7 @@
                 const logo = document.createElement("img");
                 logo.className = "side-created-team-logo";
                 logo.alt = "Logo de " + (team.name || "time");
-                logo.src = team.logo || "";
+                setTeamLogoImage(logo, team.logo);
                 const info = document.createElement("div");
                 info.className = "side-created-team-info";
                 const name = document.createElement("strong");
