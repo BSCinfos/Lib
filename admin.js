@@ -145,6 +145,266 @@
     }).catch(function (e) { msg(e.message || 'Falha ao chamar o GitHub.', 'erro'); });
   }
 
+  /* ---- times privados e histórico reservado ---- */
+  var PRIVATE_PREFIX = 'bscinfos_custom_teams_';
+  var privateRegistry = { versao: 1, times: [] };
+  var privateHistory = [];
+  var privateBusy = false;
+
+  function privateTag(value) {
+    var tag = String(value || '').trim().toUpperCase().replace(/[^A-Z0-9#]/g, '');
+    if (tag && tag.charAt(0) !== '#') tag = '#' + tag;
+    return tag;
+  }
+  function privateSlug(value) {
+    return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 12) || 'TEAM';
+  }
+  function privateTeamId(team, owner, index) {
+    if (team && (team.privateId || team.id)) return String(team.privateId || team.id);
+    var date = String(team && team.createdAt || new Date(0).toISOString());
+    var stamp = date.replace(/[^0-9]/g, '').slice(-14) || String(index + 1);
+    return 'PRV_' + privateSlug(owner) + '_' + privateSlug(team && (team.abbreviation || team.name)) + '_' + stamp;
+  }
+  function privateRoster(team) {
+    var roster = Array.isArray(team && team.roster) ? team.roster.slice() :
+      (Array.isArray(team && team.jogadores) ? team.jogadores.slice() : []);
+    var anchor = privateTag(team && (team.playerTag || team.player_tag || team.anchor));
+    if (anchor && !roster.some(function (p) { return privateTag(p && (p.tag || p.playerTag) || p) === anchor; })) {
+      roster.unshift({ tag: anchor, name: String(team.playerName || team.player_name || anchor) });
+    }
+    var seen = {};
+    return roster.map(function (p) {
+      if (typeof p === 'string') return { tag: privateTag(p), name: privateTag(p) };
+      return { tag: privateTag(p && p.tag), name: String(p && (p.name || p.nick || p.nome) || p && p.tag || '') };
+    }).filter(function (p) {
+      if (!p.tag || seen[p.tag]) return false;
+      seen[p.tag] = 1; return true;
+    }).slice(0, 3);
+  }
+  function readLocalPrivateTeams() {
+    var out = [], owners = new Set();
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i) || '';
+        if (key.indexOf(PRIVATE_PREFIX) === 0) owners.add(key.slice(PRIVATE_PREFIX.length).trim().toLowerCase());
+      }
+    } catch (_) {}
+    owners.forEach(function (owner) {
+      try {
+        var stored = JSON.parse(localStorage.getItem(PRIVATE_PREFIX + owner) || '[]');
+        if (!Array.isArray(stored)) return;
+        stored.slice(0, 3).forEach(function (team, index) {
+          var anchor = privateTag(team && (team.playerTag || team.player_tag));
+          if (!team || !anchor) return;
+          var roster = privateRoster(team);
+          out.push({
+            id: privateTeamId(team, owner, index),
+            nome: String(team.name || team.nome || 'Time privado').trim(),
+            owner: owner,
+            regiao: String(team.region || team.regiao || 'SA').toUpperCase(),
+            anchor: anchor,
+            roster: roster,
+            logo: String(team.logo || ''),
+            sigla: String(team.abbreviation || ''),
+            createdAt: String(team.createdAt || '')
+          });
+        });
+      } catch (e) {}
+    });
+    return out;
+  }
+  function mergePrivateTeams(localTeams, remoteTeams) {
+    var byId = new Map();
+    (Array.isArray(remoteTeams) ? remoteTeams : []).forEach(function (team) {
+      var id = String(team && (team.id || team.id_time) || '').trim();
+      if (id) byId.set(id, Object.assign({}, team, { id: id }));
+    });
+    (localTeams || []).forEach(function (local) {
+      var id = String(local.id || '').trim();
+      if (!id) return;
+      var current = byId.get(id);
+      if (!current) {
+        byId.set(id, Object.assign({}, local, { roster: local.roster }));
+        return;
+      }
+      current.nome = local.nome || current.nome;
+      current.owner = local.owner || current.owner;
+      current.regiao = local.regiao || current.regiao || 'SA';
+      current.anchor = local.anchor || current.anchor;
+      current.createdAt = local.createdAt || current.createdAt;
+      current.sigla = local.sigla || current.sigla;
+      // Nunca substitua o roster de 3 jogadores do histórico por apenas o ID âncora local.
+      if (!Array.isArray(current.roster) || !current.roster.length) current.roster = local.roster;
+    });
+    return Array.from(byId.values()).sort(function (a, b) {
+      return String(a.owner || '').localeCompare(String(b.owner || ''), 'pt-BR') ||
+        String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR');
+    });
+  }
+  function privateCsvRows() {
+    return new Promise(function (resolve, reject) {
+      if (!w.BSC_DADOS || typeof w.BSC_DADOS.papaHistoricoPrivado !== 'function') {
+        resolve([]); return;
+      }
+      w.BSC_DADOS.papaHistoricoPrivado({
+        header: true, skipEmptyLines: true,
+        complete: function (result) { resolve(result && Array.isArray(result.data) ? result.data : []); },
+        error: reject
+      });
+    });
+  }
+  function privateDate(value) {
+    var str = String(value || '').trim(), match = str.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/);
+    if (match) return new Date(+match[3], +match[2] - 1, +match[1], +(match[4] || 0), +(match[5] || 0), +(match[6] || 0)).getTime();
+    var parsed = Date.parse(str); return Number.isFinite(parsed) ? parsed : 0;
+  }
+  function privateStats(team, rows) {
+    var owner = String(team.owner || '').trim().toLowerCase(), id = String(team.id || '').trim();
+    var own = (rows || []).filter(function (row) {
+      return String(row.owner_time || '').trim().toLowerCase() === owner &&
+        String(row.id_time || '').trim() === id && String(row.id_partida || '').trim();
+    });
+    var ids = new Set(own.map(function (row) { return String(row.id_partida).trim(); }));
+    own.sort(function (a, b) { return privateDate(b.data_adicao) - privateDate(a.data_adicao); });
+    var latestId = own.length ? String(own[0].id_partida).trim() : '';
+    var latestRows = latestId ? own.filter(function (row) { return String(row.id_partida).trim() === latestId; }) : [];
+    var seen = new Set(), roster = [];
+    latestRows.forEach(function (row) {
+      var tag = privateTag(row.player_tag);
+      if (!tag || seen.has(tag) || roster.length >= 3) return;
+      seen.add(tag); roster.push({ tag: tag, name: String(row.player_name || tag) });
+    });
+    if (!roster.length) roster = privateRoster(team);
+    return { matches: ids.size, roster: roster, lastDate: latestRows[0] && latestRows[0].data_adicao || '' };
+  }
+  function renderPrivateTeams() {
+    var body = $('adm-private-list');
+    if (!body) return;
+    var teams = mergePrivateTeams(readLocalPrivateTeams(), privateRegistry.times || []);
+    body.replaceChildren();
+    if (!teams.length) {
+      var emptyRow = d.createElement('tr'), emptyCell = d.createElement('td');
+      emptyCell.colSpan = 4; emptyCell.textContent = 'Nenhum time privado cadastrado neste navegador ou no registro central.';
+      emptyRow.appendChild(emptyCell); body.appendChild(emptyRow); return;
+    }
+    teams.forEach(function (team) {
+      var stats = privateStats(team, privateHistory);
+      var tr = d.createElement('tr');
+      var ownerCell = d.createElement('td'); ownerCell.textContent = team.owner || 'Não informado';
+      var teamCell = d.createElement('td');
+      var title = d.createElement('span'); title.className = 'adm-private-team-name'; title.textContent = team.nome || 'Time privado';
+      var id = d.createElement('span'); id.className = 'adm-private-team-id'; id.textContent = String(team.id || '');
+      teamCell.append(title, id);
+      var rosterCell = d.createElement('td'); rosterCell.className = 'adm-private-roster';
+      (stats.roster || []).forEach(function (player) {
+        var item = d.createElement('span'); item.className = 'adm-private-player';
+        item.textContent = (player.name || player.tag) + ' · ' + player.tag; rosterCell.appendChild(item);
+      });
+      if (!stats.roster.length) { rosterCell.textContent = 'Aguardando primeira leitura'; rosterCell.className += ' adm-private-empty'; }
+      var matchesCell = d.createElement('td'); matchesCell.className = 'adm-private-count';
+      matchesCell.textContent = stats.matches.toLocaleString('pt-BR') + (stats.lastDate ? ' · última: ' + stats.lastDate : ' · aguardando leitura');
+      tr.append(ownerCell, teamCell, rosterCell, matchesCell);
+      body.appendChild(tr);
+    });
+  }
+  function privateStatus(message, type) {
+    var el = $('adm-private-status');
+    if (!el) return;
+    el.textContent = message;
+    el.className = 'adm-status' + (type ? ' is-' + type : '');
+  }
+  function privateDecodeContent(content) {
+    var clean = String(content || '').replace(/\\s/g, '');
+    return dec.decode(ub64(clean));
+  }
+  function fetchPrivateRegistry(branch) {
+    return gh('/contents/times_privados.json?ref=' + encodeURIComponent(branch)).then(function (response) {
+      if (response.status === 404) return { registry: { versao: 1, times: [] }, sha: null };
+      if (!response.ok) throw new Error('Não foi possível ler times_privados.json (HTTP ' + response.status + ').');
+      return response.json().then(function (info) {
+        var parsed = JSON.parse(privateDecodeContent(info.content));
+        if (!parsed || !Array.isArray(parsed.times)) throw new Error('times_privados.json está em formato inválido.');
+        return { registry: parsed, sha: info.sha };
+      });
+    });
+  }
+  function refreshPrivateAdminData() {
+    var refreshButton = $('adm-private-refresh');
+    if (privateBusy) return;
+    if (refreshButton) refreshButton.disabled = true;
+    privateStatus('Lendo o registro central e o histórico privado criptografado…');
+    var branch = $('adm-branch').value.trim() || 'main';
+    Promise.all([fetchPrivateRegistry(branch), privateCsvRows()]).then(function (result) {
+      privateRegistry = result[0].registry;
+      privateHistory = result[1] || [];
+      renderPrivateTeams();
+      privateStatus('Registro central: ' + (privateRegistry.times || []).length + ' time(s) · Histórico privado: ' +
+        new Set(privateHistory.map(function (row) { return row.id_partida; }).filter(Boolean)).size + ' partidas. Os dados são filtrados pelo login e pelo ID de cada time.', 'ok');
+    }).catch(function (error) {
+      privateStatus(error && error.message || 'Falha ao atualizar dados privados.', 'erro');
+      renderPrivateTeams();
+    }).finally(function () { if (refreshButton) refreshButton.disabled = false; });
+  }
+  function validatePrivateRegistry(teams) {
+    var ownersByTag = new Map(), duplicate = [];
+    (teams || []).forEach(function (team) {
+      var owner = String(team.owner || '').trim().toLowerCase(), id = String(team.id || '').trim();
+      privateRoster(team).forEach(function (player) {
+        var previous = ownersByTag.get(player.tag);
+        if (previous && (previous.id !== id || previous.owner !== owner)) {
+          duplicate.push(player.tag + ' (' + previous.owner + '/' + previous.id + ' e ' + owner + '/' + id + ')');
+        } else ownersByTag.set(player.tag, { id: id, owner: owner });
+      });
+    });
+    if (duplicate.length) throw new Error('Há tags vinculadas a mais de um time privado. Corrija antes de publicar: ' + Array.from(new Set(duplicate)).join(', '));
+  }
+  function syncPrivateTeams() {
+    if (privateBusy) return;
+    var button = $('adm-private-sync');
+    privateBusy = true;
+    if (button) button.disabled = true;
+    privateStatus('Validando cadastros e publicando o registro central…');
+    var branch = $('adm-branch').value.trim() || 'main';
+    fetchPrivateRegistry(branch).then(function (remote) {
+      var teams = mergePrivateTeams(readLocalPrivateTeams(), remote.registry.times || []);
+      validatePrivateRegistry(teams);
+      var registry = { versao: Math.max(1, Number(remote.registry.versao) || 1), times: teams };
+      var body = JSON.stringify(registry, null, 2) + '\n';
+      if (remote.sha && JSON.stringify(remote.registry) === JSON.stringify(registry)) {
+        privateRegistry = remote.registry;
+        privateStatus('Todos os cadastros locais já estão publicados no registro central.', 'ok');
+        return null;
+      }
+      return gh('/contents/times_privados.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: 'Admin: sincroniza registro de times privados',
+          content: utf8b64(body),
+          sha: remote.sha || undefined,
+          branch: branch
+        })
+      }).then(function (response) {
+        if (!response.ok) return response.json().catch(function () { return {}; }).then(function (detail) {
+          throw new Error('GitHub recusou a publicação do registro privado (HTTP ' + response.status + '): ' + (detail.message || 'verifique o token e Contents: Read and write.'));
+        });
+        return response.json().then(function (result) {
+          privateRegistry = registry;
+          privateStatus('Registro publicado (' + teams.length + ' times). O commit em times_privados.json inicia o bot; as partidas e rosters aparecem após a próxima leitura.', 'ok');
+          return result;
+        });
+      });
+    }).then(function () {
+      renderPrivateTeams();
+    }).catch(function (error) {
+      privateStatus(error && error.message || 'Não foi possível publicar os times privados.', 'erro');
+    }).finally(function () {
+      privateBusy = false;
+      if (button) button.disabled = false;
+    });
+  }
+
   function iniciar() {
     var admin = w.BSC_USER && w.BSC_USER() === 'admin' && !(w.BSC_IS_TRIAL && w.BSC_IS_TRIAL());
     if (!admin || !original || !w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) { $('adm-bloqueio').hidden = false; return; }
@@ -159,8 +419,14 @@
     $('adm-baixar').addEventListener('click', baixar);
     $('adm-publicar').addEventListener('click', publicar);
     $('adm-bot').addEventListener('click', rodarBot);
+    if ($('adm-private-refresh')) $('adm-private-refresh').addEventListener('click', refreshPrivateAdminData);
+    if ($('adm-private-sync')) $('adm-private-sync').addEventListener('click', syncPrivateTeams);
+    $('adm-branch').addEventListener('change', refreshPrivateAdminData);
     w.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-    lerNomes().then(desenhar);
+    lerNomes().then(function () {
+      desenhar();
+      refreshPrivateAdminData();
+    });
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })(window, document);
