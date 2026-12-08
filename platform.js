@@ -582,7 +582,7 @@
                 const localTeam = local.find(function (team) {
                     return String(team.privateId || team.id || "") === String(remoteTeam.privateId || remoteTeam.id || "");
                 });
-                if (remoteTeam.logo || !localTeam || !/^data:image\\//i.test(String(localTeam.logo || ""))) continue;
+                if (remoteTeam.logo || !localTeam || !/^data:image\//i.test(String(localTeam.logo || ""))) continue;
                 try {
                     const uploaded = await window.BSC_PRIVATE_API_REQUEST({
                         action: "logoUpdate",
