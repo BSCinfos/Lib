@@ -101,6 +101,7 @@ def carregar_times_privados():
             "sigla": str(time_info.get("sigla") or time_info.get("abbreviation") or "").strip().upper(),
             "roster": roster if isinstance(roster, list) else [],
             "tags": time_tags,
+            "ultima_leitura": dict(time_info.get("ultima_leitura") or {}) if isinstance(time_info.get("ultima_leitura"), dict) else {},
         })
     print(f"[PRIVADOS] {len(times)} time(s), {len(tags)} jogador(es) carregados.")
     return tags, times
@@ -146,6 +147,23 @@ def salvar_relatorio_dados_privados(times, stats_jogadores=None, nicks_atuais=No
                     nick = str(latest[1] or "").strip()
             companions.append({"tag": tag, "nick": nick or tag})
 
+        if leitura_executada:
+            metricas_leitura = {
+                "lidas": int(dados_player.get("lidas", 0) or 0),
+                "validas_3v3": int(dados_player.get("validas_3v3", 0) or 0),
+                "novas": int(dados_player.get("novas", 0) or 0),
+                "existentes": int(dados_player.get("existentes", 0) or 0),
+                "erros": int(dados_player.get("erros", 0) or 0),
+            }
+            time_info["ultima_leitura"] = {
+                "em": datetime.now(timezone.utc).isoformat(),
+                **metricas_leitura,
+            }
+        else:
+            metricas_leitura = time_info.get("ultima_leitura") or {}
+            if not isinstance(metricas_leitura, dict):
+                metricas_leitura = {}
+
         record = {
             "anchor": anchor,
             "nick": nick_anchor,
@@ -157,6 +175,7 @@ def salvar_relatorio_dados_privados(times, stats_jogadores=None, nicks_atuais=No
             "tags_consultadas": list(time_info.get("tags") or []),
             "companheiros": companions,
             "leitura_executada": bool(leitura_executada),
+            "ultima_leitura_em": str(time_info.get("ultima_leitura", {}).get("em") or "") if isinstance(time_info.get("ultima_leitura"), dict) else "",
         }
         for source, target in (
             ("lidas", "lidas"),
@@ -165,9 +184,40 @@ def salvar_relatorio_dados_privados(times, stats_jogadores=None, nicks_atuais=No
             ("existentes", "existentes"),
             ("erros", "erros"),
         ):
-            value = dados_player.get(source, 0)
-            record[target] = int(value or 0) if leitura_executada else None
+            value = metricas_leitura.get(source, 0)
+            record[target] = int(value or 0)
         relatorio.append(record)
+
+    # Guarda os últimos contadores dentro do registro protegido de cada time.
+    # Assim, ciclos sem nova leitura exibem números anteriores em vez de traços.
+    if leitura_executada and os.path.exists(ARQUIVO_TIMES_PRIVADOS):
+        try:
+            with open(ARQUIVO_TIMES_PRIVADOS, "r", encoding="utf-8") as arquivo:
+                registro = json.load(arquivo)
+            times_registro = registro.get("times", [])
+            por_chave = {
+                (
+                    str(item.get("id") or item.get("id_time") or "").strip(),
+                    str(item.get("owner") or "").strip().lower(),
+                ): item
+                for item in times_registro
+            }
+            for time_info in (times or []):
+                chave = (
+                    str(time_info.get("id") or "").strip(),
+                    str(time_info.get("owner") or "").strip().lower(),
+                )
+                destino_time = por_chave.get(chave)
+                ultima = time_info.get("ultima_leitura")
+                if destino_time is not None and isinstance(ultima, dict) and ultima:
+                    destino_time["ultima_leitura"] = ultima
+            temporario_registro = ARQUIVO_TIMES_PRIVADOS + ".stats.tmp"
+            with open(temporario_registro, "w", encoding="utf-8") as arquivo:
+                json.dump(registro, arquivo, ensure_ascii=False, indent=2)
+                arquivo.write("\n")
+            os.replace(temporario_registro, ARQUIVO_TIMES_PRIVADOS)
+        except Exception as erro:
+            print(f"[PRIVADOS] Aviso: não foi possível persistir os últimos contadores: {erro}")
 
     destino = "relatorio_dados_privados.json"
     temporario = destino + ".tmp"
