@@ -61,7 +61,10 @@ function collect(rows,playerTag,rosters,team,owner){
   var anchor=anchors.get(id),teamId=privateTeamId||publicTeamId||String(anchor.id_time||'').trim();if(!teamId)return;
   var own=group.filter(function(r){return String(r.id_time||'').trim()===teamId;});
   if(!own.length)return;
-  var enemy=group.filter(function(r){return String(r.id_time||'').trim()!==teamId;}),won=isWin(anchor.win);
+  var ownTags=new Set(own.map(function(r){return tagKey(r.player_tag);}).filter(Boolean));
+  var enemy=group.filter(function(r){
+   return String(r.id_time||'').trim()!==teamId&&!ownTags.has(tagKey(r.player_tag));
+  }),won=isWin(anchor.win);
   if(won)wins++;else losses++;
   var mode=String(anchor.modo||'Modo não informado'),map=String(anchor.mapa||'Mapa não informado');
   var date=String(anchor.data_adicao||''),ts=timestamp(date);if(ts>latest)latest=ts;
