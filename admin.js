@@ -323,20 +323,60 @@
     var clean = String(content || '').replace(/\s/g, '');
     return dec.decode(ub64(clean));
   }
+  function privateDecryptRegistryContent(content) {
+    var clean = String(content || '').replace(/\s/g, '');
+    var bytes = ub64(clean);
+    if (bytes.length < 32 || dec.decode(bytes.slice(0, 4)) !== 'BSC1') {
+      return Promise.reject(new Error('Arquivo de times privados criptografado inválido.'));
+    }
+    var iv = bytes.slice(4, 16), cipher = bytes.slice(16);
+    return chaveDados(['decrypt']).then(function (key) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, cipher);
+    }).then(function (plain) { return dec.decode(plain); });
+  }
+  function privateEncryptRegistryContent(content) {
+    var iv = rand(12);
+    return chaveDados(['encrypt']).then(function (key) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(content));
+    }).then(function (cipher) {
+      var bytes = new Uint8Array(16 + cipher.byteLength);
+      bytes.set(enc.encode('BSC1'), 0);
+      bytes.set(iv, 4);
+      bytes.set(new Uint8Array(cipher), 16);
+      return b64(bytes);
+    });
+  }
   function fetchPrivateRegistry(branch) {
     var owner = $('adm-owner').value.trim(), repo = $('adm-repo').value.trim();
     if (!owner || !repo) return Promise.reject(new Error('Informe o dono e o repositório do GitHub.'));
-    var url = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' +
-      encodeURIComponent(repo) + '/contents/times_privados.json?ref=' + encodeURIComponent(branch);
-    // A consulta é pública (o registro não contém histórico nem credenciais).
-    // Somente a gravação usa o token informado pelo administrador.
-    return fetch(url, { headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } }).then(function (response) {
-      if (response.status === 404) return { registry: { versao: 1, times: [] }, sha: null };
-      if (!response.ok) throw new Error('Não foi possível ler times_privados.json (HTTP ' + response.status + ').');
+    var base = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' +
+      encodeURIComponent(repo) + '/contents/';
+    var headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    var encryptedUrl = base + 'times_privados.enc?ref=' + encodeURIComponent(branch);
+    var legacyUrl = base + 'times_privados.json?ref=' + encodeURIComponent(branch);
+
+    function readLegacy() {
+      return fetch(legacyUrl, { headers: headers }).then(function (response) {
+        if (response.status === 404) return { registry: { versao: 1, times: [] }, sha: null, legacySha: null };
+        if (!response.ok) throw new Error('Não foi possível ler o registro de times privados (HTTP ' + response.status + ').');
+        return response.json().then(function (info) {
+          var parsed = JSON.parse(privateDecodeContent(info.content));
+          if (!parsed || !Array.isArray(parsed.times)) throw new Error('times_privados.json está em formato inválido.');
+          // O SHA antigo nunca deve ser usado para substituir o arquivo .enc.
+          return { registry: parsed, sha: null, legacySha: info.sha, legacy: true };
+        });
+      });
+    }
+
+    return fetch(encryptedUrl, { headers: headers }).then(function (response) {
+      if (response.status === 404) return readLegacy();
+      if (!response.ok) throw new Error('Não foi possível ler times_privados.enc (HTTP ' + response.status + ').');
       return response.json().then(function (info) {
-        var parsed = JSON.parse(privateDecodeContent(info.content));
-        if (!parsed || !Array.isArray(parsed.times)) throw new Error('times_privados.json está em formato inválido.');
-        return { registry: parsed, sha: info.sha };
+        return privateDecryptRegistryContent(info.content).then(function (plain) {
+          var parsed = JSON.parse(plain);
+          if (!parsed || !Array.isArray(parsed.times)) throw new Error('times_privados.enc está em formato inválido.');
+          return { registry: parsed, sha: info.sha, legacy: false };
+        });
       });
     });
   }
@@ -444,22 +484,24 @@
         privateStatus('Todos os cadastros locais já estão publicados no registro central.', 'ok');
         return null;
       }
-      return gh('/contents/times_privados.json', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: 'Admin: sincroniza registro de times privados',
-          content: utf8b64(body),
-          sha: remote.sha || undefined,
-          branch: branch
-        })
+      return privateEncryptRegistryContent(body).then(function (encryptedContent) {
+        return gh('/contents/times_privados.enc', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: 'Admin: sincroniza registro privado criptografado',
+            content: encryptedContent,
+            sha: remote.sha || undefined,
+            branch: branch
+          })
+        });
       }).then(function (response) {
         if (!response.ok) return response.json().catch(function () { return {}; }).then(function (detail) {
           throw new Error('GitHub recusou a publicação do registro privado (HTTP ' + response.status + '): ' + (detail.message || 'verifique o token e Contents: Read and write.'));
         });
         return response.json().then(function (result) {
           privateRegistry = registry;
-          privateStatus('Registro publicado (' + teams.length + ' times). O commit em times_privados.json inicia o bot; as partidas e rosters aparecem após a próxima leitura.', 'ok');
+          privateStatus('Registro criptografado publicado (' + teams.length + ' times). O próximo ciclo do bot processará as partidas e rosters.', 'ok');
           return result;
         });
       });
