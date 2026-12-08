@@ -9,7 +9,7 @@
     const NAV_KEY = "bscinfos_nav_open";
     const VALID = ["pc", "tablet", "mobile"];
     // URL /exec do Google Apps Script; será preenchida após a implantação.
-    const PRIVATE_REGISTRATION_URL = "https://script.google.com/macros/s/AKfycbx4Spi7aAGdc8PsN0vX5F44dMwdFAZRh0Rr080OCIxIfShQhu7fXPKcKRUEJTf2YSN8eA/exec";
+    const PRIVATE_REGISTRATION_URL = "https://script.google.com/macros/s/AKfycbwptXfpK-RslQopG-B_YlLQrNISaGGaKqNvoEC3aSviyD-fPHeazlbYNOdYpXJ7q3QeQQ/exec";
 
     function detectPlatform() {
         const width = window.innerWidth || document.documentElement.clientWidth || 1200;
