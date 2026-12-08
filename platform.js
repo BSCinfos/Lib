@@ -746,7 +746,9 @@
                             alert("Time cadastrado! A solicitação foi enviada para a fila privada. O ADMIN verá o time após o próximo processamento do GitHub Actions.");
                         }
                     } catch (e) {
-                        error.textContent = "Não foi possível ler a logo. Tente outro arquivo.";
+                        error.textContent = e && e.message
+                            ? e.message
+                            : "Não foi possível enviar o cadastro privado. Confira a conexão e tente novamente.";
                     }
                 });
             }
