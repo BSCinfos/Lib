@@ -446,8 +446,10 @@
               var example=matchupExample(own,opp,won,set);
               example.targetBrawler=name;
               example.counterBrawler=enemy;
-              example.ownPicks=own.picks.slice();
-              example.enemyPicks=opp.picks.slice();
+              example.ownPicks=own.picks.slice(0,3);
+              example.enemyPicks=opp.picks.slice(0,3);
+              example.ownTeammatePicks=own.picks.filter(function(pick){return String(pick).toUpperCase()!==String(name).toUpperCase();}).slice(0,2);
+              example.enemyTeammatePicks=opp.picks.filter(function(pick){return String(pick).toUpperCase()!==String(enemy).toUpperCase();}).slice(0,2);
               example.seriesId=seriesExampleId;
               example.seriesCompleted=true;
               list.push(example);
