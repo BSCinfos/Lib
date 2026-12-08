@@ -609,16 +609,6 @@
             if (!encodedKey || !window.crypto || !crypto.subtle) {
                 throw new Error("Entre novamente como admin para carregar os times privados.");
             }
-            const response = await fetch(
-                "https://api.github.com/repos/BSCinfos/Lib/contents/times_privados.enc?ref=main&v=" + Date.now(),
-                { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }
-            );
-            if (!response.ok) {
-                throw new Error(response.status === 404
-                    ? "O registro central de times privados ainda não foi publicado pelo Actions."
-                    : "Não foi possível consultar o registro central (HTTP " + response.status + ").");
-            }
-
             function bytesFromBase64(value) {
                 const binary = atob(String(value || "").replace(/\s/g, ""));
                 const bytes = new Uint8Array(binary.length);
@@ -626,8 +616,55 @@
                 return bytes;
             }
 
-            const fileInfo = await response.json();
-            const packed = bytesFromBase64(fileInfo.content);
+            function isPrivateRegistryPacket(bytes) {
+                return bytes && bytes.length >= 32 &&
+                    bytes[0] === 66 && bytes[1] === 83 && bytes[2] === 67 && bytes[3] === 49;
+            }
+
+            // O endpoint raw evita o limite/rate limit da API de conteúdo do GitHub.
+            // A API oficial continua como fallback para redes que bloqueiam raw.githubusercontent.com.
+            let packed = null;
+            let rawFailure = null;
+            try {
+                const rawResponse = await fetch(
+                    "https://raw.githubusercontent.com/BSCinfos/Lib/main/times_privados.enc?v=" + Date.now(),
+                    { cache: "no-store", headers: { "Cache-Control": "no-cache" } }
+                );
+                if (!rawResponse.ok) {
+                    throw new Error("HTTP " + rawResponse.status + " ao baixar o registro privado.");
+                }
+                const rawBytes = new Uint8Array(await rawResponse.arrayBuffer());
+                if (!isPrivateRegistryPacket(rawBytes)) {
+                    throw new Error("O arquivo recebido do servidor raw não contém um registro BSC1 válido.");
+                }
+                packed = rawBytes;
+            } catch (error) {
+                rawFailure = error;
+            }
+
+            if (!packed) {
+                try {
+                    const response = await fetch(
+                        "https://api.github.com/repos/BSCinfos/Lib/contents/times_privados.enc?ref=main&v=" + Date.now(),
+                        { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }
+                    );
+                    if (!response.ok) {
+                        throw new Error(response.status === 404
+                            ? "O registro central de times privados ainda não foi publicado pelo Actions."
+                            : "API do GitHub respondeu HTTP " + response.status + ".");
+                    }
+                    const fileInfo = await response.json();
+                    const apiBytes = bytesFromBase64(fileInfo.content);
+                    if (!isPrivateRegistryPacket(apiBytes)) {
+                        throw new Error("A API do GitHub não retornou um arquivo privado BSC1 válido.");
+                    }
+                    packed = apiBytes;
+                } catch (apiError) {
+                    const details = String(apiError && apiError.message || apiError);
+                    throw new Error("Não foi possível recuperar o cadastro central de times privados. " +
+                        details + (rawFailure ? " (Fallback raw: " + String(rawFailure.message || rawFailure) + ")" : ""));
+                }
+            }
             if (packed.length < 32 || packed[0] !== 66 || packed[1] !== 83 ||
                 packed[2] !== 67 || packed[3] !== 49) {
                 throw new Error("O arquivo central de times privados está inválido.");
