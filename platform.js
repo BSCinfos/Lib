@@ -743,7 +743,7 @@
                             form.reset();
                             dialog.classList.remove("show");
                             updateCreatedTeams();
-                            alert("Time cadastrado! A solicitação foi enviada para a fila privada. O ADMIN verá o time após o próximo processamento do GitHub Actions.");
+                            alert("Solicitação enviada para processamento. O time aparecerá no painel ADMIN depois que o servidor validar o cadastro e o GitHub Actions concluir a leitura.");
                         }
                     } catch (e) {
                         error.textContent = e && e.message
