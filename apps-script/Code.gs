@@ -79,6 +79,46 @@ function doPost(e) {
       return outputFrameMessage_({ ok: true, token: token }, data.nonce);
     }
 
+    // Migra logos antigas automaticamente, usando a sessão autenticada do proprietário.
+    if (action === "logoUpdate") {
+      const token = String(data.token || "");
+      const sessionKey = "private_team_session_" + sha256Hex_(token);
+      const cache = CacheService.getScriptCache();
+      const sessionOwner = token ? cache.get(sessionKey) : "";
+      if (!sessionOwner) throw new Error("Sessão privada expirada. Entre novamente.");
+      const teamId = clean_(data.id, 100);
+      const logoData = String(data.logo || "");
+      if (!/^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(logoData) || logoData.length > 550000) {
+        throw new Error("A imagem da logo é inválida ou muito grande.");
+      }
+      const lock = LockService.getScriptLock();
+      lock.waitLock(20000);
+      try {
+        const sheet = getSheet_();
+        const values = sheet.getDataRange().getValues();
+        let rowNumber = -1;
+        for (let i = 1; i < values.length; i++) {
+          const rowOwner = String(values[i][1] || "").trim().toLowerCase();
+          if (String(values[i][0] || "") !== teamId) continue;
+          if (sessionOwner !== "admin" && rowOwner !== sessionOwner) {
+            throw new Error("Este time não pertence a esta conta.");
+          }
+          rowNumber = i + 1;
+          break;
+        }
+        if (rowNumber < 0) throw new Error("O time não foi encontrado no cadastro central.");
+        const logoUrl = saveTeamLogo_(logoData, teamId);
+        ensureLogoColumn_(sheet);
+        sheet.getRange(rowNumber, 11).setValue(logoUrl);
+        sheet.getRange(rowNumber, 8).setValue("PENDENTE");
+        sheet.getRange(rowNumber, 10).setValue("");
+        cache.put(sessionKey, sessionOwner, 21600);
+        return outputFrameMessage_({ ok: true, logoUrl: logoUrl }, data.nonce);
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
     // O proprietário só recebe seus próprios times; admin recebe todos.
     if (action === "list") {
       const token = String(data.token || "");
@@ -212,7 +252,7 @@ function doPost(e) {
   } catch (err) {
     // Não registrar o payload nem a senha nos logs.
     const error = String(err && err.message || err);
-    if (data && (data.action === "auth" || data.action === "list")) {
+    if (data && (data.action === "auth" || data.action === "list" || data.action === "logoUpdate")) {
       return outputFrameMessage_({ ok: false, error: error }, data.nonce);
     }
     return outputJson({ ok: false, error: error });
