@@ -197,10 +197,14 @@ jobs:
                   f"{sigla}|{player.get('nick') or player.get('tag')} ({player.get('tag')})"
                   for player in companions
               ) or "nenhum identificado"
+              owner = str(team.get("owner") or "não informado")
+              team_id = str(team.get("id_time") or "ID não informado")
+              region = str(team.get("regiao") or "—")
               print(
-                  f"{anchor} | {nick} | {sigla} - {team_name} | "
-                  f"companheiros: {companions_text} ROSTER"
+                  f"[TIME PRIVADO] {owner} | {team_name} ({sigla}) | "
+                  f"ID: {team_id} | Região: {region} | Âncora: {anchor} | {nick}"
               )
+              print(f"[ROSTER] {team_id} | {companions_text} ROSTER")
               if team.get("leitura_executada") is False:
                   print(
                       f"{anchor} | {nick} | Lidas: — | 3v3: — | Novas: — | "
@@ -208,7 +212,8 @@ jobs:
                   )
               else:
                   print(
-                      f"{anchor} | {nick} | Lidas: {team.get('lidas', 0)} | "
+                      f"[LEITURA] {team_id} | {owner} | {anchor} | "
+                      f"Lidas: {team.get('lidas', 0)} | "
                       f"3v3: {team.get('validas_3v3', 0)} | "
                       f"Novas: {team.get('novas', 0)} | "
                       f"Existentes: {team.get('existentes', 0)} | "
