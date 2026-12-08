@@ -88,6 +88,7 @@ def importar() -> int:
                 tags[tag] = (owner, team_id)
 
     added = 0
+    registry_changed = False
     acknowledged = []
     for item in pending:
         team_id = str(item.get("id") or "").strip()
@@ -110,7 +111,9 @@ def importar() -> int:
                 for existing_team in teams:
                     existing_id = str(existing_team.get("id") or existing_team.get("id_time") or "")
                     if existing_id == team_id and str(existing_team.get("owner") or "").strip().lower() == owner:
-                        existing_team["logo"] = logo_url
+                        if str(existing_team.get("logo") or "") != logo_url:
+                            existing_team["logo"] = logo_url
+                            registry_changed = True
                         break
             acknowledged.append(team_id)
             continue
@@ -137,9 +140,14 @@ def importar() -> int:
         tags[anchor] = (owner, team_id)
         acknowledged.append(team_id)
         added += 1
+        registry_changed = True
 
     registry["versao"] = max(1, int(registry.get("versao") or 1))
     REGISTRY_FILE.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if registry_changed:
+        marker = Path("/tmp/bscinfos-bot/registro_privado_alterado")
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("1", encoding="utf-8")
     ACK_FILE.write_text(json.dumps(acknowledged, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"[PRIVADOS] {added} novo(s) time(s) adicionado(s) ao times_privados.json.")
     return added
