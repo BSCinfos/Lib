@@ -1,0 +1,54 @@
+# Cadastro automático de times privados — BSCinfos
+
+O sistema recebe cadastros de visitantes por um Google Apps Script e entrega a fila ao GitHub Actions. O visitante não precisa de conta Google nem GitHub.
+
+## 1. Criar a planilha e configurar o Apps Script
+
+1. Abra https://script.google.com/ e crie um projeto.
+2. No arquivo Code.gs, substitua o conteúdo pelo arquivo apps-script/Code.gs deste repositório.
+3. Salve o projeto.
+4. No seletor de funções, escolha configurarSistema e clique em Executar. Autorize o acesso solicitado.
+5. Abra Registro de execução. Copie a URL da planilha e o valor exibido para PRIVATE_TEAMS_FEED_TOKEN. Guarde o token como segredo; não o publique.
+6. A planilha criada deve continuar privada. Não compartilhe a planilha publicamente e não altere as colunas da aba cadastros.
+
+## 2. Publicar o endpoint
+
+1. No Apps Script, clique em Implantar → Nova implantação.
+2. Selecione Aplicativo da Web.
+3. Em Executar como, selecione Eu.
+4. Em Quem pode acessar, selecione Qualquer pessoa, inclusive usuários não conectados, quando essa opção estiver disponível.
+5. Clique em Implantar, autorize e copie a URL que termina em /exec.
+
+A URL /dev é apenas para teste e não deve ser usada no site publicado.
+
+## 3. Configurar os segredos no GitHub
+
+No repositório BSCinfos/Lib, abra Settings → Secrets and variables → Actions → New repository secret e crie:
+
+- PRIVATE_TEAMS_FEED_URL: URL do Apps Script que termina em /exec.
+- PRIVATE_TEAMS_FEED_TOKEN: token gerado por configurarSistema.
+
+Não coloque o token em arquivos do repositório, no site ou nesta conversa.
+
+## 4. Conectar o site
+
+Depois de publicar o Apps Script, o endereço /exec também precisa ser colocado na constante PRIVATE_REGISTRATION_URL dentro de platform.js. O cadastro do site pede uma confirmação da senha do login; o Apps Script verifica essa senha comparando com o hash PBKDF2 de users.js. A senha é transmitida somente por HTTPS e não é armazenada.
+
+O navegador envia o cadastro como text/plain sem ler a resposta cross-origin. O painel ADMIN passa a mostrar o time depois que o GitHub Actions importar o registro e atualizar o arquivo central.
+
+## 5. Fluxo de processamento
+
+- O site envia nome, sigla, região, tag do jogador, ID do time e owner.
+- O Apps Script valida a conta e guarda o cadastro na planilha privada com status PENDENTE.
+- O GitHub Actions consulta a fila a cada 5 minutos. Cadastros pendentes ignoram o intervalo de 20 minutos da leitura regular.
+- scripts/bridge_times_privados.py importa os times em times_privados.json.
+- gerador.py lê a tag cadastrada junto com os IDs públicos e separa a partida no histórico privado historico_bruto_privados.csv, publicado apenas como historico_bruto_privados.enc.
+- Após publicar o resultado no repositório, o workflow marca a solicitação como PROCESSADO na planilha.
+- O painel ADMIN lê o registro central e o histórico privado descriptografado pelo sistema já existente.
+
+## Observações
+
+- O leitor usa a tag âncora para descobrir partidas e os outros jogadores do mesmo lado. O roster atual é atualizado a partir das partidas mais recentes.
+- O limite de 3 times por login é validado no Apps Script, além do limite visual no navegador.
+- Os dados de partidas ficam no histórico privado separado.
+- Se sua conta Google não permitir implantar um Web App para acesso anônimo, não publique a planilha. Será necessário usar outro serviço de entrada autenticado.
