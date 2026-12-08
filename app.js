@@ -2594,12 +2594,12 @@ function renderizarListaScrims(scrimsOriginais) {
           '<div class="scrim-card-scoreline">'+
             '<div class="scrim-team-info" style="display:flex;align-items:center;gap:9px;min-width:0;">'+
               '<img src="'+teamLogoUrl(scrim.tAId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tAId)+'">'+
-              '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:14px;color:'+corA+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tANome+'">'+scrim.tANome+'</span>'+championshipLabel+rosterBadges('A')+'</div>'+
+              '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:12px;color:'+corA+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tANome+'">'+scrim.tANome+'</span>'+championshipLabel+rosterBadges('A')+'</div>'+
             '</div>'+
             '<div class="scrim-score" style="font-size:25px;font-weight:900;white-space:nowrap;text-align:center;"><span style="color:'+corA+';">'+scrim.scoreA+'</span> <span style="color:var(--texto-secundario);">-</span> <span style="color:'+corB+';">'+scrim.scoreB+'</span></div>'+
             '<div class="scrim-team-info" style="display:flex;flex-direction:row-reverse;align-items:center;gap:9px;min-width:0;">'+
               '<img src="'+teamLogoUrl(scrim.tBId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tBId)+'">'+
-              '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:14px;color:'+corB+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tBNome+'">'+scrim.tBNome+'</span>'+rosterBadges('B')+'</div>'+
+              '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:12px;color:'+corB+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tBNome+'">'+scrim.tBNome+'</span>'+rosterBadges('B')+'</div>'+
             '</div>'+
           '</div>'+
           '<div class="scrim-stats-strip">'+
@@ -2802,7 +2802,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     const featuredStarTeamName=String(starSideA?(roundMD3.tANome||window.scrimAtual.tANome):(roundMD3.tBNome||window.scrimAtual.tBNome));
     const featuredStarTeamLogo='<img class="bsc-round-star-team-logo" src="'+safeRoundText(teamLogoUrl(featuredStarTeamId))+'" alt="'+safeRoundText(featuredStarTeamName)+'" title="'+safeRoundText(featuredStarTeamName)+'" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
     const roundFeatured=hasStarrPlayer
-      ?'<div class="bsc-round-featured"><span class="bsc-round-star-person"><span class="bsc-round-star-team-label">'+safeRoundText(featuredStarTeamName)+'</span>'+featuredStarTeamLogo+'<span class="bsc-round-star-avatar-wrap">'+starAvatar+'</span><span><b>'+safeRoundText(starName||starTag||'Starr Player')+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
+      ?'<div class="bsc-round-featured"><span class="bsc-round-star-person"><span class="bsc-round-star-team-label">'+safeRoundText(featuredStarTeamName)+'</span><span class="bsc-round-star-identity-icons">'+featuredStarTeamLogo+'<span class="bsc-round-star-avatar-wrap">'+starAvatar+'</span></span><span class="bsc-round-star-player-name"><b>'+safeRoundText(starName||starTag||'Starr Player')+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
       :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
     const roundSpotlight='<div class="bsc-round-spotlight">'+roundFeatured+'</div>';
 
