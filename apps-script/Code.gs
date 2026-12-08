@@ -88,7 +88,7 @@ function doPost(e) {
       if (!sessionOwner) throw new Error("Sessão privada expirada. Entre novamente.");
       const teamId = clean_(data.id, 100);
       const logoData = String(data.logo || "");
-      if (!/^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(logoData) || logoData.length > 550000) {
+      if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(logoData) || logoData.length > 550000) {
         throw new Error("A imagem da logo é inválida ou muito grande.");
       }
       const lock = LockService.getScriptLock();
