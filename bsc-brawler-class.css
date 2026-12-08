@@ -372,3 +372,78 @@
 .bscbc-class-brawler-icons{display:flex;align-items:center;gap:3px;flex-wrap:wrap;max-width:190px;margin-left:5px}
 .bscbc-class-brawler-icons img{width:21px;height:21px;object-fit:contain;flex:0 0 21px}
 @media(max-width:640px){.bscbc-filter-btn{font-size:9px;padding:5px 7px}.bscbc-class-brawler-icons{max-width:120px}}
+
+/* CLASS — compact previews that expand into the full matchup. */
+.bscbc-examples{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;margin-top:10px!important;align-items:start;
+}
+.bscbc-example-accordion{
+  display:block!important;min-width:0!important;overflow:hidden!important;
+  border:1px solid rgba(112,153,199,.22)!important;border-radius:10px!important;
+  background:linear-gradient(150deg,rgba(19,35,57,.94),rgba(10,20,34,.96))!important;
+}
+.bscbc-example-preview{
+  display:grid!important;grid-template-columns:72px minmax(0,1fr) 20px minmax(0,1fr) 82px;
+  align-items:center!important;gap:5px!important;min-height:62px!important;
+  padding:8px!important;list-style:none!important;cursor:pointer!important;
+}
+.bscbc-example-preview::-webkit-details-marker{display:none!important}
+.bscbc-example-preview::marker{content:""!important}
+.bscbc-example-preview-game{display:flex;align-items:center;gap:5px;min-width:0}
+.bscbc-example-preview-game>img{width:22px;height:22px;flex:0 0 22px;object-fit:contain}
+.bscbc-example-preview-game>b{font-size:8px;color:#9fbce0;white-space:nowrap}
+.bscbc-example-preview-side{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.bscbc-example-preview-side>.bscbc-team-logo{width:27px;height:27px;flex:0 0 27px;object-fit:contain}
+.bscbc-example-preview-pick{width:26px!important;height:26px!important;flex:0 0 26px!important;object-fit:contain!important;background:transparent!important;border:0!important;border-radius:0!important}
+.bscbc-example-preview-vs{color:#8fb4dc;font-size:9px;text-align:center}
+.bscbc-example-preview-result{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0;text-align:right}
+.bscbc-example-preview-result>b{font-size:9px;font-weight:950}
+.bscbc-example-preview-result>small{font-size:7px;color:#9eb4d0;white-space:nowrap}
+.bscbc-example-preview-result.is-win>b{color:#39d98a}
+.bscbc-example-preview-result.is-loss>b{color:#ff7373}
+.bscbc-example-accordion[open]{border-color:rgba(93,156,221,.48)!important}
+.bscbc-example-expanded{padding:10px 11px 12px;border-top:1px solid rgba(112,153,199,.18)}
+.bscbc-example-top{margin-bottom:6px}
+.bscbc-example-game-label{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.bscbc-example-game-label>b,.bscbc-example-game-label>strong{font-size:9px;font-weight:950;color:#c7d9f0}
+.bscbc-example-game-label>img{width:20px;height:20px;flex:0 0 20px;object-fit:contain}
+.bscbc-example-meta{margin:4px 0 10px!important;font-size:9px!important}
+.bscbc-example-sides{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important}
+.bscbc-example-sides>div,.bscbc-example-side-detail{display:flex!important;flex-direction:column;gap:7px!important;min-width:0;padding:8px!important;border:0!important;border-radius:0!important;background:transparent!important}
+.bscbc-example-side-name{display:flex;align-items:center;gap:7px;min-width:0}
+.bscbc-example-side-name>b{font-size:10px;color:#e2edfb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bscbc-example-side-name .bscbc-team-logo{width:29px;height:29px;flex:0 0 29px;object-fit:contain}
+.bscbc-example-picks-and-class{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
+.bscbc-example-logos{display:flex;align-items:center;gap:5px;min-width:0;flex:1 1 auto;flex-wrap:nowrap}
+.bscbc-example-logos .bscbc-brawler-logo{width:37px!important;height:37px!important;flex:0 0 37px!important;object-fit:contain!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}
+.bscbc-example-class-mark{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:38px}
+.bscbc-example-class-mark>img{width:21px!important;height:21px!important;max-width:21px!important;max-height:21px!important;flex:0 0 21px!important;object-fit:contain!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}
+.bscbc-example-class-mark>small{max-width:58px;color:#9eb6d2;font-size:7px!important;font-weight:850;text-align:center;line-height:1.15}
+.bscbc-example-no-pick{color:#8ea4bf;font-size:11px}
+.bscbc-class-card .bscbc-team-row-detailed{
+  display:grid!important;grid-template-columns:minmax(0,1fr) 27px auto!important;
+  align-items:center!important;gap:9px!important;padding:6px 9px!important;min-height:42px!important;
+}
+.bscbc-class-card .bscbc-team-row-detailed>span{grid-column:1;grid-row:1;min-width:0}
+.bscbc-class-card .bscbc-team-row-detailed>span strong{font-size:12px!important}
+.bscbc-class-card .bscbc-team-row-detailed>span small{font-size:9px!important;line-height:1.3}
+.bscbc-class-card .bscbc-team-row-detailed>img{grid-column:2;grid-row:1;width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important;justify-self:end;margin-left:8px;object-fit:contain}
+.bscbc-class-card .bscbc-team-row-detailed>b{grid-column:3;grid-row:1;font-size:12px!important}
+@media(max-width:900px){
+  .bscbc-examples{grid-template-columns:minmax(0,1fr)!important}
+  .bscbc-example-preview{grid-template-columns:72px minmax(0,1fr) 18px minmax(0,1fr) 76px}
+}
+@media(max-width:540px){
+  .bscbc-example-preview{grid-template-columns:58px minmax(0,1fr) 15px minmax(0,1fr) 66px;gap:3px;padding:7px}
+  .bscbc-example-preview-game{gap:3px}
+  .bscbc-example-preview-game>img{width:18px;height:18px;flex-basis:18px}
+  .bscbc-example-preview-game>b{font-size:7px}
+  .bscbc-example-preview-side{gap:3px}
+  .bscbc-example-preview-side>.bscbc-team-logo{width:22px;height:22px;flex-basis:22px}
+  .bscbc-example-preview-pick{width:22px!important;height:22px!important;flex-basis:22px!important}
+  .bscbc-example-preview-result>b{font-size:8px}
+  .bscbc-example-preview-result>small{font-size:6px}
+  .bscbc-example-sides{grid-template-columns:minmax(0,1fr)!important}
+  .bscbc-example-logos .bscbc-brawler-logo{width:33px!important;height:33px!important;flex-basis:33px!important}
+}
