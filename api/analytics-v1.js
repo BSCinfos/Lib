@@ -400,7 +400,12 @@
           result:won?'Vitória':'Derrota',team:own.name,opponent:opp.name,
           teamId:own.id,opponentId:opp.id,
           teamPlayers:rosterPlayers(own),opponentPlayers:rosterPlayers(opp),
-          ownPicks:own.picks.slice(),enemyPicks:opp.picks.slice(),
+          // Lista explícita dos três picks, reconstruída das linhas da partida.
+          // Evita perder os ícones aliados quando o resumo do time vier incompleto.
+          ownPicks:unique((own.rows||[]).map(function(row){return text(row.pick);} ).filter(Boolean)).slice(0,3),
+          enemyPicks:unique((opp.rows||[]).map(function(row){return text(row.pick);} ).filter(Boolean)).slice(0,3),
+          teamPicks:unique((own.rows||[]).map(function(row){return text(row.pick);} ).filter(Boolean)).slice(0,3),
+          opponentPicks:unique((opp.rows||[]).map(function(row){return text(row.pick);} ).filter(Boolean)).slice(0,3),
           seriesGames:series.played,seriesSets:series.played,seriesScore:scoreOwn+'–'+scoreOpp
         };
       }
