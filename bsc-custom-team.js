@@ -24,6 +24,39 @@ function mapImg(name){
  var key=slug(name);if(!key)return '';
  return '<img class="custom-team-map-icon" src="element/maps/'+key+'.png" alt="" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\'">';
 }
+function isAllowedTeamMatchType(value){
+ var type=String(value||'').trim().toLowerCase();
+ return ['scrim','tournament','friendly','amistosa','amistoso','torneio'].indexOf(type)>=0;
+}
+function logoCandidates(value){
+ var raw=String(value||'').trim(),match=raw.match(/[?&]id=([^&#]+)/i)||raw.match(/\\/d\\/([^/?#]+)/i);
+ if(!raw)return ['element/teams/unknow.png'];
+ if(!match)return [raw,'element/teams/unknow.png'];
+ var id=match[1];
+ try{id=decodeURIComponent(id);}catch(e){}
+ return [
+  'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w512',
+  'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id),
+  raw,
+  'element/teams/unknow.png'
+ ].filter(function(url,index,all){return all.indexOf(url)===index;});
+}
+function teamLogoMarkup(value,alt){
+ var list=logoCandidates(value);
+ return '<img class="custom-team-battle-logo" src="'+esc(list[0])+'" alt="'+esc(alt||'Logo do time')+'" loading="lazy" data-logo-candidates="'+esc(JSON.stringify(list))+'">';
+}
+function bindTeamLogoFallbacks(root){
+ if(!root||!root.querySelectorAll)return;
+ root.querySelectorAll('img[data-logo-candidates]').forEach(function(img){
+  var list=[];try{list=JSON.parse(img.getAttribute('data-logo-candidates')||'[]');}catch(e){}
+  var index=0;
+  img.addEventListener('error',function(){
+   index++;
+   if(index<list.length){img.src=list[index];return;}
+   img.onerror=null;img.style.visibility='hidden';
+  });
+ });
+}
 function rosterFor(rosters,playerTag){
  if(!rosters||typeof rosters!=='object')return null;
  var raw=String(playerTag||'').trim().toUpperCase();
@@ -59,12 +92,16 @@ function collect(rows,playerTag,rosters,team,owner){
  var wins=0,losses=0,picks=0,latest=0;
  groups.forEach(function(group,id){
   var anchor=anchors.get(id),teamId=privateTeamId||publicTeamId||String(anchor.id_time||'').trim();if(!teamId)return;
+  if(!isAllowedTeamMatchType(anchor.tipo))return;
   var own=group.filter(function(r){return String(r.id_time||'').trim()===teamId;});
-  if(!own.length)return;
   var ownTags=new Set(own.map(function(r){return tagKey(r.player_tag);}).filter(Boolean));
+  if(ownTags.size!==3)return;
   var enemy=group.filter(function(r){
    return String(r.id_time||'').trim()!==teamId&&!ownTags.has(tagKey(r.player_tag));
-  }),won=isWin(anchor.win);
+  });
+  var enemyTags=new Set(enemy.map(function(r){return tagKey(r.player_tag);}).filter(Boolean));
+  if(enemyTags.size!==3)return;
+  var won=isWin(anchor.win);
   if(won)wins++;else losses++;
   var mode=String(anchor.modo||'Modo não informado'),map=String(anchor.mapa||'Mapa não informado');
   var date=String(anchor.data_adicao||''),ts=timestamp(date);if(ts>latest)latest=ts;
@@ -104,13 +141,21 @@ function collect(rows,playerTag,rosters,team,owner){
   if(!key||current.some(function(x){return tagKey(x.tag)===key;}))return;
   current.push({tag:tag,name:String(p.name||p.nome||tag||'Jogador não identificado')});
  }
- if(entry){
-  addPlayer({tag:playerTag,name:entry.nome||entry.name});
-  (Array.isArray(entry.jogadores)?entry.jogadores:[]).forEach(addPlayer);
+ if(privateTeamId){
+  // Player 1 é sempre a tag principal consultada pelo leitor.
+  var mainTag=String(playerTag||'').trim();
+  var mainStats=playerStats[tagKey(mainTag)]||{};
+  addPlayer({tag:mainTag,name:mainStats.name||team.playerName||team.nick||mainTag});
+  if(games[0]&&Array.isArray(games[0].ownPlayers))games[0].ownPlayers.forEach(addPlayer);
+ }else{
+  if(entry){
+   addPlayer({tag:playerTag,name:entry.nome||entry.name});
+   (Array.isArray(entry.jogadores)?entry.jogadores:[]).forEach(addPlayer);
+  }
+  if(games[0]&&Array.isArray(games[0].ownPlayers))games[0].ownPlayers.forEach(addPlayer);
+  if(!current.some(function(p){return tagKey(p.tag)===wanted;}))
+   addPlayer({tag:playerTag,name:anchors.values().next().value.player_name||playerTag});
  }
- if(games[0]&&Array.isArray(games[0].ownPlayers))games[0].ownPlayers.forEach(addPlayer);
- if(!privateTeamId&&!current.some(function(p){return tagKey(p.tag)===wanted;}))
-  addPlayer({tag:playerTag,name:anchors.values().next().value.player_name||playerTag});
  current=current.slice(0,3).map(function(p){
   var s=playerStats[tagKey(p.tag)]||{games:[],wins:0,picks:0};
   return {tag:p.tag,name:p.name,matches:s.games.length,wins:s.wins,picks:s.picks};
@@ -150,7 +195,7 @@ function render(box,team,owner,rows,rosters){
   return '<article class="custom-team-type"><span>'+esc(x.name.toUpperCase())+'</span><strong>'+x.played.toLocaleString('pt-BR')+' partidas</strong><small>'+x.wins.toLocaleString('pt-BR')+' vitórias · '+(x.played?((x.wins/x.played)*100).toFixed(1):'0.0')+'% WR</small></article>';
  }).join('');
  var recent=st.games.slice(0,10).map(function(g){
-  var ownLogo=team.logo?'<img class="custom-team-battle-logo" src="'+esc(team.logo)+'" alt="'+esc(team.name||'Seu time')+'">':'<img class="custom-team-battle-logo" src="element/teams/unknow.png" alt="Seu time">';
+  var ownLogo=teamLogoMarkup(team.logo,team.name||'Seu time');
   var enemyLogo='<img class="custom-team-battle-logo" src="element/teams/'+esc(slug(g.enemyId))+'.png" alt="'+esc(g.enemyName)+'" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
   var when=g.ts?new Date(g.ts).toLocaleString('pt-BR'):g.date||'Data não informada';
   return '<article class="custom-team-battle"><div class="custom-team-battle-head"><div>'+ownLogo+'<span>'+esc(team.name||'Seu time')+'</span></div><b class="'+(g.won?'is-win':'is-loss')+'">'+(g.won?'VITÓRIA':'DERROTA')+'</b><div>'+enemyLogo+'<span>'+esc(g.enemyName)+'</span></div></div><p class="custom-team-battle-meta">'+modeImg(g.mode)+mapImg(g.map)+'<span>'+esc(g.mode)+' · '+esc(g.map)+' · '+esc(g.type)+' · '+esc(when)+'</span></p><div class="custom-team-battle-picks"><div>'+g.ownPicks.map(function(x){return brawlerImg(x);}).join('')+'</div><div>'+g.enemyPicks.map(function(x){return brawlerImg(x);}).join('')+'</div></div></article>';
@@ -162,6 +207,7 @@ function render(box,team,owner,rows,rosters){
  '<section class="custom-team-types"><h3>PARTIDAS POR TIPO</h3><div class="custom-team-type-grid">'+(typehtml||'<p>Sem dados por tipo.</p>')+'</div></section>'+
  '<div class="custom-team-analytics-grid"><section><h3>BRAWLERS MAIS UTILIZADOS</h3><div class="custom-team-brawlers">'+(bhtml||'<p>Sem picks.</p>')+'</div></section><section><h3>MODOS MAIS JOGADOS</h3>'+(mhtml||'<p>Sem dados.</p>')+'</section><section><h3>MAPAS MAIS JOGADOS</h3>'+(maphtml||'<p>Sem dados.</p>')+'</section></div>'+
  '<section class="custom-team-recent"><h3>10 PARTIDAS MAIS RECENTES</h3>'+(recent||'<p>Sem partidas registradas.</p>')+'</section>';
+ bindTeamLogoFallbacks(box);
 }
 function loadHistory(){
  return new Promise(function(resolve,reject){
