@@ -8,6 +8,8 @@
     const PLATFORM_KEY = "bscinfos_platform";
     const NAV_KEY = "bscinfos_nav_open";
     const VALID = ["pc", "tablet", "mobile"];
+    // URL /exec do Google Apps Script; será preenchida após a implantação.
+    const PRIVATE_REGISTRATION_URL = "";
 
     function detectPlatform() {
         const width = window.innerWidth || document.documentElement.clientWidth || 1200;
@@ -433,12 +435,6 @@
         teamList.setAttribute("aria-label", "Times criados por este usuário");
         statsSection.appendChild(teamList);
 
-        const exportPrivateTeamsButton = document.createElement("button");
-        exportPrivateTeamsButton.type = "button";
-        exportPrivateTeamsButton.className = "side-nav-link side-export-private-teams";
-        exportPrivateTeamsButton.textContent = "Exportar cadastro para o administrador";
-        exportPrivateTeamsButton.title = "Gera um arquivo com os times deste login para importar no painel ADMIN";
-        statsSection.appendChild(exportPrivateTeamsButton);
         nav.appendChild(statsSection);
 
         const TEAM_STORAGE_PREFIX = "bscinfos_custom_teams_";
@@ -515,37 +511,37 @@
             return saveTeamsForUser(getCurrentUsername(), teams);
         }
 
-        exportPrivateTeamsButton.addEventListener("click", function () {
-            const owner = getCurrentUsername().trim().toLowerCase();
-            const teams = readCreatedTeams().map(function (team, index) {
-                const roster = Array.isArray(team.roster) ? team.roster : [];
-                const anchor = String(team.playerTag || team.player_tag || "").trim().toUpperCase();
-                const teamId = String(team.privateId || team.id || "").trim();
-                return {
-                    id: teamId || ("PRV_" + slugPrivateId(owner) + "_" + slugPrivateId(team.abbreviation || team.name) + "_" +
-                        String(team.createdAt || index + 1).replace(/[^0-9]/g, "").slice(-14)),
-                    nome: String(team.name || team.nome || "Time privado"),
-                    owner: owner,
-                    regiao: String(team.region || team.regiao || "SA").toUpperCase(),
-                    anchor: anchor,
-                    roster: roster,
-                    sigla: String(team.abbreviation || ""),
-                    createdAt: String(team.createdAt || "")
-                };
-            });
-            if (!teams.length) {
-                alert("Este login ainda não criou nenhum time.");
-                return;
+        async function enviarCadastroPrivado(team, account, password) {
+            if (!PRIVATE_REGISTRATION_URL) {
+                throw new Error("A integração ainda não foi conectada. O administrador precisa publicar o Apps Script e configurar a URL.");
             }
-            const payload = { versao: 1, owner: owner, times: teams };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "bscinfos-times-privados-" + slugPrivateId(owner) + ".json";
-            link.click();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        });
+            const endpoint = String(PRIVATE_REGISTRATION_URL).trim();
+            if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(endpoint)) {
+                throw new Error("A URL do cadastro privado não parece ser um endereço /exec válido do Apps Script.");
+            }
+
+            const payload = {
+                action: "register",
+                account: account,
+                password: password,
+                id: String(team.privateId || ""),
+                nome: String(team.name || "").trim(),
+                sigla: String(team.abbreviation || "").trim(),
+                anchor: String(team.playerTag || "").trim().toUpperCase(),
+                regiao: String(team.region || "SA").toUpperCase(),
+                createdAt: String(team.createdAt || "")
+            };
+
+            // text/plain evita preflight CORS. A resposta é opaca por projeto;
+            // o site só confirma o envio, e o GitHub Actions confirma o processamento.
+            await fetch(endpoint, {
+                method: "POST",
+                mode: "no-cors",
+                redirect: "follow",
+                headers: { "Content-Type": "text/plain;charset=UTF-8" },
+                body: JSON.stringify(payload)
+            });
+        }
 
         function readVisibleTeamRecords() {
             const currentOwner = getCurrentUsername().trim().toLowerCase();
@@ -669,13 +665,14 @@
                     <section class="side-create-team-dialog" role="dialog" aria-modal="true" aria-labelledby="sideCreateTeamTitle">
                         <button type="button" class="side-create-team-close" aria-label="Fechar">×</button>
                         <h2 id="sideCreateTeamTitle">Criar time</h2>
-                        <p>Cadastre até 3 times neste login. O administrador também pode visualizar este cadastro.</p>
+                        <p>Cadastre até 3 times neste login. O cadastro será enviado ao leitor privado para o administrador acompanhar.</p>
                         <form class="side-create-team-form">
                             <label>Nome do time<input name="teamName" maxlength="50" required placeholder="Ex.: Titans01"></label>
                             <label>Logo do time<input name="teamLogo" type="file" accept="image/*" required></label>
                             <label>ID de 1 player<input name="playerTag" maxlength="30" required placeholder="Ex.: #ABC123"></label>
                             <label>Sigla do time<input name="teamAbbreviation" maxlength="10" required placeholder="Ex.: t01"></label>
                             <label>Região do time<select name="teamRegion"><option value="SA">SA</option><option value="NA">NA</option><option value="EMEA">EMEA</option><option value="EA">EA</option><option value="CN">CN</option></select></label>
+                            <label>Confirme a senha do login<input name="accountPassword" type="password" autocomplete="current-password" required placeholder="Senha da sua conta"></label>
                             <div class="side-create-team-error" role="alert"></div>
                             <button type="submit" class="side-create-team-submit">Salvar time</button>
                         </form>
@@ -698,9 +695,10 @@
                     const name = form.elements.teamName.value.trim();
                     const playerTag = form.elements.playerTag.value.trim().toUpperCase();
                     const abbreviation = form.elements.teamAbbreviation.value.trim();
+                    const accountPassword = form.elements.accountPassword.value;
                     const file = form.elements.teamLogo.files && form.elements.teamLogo.files[0];
-                    if (!name || !playerTag || !abbreviation || !file) {
-                        error.textContent = "Preencha todos os campos e escolha uma logo.";
+                    if (!name || !playerTag || !abbreviation || !accountPassword || !file) {
+                        error.textContent = "Preencha todos os campos, confirme a senha e escolha uma logo.";
                         return;
                     }
                     if (!file.type.startsWith("image/")) {
@@ -722,18 +720,30 @@
                             reader.onerror = reject;
                             reader.readAsDataURL(file);
                         });
+                        const account = getCurrentUsername().trim();
+                        if (typeof window.BSC_LOGIN !== "function" || !(await window.BSC_LOGIN(account, accountPassword))) {
+                            error.textContent = "A senha não confere com este login. Confira e tente novamente.";
+                            form.elements.accountPassword.value = "";
+                            form.elements.accountPassword.focus();
+                            return;
+                        }
+
                         const createdAt = new Date().toISOString();
-                        const owner = getCurrentUsername().trim().toLowerCase();
+                        const owner = account.toLowerCase();
                         const privateId = "PRV_" + slugPrivateId(owner) + "_" + slugPrivateId(abbreviation || name) + "_" +
                             createdAt.replace(/[^0-9]/g, "").slice(-14);
-                        current.push({
+                        const team = {
                             name, logo, playerTag, abbreviation, createdAt,
                             owner, privateId, region: String(form.elements.teamRegion.value || "SA").toUpperCase()
-                        });
+                        };
+
+                        await enviarCadastroPrivado(team, account, accountPassword);
+                        current.push(team);
                         if (saveCreatedTeams(current)) {
                             form.reset();
                             dialog.classList.remove("show");
                             updateCreatedTeams();
+                            alert("Time cadastrado! A solicitação foi enviada para a fila privada. O ADMIN verá o time após o próximo processamento do GitHub Actions.");
                         }
                     } catch (e) {
                         error.textContent = "Não foi possível ler a logo. Tente outro arquivo.";
