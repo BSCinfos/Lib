@@ -88,7 +88,7 @@ function collect(rows,playerTag,rosters,team,owner){
   var id=String(r&&r.id_partida||'').trim();if(!id||!anchors.has(id))return;
   if(!groups.has(id))groups.set(id,[]);groups.get(id).push(r);
  });
- var games=[],brawlers=Object.create(null),modes=Object.create(null),maps=Object.create(null),types=Object.create(null),playerStats=Object.create(null);
+ var games=[],brawlers=Object.create(null),modes=Object.create(null),maps=Object.create(null),types=Object.create(null),playerStats=Object.create(null),coPlayStats=Object.create(null);
  var wins=0,losses=0,picks=0,latest=0;
  groups.forEach(function(group,id){
   var anchor=anchors.get(id),teamId=privateTeamId||publicTeamId||String(anchor.id_time||'').trim();if(!teamId)return;
@@ -106,6 +106,21 @@ function collect(rows,playerTag,rosters,team,owner){
   var mode=String(anchor.modo||'Modo não informado'),map=String(anchor.mapa||'Mapa não informado');
   var date=String(anchor.data_adicao||''),ts=timestamp(date);if(ts>latest)latest=ts;
   var type=String(anchor.tipo||'Não informado'),ownPicks=[],enemyPicks=[],ownPlayers=[];
+
+  // Conta companheiros somente em partidas em que o jogador principal
+  // realmente esteve presente no próprio lado da partida.
+  if(privateTeamId&&ownTags.has(wanted)){
+   own.forEach(function(r){
+    var tag=String(r.player_tag||'').trim(),key=tagKey(tag);
+    if(!key||key===wanted)return;
+    var partner=coPlayStats[key]||(coPlayStats[key]={tag:tag,name:String(r.player_name||tag),games:[],lastTs:0});
+    if(partner.games.indexOf(id)<0)partner.games.push(id);
+    if(ts>=(partner.lastTs||0)){
+     if(r.player_name)partner.name=String(r.player_name);
+     partner.lastTs=ts;
+    }
+   });
+  }
   var playersSeen=Object.create(null);
   own.forEach(function(r){
    var tag=String(r.player_tag||'').trim(),key=tagKey(tag),name=String(r.player_name||tag||'Jogador não identificado');
@@ -156,10 +171,10 @@ function collect(rows,playerTag,rosters,team,owner){
   // ao lado do jogador principal em scrims/torneios 3v3 armazenados.
   // playerStats só recebe jogadores do próprio lado em partidas já filtradas;
   // games contém IDs únicos, portanto cada partida conta uma única vez.
-  var mostFrequentTeammates=Object.keys(playerStats).map(function(key){
-   return playerStats[key];
+  var mostFrequentTeammates=Object.keys(coPlayStats).map(function(key){
+   return coPlayStats[key];
   }).filter(function(player){
-   return tagKey(player.tag)!==mainKey && player.games && player.games.length>0;
+   return player.games && player.games.length>0;
   }).sort(function(a,b){
    return b.games.length-a.games.length ||
     (b.lastTs||0)-(a.lastTs||0) ||
