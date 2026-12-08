@@ -122,6 +122,7 @@ def importar() -> int:
             "anchor": anchor,
             "sigla": abbreviation,
             "createdAt": created_at,
+            "logo": str(item.get("logoUrl") or ""),
             "roster": [{"tag": anchor, "name": anchor}],
             "status_leitura": "AGUARDANDO PRIMEIRA LEITURA",
         })
