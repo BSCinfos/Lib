@@ -477,7 +477,39 @@
             return changed;
         }
 
-        function readTeamsForUser(username) {
+        let serverPrivateTeams = [];
+        let centralPrivateTeams = [];
+
+        function mergePrivateTeamLists() {
+            const lists = Array.prototype.slice.call(arguments);
+            const merged = [];
+            const positions = new Map();
+            lists.forEach(function (list) {
+                (Array.isArray(list) ? list : []).forEach(function (team) {
+                    if (!team || typeof team !== "object") return;
+                    const id = String(team.privateId || team.id || team.createdAt || "").trim();
+                    if (!id) return;
+                    if (!positions.has(id)) {
+                        positions.set(id, merged.length);
+                        merged.push(Object.assign({}, team));
+                        return;
+                    }
+                    const index = positions.get(id);
+                    const current = merged[index];
+                    Object.keys(team).forEach(function (key) {
+                        if ((current[key] === undefined || current[key] === null || current[key] === "") &&
+                            team[key] !== undefined && team[key] !== null && team[key] !== "") current[key] = team[key];
+                    });
+                    if (current.logo && /^data:image\\//i.test(current.logo) &&
+                        team.logo && !/^data:image\\//i.test(team.logo)) current.logo = team.logo;
+                    if ((!Array.isArray(current.roster) || !current.roster.length) &&
+                        Array.isArray(team.roster) && team.roster.length) current.roster = team.roster;
+                });
+            });
+            return merged;
+        }
+
+        function readLocalTeamsForUser(username) {
             const owner = String(username || getCurrentUsername()).trim().toLowerCase();
             try {
                 const parsed = JSON.parse(localStorage.getItem(getTeamStorageKey(owner)) || "[]");
@@ -490,6 +522,15 @@
                 if (changed) localStorage.setItem(getTeamStorageKey(owner), JSON.stringify(teams));
                 return teams;
             } catch (e) { return []; }
+        }
+
+        function readTeamsForUser(username) {
+            const owner = String(username || getCurrentUsername()).trim().toLowerCase();
+            return mergePrivateTeamLists(
+                serverPrivateTeams.filter(function (team) { return String(team.owner || "").toLowerCase() === owner; }),
+                centralPrivateTeams.filter(function (team) { return String(team.owner || "").toLowerCase() === owner; }),
+                readLocalTeamsForUser(owner)
+            ).slice(0, 3);
         }
 
         function readCreatedTeams() {
@@ -510,10 +551,42 @@
             return saveTeamsForUser(getCurrentUsername(), teams);
         }
 
-        // O registro central criptografado é a fonte global dos times aprovados.
-        // Só o login admin o consulta; os dados continuam criptografados no GitHub.
+        async function loadAccountPrivateTeams() {
+            if (typeof window.BSC_PRIVATE_API_REQUEST !== "function") return 0;
+            const result = await window.BSC_PRIVATE_API_REQUEST({ action: "list" });
+            if (!result || !Array.isArray(result.items)) throw new Error("O servidor não retornou uma lista válida de times.");
+            serverPrivateTeams = result.items.map(function (entry) {
+                const owner = String(entry.owner || "").trim().toLowerCase();
+                const id = String(entry.id || "").trim();
+                const anchor = String(entry.anchor || "").trim().toUpperCase();
+                if (!owner || !id) return null;
+                return {
+                    name: String(entry.nome || "Time privado"),
+                    logo: String(entry.logoUrl || ""),
+                    playerTag: anchor ? (anchor.charAt(0) === "#" ? anchor : "#" + anchor) : "",
+                    abbreviation: String(entry.sigla || ""),
+                    createdAt: String(entry.createdAt || ""),
+                    owner: owner,
+                    privateId: id,
+                    id: id,
+                    region: String(entry.regiao || "SA").toUpperCase(),
+                    roster: []
+                };
+            }).filter(Boolean);
+
+            const currentOwner = getCurrentUsername().trim().toLowerCase();
+            if (!isAdminLogin()) {
+                const own = serverPrivateTeams.filter(function (team) { return team.owner === currentOwner; });
+                const merged = mergePrivateTeamLists(own, readLocalTeamsForUser(currentOwner)).slice(0, 3);
+                // Guarda apenas os times do próprio login; nunca grava os cadastros de outros usuários no navegador.
+                try { localStorage.setItem(getTeamStorageKey(currentOwner), JSON.stringify(merged)); } catch (e) {}
+            }
+            return serverPrivateTeams.length;
+        }
+
+        // O registro criptografado contém roster e estado de leitura; somente o ADMIN o consulta.
         async function loadCentralPrivateTeams() {
-            if (!isAdminLogin()) return;
+            if (!isAdminLogin()) return 0;
             const encodedKey = window.BSC_DATA_KEY && window.BSC_DATA_KEY();
             if (!encodedKey || !window.crypto || !crypto.subtle) {
                 throw new Error("Entre novamente como admin para carregar os times privados.");
@@ -529,7 +602,7 @@
             }
 
             function bytesFromBase64(value) {
-                const binary = atob(String(value || "").replace(/\s/g, ""));
+                const binary = atob(String(value || "").replace(/\\s/g, ""));
                 const bytes = new Uint8Array(binary.length);
                 for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
                 return bytes;
@@ -552,42 +625,35 @@
                 throw new Error("O registro central não contém uma lista válida de times.");
             }
 
-            const byOwner = new Map();
-            registry.times.forEach(function (entry) {
+            centralPrivateTeams = registry.times.map(function (entry) {
                 const owner = String(entry && entry.owner || "").trim().toLowerCase();
                 const id = String(entry && (entry.id || entry.id_time) || "").trim();
                 const anchor = String(entry && (entry.anchor || entry.playerTag || entry.player_tag) || "").trim().toUpperCase();
-                if (!owner || !id || !anchor) return;
-                if (!byOwner.has(owner)) byOwner.set(owner, []);
-                const existing = readTeamsForUser(owner);
-                const previous = existing.find(function (team) {
+                if (!owner || !id) return null;
+                const previous = serverPrivateTeams.find(function (team) {
+                    return String(team.privateId || team.id || "") === id && team.owner === owner;
+                }) || readLocalTeamsForUser(owner).find(function (team) {
                     return String(team.privateId || team.id || "") === id;
                 }) || {};
-                byOwner.get(owner).push({
+                return {
                     name: String(entry.nome || entry.nome_time || previous.name || "Time privado"),
                     logo: String(entry.logo || entry.logoUrl || previous.logo || ""),
-                    playerTag: anchor.charAt(0) === "#" ? anchor : "#" + anchor,
+                    playerTag: anchor ? (anchor.charAt(0) === "#" ? anchor : "#" + anchor) : String(previous.playerTag || ""),
                     abbreviation: String(entry.sigla || entry.abbreviation || previous.abbreviation || ""),
                     createdAt: String(entry.createdAt || previous.createdAt || ""),
                     owner: owner,
                     privateId: id,
-                    region: String(entry.regiao || entry.region || "SA").toUpperCase(),
+                    id: id,
+                    region: String(entry.regiao || entry.region || previous.region || "SA").toUpperCase(),
                     roster: Array.isArray(entry.roster) ? entry.roster : (previous.roster || [])
-                });
-            });
-
-            // Espelha o registro central no armazenamento local do admin para que
-            // time.html e o leitor de estatísticas abram o mesmo cadastro por owner/ID.
-            byOwner.forEach(function (central, owner) {
-                const local = readTeamsForUser(owner);
-                const centralIds = new Set(central.map(function (team) { return team.privateId; }));
-                const merged = central.concat(local.filter(function (team) {
-                    return !centralIds.has(String(team.privateId || team.id || ""));
-                }));
-                saveTeamsForUser(owner, merged.slice(0, 3));
-            });
-            return registry.times.length;
+                };
+            }).filter(Boolean);
+            return centralPrivateTeams.length;
         }
+
+        window.BSC_LOAD_ACCOUNT_PRIVATE_TEAMS = loadAccountPrivateTeams;
+        window.BSC_LOAD_PRIVATE_TEAMS = loadCentralPrivateTeams;
+        window.BSC_GET_PRIVATE_TEAMS = function (owner) { return readTeamsForUser(owner); };
 
         async function enviarCadastroPrivado(team, account, password) {
             if (!PRIVATE_REGISTRATION_URL) {
@@ -629,24 +695,13 @@
                     return { owner: currentOwner, team: team, index: index };
                 });
             }
-            // A sincronização central popula o armazenamento do admin com os cadastros de todos os logins.
-            // Cada usuário continua podendo excluir apenas os próprios times.
-            const records = [];
-            const owners = new Set();
-            try {
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i) || "";
-                    if (key.indexOf(TEAM_STORAGE_PREFIX) !== 0) continue;
-                    const owner = key.slice(TEAM_STORAGE_PREFIX.length).trim().toLowerCase();
-                    if (owner) owners.add(owner);
-                }
-            } catch (e) {}
-            owners.forEach(function (owner) {
-                readTeamsForUser(owner).forEach(function (team, index) {
-                    records.push({ owner: owner, team: team, index: index });
-                });
-            });
-            return records.sort(function (a, b) {
+            // ADMIN usa a lista remota da planilha; o localStorage não define mais
+            // quais proprietários aparecem neste dispositivo.
+            const adminLocal = readLocalTeamsForUser(currentOwner);
+            const all = mergePrivateTeamLists(serverPrivateTeams, centralPrivateTeams, adminLocal);
+            return all.map(function (team, index) {
+                return { owner: String(team.owner || "").trim().toLowerCase(), team: team, index: index };
+            }).filter(function (record) { return !!record.owner; }).sort(function (a, b) {
                 const byOwner = a.owner.localeCompare(b.owner, "pt-BR");
                 return byOwner || String(a.team && a.team.name || "").localeCompare(String(b.team && b.team.name || ""), "pt-BR");
             });
@@ -681,12 +736,13 @@
                 const openTeamPage = function () {
                     const params = new URLSearchParams();
                     params.set("owner", record.owner);
+                    params.set("team", String(team.privateId || team.id || ""));
                     if (team.createdAt) params.set("createdAt", team.createdAt);
                     else params.set("index", String(record.index));
                     window.location.href = "time.html?" + params.toString();
                 };
                 item.addEventListener("click", function (event) {
-                    if (event.target.closest(".side-created-team-remove, .side-created-team-sync-logo")) return;
+                    if (event.target.closest(".side-created-team-remove")) return;
                     openTeamPage();
                 });
                 item.addEventListener("keydown", function (event) {
@@ -715,30 +771,6 @@
                 }
                 const canManage = record.owner === getCurrentUsername().trim().toLowerCase();
                 if (canManage) {
-                    if (team.logo && /^data:image\//i.test(team.logo)) {
-                        const syncLogo = document.createElement("button");
-                        syncLogo.type = "button";
-                        syncLogo.className = "side-created-team-sync-logo";
-                        syncLogo.textContent = "Sincronizar logo";
-                        syncLogo.title = "Enviar a logo deste time para que o ADMIN também possa vê-la";
-                        syncLogo.style.cssText = "display:block;margin-top:5px;padding:4px 8px;border:1px solid #7650a8;border-radius:6px;background:transparent;color:#c9a7ff;font-size:10px;cursor:pointer;";
-                        syncLogo.addEventListener("click", async function (event) {
-                            event.stopPropagation();
-                            const password = window.prompt("Confirme sua senha para sincronizar a logo deste time:");
-                            if (!password) return;
-                            if (typeof window.BSC_LOGIN !== "function" || !(await window.BSC_LOGIN(record.owner, password))) {
-                                alert("A senha não confere. A logo não foi enviada.");
-                                return;
-                            }
-                            try {
-                                await enviarCadastroPrivado(team, record.owner, password);
-                                alert("Logo enviada. O GitHub Actions irá atualizar o cadastro central; depois atualize o painel ADMIN.");
-                            } catch (error) {
-                                alert(error && error.message ? error.message : "Não foi possível enviar a logo.");
-                            }
-                        });
-                        info.appendChild(syncLogo);
-                    }
                     const remove = document.createElement("button");
                     remove.type = "button";
                     remove.className = "side-created-team-remove";
@@ -867,18 +899,21 @@
 
         createTeamButton.addEventListener("click", openCreateTeamDialog);
         updateCreatedTeams();
-        if (isAdminLogin()) {
-            loadCentralPrivateTeams().then(function (count) {
+
+        // Carrega os cadastros do servidor em qualquer dispositivo, vinculados ao login.
+        if (typeof window.BSC_PRIVATE_API_REQUEST === "function") {
+            loadAccountPrivateTeams().then(function () {
                 updateCreatedTeams();
-                if (count === 0 && !readVisibleTeamRecords().length) {
-                    teamList.querySelector(".side-created-team-empty").textContent = "Nenhum time cadastrado no registro central.";
-                }
             }).catch(function (error) {
-                console.error("[BSC PRIVADOS] Falha ao carregar times centrais:", error);
-                const note = document.createElement("div");
-                note.className = "side-created-team-empty";
-                note.textContent = "Não foi possível atualizar a lista central. Abra ADMIN e atualize os dados privados.";
-                teamList.appendChild(note);
+                console.warn("[BSC PRIVADOS] Não foi possível carregar os times desta conta:", error);
+            });
+        }
+        if (isAdminLogin()) {
+            loadCentralPrivateTeams().then(function () {
+                updateCreatedTeams();
+            }).catch(function (error) {
+                console.error("[BSC PRIVADOS] Falha ao carregar detalhes centrais:", error);
+                updateCreatedTeams();
             });
         }
 
