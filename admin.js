@@ -149,6 +149,7 @@
   var PRIVATE_PREFIX = 'bscinfos_custom_teams_';
   var privateRegistry = { versao: 1, times: [] };
   var privateHistory = [];
+  var importedPrivateTeams = [];
   var privateBusy = false;
 
   function privateTag(value) {
@@ -283,7 +284,7 @@
   function renderPrivateTeams() {
     var body = $('adm-private-list');
     if (!body) return;
-    var teams = mergePrivateTeams(readLocalPrivateTeams(), privateRegistry.times || []);
+    var teams = mergePrivateTeams(readLocalPrivateTeams().concat(importedPrivateTeams), privateRegistry.times || []);
     body.replaceChildren();
     if (!teams.length) {
       var emptyRow = d.createElement('tr'), emptyCell = d.createElement('td');
@@ -370,6 +371,59 @@
     });
     if (duplicate.length) throw new Error('Há tags vinculadas a mais de um time privado. Corrija antes de publicar: ' + Array.from(new Set(duplicate)).join(', '));
   }
+  function importPrivateTeamFile() {
+    var input = $('adm-private-file'), file = input && input.files && input.files[0];
+    if (!file) {
+      privateStatus('Escolha o arquivo JSON exportado pelo login proprietário.', 'erro');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () { privateStatus('Não foi possível ler o arquivo selecionado.', 'erro'); };
+    reader.onload = function () {
+      try {
+        var payload = JSON.parse(String(reader.result || ''));
+        var list = Array.isArray(payload) ? payload : (payload.times || payload.teams);
+        if (!Array.isArray(list) || !list.length) throw new Error('O arquivo não contém uma lista de times.');
+        var payloadOwner = String(payload.owner || payload.proprietario || '').trim().toLowerCase();
+        var incoming = list.map(function (team, index) {
+          var owner = String(team.owner || payloadOwner || '').trim().toLowerCase();
+          var anchor = privateTag(team.anchor || team.playerTag || team.player_tag);
+          if (!owner) throw new Error('Um time está sem o login proprietário. Exporte novamente pela conta que o criou.');
+          if (!anchor && !(Array.isArray(team.roster) && team.roster.length)) {
+            throw new Error('O time "' + String(team.nome || team.name || index + 1) + '" não tem ID de jogador nem roster.');
+          }
+          var createdAt = String(team.createdAt || team.criadoEm || new Date(0).toISOString());
+          var normalized = {
+            id: String(team.id || team.privateId || team.id_time || '').trim(),
+            nome: String(team.nome || team.name || 'Time privado').trim(),
+            owner: owner,
+            regiao: String(team.regiao || team.region || 'SA').toUpperCase(),
+            anchor: anchor,
+            roster: Array.isArray(team.roster) ? team.roster : (Array.isArray(team.jogadores) ? team.jogadores : []),
+            sigla: String(team.sigla || team.abbreviation || ''),
+            createdAt: createdAt
+          };
+          if (!normalized.id) normalized.id = privateTeamId({
+            createdAt: createdAt,
+            abbreviation: normalized.sigla,
+            name: normalized.nome
+          }, owner, index);
+          if (!normalized.roster.length && anchor) normalized.roster = [{ tag: anchor, name: anchor }];
+          return normalized;
+        });
+        var candidate = mergePrivateTeams(readLocalPrivateTeams().concat(importedPrivateTeams).concat(incoming), privateRegistry.times || []);
+        validatePrivateRegistry(candidate);
+        importedPrivateTeams = mergePrivateTeams(incoming, importedPrivateTeams);
+        renderPrivateTeams();
+        privateStatus(incoming.length + ' time(s) importado(s) para esta sessão. Clique em “Publicar cadastro de times privados” para gravar no registro central.', 'ok');
+        input.value = '';
+      } catch (error) {
+        privateStatus(error && error.message || 'Arquivo de times inválido.', 'erro');
+      }
+    };
+    reader.readAsText(file);
+  }
+
   function syncPrivateTeams() {
     if (privateBusy) return;
     var button = $('adm-private-sync');
@@ -378,7 +432,7 @@
     privateStatus('Validando cadastros e publicando o registro central…');
     var branch = $('adm-branch').value.trim() || 'main';
     fetchPrivateRegistry(branch).then(function (remote) {
-      var teams = mergePrivateTeams(readLocalPrivateTeams(), remote.registry.times || []);
+      var teams = mergePrivateTeams(readLocalPrivateTeams().concat(importedPrivateTeams), remote.registry.times || []);
       validatePrivateRegistry(teams);
       var registry = { versao: Math.max(1, Number(remote.registry.versao) || 1), times: teams };
       var body = JSON.stringify(registry, null, 2) + '\n';
@@ -432,6 +486,7 @@
     $('adm-bot').addEventListener('click', rodarBot);
     if ($('adm-private-refresh')) $('adm-private-refresh').addEventListener('click', refreshPrivateAdminData);
     if ($('adm-private-sync')) $('adm-private-sync').addEventListener('click', syncPrivateTeams);
+    if ($('adm-private-import')) $('adm-private-import').addEventListener('click', importPrivateTeamFile);
     $('adm-branch').addEventListener('change', refreshPrivateAdminData);
     w.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
     lerNomes().then(function () {
