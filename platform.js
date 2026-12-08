@@ -930,6 +930,12 @@
                 updateCreatedTeams();
             }).catch(function (error) {
                 console.warn("[BSC PRIVADOS] Não foi possível carregar os times desta conta:", error);
+                const note = document.createElement("div");
+                note.className = "side-created-team-empty";
+                note.textContent = /sess[aã]o privada/i.test(String(error && error.message || ""))
+                    ? "Saia e entre novamente nesta conta para ativar a sincronização entre dispositivos."
+                    : "Não foi possível consultar os times salvos na conta. Tente atualizar a página.";
+                teamList.appendChild(note);
             });
         }
         if (isAdminLogin()) {
