@@ -432,6 +432,13 @@
         teamList.className = "side-created-teams";
         teamList.setAttribute("aria-label", "Times criados por este usuário");
         statsSection.appendChild(teamList);
+
+        const exportPrivateTeamsButton = document.createElement("button");
+        exportPrivateTeamsButton.type = "button";
+        exportPrivateTeamsButton.className = "side-nav-link side-export-private-teams";
+        exportPrivateTeamsButton.textContent = "Exportar cadastro para o administrador";
+        exportPrivateTeamsButton.title = "Gera um arquivo com os times deste login para importar no painel ADMIN";
+        statsSection.appendChild(exportPrivateTeamsButton);
         nav.appendChild(statsSection);
 
         const TEAM_STORAGE_PREFIX = "bscinfos_custom_teams_";
@@ -507,6 +514,38 @@
         function saveCreatedTeams(teams) {
             return saveTeamsForUser(getCurrentUsername(), teams);
         }
+
+        exportPrivateTeamsButton.addEventListener("click", function () {
+            const owner = getCurrentUsername().trim().toLowerCase();
+            const teams = readCreatedTeams().map(function (team, index) {
+                const roster = Array.isArray(team.roster) ? team.roster : [];
+                const anchor = String(team.playerTag || team.player_tag || "").trim().toUpperCase();
+                const teamId = String(team.privateId || team.id || "").trim();
+                return {
+                    id: teamId || ("PRV_" + slugPrivateId(owner) + "_" + slugPrivateId(team.abbreviation || team.name) + "_" +
+                        String(team.createdAt || index + 1).replace(/[^0-9]/g, "").slice(-14)),
+                    nome: String(team.name || team.nome || "Time privado"),
+                    owner: owner,
+                    regiao: String(team.region || team.regiao || "SA").toUpperCase(),
+                    anchor: anchor,
+                    roster: roster,
+                    sigla: String(team.abbreviation || ""),
+                    createdAt: String(team.createdAt || "")
+                };
+            });
+            if (!teams.length) {
+                alert("Este login ainda não criou nenhum time.");
+                return;
+            }
+            const payload = { versao: 1, owner: owner, times: teams };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "bscinfos-times-privados-" + slugPrivateId(owner) + ".json";
+            link.click();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        });
 
         function readVisibleTeamRecords() {
             const currentOwner = getCurrentUsername().trim().toLowerCase();
