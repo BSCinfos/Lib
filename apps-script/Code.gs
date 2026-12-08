@@ -31,8 +31,9 @@ function configurarSistema() {
     ensureLogoColumn_(sheet);
   }
 
-  // Executar esta função uma vez também solicita a autorização do UrlFetchApp,
-  // necessária depois quando o Web App verificar logins em users.js.
+  // Solicita antecipadamente as permissões de rede, planilha e Drive.
+  // O Drive é usado para guardar logos privadas com link de visualização.
+  DriveApp.getRootFolder().getId();
   const usersCheck = UrlFetchApp.fetch(USERS_URL, { muteHttpExceptions: true });
   if (usersCheck.getResponseCode() !== 200) {
     throw new Error("Não foi possível acessar users.js para validar as contas.");
@@ -244,14 +245,17 @@ function doPost(e) {
         const existingTag = normalizeTag_(row[4]);
         if (existingId === team.id) {
           if (existingOwner === owner) {
+            let logoUrl = String(row[10] || "");
             if (team.logoData) {
-              const logoUrl = saveTeamLogo_(team.logoData, team.id);
+              logoUrl = saveTeamLogo_(team.logoData, team.id);
               ensureLogoColumn_(sheet);
               sheet.getRange(i + 1, 11).setValue(logoUrl);
               sheet.getRange(i + 1, 8).setValue("PENDENTE");
               sheet.getRange(i + 1, 10).setValue("");
             }
-            return outputJson({ ok: true, duplicate: true, logoUpdated: !!team.logoData });
+            return outputFrameMessage_({
+              ok: true, duplicate: true, logoUpdated: !!team.logoData, logoUrl: logoUrl
+            }, data.nonce);
           }
           throw new Error("Esse identificador de cadastro já está em uso.");
         }
@@ -270,11 +274,14 @@ function doPost(e) {
     } finally {
       lock.releaseLock();
     }
-    return outputJson({ ok: true, status: "PENDENTE" });
+    return outputFrameMessage_({
+      ok: true, status: "PENDENTE", logoUrl: logoUrl
+    }, data.nonce);
   } catch (err) {
     // Não registrar o payload nem a senha nos logs.
     const error = String(err && err.message || err);
-    if (data && (data.action === "auth" || data.action === "list" || data.action === "logoUpdate")) {
+    if (data && (data.action === "auth" || data.action === "list" ||
+        data.action === "logoUpdate" || data.action === "register")) {
       return outputFrameMessage_({ ok: false, error: error }, data.nonce);
     }
     return outputJson({ ok: false, error: error });
