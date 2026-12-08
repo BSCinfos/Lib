@@ -50,14 +50,20 @@ function configurarSistema() {
   return spreadsheet.getUrl();
 }
 
-function doGet(e) {
-  try {
-    const p = (e && e.parameter) || {};
-    const mode = String(p.mode || "health");
-    if (mode === "health") return outputJson({ ok: true, service: "BSCinfos private teams" });
-    requireFeedToken_(p.token);
+function doGet() {
+  return outputJson({ ok: true, service: "BSCinfos private teams" });
+}
 
-    if (mode === "pending") {
+function doPost(e) {
+  try {
+    const raw = e && e.postData && e.postData.contents;
+    if (!raw || raw.length > 12000) throw new Error("Cadastro vazio ou muito grande.");
+    const data = JSON.parse(raw);
+    const action = String(data.action || "");
+
+    // A fila é consultada pelo GitHub Actions com o segredo no corpo, nunca na URL.
+    if (action === "pending") {
+      requireFeedToken_(data.token);
       const values = getSheet_().getDataRange().getValues();
       const items = [];
       for (let i = 1; i < values.length; i++) {
@@ -75,23 +81,12 @@ function doGet(e) {
       }
       return outputJson({ ok: true, items: items });
     }
-
-    if (mode === "ack") {
-      const ids = String(p.ids || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (action === "ack") {
+      requireFeedToken_(data.token);
+      const ids = Array.isArray(data.ids) ? data.ids.map(String) : [];
       return outputJson({ ok: true, acked: acknowledge_(ids) });
     }
-    return outputJson({ ok: false, error: "Ação desconhecida." });
-  } catch (err) {
-    return outputJson({ ok: false, error: String(err && err.message || err) });
-  }
-}
-
-function doPost(e) {
-  try {
-    const raw = e && e.postData && e.postData.contents;
-    if (!raw || raw.length > 12000) throw new Error("Cadastro vazio ou muito grande.");
-    const data = JSON.parse(raw);
-    if (String(data.action || "") !== "register") throw new Error("Ação inválida.");
+    if (action !== "register") throw new Error("Ação inválida.");
 
     const account = String(data.account || "").trim();
     const password = String(data.password || "");
