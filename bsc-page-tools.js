@@ -251,28 +251,32 @@ function brawlerCharts(force){
    var mainOwn=String(ex.targetBrawler||name||'').trim(),mainEnemy=String(ex.counterBrawler||item.name||'').trim();
    var ownPicks=Array.isArray(ex.ownPicks)&&ex.ownPicks.length?ex.ownPicks:(Array.isArray(ex.teamPicks)?ex.teamPicks:[]);
    var enemyPicks=Array.isArray(ex.enemyPicks)&&ex.enemyPicks.length?ex.enemyPicks:(Array.isArray(ex.opponentPicks)?ex.opponentPicks:[]);
+   var brawlerKey=function(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
    var otherPicks=function(list,primary){
     var seen={},result=[];
     (Array.isArray(list)?list:[]).forEach(function(value){
-     var label=String(value||'').trim(),key=keyNorm(label);
-     if(!label||!key||key===keyNorm(primary)||seen[key])return;
+     var label=String(value||'').trim(),key=brawlerKey(label);
+     if(!label||!key||key===brawlerKey(primary)||seen[key])return;
      seen[key]=1;result.push(label);
     });
     return result.slice(0,2);
    };
-   var cluster=function(primary,picks,sideClass){
-    var extras=otherPicks(picks,primary);
+   var cluster=function(primary,picks,sideClass,explicitExtras){
+    var extras=Array.isArray(explicitExtras)?explicitExtras.slice(0,2):otherPicks(picks,primary);
+    if(!extras.length)extras=otherPicks(picks,primary);
     var extraIcons=extras.map(function(value,index){
-     return '<span class="bsc-brawler-extra-pin" data-extra-brawler="'+esc(value)+'">'+pin(value,'teammate')+'</span>';
+     return pin(value,'teammate').replace('data-pick-role="teammate"','data-pick-role="teammate" data-teammate-index="'+index+'"');
     }).join('');
     var mainPin=pin(primary,'primary');
     return '<span class="bsc-brawler-icon-cluster '+sideClass+'" data-extra-count="'+extras.length+'">'+
      (sideClass==='is-left'?'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>'+mainPin:
       mainPin+'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>')+'</span>';
    };
+   var ownTeammates=Array.isArray(ex.ownTeammatePicks)?ex.ownTeammatePicks:null;
+   var enemyTeammates=Array.isArray(ex.enemyTeammatePicks)?ex.enemyTeammatePicks:null;
    var mode=modeIcon(ex.mode);
-   var versus='<div class="bsc-brawler-example-vs"><small class="bsc-brawler-example-series">GAMES '+Number(ex.seriesGames||ex.seriesSets||1)+' · SÉRIE '+esc(ex.seriesScore||'PLACAR INDISPONÍVEL')+'</small><div class="bsc-brawler-example-versus-icons">'+cluster(mainOwn,ownPicks,'is-left')+'<b>VS</b>'+cluster(mainEnemy,enemyPicks,'is-right')+'</div><small class="bsc-brawler-example-date">'+esc(ex.date||'Data indisponível')+'</small></div>';
-   return '<article class="bsc-brawler-example"><header class="bsc-brawler-example-meta"><span>'+mode+esc(ex.mode||'Modo não informado')+'</span><span>'+mapIcon(ex.map)+esc(ex.map||'Mapa não informado')+'</span><b class="'+(ex.result==='Vitória'?'is-win':'is-loss')+'">'+esc(ex.result||'Resultado indisponível')+'</b></header><div class="bsc-brawler-example-sides">'+side(ex.team,ex.teamId,ex.teamPlayers)+versus+side(ex.opponent,ex.opponentId,ex.opponentPlayers)+'</div></article>';
+   var versus='<div class="bsc-brawler-example-vs"><small class="bsc-brawler-example-series">GAMES '+Number(ex.seriesGames||ex.seriesSets||1)+' · SÉRIE '+esc(ex.seriesScore||'PLACAR INDISPONÍVEL')+'</small><div class="bsc-brawler-example-versus-icons">'+cluster(mainOwn,ownPicks,'is-left',ownTeammates)+'<b>VS</b>'+cluster(mainEnemy,enemyPicks,'is-right',enemyTeammates)+'</div><small class="bsc-brawler-example-date">'+esc(ex.date||'Data indisponível')+'</small></div>';
+   return '<article class="bsc-brawler-example"><header class="bsc-brawler-example-meta"><span class="bsc-brawler-example-mode-label">'+mode+esc(ex.mode||'Modo não informado')+'</span><span>'+mapIcon(ex.map)+esc(ex.map||'Mapa não informado')+'</span><b class="'+(ex.result==='Vitória'?'is-win':'is-loss')+'">'+esc(ex.result||'Resultado indisponível')+'</b></header><div class="bsc-brawler-example-sides">'+side(ex.team,ex.teamId,ex.teamPlayers)+versus+side(ex.opponent,ex.opponentId,ex.opponentPlayers)+'</div></article>';
   }).join('')||'<span>Sem exemplos disponíveis.</span>';
  }
  function counterTable(title,items,positive){
