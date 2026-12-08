@@ -137,7 +137,7 @@
     if (cachePrivado) return cachePrivado;
     cachePrivado = versaoAtualDados().then(function (versao) {
       return fetch(ARQUIVO_PRIVADO + '?v=' + versao, { cache: 'force-cache' }).then(function (r) {
-        if (r.status === 404) return 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time\\n';
+        if (r.status === 404) return 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time\n';
         if (!r.ok) throw new Error('histórico privado criptografado: HTTP ' + r.status);
         return r.arrayBuffer().then(decifrar);
       });
