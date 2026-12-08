@@ -29,17 +29,25 @@ function rosterFor(rosters,playerTag){
  var raw=String(playerTag||'').trim().toUpperCase();
  return rosters[raw]||rosters['#'+tagKey(raw)]||rosters[tagKey(raw)]||null;
 }
-function collect(rows,playerTag,rosters){
- var wanted=tagKey(playerTag),entry=rosterFor(rosters,playerTag),wantedPlayers=new Set([wanted]);
- // Quando o ID pertence a um roster público, inclui também os dois companheiros
- // cadastrados no rosters.json, mas somente partidas do mesmo id_time.
+function collect(rows,playerTag,rosters,team,owner){
+ var privateTeamId=String(team&&team.privateId||team&&team.id||'').trim();
+ var privateOwner=String(owner||team&&team.owner||'').trim().toLowerCase();
+ var wanted=tagKey(playerTag),entry=privateTeamId?null:rosterFor(rosters,playerTag),wantedPlayers=new Set([wanted]);
+ // Times públicos usam o roster.json. Times privados usam somente as linhas
+ // que o leitor reservado marcou para este proprietário e ID.
  (Array.isArray(entry&&entry.jogadores)?entry.jogadores:[]).forEach(function(p){
   var key=tagKey(p&&p.tag);if(key)wantedPlayers.add(key);
  });
  var publicTeamId=String(entry&&entry.id_time||'').trim(),anchors=new Map(),groups=new Map();
  (rows||[]).forEach(function(r){
-  if(!r||!wantedPlayers.has(tagKey(r.player_tag)))return;
-  if(publicTeamId&&String(r.id_time||'').trim()!==publicTeamId)return;
+  if(!r)return;
+  if(privateTeamId){
+   if(String(r.owner_time||'').trim().toLowerCase()!==privateOwner)return;
+   if(String(r.id_time||'').trim()!==privateTeamId)return;
+  }else{
+   if(!wantedPlayers.has(tagKey(r.player_tag)))return;
+   if(publicTeamId&&String(r.id_time||'').trim()!==publicTeamId)return;
+  }
   var id=String(r.id_partida||'').trim();if(id&&!anchors.has(id))anchors.set(id,r);
  });
  if(!anchors.size)return null;
@@ -50,7 +58,7 @@ function collect(rows,playerTag,rosters){
  var games=[],brawlers=Object.create(null),modes=Object.create(null),maps=Object.create(null),types=Object.create(null),playerStats=Object.create(null);
  var wins=0,losses=0,picks=0,latest=0;
  groups.forEach(function(group,id){
-  var anchor=anchors.get(id),teamId=publicTeamId||String(anchor.id_time||'').trim();if(!teamId)return;
+  var anchor=anchors.get(id),teamId=privateTeamId||publicTeamId||String(anchor.id_time||'').trim();if(!teamId)return;
   var own=group.filter(function(r){return String(r.id_time||'').trim()===teamId;});
   if(!own.length)return;
   var enemy=group.filter(function(r){return String(r.id_time||'').trim()!==teamId;}),won=isWin(anchor.win);
@@ -86,7 +94,7 @@ function collect(rows,playerTag,rosters){
  });
  if(!games.length)return null;
  games.sort(function(a,b){return b.ts-a.ts;});
- var entry=rosterFor(rosters,playerTag),current=[];
+ var current=[];
  function addPlayer(p){
   if(!p)return;
   var tag=String(p.tag||'').trim(),key=tagKey(tag);
@@ -98,7 +106,8 @@ function collect(rows,playerTag,rosters){
   (Array.isArray(entry.jogadores)?entry.jogadores:[]).forEach(addPlayer);
  }
  if(games[0]&&Array.isArray(games[0].ownPlayers))games[0].ownPlayers.forEach(addPlayer);
- if(!current.some(function(p){return tagKey(p.tag)===wanted;}))addPlayer({tag:playerTag,name:anchors.values().next().value.player_name||playerTag});
+ if(!privateTeamId&&!current.some(function(p){return tagKey(p.tag)===wanted;}))
+  addPlayer({tag:playerTag,name:anchors.values().next().value.player_name||playerTag});
  current=current.slice(0,3).map(function(p){
   var s=playerStats[tagKey(p.tag)]||{games:[],wins:0,picks:0};
   return {tag:p.tag,name:p.name,matches:s.games.length,wins:s.wins,picks:s.picks};
@@ -114,7 +123,7 @@ function collect(rows,playerTag,rosters){
 function render(box,team,owner,rows,rosters){
  var active=String(typeof w.BSC_USER==='function'?(w.BSC_USER()||''):'').trim().toLowerCase();
  if(active!==owner&&active!=='admin'){empty(box,'Acesso restrito: somente o proprietário deste time ou o administrador pode visualizar seus dados.');return;}
- var st=collect(rows,team.playerTag,rosters);
+ var st=collect(rows,team.playerTag,rosters,team,owner);
  if(!st){empty(box,'Este ID ainda não aparece no histórico publicado pelo gerador. O perfil será preenchido assim que o gerador registrar partidas para esse ID.');return;}
  var total=st.wins+st.losses,wr=total?(st.wins/total*100).toFixed(1):'0.0';
  var topMode=st.modes[0],topMap=st.maps[0];
@@ -153,7 +162,13 @@ function render(box,team,owner,rows,rosters){
 }
 function loadHistory(){
  return new Promise(function(resolve,reject){
-  w.BSC_DADOS.papaHistorico({header:true,skipEmptyLines:true,complete:function(r){resolve(r&&Array.isArray(r.data)?r.data:[]);},error:function(e){reject(e||new Error('Falha ao ler o histórico'));}});
+  w.BSC_DADOS.papaHistorico({header:true,skipEmptyLines:true,complete:function(r){resolve(r&&Array.isArray(r.data)?r.data:[]);},error:function(e){reject(e||new Error('Falha ao ler o histórico público'));}});
+ });
+}
+function loadPrivateHistory(){
+ return new Promise(function(resolve,reject){
+  if(!w.BSC_DADOS||typeof w.BSC_DADOS.papaHistoricoPrivado!=='function'){resolve([]);return;}
+  w.BSC_DADOS.papaHistoricoPrivado({header:true,skipEmptyLines:true,complete:function(r){resolve(r&&Array.isArray(r.data)?r.data:[]);},error:function(e){reject(e||new Error('Falha ao ler o histórico privado'));}});
  });
 }
 function loadRosters(){
@@ -169,7 +184,12 @@ function start(){
  if(!Array.isArray(stored)||!stored.some(function(x){return x&&x.createdAt===team.createdAt&&x.playerTag===team.playerTag;})){empty(box,'O cadastro deste time não foi localizado na conta proprietária.');return;}
  if(!w.BSC_DADOS||typeof w.BSC_DADOS.papaHistorico!=='function'){empty(box,'O leitor do histórico protegido não foi carregado.');return;}
  box.innerHTML='<div class="custom-team-loading">Lendo o histórico do gerador e o roster atualizado…</div>';
- Promise.all([loadHistory(),loadRosters()]).then(function(result){render(box,team,owner,result[0],result[1]);}).catch(function(){empty(box,'Não foi possível ler o histórico automático. Confira sua sessão e tente novamente.');});
+ Promise.all([loadHistory(),loadPrivateHistory(),loadRosters()]).then(function(result){
+  var rows=(result[0]||[]).concat(result[1]||[]);
+  render(box,team,owner,rows,result[2]);
+ }).catch(function(error){
+  empty(box,'Não foi possível ler os históricos público e privado. Confira sua sessão e tente novamente.'+(error&&error.message?' ('+error.message+')':''));
+ });
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(window,document);
