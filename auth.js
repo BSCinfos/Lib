@@ -112,11 +112,11 @@
                 // O HtmlService pode responder por um iframe sandboxed do Google.
                 // O nonce aleatório autentica a resposta mesmo quando event.source
                 // não é o WindowProxy do iframe externo.
-                var trustedOrigin = event.origin === 'null' ||
-                    event.origin === 'https://script.google.com' ||
-                    /(^|\\.)googleusercontent\\.com$/i.test((function () {
-                        try { return new URL(event.origin).hostname; } catch (e) { return ''; }
-                    })());
+                var trustedOrigin = event.origin === 'null' || event.origin === 'https://script.google.com';
+                try {
+                    var originHost = new URL(event.origin).hostname.toLowerCase();
+                    trustedOrigin = trustedOrigin || originHost === 'googleusercontent.com' || originHost.endsWith('.googleusercontent.com');
+                } catch (e) {}
                 if (event.source !== frame.contentWindow && !trustedOrigin) return;
                 var result = message.payload || {};
                 if (!result.ok) finish(new Error(result.error || 'Falha ao consultar os times da conta.'));
