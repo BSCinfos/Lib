@@ -262,8 +262,14 @@ function brawlerCharts(force){
     return result.slice(0,2);
    };
    var cluster=function(primary,picks,sideClass,explicitExtras){
-    var extras=Array.isArray(explicitExtras)?explicitExtras.slice(0,2):otherPicks(picks,primary);
-    if(!extras.length)extras=otherPicks(picks,primary);
+    var extras=[],usedExtras={};
+    [Array.isArray(explicitExtras)?explicitExtras:[],otherPicks(picks,primary)].forEach(function(list){
+     list.forEach(function(value){
+      var label=String(value||'').trim(),key=brawlerKey(label);
+      if(!label||!key||key===brawlerKey(primary)||usedExtras[key]||extras.length>=2)return;
+      usedExtras[key]=1;extras.push(label);
+     });
+    });
     var extraIcons=extras.map(function(value,index){
      return pin(value,'teammate').replace('data-pick-role="teammate"','data-pick-role="teammate" data-teammate-index="'+index+'"');
     }).join('');
