@@ -92,7 +92,16 @@ def carregar_times_privados():
                 tags[tag] = novo
                 if tag not in time_tags:
                     time_tags.append(tag)
-        times.append({"id": time_id, "nome": nome, "owner": owner, "regiao": regiao, "anchor": anchor, "tags": time_tags})
+        times.append({
+            "id": time_id,
+            "nome": nome,
+            "owner": owner,
+            "regiao": regiao,
+            "anchor": anchor,
+            "sigla": str(time_info.get("sigla") or time_info.get("abbreviation") or "").strip().upper(),
+            "roster": roster if isinstance(roster, list) else [],
+            "tags": time_tags,
+        })
     print(f"[PRIVADOS] {len(times)} time(s), {len(tags)} jogador(es) carregados.")
     return tags, times
 
@@ -968,6 +977,7 @@ def minerar_dados(forcar=False):
                 resp, origem, erro = buscar_battlelog(tag_url, headers_api)
         if resp is None:
             stats['falhas_conexao'] += 1
+            stats_jogadores[tag_busca]['erros'] += 1
             if stats['falhas_conexao'] <= 8:
                 print(f"  [FALHA] {tag_busca}: {erro}")
             continue
@@ -1398,7 +1408,64 @@ def minerar_dados(forcar=False):
             f"Erros: {dados['erros']}"
         )
     print("===========================================")
-    print("==============================================\n")
+    print("==============================================\\n")
+
+    # Registro estruturado para a etapa "Rodando Dados Privados" do GitHub Actions.
+    # Os contadores vêm da mesma consulta feita pelo gerador, sem repetir chamadas à API.
+    relatorio_privado = []
+    for time_info in times_privados:
+        anchor = str(time_info.get("anchor") or "").strip().upper()
+        if anchor and not anchor.startswith("#"):
+            anchor = "#" + anchor
+        jogador_stats = stats_jogadores.get(anchor, {})
+        nick_anchor = str(jogador_stats.get("nome") or anchor or "Nick não identificado").strip()
+        sigla = str(time_info.get("sigla") or time_info.get("id") or "").strip().upper()
+        nome_time = str(time_info.get("nome") or "Time privado").strip()
+
+        companions = []
+        roster = time_info.get("roster") or []
+        for player in roster:
+            if isinstance(player, dict):
+                tag = str(player.get("tag") or "").strip().upper()
+                nick = str(player.get("name") or player.get("nick") or player.get("nome") or "").strip()
+            else:
+                tag = str(player or "").strip().upper()
+                nick = ""
+            if tag and not tag.startswith("#"):
+                tag = "#" + tag
+            if not tag or tag == anchor:
+                continue
+            if not nick:
+                latest_nick = nicks_atuais.get(tag)
+                nick = str(latest_nick[1] if isinstance(latest_nick, (tuple, list)) and len(latest_nick) > 1 else "").strip()
+            companions.append({"tag": tag, "nick": nick or tag})
+
+        # Evita repetir companheiros caso o roster tenha entradas duplicadas.
+        seen_companions = set()
+        unique_companions = []
+        for player in companions:
+            if player["tag"] in seen_companions:
+                continue
+            seen_companions.add(player["tag"])
+            unique_companions.append(player)
+
+        relatorio_privado.append({
+            "anchor": anchor,
+            "nick": nick_anchor,
+            "id_time": str(time_info.get("id") or "").strip(),
+            "sigla": sigla,
+            "nome_time": nome_time,
+            "companheiros": unique_companions,
+            "lidas": int(jogador_stats.get("lidas", 0) or 0),
+            "validas_3v3": int(jogador_stats.get("validas_3v3", 0) or 0),
+            "novas": int(jogador_stats.get("novas", 0) or 0),
+            "existentes": int(jogador_stats.get("existentes", 0) or 0),
+            "erros": int(jogador_stats.get("erros", 0) or 0),
+        })
+
+    with open("relatorio_dados_privados.json", "w", encoding="utf-8") as arquivo:
+        json.dump(relatorio_privado, arquivo, ensure_ascii=False, indent=2)
+        arquivo.write("\\n")
 
 if __name__ == "__main__":
     import argparse
