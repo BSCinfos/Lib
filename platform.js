@@ -565,7 +565,7 @@
                 }) || {};
                 byOwner.get(owner).push({
                     name: String(entry.nome || entry.nome_time || previous.name || "Time privado"),
-                    logo: previous.logo || String(entry.logo || ""),
+                    logo: String(entry.logo || entry.logoUrl || previous.logo || ""),
                     playerTag: anchor.charAt(0) === "#" ? anchor : "#" + anchor,
                     abbreviation: String(entry.sigla || entry.abbreviation || previous.abbreviation || ""),
                     createdAt: String(entry.createdAt || previous.createdAt || ""),
@@ -607,7 +607,8 @@
                 sigla: String(team.abbreviation || "").trim(),
                 anchor: String(team.playerTag || "").trim().toUpperCase(),
                 regiao: String(team.region || "SA").toUpperCase(),
-                createdAt: String(team.createdAt || "")
+                createdAt: String(team.createdAt || ""),
+                logo: String(team.logo || "")
             };
 
             // text/plain evita preflight CORS. A resposta é opaca por projeto;
