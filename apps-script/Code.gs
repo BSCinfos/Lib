@@ -308,9 +308,22 @@ function verifyAccount_(username, password) {
   const uid = sha256Hex_("bsc|" + username);
   const user = (cfg.users || []).find(function (item) { return item.u === uid; });
   if (!user) return false;
+
+  // PBKDF2 no Apps Script é caro. Depois de uma verificação correta,
+  // armazena somente a impressão SHA-256 da senha, vinculada ao hash atual
+  // da conta. Isso evita repetir 200 mil HMACs no cadastro feito logo após login.
+  const verifiedKey = "bsc_verified_" + uid + "_" + sha256Hex_(String(user.h || "")).slice(0, 16);
+  const passwordFingerprint = sha256Hex_(String(password || ""));
+  const knownFingerprint = cache.get(verifiedKey);
+  if (knownFingerprint && constantTimeEqual_(knownFingerprint, passwordFingerprint)) {
+    return true;
+  }
+
   const salt = Utilities.base64Decode(user.sa);
   const calculated = pbkdf2Sha256_(password, salt, Number(cfg.iter) || 200000);
-  return constantTimeEqual_(calculated, String(user.h || ""));
+  const valid = constantTimeEqual_(calculated, String(user.h || ""));
+  if (valid) cache.put(verifiedKey, passwordFingerprint, 21600);
+  return valid;
 }
 
 function pbkdf2Sha256_(password, salt, iterations) {
@@ -425,7 +438,10 @@ function outputFrameMessage_(value, nonce) {
     .replace(/>/g, "\\u003e")
     .replace(/&/g, "\\u0026");
   const html = "<!doctype html><html><head><meta charset='utf-8'></head><body>" +
-    "<script>window.parent.postMessage(" + encoded + ",'*');</script>" +
+    "<script>(function(){var message=" + encoded + ";" +
+    "try{window.top.postMessage(message,'*');}" +
+    "catch(error){window.parent.postMessage(message,'*');}" +
+    "})();</script>" +
     "</body></html>";
   return HtmlService.createHtmlOutput(html)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
