@@ -1992,7 +1992,7 @@ function renderizarDetalhesTime(time) {
                 const icon=brawler?'<image href="'+safe(pinUrl(brawler))+'" x="'+(point[0]-8.5).toFixed(1)+'" y="'+(point[1]-29-(classIndex%3)*5).toFixed(1)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(brawler)+' · '+periods[index].label+'</title></image>':'';
                 return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="4" fill="'+color+'" stroke="#0b1524" stroke-width="1.4"/>'+icon;
             }).join('');
-            const classIcon='<circle cx="'+(left-18+classIndex*22)+'" cy="'+(top-20)+'" r="10" fill="#0b1524" stroke="'+color+'" stroke-width="1.4"/><image href="'+safe(classFile(name))+'" x="'+(left-26+classIndex*22)+'" y="'+(top-28)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+'"><title>'+safe(name)+'</title></image>';
+            const classIcon='<circle cx="'+(left-18+classIndex*22)+'" cy="'+(top-20)+'" r="10" fill="#0b1524" stroke="'+color+'" stroke-width="1.4"/><image href="'+safe(classFile(name))+'" x="'+(left-26+classIndex*22)+'" y="'+(top-28)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+' drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)"><title>'+safe(name)+'</title></image>';
             return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
         }).join('');
         const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="264" text-anchor="middle" fill="#9db2ce" font-size="11">'+period.label+'</text>').join('');
