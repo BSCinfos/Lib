@@ -29,7 +29,7 @@ function isAllowedTeamMatchType(value){
  return ['scrim','tournament','friendly','amistosa','amistoso','torneio'].indexOf(type)>=0;
 }
 function logoCandidates(value){
- var raw=String(value||'').trim(),match=raw.match(/[?&]id=([^&#]+)/i)||raw.match(/\\/d\\/([^/?#]+)/i);
+ var raw=String(value||'').trim(),match=raw.match(/[?&]id=([^&#]+)/i)||raw.match(/\/d\/([^/?#]+)/i);
  if(!raw)return ['element/teams/unknow.png'];
  if(!match)return [raw,'element/teams/unknow.png'];
  var id=match[1];
