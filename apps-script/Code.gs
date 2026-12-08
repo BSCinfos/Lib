@@ -7,7 +7,7 @@ const USERS_URL = "https://raw.githubusercontent.com/BSCinfos/Lib/main/users.js"
 const SHEET_NAME = "cadastros";
 const HEADERS = [
   "request_id", "owner", "team_name", "abbreviation", "player_tag",
-  "region", "created_at", "status", "submitted_at", "processed_at"
+  "region", "created_at", "status", "submitted_at", "processed_at", "logo_url"
 ];
 
 function configurarSistema() {
@@ -27,6 +27,8 @@ function configurarSistema() {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
     sheet.setFrozenRows(1);
+  } else {
+    ensureLogoColumn_(sheet);
   }
 
   // Executar esta função uma vez também solicita a autorização do UrlFetchApp,
@@ -57,10 +59,10 @@ function doGet() {
 function doPost(e) {
   try {
     const raw = e && e.postData && e.postData.contents;
-    if (!raw || raw.length > 200000) throw new Error("Solicitação vazia ou muito grande.");
+    if (!raw || raw.length > 650000) throw new Error("Solicitação vazia ou muito grande.");
     const data = JSON.parse(raw);
     const action = String(data.action || "");
-    if (action === "register" && raw.length > 12000) {
+    if (action === "register" && raw.length > 600000) {
       throw new Error("Cadastro muito grande.");
     }
 
@@ -79,7 +81,8 @@ function doPost(e) {
           sigla: String(row[3] || ""),
           anchor: String(row[4] || ""),
           regiao: String(row[5] || "SA"),
-          createdAt: row[6] instanceof Date ? row[6].toISOString() : String(row[6] || "")
+          createdAt: row[6] instanceof Date ? row[6].toISOString() : String(row[6] || ""),
+          logoUrl: String(row[10] || "")
         });
       }
       return outputJson({ ok: true, items: items });
@@ -105,8 +108,12 @@ function doPost(e) {
       sigla: clean_(data.sigla, 10).toUpperCase(),
       anchor: normalizeTag_(data.anchor),
       regiao: String(data.regiao || "SA").trim().toUpperCase(),
-      createdAt: clean_(data.createdAt, 40)
+      createdAt: clean_(data.createdAt, 40),
+      logoData: String(data.logo || "")
     };
+    if (team.logoData && (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(team.logoData) || team.logoData.length > 550000)) {
+      throw new Error("A imagem da logo é inválida ou muito grande.");
+    }
     if (!team.id || !team.nome || !team.sigla || !team.anchor) {
       throw new Error("Nome, sigla, ID de jogador e identificador do time são obrigatórios.");
     }
@@ -129,7 +136,14 @@ function doPost(e) {
         const existingOwner = String(row[1] || "").toLowerCase();
         const existingTag = normalizeTag_(row[4]);
         if (existingId === team.id) {
-          if (existingOwner === owner) return outputJson({ ok: true, duplicate: true });
+          if (existingOwner === owner) {
+            if (team.logoData) {
+              const logoUrl = saveTeamLogo_(team.logoData, team.id);
+              ensureLogoColumn_(sheet);
+              sheet.getRange(i + 1, 11).setValue(logoUrl);
+            }
+            return outputJson({ ok: true, duplicate: true, logoUpdated: !!team.logoData });
+          }
           throw new Error("Esse identificador de cadastro já está em uso.");
         }
         if (existingOwner === owner) ownerCount++;
@@ -138,9 +152,11 @@ function doPost(e) {
         }
       }
       if (ownerCount >= 3) throw new Error("Este login já atingiu o limite de 3 times.");
+      const logoUrl = team.logoData ? saveTeamLogo_(team.logoData, team.id) : "";
+      ensureLogoColumn_(sheet);
       sheet.appendRow([
         team.id, team.owner, team.nome, team.sigla, team.anchor,
-        team.regiao, team.createdAt, "PENDENTE", new Date(), ""
+        team.regiao, team.createdAt, "PENDENTE", new Date(), "", logoUrl
       ]);
     } finally {
       lock.releaseLock();
@@ -213,8 +229,30 @@ function getSheet_() {
     sheet = spreadsheet.insertSheet(SHEET_NAME);
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
     sheet.setFrozenRows(1);
+  } else {
+    ensureLogoColumn_(sheet);
   }
   return sheet;
+}
+
+function ensureLogoColumn_(sheet) {
+  if (sheet.getMaxColumns() < 11) sheet.insertColumnsAfter(sheet.getMaxColumns(), 11 - sheet.getMaxColumns());
+  if (String(sheet.getRange(1, 11).getValue() || "") !== "logo_url") {
+    sheet.getRange(1, 11).setValue("logo_url");
+  }
+}
+
+function saveTeamLogo_(dataUrl, teamId) {
+  const match = String(dataUrl || "").match(/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) throw new Error("Formato de logo não aceito.");
+  const mime = "image/" + match[1];
+  const bytes = Utilities.base64Decode(match[2]);
+  if (bytes.length > 400 * 1024) throw new Error("A logo deve ter no máximo 400 KB.");
+  const extension = match[1] === "jpeg" ? "jpg" : match[1];
+  const blob = Utilities.newBlob(bytes, mime, "bsc-team-" + String(teamId).replace(/[^A-Za-z0-9_-]/g, "_") + "." + extension);
+  const file = DriveApp.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return "https://drive.google.com/uc?export=view&id=" + file.getId();
 }
 
 function requireFeedToken_(provided) {
