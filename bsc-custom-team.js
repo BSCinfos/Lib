@@ -113,9 +113,13 @@ function collect(rows,playerTag,rosters,team,owner){
     playersSeen[key]=true;ownPlayers.push({tag:tag,name:name});
    }
    if(key){
-    var ps=playerStats[key]||(playerStats[key]={tag:tag,name:name,games:[],wins:0,picks:0});
+    var ps=playerStats[key]||(playerStats[key]={tag:tag,name:name,games:[],wins:0,picks:0,lastTs:0});
     if(ps.games.indexOf(id)<0){ps.games.push(id);if(won)ps.wins++;}
-    if(r.player_name)ps.name=String(r.player_name);
+    // Mantém para cada jogador o nick observado na partida armazenada mais recente.
+    if(ts>=(ps.lastTs||0)){
+     if(r.player_name)ps.name=String(r.player_name);
+     ps.lastTs=ts;
+    }
    }
    var pick=String(r.pick||'').trim();
    if(pick){
@@ -142,11 +146,26 @@ function collect(rows,playerTag,rosters,team,owner){
   current.push({tag:tag,name:String(p.name||p.nome||tag||'Jogador não identificado')});
  }
  if(privateTeamId){
-  // Player 1 é sempre a tag principal consultada pelo leitor.
+  // Player 1 é sempre a tag principal cadastrada.
   var mainTag=String(playerTag||'').trim();
-  var mainStats=playerStats[tagKey(mainTag)]||{};
+  var mainKey=tagKey(mainTag);
+  var mainStats=playerStats[mainKey]||{};
   addPlayer({tag:mainTag,name:mainStats.name||team.playerName||team.nick||mainTag});
-  if(games[0]&&Array.isArray(games[0].ownPlayers))games[0].ownPlayers.forEach(addPlayer);
+
+  // PLAYER 2 e PLAYER 3 são os dois companheiros que mais atuaram
+  // ao lado do jogador principal em scrims/torneios 3v3 armazenados.
+  // playerStats só recebe jogadores do próprio lado em partidas já filtradas;
+  // games contém IDs únicos, portanto cada partida conta uma única vez.
+  var mostFrequentTeammates=Object.keys(playerStats).map(function(key){
+   return playerStats[key];
+  }).filter(function(player){
+   return tagKey(player.tag)!==mainKey && player.games && player.games.length>0;
+  }).sort(function(a,b){
+   return b.games.length-a.games.length ||
+    (b.lastTs||0)-(a.lastTs||0) ||
+    tagKey(a.tag).localeCompare(tagKey(b.tag));
+  });
+  mostFrequentTeammates.slice(0,2).forEach(addPlayer);
  }else{
   if(entry){
    addPlayer({tag:playerTag,name:entry.nome||entry.name});
