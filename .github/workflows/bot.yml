@@ -366,7 +366,7 @@ jobs:
               if registry_changed:
                   remote_registry["versao"] = max(1, int(remote_registry.get("versao") or 1))
                   remote_registry["times"] = remote_teams
-                  registry_path.write_text(json.dumps(remote_registry, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                  registry_path.write_text(json.dumps(remote_registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                   print(f"[PRIVADOS] Cadastro central atualizado: {len(remote_teams)} time(s).")
               else:
                   print(f"[PRIVADOS] Cadastro central mantido: {len(remote_teams)} time(s).")
