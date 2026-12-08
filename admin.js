@@ -157,7 +157,7 @@
     return tag;
   }
   function privateSlug(value) {
-    return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 12) || 'TEAM';
   }
   function privateTeamId(team, owner, index) {
@@ -255,7 +255,7 @@
     });
   }
   function privateDate(value) {
-    var str = String(value || '').trim(), match = str.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/);
+    var str = String(value || '').trim(), match = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
     if (match) return new Date(+match[3], +match[2] - 1, +match[1], +(match[4] || 0), +(match[5] || 0), +(match[6] || 0)).getTime();
     var parsed = Date.parse(str); return Number.isFinite(parsed) ? parsed : 0;
   }
@@ -315,7 +315,7 @@
     el.className = 'adm-status' + (type ? ' is-' + type : '');
   }
   function privateDecodeContent(content) {
-    var clean = String(content || '').replace(/\\s/g, '');
+    var clean = String(content || '').replace(/\s/g, '');
     return dec.decode(ub64(clean));
   }
   function fetchPrivateRegistry(branch) {
