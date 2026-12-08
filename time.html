@@ -34,70 +34,96 @@
         const container = document.getElementById("customTeamProfile");
         const params = new URLSearchParams(location.search);
         const owner = (params.get("owner") || "").trim().toLowerCase();
+        const privateId = params.get("team") || "";
         const createdAt = params.get("createdAt");
         const indexParam = params.get("index");
+
         function showError(message) {
             container.className = "custom-team-error";
             container.textContent = message;
         }
         function escapeText(value) { return String(value == null ? "" : value); }
-        try {
-            if (!owner) throw new Error("O proprietário deste time não foi informado no endereço.");
-            const currentUser = String(typeof window.BSC_USER === "function" ? (window.BSC_USER() || "") : "").trim().toLowerCase();
-            if (!currentUser) throw new Error("Você precisa entrar na sua conta para acessar este time.");
-            if (currentUser !== owner && currentUser !== "admin") {
-                throw new Error("Acesso restrito: somente o proprietário deste time ou o administrador pode visualizar seus dados.");
+
+        async function init() {
+            try {
+                if (!owner) throw new Error("O proprietário deste time não foi informado no endereço.");
+                const currentUser = String(typeof window.BSC_USER === "function" ? (window.BSC_USER() || "") : "").trim().toLowerCase();
+                if (!currentUser) throw new Error("Você precisa entrar na sua conta para acessar este time.");
+                if (currentUser !== owner && currentUser !== "admin") {
+                    throw new Error("Acesso restrito: somente o proprietário deste time ou o administrador pode visualizar seus dados.");
+                }
+
+                if (typeof window.BSC_LOAD_ACCOUNT_PRIVATE_TEAMS === "function") {
+                    try { await window.BSC_LOAD_ACCOUNT_PRIVATE_TEAMS(); } catch (error) {
+                        console.warn("[BSC TIME] Não foi possível atualizar o cadastro remoto:", error);
+                    }
+                }
+
+                const key = "bscinfos_custom_teams_" + owner;
+                let teams = [];
+                if (typeof window.BSC_GET_PRIVATE_TEAMS === "function") {
+                    teams = window.BSC_GET_PRIVATE_TEAMS(owner);
+                } else {
+                    try { teams = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { teams = []; }
+                }
+                if (!Array.isArray(teams)) throw new Error("Os dados salvos deste time estão inválidos.");
+                // O módulo de estatísticas também consulta a cópia local deste proprietário.
+                try { localStorage.setItem(key, JSON.stringify(teams.slice(0, 3))); } catch (e) {}
+
+                let team = null;
+                if (privateId) team = teams.find(item => item && String(item.privateId || item.id || "") === privateId);
+                if (!team && createdAt) team = teams.find(item => item && item.createdAt === createdAt);
+                if (!team && indexParam !== null && indexParam !== "") team = teams[Number(indexParam)];
+                if (!team) throw new Error("Este time não foi encontrado no cadastro da conta. Atualize a página e entre novamente se a sessão estiver desatualizada.");
+
+                document.title = (team.name || "Time") + " — BSCInfos";
+                container.className = "custom-team-card";
+                const heading = document.createElement("div");
+                heading.className = "custom-team-heading";
+                const logo = document.createElement("img");
+                logo.className = "custom-team-logo";
+                logo.alt = "Logo de " + escapeText(team.name || "time");
+                logo.src = team.logo || "";
+                const titleBox = document.createElement("div");
+                const title = document.createElement("h1");
+                title.className = "custom-team-title";
+                title.textContent = team.name || "Time sem nome";
+                const abbreviation = document.createElement("div");
+                abbreviation.className = "custom-team-abbreviation";
+                abbreviation.textContent = team.abbreviation || "Sem sigla";
+                const subtitle = document.createElement("div");
+                subtitle.className = "custom-team-subtitle";
+                subtitle.textContent = "Perfil do time cadastrado no BSCInfos · dados privados do proprietário";
+                titleBox.append(title, abbreviation, subtitle);
+                heading.append(logo, titleBox);
+                const details = document.createElement("div");
+                details.className = "custom-team-details";
+                [["Nome do time", team.name || "—"], ["Sigla do time", team.abbreviation || "—"], ["ID do jogador", team.playerTag || "—"], ["Login proprietário", owner]].forEach(function (entry) {
+                    const card = document.createElement("section");
+                    card.className = "custom-team-detail";
+                    const label = document.createElement("span");
+                    label.className = "custom-team-detail-label";
+                    label.textContent = entry[0];
+                    const value = document.createElement("div");
+                    value.className = "custom-team-detail-value";
+                    value.textContent = entry[1];
+                    card.append(label, value);
+                    details.appendChild(card);
+                });
+                const analytics = document.createElement("section");
+                analytics.id = "customTeamAnalytics";
+                analytics.className = "custom-team-analytics";
+                analytics.innerHTML = '<div class="custom-team-loading">Conectando o ID ao histórico automático do gerador…</div>';
+                container.replaceChildren(heading, details, analytics);
+                window.BSC_CUSTOM_TEAM_CONTEXT = { team: team, owner: owner, container: container };
+                if (typeof window.BSC_REFRESH_CUSTOM_TEAM === "function") window.BSC_REFRESH_CUSTOM_TEAM();
+            } catch (error) {
+                showError(error && error.message ? error.message : "Não foi possível carregar este time.");
             }
-            const key = "bscinfos_custom_teams_" + owner;
-            const teams = JSON.parse(localStorage.getItem(key) || "[]");
-            if (!Array.isArray(teams)) throw new Error("Os dados salvos deste time estão inválidos.");
-            let team = null;
-            if (createdAt) team = teams.find(item => item && item.createdAt === createdAt);
-            if (!team && indexParam !== null && indexParam !== "") team = teams[Number(indexParam)];
-            if (!team) throw new Error("Este time não foi encontrado neste navegador. Confira se você está usando o mesmo navegador onde ele foi criado.");
-            document.title = (team.name || "Time") + " — BSCInfos";
-            container.className = "custom-team-card";
-            const heading = document.createElement("div");
-            heading.className = "custom-team-heading";
-            const logo = document.createElement("img");
-            logo.className = "custom-team-logo";
-            logo.alt = "Logo de " + escapeText(team.name || "time");
-            logo.src = team.logo || "";
-            const titleBox = document.createElement("div");
-            const title = document.createElement("h1");
-            title.className = "custom-team-title";
-            title.textContent = team.name || "Time sem nome";
-            const abbreviation = document.createElement("div");
-            abbreviation.className = "custom-team-abbreviation";
-            abbreviation.textContent = team.abbreviation || "Sem sigla";
-            const subtitle = document.createElement("div");
-            subtitle.className = "custom-team-subtitle";
-            subtitle.textContent = "Perfil do time cadastrado no BSCInfos · dados privados do proprietário";
-            titleBox.append(title, abbreviation, subtitle);
-            heading.append(logo, titleBox);
-            const details = document.createElement("div");
-            details.className = "custom-team-details";
-            [["Nome do time", team.name || "—"], ["Sigla do time", team.abbreviation || "—"], ["ID do jogador", team.playerTag || "—"], ["Login proprietário", owner]].forEach(function (entry) {
-                const card = document.createElement("section");
-                card.className = "custom-team-detail";
-                const label = document.createElement("span");
-                label.className = "custom-team-detail-label";
-                label.textContent = entry[0];
-                const value = document.createElement("div");
-                value.className = "custom-team-detail-value";
-                value.textContent = entry[1];
-                card.append(label, value);
-                details.appendChild(card);
-            });
-            const analytics = document.createElement("section");
-            analytics.id = "customTeamAnalytics";
-            analytics.className = "custom-team-analytics";
-            analytics.innerHTML = '<div class="custom-team-loading">Conectando o ID ao histórico automático do gerador…</div>';
-            container.replaceChildren(heading, details, analytics);
-            window.BSC_CUSTOM_TEAM_CONTEXT = { team: team, owner: owner, container: container };
-        } catch (error) {
-            showError(error && error.message ? error.message : "Não foi possível carregar este time.");
         }
+
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+        else init();
     })();
     </script>
 </body>
