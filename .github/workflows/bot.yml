@@ -194,7 +194,7 @@ jobs:
               team_name = str(team.get("nome_time") or "Time privado")
               companions = team.get("companheiros") or []
               companions_text = ", ".join(
-                  f"{player.get('nick') or player.get('tag')} ({player.get('tag')})"
+                  f"{sigla}|{player.get('nick') or player.get('tag')} ({player.get('tag')})"
                   for player in companions
               ) or "nenhum identificado"
               print(
