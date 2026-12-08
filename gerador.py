@@ -154,6 +154,7 @@ def salvar_relatorio_dados_privados(times, stats_jogadores=None, nicks_atuais=No
             "regiao": str(time_info.get("regiao") or "SA").strip().upper(),
             "sigla": sigla,
             "nome_time": str(time_info.get("nome") or "Time privado").strip(),
+            "tags_consultadas": list(time_info.get("tags") or []),
             "companheiros": companions,
             "leitura_executada": bool(leitura_executada),
         }
