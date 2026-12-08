@@ -483,7 +483,7 @@
         function teamLogoCandidates(value) {
             const raw = String(value || "").trim();
             if (!raw) return ["element/teams/unknow.png"];
-            const match = raw.match(/[?&]id=([^&#]+)/i) || raw.match(/\\/d\\/([^/?#]+)/i);
+            const match = raw.match(/[?&]id=([^&#]+)/i) || raw.match(/\/d\/([^/?#]+)/i);
             if (!match) return [raw, "element/teams/unknow.png"];
             let fileId = match[1];
             try { fileId = decodeURIComponent(fileId); } catch (e) {}
