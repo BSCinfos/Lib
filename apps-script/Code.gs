@@ -29,6 +29,13 @@ function configurarSistema() {
     sheet.setFrozenRows(1);
   }
 
+  // Executar esta função uma vez também solicita a autorização do UrlFetchApp,
+  // necessária depois quando o Web App verificar logins em users.js.
+  const usersCheck = UrlFetchApp.fetch(USERS_URL, { muteHttpExceptions: true });
+  if (usersCheck.getResponseCode() !== 200) {
+    throw new Error("Não foi possível acessar users.js para validar as contas.");
+  }
+
   let feedToken = props.getProperty("FEED_TOKEN");
   if (!feedToken) {
     feedToken = Utilities.getUuid().replace(/-/g, "") +
