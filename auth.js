@@ -54,6 +54,73 @@
     }
     var SENHA_TESTE = 'bsc-teste-gratis-v1'; // igual ao proteger_dados.py
 
+    // Comunicação autenticada com o Apps Script por iframe/form POST.
+    // Assim a resposta JSON pode voltar ao navegador sem expor senha ou token na URL.
+    var PRIVATE_API_URL = 'https://script.google.com/macros/s/AKfycbwptXfpK-RslQopG-B_YlLQrNISaGGaKqNvoEC3aSviyD-fPHeazlbYNOdYpXJ7q3QeQQ/exec';
+    function privateApiRequest(payload) {
+        return new Promise(function (resolve, reject) {
+            if (!document.body) { reject(new Error('Documento ainda não está pronto.')); return; }
+            var nonce = 'bsc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+            var target = 'bsc_private_' + nonce.replace(/[^a-z0-9_]/gi, '');
+            var frame = document.createElement('iframe');
+            frame.name = target;
+            frame.setAttribute('aria-hidden', 'true');
+            frame.tabIndex = -1;
+            frame.style.cssText = 'position:absolute;width:1px;height:1px;left:-10000px;top:-10000px;border:0;';
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = PRIVATE_API_URL;
+            form.target = target;
+            form.acceptCharset = 'UTF-8';
+            form.style.display = 'none';
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'payload';
+            var request = {};
+            Object.keys(payload || {}).forEach(function (key) { request[key] = payload[key]; });
+            request.nonce = nonce;
+            input.value = JSON.stringify(request);
+            form.appendChild(input);
+
+            var finished = false;
+            var timeoutId = window.setTimeout(function () {
+                finish(new Error('O servidor de times privados não respondeu. Confira a implantação do Apps Script.'));
+            }, 12000);
+            function finish(error, result) {
+                if (finished) return;
+                finished = true;
+                window.clearTimeout(timeoutId);
+                window.removeEventListener('message', onMessage);
+                if (form.parentNode) form.parentNode.removeChild(form);
+                if (frame.parentNode) frame.parentNode.removeChild(frame);
+                if (error) reject(error);
+                else resolve(result);
+            }
+            function onMessage(event) {
+                if (event.source !== frame.contentWindow) return;
+                var message = event.data;
+                if (!message || message.type !== 'BSC_PRIVATE_API_RESPONSE' || message.nonce !== nonce) return;
+                var result = message.payload || {};
+                if (!result.ok) finish(new Error(result.error || 'Falha ao consultar os times da conta.'));
+                else finish(null, result);
+            }
+            window.addEventListener('message', onMessage);
+            document.body.appendChild(frame);
+            document.body.appendChild(form);
+            try { form.submit(); }
+            catch (error) { finish(error); }
+        });
+    }
+
+    window.BSC_PRIVATE_API_REQUEST = function (payload) {
+        var request = {};
+        Object.keys(payload || {}).forEach(function (key) { request[key] = payload[key]; });
+        if (request.action !== 'auth' && !request.token) {
+            try { request.token = sessionStorage.getItem('bsc_private_session_token') || ''; } catch (e) {}
+        }
+        return privateApiRequest(request);
+    };
+
     // Retorna Promise<boolean>.
     window.BSC_LOGIN = function (username, password) {
         var cfg = window.BSC_USERS_V2;
@@ -68,7 +135,19 @@
                 return abrirChave(password, conta, cfg.iter).then(function (dk) {
                     if (!dk) return false;
                     try { sessionStorage.setItem(DK_KEY, dk); } catch (e) { return false; }
-                    return saveSession({ username: nome, exp: Date.now() + SESSION_HOURS * 3600000, isTrial: false });
+                    return privateApiRequest({ action: 'auth', account: nome, password: password })
+                        .then(function (result) {
+                            if (!result || !result.token) throw new Error('Token de sessão não retornado.');
+                            sessionStorage.setItem('bsc_private_session_token', result.token);
+                        })
+                        .catch(function (error) {
+                            // Login local continua funcionando mesmo se o serviço remoto estiver indisponível.
+                            try { sessionStorage.removeItem('bsc_private_session_token'); } catch (e) {}
+                            if (window.console && console.warn) console.warn('[BSC PRIVADOS] Sessão remota indisponível:', error);
+                        })
+                        .then(function () {
+                            return saveSession({ username: nome, exp: Date.now() + SESSION_HOURS * 3600000, isTrial: false });
+                        });
                 });
             });
         }).catch(function () { return false; });
@@ -109,6 +188,7 @@
     window.BSC_LOGOUT = function () {
         sessionStorage.removeItem(SESSION_KEY);
         sessionStorage.removeItem(DK_KEY);
+        sessionStorage.removeItem('bsc_private_session_token');
         window.location.href = 'login.html';
     };
 
