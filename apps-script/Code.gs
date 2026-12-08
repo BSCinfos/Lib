@@ -141,6 +141,8 @@ function doPost(e) {
               const logoUrl = saveTeamLogo_(team.logoData, team.id);
               ensureLogoColumn_(sheet);
               sheet.getRange(i + 1, 11).setValue(logoUrl);
+              sheet.getRange(i + 1, 8).setValue("PENDENTE");
+              sheet.getRange(i + 1, 10).setValue("");
             }
             return outputJson({ ok: true, duplicate: true, logoUpdated: !!team.logoData });
           }
