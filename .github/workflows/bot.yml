@@ -453,8 +453,12 @@ jobs:
             if git ls-files --error-unmatch times_privados.json >/dev/null 2>&1; then
               git add -u -- times_privados.json
             fi
+            # Espelho somente cifrado para o site: permite ao navegador ler o registro
+            # no mesmo domínio do GitHub Pages, sem API externa, CORS ou rate limit.
+            test -s times_privados.enc || { echo "Registro privado criptografado ausente."; exit 1; }
+            base64 -w0 times_privados.enc > api/private_teams_registry.txt
             # Não use git add api/: outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json times_privados.enc
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt times_privados.enc
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
