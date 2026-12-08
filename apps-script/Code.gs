@@ -57,9 +57,12 @@ function doGet() {
 function doPost(e) {
   try {
     const raw = e && e.postData && e.postData.contents;
-    if (!raw || raw.length > 12000) throw new Error("Cadastro vazio ou muito grande.");
+    if (!raw || raw.length > 200000) throw new Error("Solicitação vazia ou muito grande.");
     const data = JSON.parse(raw);
     const action = String(data.action || "");
+    if (action === "register" && raw.length > 12000) {
+      throw new Error("Cadastro muito grande.");
+    }
 
     // A fila é consultada pelo GitHub Actions com o segredo no corpo, nunca na URL.
     if (action === "pending") {
