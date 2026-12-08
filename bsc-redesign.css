@@ -1676,3 +1676,66 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .bsc-example-brawler-pin.is-primary{width:27px!important;height:27px!important;flex-basis:27px!important}
   .bsc-example-brawler-pin.is-teammate{width:17px!important;height:17px!important;flex-basis:17px!important}
 }
+
+/* BRAWLERS examples — center-crop player portraits and keep every teammate pin visible. */
+.bsc-brawler-example-player .bsc-player-photo-wrap{
+  position:relative!important;display:block!important;flex:0 0 28px!important;
+  width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
+  max-width:28px!important;max-height:28px!important;aspect-ratio:1/1!important;
+  margin:0 auto!important;overflow:hidden!important;border-radius:50%!important;
+}
+.bsc-brawler-example-player .bsc-player-photo-wrap>img{
+  display:block!important;position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;
+  object-position:50% 50%!important;border-radius:50%!important;transform:none!important;
+}
+.bsc-brawler-example-player .bsc-player-photo-wrap>.bsc-player-avatar-fallback{
+  width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+  border-radius:50%!important;aspect-ratio:1/1!important;
+}
+.bsc-brawler-extra-pin{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;height:auto!important;visibility:visible!important;opacity:1!important;overflow:visible!important}
+.bsc-brawler-icon-extras{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 auto!important;gap:3px!important;min-width:0!important;visibility:visible!important;opacity:1!important;
+}
+.bsc-brawler-example-versus-icons .bsc-brawler-icon-cluster{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;gap:4px!important;min-width:0!important;visibility:visible!important;opacity:1!important}
+.bsc-brawler-example-versus-icons .bsc-example-brawler-pin.is-primary{
+  display:block!important;width:33px!important;height:33px!important;min-width:33px!important;min-height:33px!important;
+  max-width:33px!important;max-height:33px!important;flex:0 0 33px!important;visibility:visible!important;opacity:1!important;
+}
+.bsc-brawler-example-versus-icons .bsc-brawler-icon-extras .bsc-example-brawler-pin.is-teammate{
+  display:block!important;width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;
+  max-width:19px!important;max-height:19px!important;flex:0 0 19px!important;visibility:visible!important;opacity:1!important;
+  object-fit:contain!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))!important;
+}
+.bsc-brawler-example-vs{min-width:184px!important;width:100%!important}
+.bsc-brawler-example-sides{grid-template-columns:minmax(0,1fr) 184px minmax(0,1fr)!important}
+@media(max-width:700px){
+  .bsc-brawler-example-vs{min-width:164px!important}
+  .bsc-brawler-example-sides{grid-template-columns:minmax(0,1fr) 164px minmax(0,1fr)!important}
+  .bsc-brawler-example-versus-icons .bsc-example-brawler-pin.is-primary{
+    width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;flex-basis:28px!important;
+  }
+  .bsc-brawler-example-versus-icons .bsc-brawler-icon-extras .bsc-example-brawler-pin.is-teammate{
+    width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;flex-basis:17px!important;
+  }
+  .bsc-brawler-example-player .bsc-player-photo-wrap{
+    width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;
+    max-width:25px!important;max-height:25px!important;flex-basis:25px!important;
+  }
+}
+
+/* BATTLELOG — smaller Starr Player Brawler pin and explicit team-name/logo/photo order. */
+.bsc-round-star-person{
+  display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;
+}
+.bsc-round-star-team-label{order:0!important;white-space:nowrap!important}
+.bsc-round-star-team-logo{
+  display:block!important;order:1!important;width:25px!important;height:25px!important;
+  min-width:25px!important;min-height:25px!important;flex:0 0 25px!important;
+  object-fit:contain!important;background:transparent!important;
+}
+.bsc-round-star-avatar-wrap{order:2!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.bsc-round-star-brawler{width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important;flex:0 0 27px!important;padding:0!important;border-radius:7px!important}
+.bsc-round-star-brawler-wrap{display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important}
