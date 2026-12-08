@@ -207,8 +207,9 @@ jobs:
               print(f"[ROSTER] {team_id} | {companions_text} ROSTER")
               if team.get("leitura_executada") is False:
                   print(
-                      f"{anchor} | {nick} | Lidas: — | 3v3: — | Novas: — | "
-                      f"Existentes: — | Erros: — (leitura não executada: intervalo de 20 min) MATCH COUNTER"
+                      f"[LEITURA] {team_id} | {owner} | {anchor} | "
+                      f"Lidas: — | 3v3: — | Novas: — | Existentes: — | "
+                      f"Erros: — (leitura não executada: intervalo de 20 min) MATCH COUNTER"
                   )
               else:
                   print(
