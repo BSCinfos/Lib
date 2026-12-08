@@ -150,6 +150,8 @@ def salvar_relatorio_dados_privados(times, stats_jogadores=None, nicks_atuais=No
             "anchor": anchor,
             "nick": nick_anchor,
             "id_time": str(time_info.get("id") or "").strip(),
+            "owner": str(time_info.get("owner") or "").strip().lower(),
+            "regiao": str(time_info.get("regiao") or "SA").strip().upper(),
             "sigla": sigla,
             "nome_time": str(time_info.get("nome") or "Time privado").strip(),
             "companheiros": companions,
