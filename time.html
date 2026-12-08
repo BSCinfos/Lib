@@ -44,6 +44,36 @@
         }
         function escapeText(value) { return String(value == null ? "" : value); }
 
+        function setTeamLogoImage(image, value) {
+            const raw = String(value || "").trim();
+            const match = raw.match(/[?&]id=([^&#]+)/i);
+            let candidates = raw ? [raw] : ["element/teams/unknow.png"];
+            if (match) {
+                let fileId = match[1];
+                try { fileId = decodeURIComponent(fileId); } catch (e) {}
+                candidates = [
+                    "https://drive.google.com/thumbnail?id=" + encodeURIComponent(fileId) + "&sz=w512",
+                    "https://lh3.googleusercontent.com/d/" + encodeURIComponent(fileId),
+                    raw,
+                    "element/teams/unknow.png"
+                ];
+            } else if (raw) {
+                candidates.push("element/teams/unknow.png");
+            }
+            candidates = candidates.filter((url, index, all) => all.indexOf(url) === index);
+            let current = 0;
+            image.onerror = function () {
+                current++;
+                if (current < candidates.length) {
+                    image.src = candidates[current];
+                    return;
+                }
+                image.onerror = null;
+                image.style.visibility = "hidden";
+            };
+            image.src = candidates[0];
+        }
+
         async function init() {
             try {
                 if (!owner) throw new Error("O proprietário deste time não foi informado no endereço.");
@@ -83,7 +113,7 @@
                 const logo = document.createElement("img");
                 logo.className = "custom-team-logo";
                 logo.alt = "Logo de " + escapeText(team.name || "time");
-                logo.src = team.logo || "";
+                setTeamLogoImage(logo, team.logo);
                 const titleBox = document.createElement("div");
                 const title = document.createElement("h1");
                 title.className = "custom-team-title";
