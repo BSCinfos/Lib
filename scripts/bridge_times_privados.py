@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PENDING_FILE = ROOT / "times_privados_pendentes.json"
 ACK_FILE = ROOT / "times_privados_confirmar.json"
 REGISTRY_FILE = ROOT / "times_privados.json"
+ALL_TEAMS_FILE = ROOT / "times_privados_todos.json"
 
 
 def feed_config() -> tuple[str, str]:
@@ -36,6 +37,7 @@ def baixar() -> int:
     if not url or not token:
         PENDING_FILE.write_text("[]\n", encoding="utf-8")
         ACK_FILE.write_text("[]\n", encoding="utf-8")
+        ALL_TEAMS_FILE.write_text("[]\n", encoding="utf-8")
         write_output("GITHUB_OUTPUT", "count=0")
         print("[PRIVADOS] Feed ainda não configurado; nenhuma solicitação baixada.")
         return 0
@@ -58,6 +60,28 @@ def baixar() -> int:
         json.dumps([str(item.get("id", "")) for item in items if item.get("id")], ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    # A fila pendente continua controlando a execução imediata do leitor.
+    # Em paralelo, baixa o cadastro completo para reparar registros já processados.
+    try:
+        full_response = requests.post(
+            url,
+            json={"action": "registry", "token": token},
+            timeout=40,
+        )
+        full_response.raise_for_status()
+        full_payload = full_response.json()
+        full_items = full_payload.get("items") or []
+        if not full_payload.get("ok") or not isinstance(full_items, list):
+            raise RuntimeError(full_payload.get("error") or "Feed completo inválido.")
+        ALL_TEAMS_FILE.write_text(
+            json.dumps(full_items, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(f"[PRIVADOS] Cadastro completo recebido: {len(full_items)} time(s).")
+    except Exception as error:
+        ALL_TEAMS_FILE.write_text("[]\n", encoding="utf-8")
+        print(f"[PRIVADOS] Aviso: não foi possível reconciliar a planilha completa: {error}")
+
     write_output("GITHUB_OUTPUT", f"count={len(items)}")
     print(f"[PRIVADOS] {len(items)} cadastro(s) aguardando leitura.")
     return len(items)
@@ -65,6 +89,28 @@ def baixar() -> int:
 
 def importar() -> int:
     pending = json.loads(PENDING_FILE.read_text(encoding="utf-8")) if PENDING_FILE.exists() else []
+    full_items = json.loads(ALL_TEAMS_FILE.read_text(encoding="utf-8")) if ALL_TEAMS_FILE.exists() else []
+    if not isinstance(pending, list):
+        raise RuntimeError("A fila pendente está inválida.")
+    if not isinstance(full_items, list):
+        raise RuntimeError("O cadastro completo está inválido.")
+
+    # Prioriza os dados mais recentes da fila pendente, mas inclui também
+    # os cadastros já processados que estejam ausentes do arquivo criptografado.
+    by_id: dict[str, dict[str, Any]] = {}
+    for source in (full_items, pending):
+        for item in source:
+            if not isinstance(item, dict):
+                continue
+            team_id = str(item.get("id") or "").strip()
+            if not team_id:
+                continue
+            current = by_id.setdefault(team_id, {})
+            current.update({key: value for key, value in item.items() if value not in (None, "")})
+    items_to_import = list(by_id.values())
+    if not items_to_import:
+        items_to_import = pending
+
     registry = {"versao": 1, "times": []}
     if REGISTRY_FILE.exists():
         registry = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
@@ -72,7 +118,12 @@ def importar() -> int:
         raise RuntimeError("times_privados.json está inválido.")
 
     teams: list[dict[str, Any]] = registry["times"]
-    ids = {str(team.get("id") or team.get("id_time") or "") for team in teams}
+    existing_by_id = {
+        str(team.get("id") or team.get("id_time") or "").strip(): team
+        for team in teams
+        if str(team.get("id") or team.get("id_time") or "").strip()
+    }
+    ids = set(existing_by_id)
     tags = {}
     for team in teams:
         owner = str(team.get("owner") or "").strip().lower()
@@ -90,7 +141,7 @@ def importar() -> int:
     added = 0
     registry_changed = False
     acknowledged = []
-    for item in pending:
+    for item in items_to_import:
         team_id = str(item.get("id") or "").strip()
         owner = str(item.get("owner") or "").strip().lower()
         name = str(item.get("nome") or "").strip()
@@ -106,16 +157,34 @@ def importar() -> int:
         if region not in {"SA", "NA", "EMEA", "EA", "CN"}:
             raise RuntimeError(f"Região inválida no cadastro {team_id}: {region}.")
         if team_id in ids:
+            existing_team = existing_by_id.get(team_id)
+            if existing_team is None:
+                raise RuntimeError(f"Não foi possível localizar o time existente {team_id}.")
+            existing_owner = str(existing_team.get("owner") or "").strip().lower()
+            if existing_owner and existing_owner != owner:
+                raise RuntimeError(f"O ID {team_id} aparece associado a dois logins diferentes.")
+            updates = {
+                "owner": owner,
+                "nome": name,
+                "sigla": abbreviation,
+                "anchor": anchor,
+                "regiao": region,
+                "createdAt": created_at,
+            }
             logo_url = str(item.get("logoUrl") or "").strip()
             if logo_url:
-                for existing_team in teams:
-                    existing_id = str(existing_team.get("id") or existing_team.get("id_time") or "")
-                    if existing_id == team_id and str(existing_team.get("owner") or "").strip().lower() == owner:
-                        if str(existing_team.get("logo") or "") != logo_url:
-                            existing_team["logo"] = logo_url
-                            registry_changed = True
-                        break
-            acknowledged.append(team_id)
+                updates["logo"] = logo_url
+            for key, value in updates.items():
+                if value and str(existing_team.get(key) or "") != str(value):
+                    existing_team[key] = value
+                    registry_changed = True
+            previous = tags.get(anchor)
+            if anchor and previous and previous != (owner, team_id):
+                raise RuntimeError(
+                    f"A tag {anchor} já pertence ao time {previous[1]} do login {previous[0]}."
+                )
+            if anchor:
+                tags[anchor] = (owner, team_id)
             continue
 
         previous = tags.get(anchor)
@@ -137,6 +206,7 @@ def importar() -> int:
             "status_leitura": "AGUARDANDO PRIMEIRA LEITURA",
         })
         ids.add(team_id)
+        existing_by_id[team_id] = teams[-1]
         tags[anchor] = (owner, team_id)
         acknowledged.append(team_id)
         added += 1
