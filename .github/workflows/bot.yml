@@ -21,7 +21,6 @@ on:
       - 'gerador.py'
       - 'proteger_dados.py'
       - 'times_privados.json'
-      - 'times_privados.enc'
       - 'scripts/bridge_times_privados.py'
 
 # Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
@@ -273,6 +272,7 @@ jobs:
           trap 'rm -f historico_bruto.csv historico_bruto.csv.tmp' EXIT
 
           for tentativa in 1 2 3 4 5; do
+            rm -f /tmp/bscinfos-bot/registro_privado_alterado
             echo "Publicação sincronizada: tentativa $tentativa/5"
             rm -f /tmp/bscinfos-bot/historico_alterado
 
@@ -422,6 +422,10 @@ jobs:
               else:
                   print(f"[PRIVADOS] Cadastro central mantido: {len(remote_teams)} time(s).")
 
+              # Só cifra novamente quando o registro muda ou quando migra do JSON legado.
+              if registry_changed or not Path("times_privados.enc").exists():
+                  Path("/tmp/bscinfos-bot/registro_privado_alterado").write_text("1", encoding="utf-8")
+
           # O status mais recente controla também a rotação correta das API Keys.
           if leitura_local_mais_nova:
               status_path.write_text(
@@ -443,7 +447,9 @@ jobs:
 
             # O histórico CSV e o registro JSON privados só existem em texto puro no runner.
             if [ -f times_privados.json ]; then
-              python proteger_dados.py criptografar --entrada times_privados.json --saida times_privados.enc
+              if [ -f /tmp/bscinfos-bot/registro_privado_alterado ] || [ ! -f times_privados.enc ]; then
+                python proteger_dados.py criptografar --entrada times_privados.json --saida times_privados.enc
+              fi
               rm -f times_privados.json
             fi
             git add -A -- times_privados.json
