@@ -1465,7 +1465,7 @@ def minerar_dados(forcar=False):
 
     with open("relatorio_dados_privados.json", "w", encoding="utf-8") as arquivo:
         json.dump(relatorio_privado, arquivo, ensure_ascii=False, indent=2)
-        arquivo.write("\\n")
+        arquivo.write("\n")
 
 if __name__ == "__main__":
     import argparse
