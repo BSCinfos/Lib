@@ -194,5 +194,6 @@ function start(){
   empty(box,'Não foi possível ler os históricos público e privado. Confira sua sessão e tente novamente.'+(error&&error.message?' ('+error.message+')':''));
  });
 }
-if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();
+w.BSC_REFRESH_CUSTOM_TEAM=start;
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(window,document);
