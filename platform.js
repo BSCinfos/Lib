@@ -575,9 +575,27 @@
             }).filter(Boolean);
 
             const currentOwner = getCurrentUsername().trim().toLowerCase();
+            const own = serverPrivateTeams.filter(function (team) { return team.owner === currentOwner; });
+            const local = readLocalTeamsForUser(currentOwner);
+            // Recupera sem intervenção as logos antigas que ainda existem neste navegador.
+            for (const remoteTeam of own) {
+                const localTeam = local.find(function (team) {
+                    return String(team.privateId || team.id || "") === String(remoteTeam.privateId || remoteTeam.id || "");
+                });
+                if (remoteTeam.logo || !localTeam || !/^data:image\\//i.test(String(localTeam.logo || ""))) continue;
+                try {
+                    const uploaded = await window.BSC_PRIVATE_API_REQUEST({
+                        action: "logoUpdate",
+                        id: String(remoteTeam.privateId || remoteTeam.id || ""),
+                        logo: String(localTeam.logo)
+                    });
+                    if (uploaded && uploaded.logoUrl) remoteTeam.logo = uploaded.logoUrl;
+                } catch (error) {
+                    console.warn("[BSC PRIVADOS] Migração automática de logo pendente:", error);
+                }
+            }
             if (!isAdminLogin()) {
-                const own = serverPrivateTeams.filter(function (team) { return team.owner === currentOwner; });
-                const merged = mergePrivateTeamLists(own, readLocalTeamsForUser(currentOwner)).slice(0, 3);
+                const merged = mergePrivateTeamLists(own, local).slice(0, 3);
                 // Guarda apenas os times do próprio login; nunca grava os cadastros de outros usuários no navegador.
                 try { localStorage.setItem(getTeamStorageKey(currentOwner), JSON.stringify(merged)); } catch (e) {}
             }
@@ -699,8 +717,14 @@
             // quais proprietários aparecem neste dispositivo.
             const adminLocal = readLocalTeamsForUser(currentOwner);
             const all = mergePrivateTeamLists(serverPrivateTeams, centralPrivateTeams, adminLocal);
-            return all.map(function (team, index) {
-                return { owner: String(team.owner || "").trim().toLowerCase(), team: team, index: index };
+            return all.map(function (team) {
+                const owner = String(team.owner || "").trim().toLowerCase();
+                const ownerTeams = readTeamsForUser(owner);
+                const id = String(team.privateId || team.id || "");
+                const index = ownerTeams.findIndex(function (item) {
+                    return String(item.privateId || item.id || "") === id;
+                });
+                return { owner: owner, team: team, index: index };
             }).filter(function (record) { return !!record.owner; }).sort(function (a, b) {
                 const byOwner = a.owner.localeCompare(b.owner, "pt-BR");
                 return byOwner || String(a.team && a.team.name || "").localeCompare(String(b.team && b.team.name || ""), "pt-BR");
@@ -720,7 +744,7 @@
                 const empty = document.createElement("div");
                 empty.className = "side-created-team-empty";
                 empty.textContent = isAdminLogin()
-                    ? "Nenhum time cadastrado neste navegador."
+                    ? "Nenhum time cadastrado nesta conta."
                     : "Você ainda não criou um time.";
                 teamList.appendChild(empty);
                 return;
