@@ -185,6 +185,7 @@ def importar() -> int:
                 )
             if anchor:
                 tags[anchor] = (owner, team_id)
+            acknowledged.append(team_id)
             continue
 
         previous = tags.get(anchor)
