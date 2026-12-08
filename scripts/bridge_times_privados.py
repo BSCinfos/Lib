@@ -105,6 +105,13 @@ def importar() -> int:
         if region not in {"SA", "NA", "EMEA", "EA", "CN"}:
             raise RuntimeError(f"Região inválida no cadastro {team_id}: {region}.")
         if team_id in ids:
+            logo_url = str(item.get("logoUrl") or "").strip()
+            if logo_url:
+                for existing_team in teams:
+                    existing_id = str(existing_team.get("id") or existing_team.get("id_time") or "")
+                    if existing_id == team_id and str(existing_team.get("owner") or "").strip().lower() == owner:
+                        existing_team["logo"] = logo_url
+                        break
             acknowledged.append(team_id)
             continue
 
