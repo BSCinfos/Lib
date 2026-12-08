@@ -61,7 +61,16 @@
     function privateApiRequest(payload) {
         return new Promise(function (resolve, reject) {
             if (!document.body) { reject(new Error('Documento ainda não está pronto.')); return; }
-            var nonce = 'bsc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+            var nonceBytes = new Uint8Array(24);
+            var nonce;
+            try {
+                window.crypto.getRandomValues(nonceBytes);
+                nonce = 'bsc_' + Array.prototype.map.call(nonceBytes, function (value) {
+                    return ('0' + value.toString(16)).slice(-2);
+                }).join('');
+            } catch (e) {
+                nonce = 'bsc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+            }
             var target = 'bsc_private_' + nonce.replace(/[^a-z0-9_]/gi, '');
             var frame = document.createElement('iframe');
             frame.name = target;
@@ -86,7 +95,7 @@
             var finished = false;
             var timeoutId = window.setTimeout(function () {
                 finish(new Error('O servidor de times privados não respondeu. Confira a implantação do Apps Script.'));
-            }, 12000);
+            }, 60000);
             function finish(error, result) {
                 if (finished) return;
                 finished = true;
@@ -98,9 +107,17 @@
                 else resolve(result);
             }
             function onMessage(event) {
-                if (event.source !== frame.contentWindow) return;
                 var message = event.data;
                 if (!message || message.type !== 'BSC_PRIVATE_API_RESPONSE' || message.nonce !== nonce) return;
+                // O HtmlService pode responder por um iframe sandboxed do Google.
+                // O nonce aleatório autentica a resposta mesmo quando event.source
+                // não é o WindowProxy do iframe externo.
+                var trustedOrigin = event.origin === 'null' ||
+                    event.origin === 'https://script.google.com' ||
+                    /(^|\\.)googleusercontent\\.com$/i.test((function () {
+                        try { return new URL(event.origin).hostname; } catch (e) { return ''; }
+                    })());
+                if (event.source !== frame.contentWindow && !trustedOrigin) return;
                 var result = message.payload || {};
                 if (!result.ok) finish(new Error(result.error || 'Falha ao consultar os times da conta.'));
                 else finish(null, result);
