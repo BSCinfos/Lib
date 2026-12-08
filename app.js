@@ -2798,8 +2798,11 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     const starPin=starBrawler?'<img class="bsc-round-star-brawler" src="'+safeRoundText(starPinUrl)+'" alt="'+safeRoundText(starBrawler)+'" title="'+safeRoundText(starBrawler)+'" loading="lazy" onerror="this.style.display=&#39;none&#39;">':'';
     const hasStarrPlayer=!!starInfo&&(hasStarValue(starTag)||hasStarValue(starName));
     const winnerBrawlerLabel=starBrawler?'<span class="bsc-round-star-brawler-name">'+safeRoundText(starBrawler)+'</span>':'';
+    const featuredStarTeamId=String(starSideA?(roundMD3.tAId||window.scrimAtual.tAId):(roundMD3.tBId||window.scrimAtual.tBId));
+    const featuredStarTeamName=String(starSideA?(roundMD3.tANome||window.scrimAtual.tANome):(roundMD3.tBNome||window.scrimAtual.tBNome));
+    const featuredStarTeamLogo='<img class="bsc-round-star-team-logo" src="'+safeRoundText(teamLogoUrl(featuredStarTeamId))+'" alt="'+safeRoundText(featuredStarTeamName)+'" title="'+safeRoundText(featuredStarTeamName)+'" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
     const roundFeatured=hasStarrPlayer
-      ?'<div class="bsc-round-featured"><span class="bsc-round-star-person"><span class="bsc-round-star-team-label">'+safeRoundText(starSideA?window.scrimAtual.tANome:window.scrimAtual.tBNome)+'</span><img class="bsc-round-star-team-logo" src="'+safeRoundText(teamLogoUrl(starSideA?window.scrimAtual.tAId:window.scrimAtual.tBId))+'" alt="" loading="lazy"><span class="bsc-round-star-avatar-wrap">'+starAvatar+'</span><span><b>'+safeRoundText(starName||starTag||'Starr Player')+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
+      ?'<div class="bsc-round-featured"><span class="bsc-round-star-person"><span class="bsc-round-star-team-label">'+safeRoundText(featuredStarTeamName)+'</span>'+featuredStarTeamLogo+'<span class="bsc-round-star-avatar-wrap">'+starAvatar+'</span><span><b>'+safeRoundText(starName||starTag||'Starr Player')+'</b><small>STARR PLAYER · CRAQUE DO GAME</small></span></span><span class="bsc-round-star-brawler-wrap">'+starPin+winnerBrawlerLabel+'</span></div>'
       :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
     const roundSpotlight='<div class="bsc-round-spotlight">'+roundFeatured+'</div>';
 
