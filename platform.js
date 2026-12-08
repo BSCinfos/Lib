@@ -449,10 +449,44 @@
             return TEAM_STORAGE_PREFIX + owner;
         }
 
+        function slugPrivateId(value) {
+            return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+                .toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 12) || "TEAM";
+        }
+
+        function ensurePrivateTeamIdentity(team, owner, index) {
+            if (!team || typeof team !== "object") return false;
+            let changed = false;
+            const normalizedOwner = String(owner || getCurrentUsername()).trim().toLowerCase();
+            if (team.owner !== normalizedOwner) { team.owner = normalizedOwner; changed = true; }
+            if (!team.createdAt) { team.createdAt = new Date().toISOString(); changed = true; }
+            if (!team.region && !team.regiao) { team.region = "SA"; changed = true; }
+            if (!team.privateId && !team.id) {
+                const stamp = String(team.createdAt).replace(/[^0-9]/g, "").slice(-14) || String(index + 1);
+                team.privateId = "PRV_" + slugPrivateId(normalizedOwner) + "_" +
+                    slugPrivateId(team.abbreviation || team.name) + "_" + stamp;
+                changed = true;
+            } else if (!team.privateId && team.id) {
+                team.privateId = String(team.id);
+                changed = true;
+            }
+            if (!team.playerTag && team.player_tag) { team.playerTag = team.player_tag; changed = true; }
+            team.playerTag = String(team.playerTag || "").trim().toUpperCase();
+            return changed;
+        }
+
         function readTeamsForUser(username) {
+            const owner = String(username || getCurrentUsername()).trim().toLowerCase();
             try {
-                const parsed = JSON.parse(localStorage.getItem(getTeamStorageKey(username)) || "[]");
-                return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+                const parsed = JSON.parse(localStorage.getItem(getTeamStorageKey(owner)) || "[]");
+                if (!Array.isArray(parsed)) return [];
+                const teams = parsed.slice(0, 3);
+                let changed = false;
+                teams.forEach(function (team, index) {
+                    if (ensurePrivateTeamIdentity(team, owner, index)) changed = true;
+                });
+                if (changed) localStorage.setItem(getTeamStorageKey(owner), JSON.stringify(teams));
+                return teams;
             } catch (e) { return []; }
         }
 
@@ -602,6 +636,7 @@
                             <label>Logo do time<input name="teamLogo" type="file" accept="image/*" required></label>
                             <label>ID de 1 player<input name="playerTag" maxlength="30" required placeholder="Ex.: #ABC123"></label>
                             <label>Sigla do time<input name="teamAbbreviation" maxlength="10" required placeholder="Ex.: t01"></label>
+                            <label>Região do time<select name="teamRegion"><option value="SA">SA</option><option value="NA">NA</option><option value="EMEA">EMEA</option><option value="EA">EA</option><option value="CN">CN</option></select></label>
                             <div class="side-create-team-error" role="alert"></div>
                             <button type="submit" class="side-create-team-submit">Salvar time</button>
                         </form>
@@ -648,7 +683,14 @@
                             reader.onerror = reject;
                             reader.readAsDataURL(file);
                         });
-                        current.push({ name, logo, playerTag, abbreviation, createdAt: new Date().toISOString() });
+                        const createdAt = new Date().toISOString();
+                        const owner = getCurrentUsername().trim().toLowerCase();
+                        const privateId = "PRV_" + slugPrivateId(owner) + "_" + slugPrivateId(abbreviation || name) + "_" +
+                            createdAt.replace(/[^0-9]/g, "").slice(-14);
+                        current.push({
+                            name, logo, playerTag, abbreviation, createdAt,
+                            owner, privateId, region: String(form.elements.teamRegion.value || "SA").toUpperCase()
+                        });
                         if (saveCreatedTeams(current)) {
                             form.reset();
                             dialog.classList.remove("show");
