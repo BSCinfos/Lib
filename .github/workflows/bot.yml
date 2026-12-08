@@ -205,6 +205,8 @@ jobs:
                   f"ID: {team_id} | Região: {region} | Âncora: {anchor} | {nick}"
               )
               print(f"[ROSTER] {team_id} | {companions_text} ROSTER")
+              consulted_tags = ", ".join(str(tag) for tag in (team.get("tags_consultadas") or []))
+              print(f"[IDS CONSULTADOS] {team_id} | {consulted_tags or anchor}")
               if team.get("leitura_executada") is False:
                   print(
                       f"[LEITURA] {team_id} | {owner} | {anchor} | "
