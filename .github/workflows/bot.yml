@@ -176,8 +176,14 @@ jobs:
                       total_tags.add(tag)
                       players.append((nick, tag))
               matches = 0
-              if not df.empty and "player_tag" in df.columns and "id_partida" in df.columns:
-                  mask = df["player_tag"].astype(str).str.upper().isin(set(tags))
+              if not df.empty and "id_partida" in df.columns:
+                  if "id_time" in df.columns and "owner_time" in df.columns:
+                      mask = (
+                          df["id_time"].astype(str).str.strip().eq(team_id)
+                          & df["owner_time"].astype(str).str.strip().str.lower().eq(owner.lower())
+                      )
+                  else:
+                      mask = df["player_tag"].astype(str).str.upper().isin(set(tags))
                   matches = df.loc[mask, "id_partida"].nunique()
                   total_matches.update(df.loc[mask, "id_partida"].astype(str).unique())
               lines += [f"### {name}", "", f"- **ID:** `{team_id}`", f"- **Responsável:** {owner}", f"- **Região:** {region}", f"- **Jogadores no roster:** {len(tags)}", f"- **Partidas coletadas:** {matches}", "", "**Roster atual**", ""]
@@ -227,6 +233,7 @@ jobs:
           cp historico_bruto.csv /tmp/bscinfos-bot/historico_gerado.csv
           cp historico_bruto_privados.csv /tmp/bscinfos-bot/historico_privados_gerado.csv
           cp status_bot.json /tmp/bscinfos-bot/status_gerado.json
+          cp times_privados.json /tmp/bscinfos-bot/times_privados_gerado.json
           trap 'rm -f historico_bruto.csv historico_bruto.csv.tmp' EXIT
 
           for tentativa in 1 2 3 4 5; do
@@ -329,6 +336,41 @@ jobs:
           Path("/tmp/bscinfos-bot/historico_alterado").write_text("1", encoding="utf-8")
           print(f"[PRIVADOS] Sincronizado: {privado_final['id_partida'].nunique() if 'id_partida' in privado_final.columns else len(privado_final)} partidas.")
 
+          # Preserva novos cadastros recebidos durante a leitura e aplica apenas
+          # as atualizações de roster descobertas pelo gerador desta execução.
+          generated_registry_path = Path("/tmp/bscinfos-bot/times_privados_gerado.json")
+          registry_path = Path("times_privados.json")
+          if generated_registry_path.exists():
+              generated_registry = json.loads(generated_registry_path.read_text(encoding="utf-8"))
+              remote_registry = json.loads(registry_path.read_text(encoding="utf-8")) if registry_path.exists() else {"versao": 1, "times": []}
+              remote_teams = remote_registry.get("times", [])
+              by_id = {str(team.get("id") or team.get("id_time") or ""): team for team in remote_teams}
+              registry_changed = False
+              for generated_team in generated_registry.get("times", []):
+                  team_id = str(generated_team.get("id") or generated_team.get("id_time") or "")
+                  if not team_id:
+                      continue
+                  current = by_id.get(team_id)
+                  if current is None:
+                      remote_teams.append(generated_team)
+                      by_id[team_id] = generated_team
+                      registry_changed = True
+                      continue
+                  generated_stamp = str(generated_team.get("roster_atualizado_em") or "")
+                  current_stamp = str(current.get("roster_atualizado_em") or "")
+                  if generated_stamp and generated_stamp >= current_stamp:
+                      if current.get("roster") != generated_team.get("roster"):
+                          current["roster"] = generated_team.get("roster", [])
+                          registry_changed = True
+                      current["roster_atualizado_em"] = generated_stamp
+              if registry_changed:
+                  remote_registry["versao"] = max(1, int(remote_registry.get("versao") or 1))
+                  remote_registry["times"] = remote_teams
+                  registry_path.write_text(json.dumps(remote_registry, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                  print(f"[PRIVADOS] Cadastro central atualizado: {len(remote_teams)} time(s).")
+              else:
+                  print(f"[PRIVADOS] Cadastro central mantido: {len(remote_teams)} time(s).")
+
           # O status mais recente controla também a rotação correta das API Keys.
           if leitura_local_mais_nova:
               status_path.write_text(
@@ -349,7 +391,7 @@ jobs:
 
             # O CSV puro está ignorado e nunca é adicionado. Não use git add api/
             # porque outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json times_privados.json
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
