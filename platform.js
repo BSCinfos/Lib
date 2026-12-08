@@ -695,15 +695,17 @@
                 logo: String(team.logo || "")
             };
 
-            // text/plain evita preflight CORS. A resposta é opaca por projeto;
-            // o site só confirma o envio, e o GitHub Actions confirma o processamento.
-            await fetch(endpoint, {
-                method: "POST",
-                mode: "no-cors",
-                redirect: "follow",
-                headers: { "Content-Type": "text/plain;charset=UTF-8" },
-                body: JSON.stringify(payload)
-            });
+            // Envia por formulário ao Apps Script e aguarda confirmação real.
+            // Assim falhas no Drive/logo não ficam ocultas pelo modo no-cors.
+            if (typeof window.BSC_PRIVATE_API_REQUEST !== "function") {
+                throw new Error("O módulo de sincronização da conta não foi carregado. Atualize a página.");
+            }
+            const result = await window.BSC_PRIVATE_API_REQUEST(payload);
+            if (!result || !result.ok) {
+                throw new Error("O servidor não confirmou o cadastro do time.");
+            }
+            if (result.logoUrl) team.logo = String(result.logoUrl);
+            return result;
         }
 
         function readVisibleTeamRecords() {
@@ -898,13 +900,14 @@
                             owner, privateId, region: String(form.elements.teamRegion.value || "SA").toUpperCase()
                         };
 
-                        await enviarCadastroPrivado(team, account, accountPassword);
+                        const registration = await enviarCadastroPrivado(team, account, accountPassword);
+                        if (registration && registration.logoUrl) team.logo = String(registration.logoUrl);
                         current.push(team);
                         if (saveCreatedTeams(current)) {
                             form.reset();
                             dialog.classList.remove("show");
                             updateCreatedTeams();
-                            alert("Solicitação enviada para processamento. O time aparecerá no painel ADMIN depois que o servidor validar o cadastro e o GitHub Actions concluir a leitura.");
+                            alert("Time cadastrado! A logo já foi salva no servidor e aparecerá para o ADMIN e nos outros dispositivos.");
                         }
                     } catch (e) {
                         error.textContent = e && e.message
