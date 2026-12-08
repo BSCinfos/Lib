@@ -95,7 +95,7 @@ function doPost(e) {
     const password = String(data.password || "");
     const owner = account.toLowerCase();
     if (!account || !password) throw new Error("Entre novamente para confirmar sua conta.");
-    if (owner === "admin" || owner === "teste grátis") throw new Error("Esta conta não pode cadastrar times.");
+    if (owner === "teste grátis") throw new Error("Esta conta não pode cadastrar times.");
     if (!verifyAccount_(account, password)) throw new Error("Conta ou senha inválida.");
 
     const team = {
