@@ -315,6 +315,30 @@ def atualizar_rosters_privados(times):
                     break
             if len(roster) < 3:
                 continue
+
+            # O jogador informado no cadastro é sempre o PLAYER 1 do perfil.
+            # Mantém sua tag e seu nick na primeira posição, mesmo quando a API
+            # devolver os integrantes em outra ordem no battlelog mais recente.
+            anchor = str(team.get("anchor") or team.get("playerTag") or team.get("player_tag") or "").strip().upper()
+            if anchor and not anchor.startswith("#"):
+                anchor = "#" + anchor
+            if anchor:
+                main_player = next((p for p in roster if str(p.get("tag") or "").strip().upper() == anchor), None)
+                if not main_player:
+                    previous_roster = team.get("roster") or team.get("jogadores") or []
+                    previous_main = next((
+                        p for p in previous_roster
+                        if str(p.get("tag") if isinstance(p, dict) else p or "").strip().upper() == anchor
+                    ), None)
+                    main_name = str(
+                        previous_main.get("name") or previous_main.get("nick") or previous_main.get("nome") or anchor
+                    ).strip() if isinstance(previous_main, dict) else anchor
+                    main_player = {"tag": anchor, "name": main_name or anchor}
+                roster = [main_player] + [
+                    p for p in roster
+                    if str(p.get("tag") or "").strip().upper() != anchor
+                ][:2]
+
             atual = team.get("roster") or team.get("jogadores") or []
             atual_tags = [
                 str(p.get("tag") if isinstance(p, dict) else p).strip().upper()
@@ -1073,6 +1097,7 @@ def minerar_dados(forcar=False):
     stats = {
         'total_players': 0, 'status_ok': 0, 'falhas_conexao': 0,
         'origem_sucesso': {}, 'total_items_lidos': 0, 'items_nao_3v3': 0,
+        'items_tipo_nao_permitido': 0,
         'items_ja_existentes': 0, 'items_novos': 0, 'erros_processamento': 0,
     }
 
@@ -1130,6 +1155,37 @@ def minerar_dados(forcar=False):
                     stats['items_nao_3v3'] += 1
                     continue
 
+                mapa = item.get("event", {}).get("map", "Unknown")
+                modo = item.get("event", {}).get("mode", "Unknown")
+                b_time = item.get("battleTime")
+                all_p = teams[0] + teams[1]
+                tags_list = [p.get('tag', '') for p in all_p]
+                nicks_list = [p.get('name', 'Unknown') for p in all_p]
+                brawlers_list = [nome_brawler(p.get('brawler', {})) for p in all_p]
+
+                is_matcherino = any(t in tags_torneio for t in tags_list)
+                tipo_raw = str(battle.get('type') or '').strip().lower()
+                bans_raw = battle.get('bannedBrawlers') or battle.get('bans') or []
+
+                # Só entram amistosos (friendly) e torneios (tournament).
+                # O mesmo filtro vale para IDs privados e públicos.
+                tipos_nao_permitidos = {
+                    'ranked', 'soloranked', 'teamranked',
+                    'challenge', 'championshipchallenge'
+                }
+                if tipo_raw in tipos_nao_permitidos:
+                    stats['items_tipo_nao_permitido'] += 1
+                    continue
+                if tipo_raw == 'tournament':
+                    tipo_final = 'tournament'
+                elif tipo_raw == 'friendly':
+                    # Friendly com registro Matcherino/bans é torneio;
+                    # os demais são partidas amistosas/scrims.
+                    tipo_final = 'tournament' if (is_matcherino or len(bans_raw) > 0) else 'scrim'
+                else:
+                    stats['items_tipo_nao_permitido'] += 1
+                    continue
+
                 battle_time_name = str(item.get("battleTime") or "")
                 tag_consultada = str(tag_busca or "").strip().upper()
                 for lado in teams:
@@ -1154,57 +1210,10 @@ def minerar_dados(forcar=False):
                     )
                     continue
 
+                # A métrica considera somente partidas 3v3 amistosas/torneio
+                # com resultado confirmado, que são as únicas gravadas.
                 stats_jogadores[tag_busca]['validas_3v3'] += 1
-
-                mapa = item.get("event", {}).get("map", "Unknown")
-                modo = item.get("event", {}).get("mode", "Unknown")
-                b_time = item.get("battleTime")
                 momento = formatar_data_brawl(b_time)
-
-                all_p = teams[0] + teams[1]
-                tags_list = [p.get('tag', '') for p in all_p]
-                nicks_list = [p.get('name', 'Unknown') for p in all_p]
-                brawlers_list = [nome_brawler(p.get('brawler', {})) for p in all_p]
-
-                is_matcherino = any(t in tags_torneio for t in tags_list)
-                tipo_raw = str(battle.get('type') or '').strip().lower()
-                bans_raw = battle.get('bannedBrawlers') or battle.get('bans') or []
-
-                # ============================================================
-                # FILTRO DE TIPO DE PARTIDA
-                # Aceitamos somente partidas AMISTOSAS e de TORNEIO.
-                #
-                # O código anterior fazia isto:
-                #   'ranked' in tipo_raw -> tournament
-                #
-                # Isso transformava partidas ranqueadas em torneios e fazia
-                # com que elas entrassem no historico_bruto.csv.
-                #
-                # Em torneios, o battlelog pode aparecer como "friendly";
-                # nesses casos o Matcherino ou os bans identificam o torneio.
-                # ============================================================
-                tipos_nao_permitidos = {
-                    'ranked',
-                    'soloranked',
-                    'teamranked',
-                    'challenge',
-                    'championshipchallenge'
-                }
-
-                # Nunca aceitar Ranked/Challenge, mesmo que haja bans.
-                if tipo_raw in tipos_nao_permitidos:
-                    continue
-
-                if tipo_raw == 'tournament':
-                    tipo_final = 'tournament'
-                elif tipo_raw == 'friendly':
-                    # Mantemos "scrim" no CSV para não quebrar o filtro/UI
-                    # existente do site. A origem, porém, é obrigatoriamente
-                    # uma batalha cujo battle.type é friendly.
-                    tipo_final = 'tournament' if (is_matcherino or len(bans_raw) > 0) else 'scrim'
-                else:
-                    # Não assumir que um tipo ausente/desconhecido é friendly.
-                    continue
 
                 time_str = b_time.split(".")[0] if b_time else "00000000T000000"
                 pid_legado = f"{time_str}_{mapa}_{'_'.join(tags_list)}_{'_'.join(brawlers_list)}"
@@ -1519,6 +1528,7 @@ def minerar_dados(forcar=False):
     print(f"  Falhas de conexao/autenticacao: {stats['falhas_conexao']}")
     print(f"Partidas brutas lidas nos battlelogs: {stats['total_items_lidos']}")
     print(f"  Descartadas (nao eram 3v3): {stats['items_nao_3v3']}")
+    print(f"  Descartadas (tipo nao amistoso/torneio): {stats['items_tipo_nao_permitido']}")
     print(f"  Ja existentes no historico: {stats['items_ja_existentes']}")
     print(f"  Novas partidas: {stats['items_novos']}")
     print(f"  Erros ao processar item: {stats['erros_processamento']}")
