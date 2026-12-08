@@ -21,6 +21,8 @@ O sistema recebe cadastros de visitantes por um Google Apps Script e entrega a f
 
 A URL /dev é apenas para teste e não deve ser usada no site publicado.
 
+Antes de ligar o site, abra a URL `/exec` no navegador. Ela deve mostrar um JSON com `ok: true` e `service: BSCinfos private teams`. Se aparecer uma tela de autorização, conclua a autorização com a conta que será dona da planilha e publique novamente se necessário.
+
 ## 3. Configurar os segredos no GitHub
 
 No repositório BSCinfos/Lib, abra Settings → Secrets and variables → Actions → New repository secret e crie:
