@@ -66,20 +66,106 @@ def carregar_times_privados():
     for time_info in dados.get("times", []):
         nome = str(time_info.get("nome") or time_info.get("nome_time") or "Time privado").strip()
         time_id = str(time_info.get("id") or time_info.get("id_time") or nome).strip()
-        owner = str(time_info.get("owner") or "").strip()
+        owner = str(time_info.get("owner") or "").strip().lower()
         regiao = str(time_info.get("regiao") or "SA").upper()
+        anchor = str(time_info.get("anchor") or time_info.get("playerTag") or time_info.get("player_tag") or "").strip().upper()
         roster = time_info.get("roster") or time_info.get("jogadores") or []
         time_tags = []
-        for jogador in roster:
+        fontes = list(roster) if isinstance(roster, list) else []
+        if anchor:
+            fontes.append({"tag": anchor})
+        for jogador in fontes:
             tag = str(jogador.get("tag") if isinstance(jogador, dict) else jogador).strip().upper()
             if tag and not tag.startswith("#"):
                 tag = "#" + tag
-            if tag:
+            if tag and tag not in time_tags:
                 tags[tag] = {"id_time": time_id, "nome_time": nome, "regiao": regiao, "owner_time": owner}
                 time_tags.append(tag)
-        times.append({"id": time_id, "nome": nome, "owner": owner, "regiao": regiao, "tags": time_tags})
+        times.append({"id": time_id, "nome": nome, "owner": owner, "regiao": regiao, "anchor": anchor, "tags": time_tags})
     print(f"[PRIVADOS] {len(times)} time(s), {len(tags)} jogador(es) carregados.")
     return tags, times
+
+
+def sincronizar_owner_historico_privado(df, times):
+    """Reatribui cada lado do histórico privado ao proprietário do ID daquele time."""
+    if df is None or df.empty or "id_time" not in df.columns:
+        return df
+    owners = {str(t.get("id") or "").strip(): str(t.get("owner") or "").strip().lower()
+              for t in (times or []) if str(t.get("id") or "").strip()}
+    if "owner_time" not in df.columns:
+        df["owner_time"] = ""
+    ids = df["id_time"].astype(str).str.strip()
+    novos = ids.map(owners).fillna("")
+    atuais = df["owner_time"].astype(str) if "owner_time" in df.columns else pd.Series([""] * len(df), index=df.index)
+    df["owner_time"] = novos.where(novos.ne(""), atuais)
+    # Linhas cujo ID corresponde a equipe pública não pertencem a um login privado.
+    df.loc[~ids.isin(set(owners.keys())), "owner_time"] = ""
+    return df
+
+
+def atualizar_rosters_privados(times):
+    """Usa o jogo mais recente de cada ID privado para manter os três jogadores atuais."""
+    if not os.path.exists(ARQUIVO_HISTORICO_PRIVADOS) or not os.path.exists(ARQUIVO_TIMES_PRIVADOS):
+        return False
+    try:
+        df = pd.read_csv(ARQUIVO_HISTORICO_PRIVADOS, dtype=str).fillna("")
+        if df.empty or not {"id_partida", "id_time", "owner_time", "player_tag"}.issubset(df.columns):
+            return False
+        df["_priv_date"] = pd.to_datetime(df.get("data_adicao", ""), errors="coerce", dayfirst=True)
+        with open(ARQUIVO_TIMES_PRIVADOS, "r", encoding="utf-8") as arquivo:
+            registry = json.load(arquivo)
+        changed = False
+        for team in registry.get("times", []):
+            team_id = str(team.get("id") or team.get("id_time") or "").strip()
+            owner = str(team.get("owner") or "").strip().lower()
+            if not team_id or not owner:
+                continue
+            own = df[
+                (df["id_time"].astype(str).str.strip() == team_id)
+                & (df["owner_time"].astype(str).str.strip().str.lower() == owner)
+            ].copy()
+            if own.empty:
+                continue
+            own = own.sort_values("_priv_date", ascending=False, kind="stable")
+            latest_id = str(own.iloc[0].get("id_partida") or "").strip()
+            if not latest_id:
+                continue
+            latest = own[own["id_partida"].astype(str).str.strip() == latest_id]
+            roster, seen = [], set()
+            for _, row in latest.iterrows():
+                tag = str(row.get("player_tag") or "").strip().upper()
+                if not tag or tag in seen:
+                    continue
+                seen.add(tag)
+                roster.append({
+                    "tag": tag,
+                    "name": str(row.get("player_name") or tag).strip()
+                })
+                if len(roster) == 3:
+                    break
+            if len(roster) < 3:
+                continue
+            atual = team.get("roster") or team.get("jogadores") or []
+            atual_tags = [
+                str(p.get("tag") if isinstance(p, dict) else p).strip().upper()
+                for p in atual
+            ]
+            novos_tags = [p["tag"] for p in roster]
+            if atual_tags != novos_tags:
+                team["roster"] = roster
+                team["roster_atualizado_em"] = datetime.now(timezone.utc).isoformat()
+                changed = True
+        if changed:
+            registry["versao"] = max(1, int(registry.get("versao") or 1))
+            temporario = ARQUIVO_TIMES_PRIVADOS + ".tmp"
+            with open(temporario, "w", encoding="utf-8") as arquivo:
+                json.dump(registry, arquivo, ensure_ascii=False, indent=2)
+                arquivo.write("\\n")
+            os.replace(temporario, ARQUIVO_TIMES_PRIVADOS)
+            print("[PRIVADOS] Roster atual dos times sincronizado com o histórico mais recente.")
+        return changed
+    except Exception as erro:
+        raise RuntimeError(f"Falha ao atualizar rosters privados: {erro}")
 
 
 COLUNAS_PICKS = ["id_partida", "regiao", "id_players", "name_players", "pick", "win", "win_rate", "modo", "mapa", "data_adicao", "player_tag", "player_name", "id_time", "nome_time", "tipo", "star_player_tag", "star_player_name"]
@@ -775,6 +861,12 @@ def minerar_dados(forcar=False):
 
     if os.path.exists(ARQUIVO_HISTORICO_PRIVADOS):
         df_priv_existente = pd.read_csv(ARQUIVO_HISTORICO_PRIVADOS, dtype=str).fillna("")
+        df_priv_corrigido = sincronizar_owner_historico_privado(df_priv_existente, times_privados)
+        if not df_priv_corrigido.equals(df_priv_existente):
+            tmp_owner = ARQUIVO_HISTORICO_PRIVADOS + ".owner.tmp"
+            df_priv_corrigido.to_csv(tmp_owner, index=False)
+            os.replace(tmp_owner, ARQUIVO_HISTORICO_PRIVADOS)
+            df_priv_existente = df_priv_corrigido
         if "id_partida" in df_priv_existente.columns:
             ids_privados = set(df_priv_existente["id_partida"].dropna().astype(str).unique())
 
@@ -965,14 +1057,30 @@ def minerar_dados(forcar=False):
                 t0_id, t0_nome = "OPONENTE_T0", "Unknow T0"
                 t1_id, t1_nome = "OPONENTE_T1", "Unknow T1"
 
-                for p in teams[0]:
-                    if p.get('tag') in MAPEAMENTO_PLAYERS:
-                        t0_id, t0_nome = MAPEAMENTO_PLAYERS[p['tag']]["id_time"], MAPEAMENTO_PLAYERS[p['tag']]["nome_time"]
-                        break
-                for p in teams[1]:
-                    if p.get('tag') in MAPEAMENTO_PLAYERS:
-                        t1_id, t1_nome = MAPEAMENTO_PLAYERS[p['tag']]["id_time"], MAPEAMENTO_PLAYERS[p['tag']]["nome_time"]
-                        break
+                def identificar_lado_privado(lado):
+                    for jogador in lado:
+                        tag = str(jogador.get("tag") or "").strip().upper()
+                        if tag in tags_privados:
+                            info = tags_privados[tag]
+                            return info["id_time"], info["nome_time"]
+                    return None
+
+                privado_t0 = identificar_lado_privado(teams[0])
+                privado_t1 = identificar_lado_privado(teams[1])
+                if privado_t0:
+                    t0_id, t0_nome = privado_t0
+                else:
+                    for p in teams[0]:
+                        if p.get('tag') in MAPEAMENTO_PLAYERS:
+                            t0_id, t0_nome = MAPEAMENTO_PLAYERS[p['tag']]["id_time"], MAPEAMENTO_PLAYERS[p['tag']]["nome_time"]
+                            break
+                if privado_t1:
+                    t1_id, t1_nome = privado_t1
+                else:
+                    for p in teams[1]:
+                        if p.get('tag') in MAPEAMENTO_PLAYERS:
+                            t1_id, t1_nome = MAPEAMENTO_PLAYERS[p['tag']]["id_time"], MAPEAMENTO_PLAYERS[p['tag']]["nome_time"]
+                            break
 
                 star_player = battle.get("starPlayer") or battle.get("star_player") or {}
                 if isinstance(star_player, dict):
@@ -983,7 +1091,13 @@ def minerar_dados(forcar=False):
                     star_name = ""
                 if star_tag and not star_name:
                     star_name = next((str(p.get("name") or "") for lado in teams for p in lado if str(p.get("tag") or "").strip().upper() == star_tag), "")
-                partida_privada = any(str(t).strip().upper() in tags_privados for t in tags_list)
+                owner_t0 = str(privado_t0 and tags_privados.get(next(
+                    (str(p.get("tag") or "").strip().upper() for p in teams[0]
+                     if str(p.get("tag") or "").strip().upper() in tags_privados), ""), {}).get("owner_time") or "")
+                owner_t1 = str(privado_t1 and tags_privados.get(next(
+                    (str(p.get("tag") or "").strip().upper() for p in teams[1]
+                     if str(p.get("tag") or "").strip().upper() in tags_privados), ""), {}).get("owner_time") or "")
+                partida_privada = bool(owner_t0 or owner_t1)
                 ids_destino = ids_privados if partida_privada else ids_registrados
 
                 # Guarda o Starr Player mesmo quando o ID já existe: assim o
@@ -1011,7 +1125,7 @@ def minerar_dados(forcar=False):
                             momento, tags_list[i], nicks_list[i], id_t, nm_t, tipo_final
                         ]
                         if partida_privada:
-                            owner = next((tags_privados[t]["owner_time"] for t in tags_list if str(t).strip().upper() in tags_privados), "")
+                            owner = owner_t0 if i < 3 else owner_t1
                             novas_picks_privados.append(linha + [star_tag, star_name, owner])
                         else:
                             novas_picks.append(linha + [star_tag, star_name])
@@ -1083,10 +1197,31 @@ def minerar_dados(forcar=False):
 
     if os.path.exists(ARQUIVO_HISTORICO_PRIVADOS):
         df_relatorio_privado = pd.read_csv(ARQUIVO_HISTORICO_PRIVADOS, dtype=str).fillna("")
+        roster_alterado = atualizar_rosters_privados(times_privados)
+        if roster_alterado:
+            tags_privados, times_privados = carregar_times_privados()
+            MAPEAMENTO_PLAYERS.update(tags_privados)
+            TAG_PARA_REGIAO = {t: i.get("regiao", "SA") for t, i in MAPEAMENTO_PLAYERS.items()}
+            # Inclui as três tags do roster recém-descoberto nas próximas leituras.
+            print("[PRIVADOS] Roster atual será consultado na próxima execução do leitor.")
         print("\\n========== RELATÓRIO DOS TIMES PRIVADOS ==========")
         for time_info in times_privados:
-            partidas_time = df_relatorio_privado[df_relatorio_privado["player_tag"].astype(str).str.upper().isin(set(time_info["tags"]))]["id_partida"].nunique()
-            print(f"{time_info['nome']} | Owner: {time_info['owner'] or 'não informado'} | Região: {time_info['regiao']} | Roster atual: {len(time_info['tags'])} | Partidas coletadas: {partidas_time}")
+            team_id = str(time_info["id"])
+            owner = str(time_info["owner"]).strip().lower()
+            mask = (
+                df_relatorio_privado["id_time"].astype(str).str.strip().eq(team_id)
+                & df_relatorio_privado["owner_time"].astype(str).str.strip().str.lower().eq(owner)
+            )
+            partidas_time = df_relatorio_privado.loc[mask, "id_partida"].nunique()
+            roster_now = len(time_info.get("tags", []))
+            roster_names = df_relatorio_privado.loc[mask].sort_values("data_adicao", ascending=False).drop_duplicates("player_tag")
+            players_text = ", ".join(
+                str(row.get("player_name") or row.get("player_tag") or "")
+                for _, row in roster_names.head(3).iterrows()
+            )
+            print(f"{time_info['nome']} | Owner: {owner or 'não informado'} | ID: {team_id} | Região: {time_info['regiao']} | Roster cadastrado: {roster_now} | Partidas coletadas: {partidas_time}")
+            if players_text:
+                print(f"  Roster atual identificado: {players_text}")
         print(f"[PRIVADOS] Total: {df_relatorio_privado['id_partida'].nunique()} partidas, {len(df_relatorio_privado)} linhas.")
         print("===================================================")
 
