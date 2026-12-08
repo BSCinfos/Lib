@@ -78,9 +78,20 @@ def carregar_times_privados():
             tag = str(jogador.get("tag") if isinstance(jogador, dict) else jogador).strip().upper()
             if tag and not tag.startswith("#"):
                 tag = "#" + tag
-            if tag and tag not in time_tags:
-                tags[tag] = {"id_time": time_id, "nome_time": nome, "regiao": regiao, "owner_time": owner}
-                time_tags.append(tag)
+            if tag:
+                anterior = tags.get(tag)
+                novo = {"id_time": time_id, "nome_time": nome, "regiao": regiao, "owner_time": owner}
+                if anterior and (
+                    str(anterior.get("id_time") or "") != time_id
+                    or str(anterior.get("owner_time") or "").strip().lower() != owner
+                ):
+                    raise ValueError(
+                        f"[PRIVADOS] A tag {tag} está vinculada a mais de um time/login: "
+                        f"{anterior.get('owner_time')}/{anterior.get('id_time')} e {owner}/{time_id}."
+                    )
+                tags[tag] = novo
+                if tag not in time_tags:
+                    time_tags.append(tag)
         times.append({"id": time_id, "nome": nome, "owner": owner, "regiao": regiao, "anchor": anchor, "tags": time_tags})
     print(f"[PRIVADOS] {len(times)} time(s), {len(tags)} jogador(es) carregados.")
     return tags, times
