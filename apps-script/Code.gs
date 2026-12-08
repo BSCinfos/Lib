@@ -151,6 +151,28 @@ function doPost(e) {
       throw new Error("Cadastro muito grande.");
     }
 
+    // Exporta todos os cadastros ao bot para reconciliar a planilha com o registro criptografado.
+    if (action === "registry") {
+      requireFeedToken_(data.token);
+      const values = getSheet_().getDataRange().getValues();
+      const items = [];
+      for (let i = 1; i < values.length; i++) {
+        const row = values[i];
+        if (!row[0] || !row[1]) continue;
+        items.push({
+          id: String(row[0] || ""),
+          owner: String(row[1] || "").trim().toLowerCase(),
+          nome: String(row[2] || ""),
+          sigla: String(row[3] || ""),
+          anchor: String(row[4] || ""),
+          regiao: String(row[5] || "SA"),
+          createdAt: row[6] instanceof Date ? row[6].toISOString() : String(row[6] || ""),
+          logoUrl: String(row[10] || "")
+        });
+      }
+      return outputJson({ ok: true, items: items });
+    }
+
     // A fila é consultada pelo GitHub Actions com o segredo no corpo, nunca na URL.
     if (action === "pending") {
       requireFeedToken_(data.token);
