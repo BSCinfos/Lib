@@ -21,6 +21,7 @@ on:
       - 'gerador.py'
       - 'proteger_dados.py'
       - 'times_privados.json'
+      - 'scripts/bridge_times_privados.py'
 
 # Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
 concurrency:
@@ -41,6 +42,8 @@ jobs:
       BRAWL_STARS_API_KEY_2: ${{ secrets.BRAWL_STARS_API_KEY_2 }}
       BRAWL_STARS_API_KEY: ${{ secrets.BRAWL_STARS_API_KEY }}   # opcional (antiga); vale como chave 1
       DATA_KEY: ${{ secrets.DATA_KEY }}                        # chave que protege historico_bruto.enc
+      PRIVATE_TEAMS_FEED_URL: ${{ secrets.PRIVATE_TEAMS_FEED_URL }}
+      PRIVATE_TEAMS_FEED_TOKEN: ${{ secrets.PRIVATE_TEAMS_FEED_TOKEN }}
       INTERVALO_LEITURA_MIN: '20'
     permissions:
       contents: write
@@ -64,6 +67,11 @@ jobs:
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
 
+      - name: Baixar cadastros privados pendentes
+        id: private-feed
+        shell: bash
+        run: python scripts/bridge_times_privados.py baixar
+
       - name: Hora de ler?
         id: gate
         shell: bash
@@ -71,10 +79,19 @@ jobs:
           python - <<'PY'
           import json, os, time
           from datetime import datetime
+
           run = True
           evento = os.environ.get("GITHUB_EVENT_NAME", "")
-          print(f"[AGENDA] Evento: {evento}; intervalo configurado: {os.environ.get('INTERVALO_LEITURA_MIN', '20')} min.")
-          if evento == "schedule" and os.path.exists("status_bot.json"):
+          try:
+              with open("times_privados_pendentes.json", encoding="utf-8") as arquivo:
+                  pendentes = json.load(arquivo)
+          except Exception:
+              pendentes = []
+
+          if pendentes:
+              print(f"[AGENDA] {len(pendentes)} cadastro(s) privado(s) pendente(s): leitura imediata.")
+              run = True
+          elif evento == "schedule" and os.path.exists("status_bot.json"):
               try:
                   with open("status_bot.json", encoding="utf-8") as arquivo:
                       status = json.load(arquivo)
@@ -86,6 +103,8 @@ jobs:
                       run = False
               except Exception as e:
                   print("status_bot.json ilegível; executando para recuperar o leitor:", e)
+
+          print(f"[AGENDA] Evento: {evento}; intervalo configurado: {os.environ.get('INTERVALO_LEITURA_MIN', '20')} min.")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida:
               saida.write("run=" + ("true" if run else "false") + chr(10))
           PY
@@ -122,6 +141,10 @@ jobs:
           if [ ! -f historico_bruto_privados.csv ]; then
             echo "id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time" > historico_bruto_privados.csv
           fi
+
+      - name: Importar novos times privados
+        if: steps.gate.outputs.run == 'true' && steps.private-feed.outputs.count != '0'
+        run: python scripts/bridge_times_privados.py importar
 
       - name: Rodando o Gerador (Bot)
         if: steps.gate.outputs.run == 'true'
@@ -420,3 +443,7 @@ jobs:
 
           echo "Não foi possível publicar os dados após 5 tentativas."
           exit 1
+
+      - name: Confirmar cadastros processados no Apps Script
+        if: success() && steps.private-feed.outputs.count != '0'
+        run: python scripts/bridge_times_privados.py confirmar
