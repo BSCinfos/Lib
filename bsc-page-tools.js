@@ -249,8 +249,8 @@ function brawlerCharts(force){
   };
   return examples.map(function(ex){
    var mainOwn=String(ex.targetBrawler||name||'').trim(),mainEnemy=String(ex.counterBrawler||item.name||'').trim();
-   var ownPicks=Array.isArray(ex.ownPicks)?ex.ownPicks:(Array.isArray(ex.teamPicks)?ex.teamPicks:[]);
-   var enemyPicks=Array.isArray(ex.enemyPicks)?ex.enemyPicks:(Array.isArray(ex.opponentPicks)?ex.opponentPicks:[]);
+   var ownPicks=Array.isArray(ex.ownPicks)&&ex.ownPicks.length?ex.ownPicks:(Array.isArray(ex.teamPicks)?ex.teamPicks:[]);
+   var enemyPicks=Array.isArray(ex.enemyPicks)&&ex.enemyPicks.length?ex.enemyPicks:(Array.isArray(ex.opponentPicks)?ex.opponentPicks:[]);
    var otherPicks=function(list,primary){
     var seen={},result=[];
     (Array.isArray(list)?list:[]).forEach(function(value){
