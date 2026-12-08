@@ -500,8 +500,8 @@
                         if ((current[key] === undefined || current[key] === null || current[key] === "") &&
                             team[key] !== undefined && team[key] !== null && team[key] !== "") current[key] = team[key];
                     });
-                    if (current.logo && /^data:image\\//i.test(current.logo) &&
-                        team.logo && !/^data:image\\//i.test(team.logo)) current.logo = team.logo;
+                    if (current.logo && /^data:image\//i.test(current.logo) &&
+                        team.logo && !/^data:image\//i.test(team.logo)) current.logo = team.logo;
                     if ((!Array.isArray(current.roster) || !current.roster.length) &&
                         Array.isArray(team.roster) && team.roster.length) current.roster = team.roster;
                 });
@@ -602,7 +602,7 @@
             }
 
             function bytesFromBase64(value) {
-                const binary = atob(String(value || "").replace(/\\s/g, ""));
+                const binary = atob(String(value || "").replace(/\s/g, ""));
                 const bytes = new Uint8Array(binary.length);
                 for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
                 return bytes;
