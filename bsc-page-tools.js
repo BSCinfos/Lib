@@ -10,7 +10,12 @@ function isFav(type,id){return favs().some(function(x){return x.type===type&&Str
 function toggleFav(type,id,name){var a=favs(),i=a.findIndex(function(x){return x.type===type&&String(x.id)===String(id)});if(i>=0)a.splice(i,1);else a.push({type:type,id:id,name:name||id});saveFavs(a);renderFavs()}
 function teamLogo(id){var key=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');return 'element/teams/'+key+'.png'}
 function playerPhoto(p){var x=null;try{x=w.BSC_PLAYER_PHOTO_FOR&&w.BSC_PLAYER_PHOTO_FOR(p.tag,p.name)}catch(e){}return x&&x.image?x.image:''}
-function brawlerIcon(name){try{return w.BSC_ASSETS&&w.BSC_ASSETS.pin(name)||'brawlers/default.png'}catch(e){return 'brawlers/default.png'}}
+function brawlerIcon(name){
+ var src='',key=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.pin==='function')src=w.BSC_ASSETS.pin(name)||''}catch(e){}
+ try{if(!src&&w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.pin==='function')src=w.BSC_BRAWLER_CLASS.pin(name)||''}catch(e){}
+ return src||('brawlers/'+(key||'default')+'.png');
+}
 function api(){return w.BSC_ANALYSIS_API}
 function ensureFavorites(){
  if($('#bsc-favorites-trigger'))return;
@@ -234,20 +239,39 @@ function brawlerCharts(force){
    if(!avatar){var initial=esc((name.trim().charAt(0)||'?').toUpperCase());avatar='<span class="bsc-player-avatar-fallback">'+initial+'</span>';}
    return '<span class="bsc-brawler-example-player">'+avatar+'<small>'+esc(name)+'</small></span>';
   };
-  var pin=function(name,role){return '<img class="bsc-pin-image bsc-example-brawler-pin '+(role==='primary'?'is-primary':'is-teammate')+'" src="'+esc(brawlerIcon(name))+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy">';};
+  var pin=function(brawler,role){
+   var label=String(brawler||'').trim(),fallback='brawlers/'+keyNorm(label||'default')+'.png';
+   return '<img class="bsc-pin-image bsc-example-brawler-pin '+(role==='primary'?'is-primary':'is-teammate')+'" data-brawler="'+esc(label)+'" data-pick-role="'+role+'" src="'+esc(brawlerIcon(label))+'" alt="'+esc(label)+'" title="'+esc(label)+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\''+esc(fallback)+'\';this.onerror=function(){this.style.visibility=\'hidden\'}">';
+  };
   var side=function(name,id,players){
    var safe=String(id||'').replace(/[^a-z0-9_-]/gi,'').toLowerCase(),logo='<img class="bsc-brawler-example-team-logo" src="element/teams/'+esc(safe)+'.png" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">',roster=(players||[]).slice(0,3).map(photoAvatar).join('');
    return '<div class="bsc-brawler-example-side">'+logo+'<strong>'+esc(name||'Equipe não identificada')+'</strong><div class="bsc-brawler-example-roster">'+(roster||'<small>Players não identificados</small>')+'</div></div>';
   };
   return examples.map(function(ex){
-   var ownPicks=Array.isArray(ex.ownPicks)?ex.ownPicks:[name],enemyPicks=Array.isArray(ex.enemyPicks)?ex.enemyPicks:[item.name];
+   var mainOwn=String(ex.targetBrawler||name||'').trim(),mainEnemy=String(ex.counterBrawler||item.name||'').trim();
+   var ownPicks=Array.isArray(ex.ownPicks)?ex.ownPicks:(Array.isArray(ex.teamPicks)?ex.teamPicks:[]);
+   var enemyPicks=Array.isArray(ex.enemyPicks)?ex.enemyPicks:(Array.isArray(ex.opponentPicks)?ex.opponentPicks:[]);
+   var otherPicks=function(list,primary){
+    var seen={},result=[];
+    (Array.isArray(list)?list:[]).forEach(function(value){
+     var label=String(value||'').trim(),key=keyNorm(label);
+     if(!label||!key||key===keyNorm(primary)||seen[key])return;
+     seen[key]=1;result.push(label);
+    });
+    return result.slice(0,2);
+   };
    var cluster=function(primary,picks,sideClass){
-    var extras=(picks||[]).filter(function(value){return keyNorm(value)!==keyNorm(primary);}).slice(0,2);
-    var extraIcons=extras.map(function(value){return pin(value,'teammate');}).join('');
-    return '<span class="bsc-brawler-icon-cluster '+sideClass+'">'+(sideClass==='is-left'?'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>'+pin(primary,'primary'):pin(primary,'primary')+'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>')+'</span>';
+    var extras=otherPicks(picks,primary);
+    var extraIcons=extras.map(function(value,index){
+     return '<span class="bsc-brawler-extra-pin" data-extra-brawler="'+esc(value)+'">'+pin(value,'teammate')+'</span>';
+    }).join('');
+    var mainPin=pin(primary,'primary');
+    return '<span class="bsc-brawler-icon-cluster '+sideClass+'" data-extra-count="'+extras.length+'">'+
+     (sideClass==='is-left'?'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>'+mainPin:
+      mainPin+'<span class="bsc-brawler-icon-extras">'+extraIcons+'</span>')+'</span>';
    };
    var mode=modeIcon(ex.mode);
-   var versus='<div class="bsc-brawler-example-vs"><small class="bsc-brawler-example-series">GAMES '+Number(ex.seriesGames||ex.seriesSets||1)+' · SÉRIE '+esc(ex.seriesScore||'PLACAR INDISPONÍVEL')+'</small><div class="bsc-brawler-example-versus-icons">'+cluster(name,ownPicks,'is-left')+'<b>VS</b>'+cluster(item.name,enemyPicks,'is-right')+'</div><small class="bsc-brawler-example-date">'+esc(ex.date||'Data indisponível')+'</small></div>';
+   var versus='<div class="bsc-brawler-example-vs"><small class="bsc-brawler-example-series">GAMES '+Number(ex.seriesGames||ex.seriesSets||1)+' · SÉRIE '+esc(ex.seriesScore||'PLACAR INDISPONÍVEL')+'</small><div class="bsc-brawler-example-versus-icons">'+cluster(mainOwn,ownPicks,'is-left')+'<b>VS</b>'+cluster(mainEnemy,enemyPicks,'is-right')+'</div><small class="bsc-brawler-example-date">'+esc(ex.date||'Data indisponível')+'</small></div>';
    return '<article class="bsc-brawler-example"><header class="bsc-brawler-example-meta"><span>'+mode+esc(ex.mode||'Modo não informado')+'</span><span>'+mapIcon(ex.map)+esc(ex.map||'Mapa não informado')+'</span><b class="'+(ex.result==='Vitória'?'is-win':'is-loss')+'">'+esc(ex.result||'Resultado indisponível')+'</b></header><div class="bsc-brawler-example-sides">'+side(ex.team,ex.teamId,ex.teamPlayers)+versus+side(ex.opponent,ex.opponentId,ex.opponentPlayers)+'</div></article>';
   }).join('')||'<span>Sem exemplos disponíveis.</span>';
  }
