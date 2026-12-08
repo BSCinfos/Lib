@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-<script src="users.js"></script><script src="auth.js"></script>
+<script src="users.js"></script><script src="auth.js"></script><script src="bsc-dados.js?v=20261208-private-history-reader1"></script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="shortcut icon" href="favicon.ico">
@@ -16,6 +16,17 @@
 <link rel="stylesheet" href="bsc-redesign.css?v=20261205-player-h2h6">
 <script src="bsc-i18n.js?v=20261125"></script>
     <script src="bsc-footer.js?v=20261201"></script>
+<style>
+.adm-private-card .adm-linha{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}
+.adm-private-table{min-width:760px}
+.adm-private-table td{vertical-align:top;line-height:1.45}
+.adm-private-team-name{display:block;font-weight:900;color:#edf5ff}
+.adm-private-team-id{display:block;margin-top:3px;color:#83a5cd;font-size:10px;word-break:break-all}
+.adm-private-roster{display:flex;flex-wrap:wrap;gap:4px;min-width:160px}
+.adm-private-player{padding:3px 6px;background:rgba(46,120,195,.13);border:1px solid rgba(82,146,210,.24);border-radius:6px;font-size:9px}
+.adm-private-empty{color:#94a9c4;font-size:10px}
+.adm-private-count{font-weight:900;color:#62dda4}
+</style>
 </head>
 <body>
 <script src="brand.js?v=20261101-blue"></script>
@@ -31,6 +42,23 @@
     <div class="adm-card">
       <h2>Usuários <span id="adm-pendente" class="adm-badge" hidden>alterações não publicadas</span></h2>
       <div class="adm-tabela-wrap"><table class="adm-tabela"><thead><tr><th>Usuário</th><th class="adm-acoes-col">Ações</th></tr></thead><tbody id="adm-lista"></tbody></table></div>
+    </div>
+
+    <div class="adm-card adm-private-card">
+      <h2>TIMES PRIVADOS E LEITOR RESERVADO</h2>
+      <p class="adm-dica">Lista os times criados pelos logins encontrados neste navegador e os cadastros já publicados. Ao sincronizar, o leitor passa a consultar os IDs privados junto dos públicos, mas grava as partidas em <code>historico_bruto_privados.enc</code>.</p>
+      <div class="adm-linha">
+        <button type="button" id="adm-private-refresh" class="adm-btn">Atualizar lista e leitura</button>
+        <button type="button" id="adm-private-sync" class="adm-btn adm-primario">Publicar cadastro de times privados</button>
+      </div>
+      <p id="adm-private-status" class="adm-status" role="status" aria-live="polite">Carregando times privados e histórico reservado…</p>
+      <div class="adm-tabela-wrap">
+        <table class="adm-tabela adm-private-table">
+          <thead><tr><th>Login proprietário</th><th>Time / ID privado</th><th>Roster atual</th><th>Partidas lidas</th></tr></thead>
+          <tbody id="adm-private-list"><tr><td colspan="4">Carregando…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="adm-dica">O cadastro publicado é central e persistente. Para incluir times criados em outro navegador, o administrador precisa importar/receber os cadastros desse navegador antes de publicar: o armazenamento local do navegador não é compartilhado entre dispositivos.</p>
     </div>
 
     <div class="adm-card">
