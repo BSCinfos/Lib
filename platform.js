@@ -621,49 +621,21 @@
                     bytes[0] === 66 && bytes[1] === 83 && bytes[2] === 67 && bytes[3] === 49;
             }
 
-            // O endpoint raw evita o limite/rate limit da API de conteúdo do GitHub.
-            // A API oficial continua como fallback para redes que bloqueiam raw.githubusercontent.com.
-            let packed = null;
-            let rawFailure = null;
-            try {
-                const rawResponse = await fetch(
-                    "https://raw.githubusercontent.com/BSCinfos/Lib/main/times_privados.enc?v=" + Date.now(),
-                    { cache: "no-store", headers: { "Cache-Control": "no-cache" } }
-                );
-                if (!rawResponse.ok) {
-                    throw new Error("HTTP " + rawResponse.status + " ao baixar o registro privado.");
-                }
-                const rawBytes = new Uint8Array(await rawResponse.arrayBuffer());
-                if (!isPrivateRegistryPacket(rawBytes)) {
-                    throw new Error("O arquivo recebido do servidor raw não contém um registro BSC1 válido.");
-                }
-                packed = rawBytes;
-            } catch (error) {
-                rawFailure = error;
+            // O espelho é servido pelo mesmo domínio do site, sem API pública do GitHub,
+            // sem limite de requisições e sem dependência de CORS entre domínios.
+            const registryUrl = new URL("api/private_teams_registry.txt", document.baseURI);
+            registryUrl.searchParams.set("v", String(Date.now()));
+            const response = await fetch(registryUrl.toString(), {
+                cache: "no-store",
+                headers: { "Cache-Control": "no-cache" }
+            });
+            if (!response.ok) {
+                throw new Error("O espelho privado do site respondeu HTTP " + response.status + ".");
             }
-
-            if (!packed) {
-                try {
-                    const response = await fetch(
-                        "https://api.github.com/repos/BSCinfos/Lib/contents/times_privados.enc?ref=main&v=" + Date.now(),
-                        { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }
-                    );
-                    if (!response.ok) {
-                        throw new Error(response.status === 404
-                            ? "O registro central de times privados ainda não foi publicado pelo Actions."
-                            : "API do GitHub respondeu HTTP " + response.status + ".");
-                    }
-                    const fileInfo = await response.json();
-                    const apiBytes = bytesFromBase64(fileInfo.content);
-                    if (!isPrivateRegistryPacket(apiBytes)) {
-                        throw new Error("A API do GitHub não retornou um arquivo privado BSC1 válido.");
-                    }
-                    packed = apiBytes;
-                } catch (apiError) {
-                    const details = String(apiError && apiError.message || apiError);
-                    throw new Error("Não foi possível recuperar o cadastro central de times privados. " +
-                        details + (rawFailure ? " (Fallback raw: " + String(rawFailure.message || rawFailure) + ")" : ""));
-                }
+            const encodedRegistry = (await response.text()).replace(/\\s/g, "");
+            const packed = bytesFromBase64(encodedRegistry);
+            if (!isPrivateRegistryPacket(packed)) {
+                throw new Error("O espelho do registro privado está vazio ou não contém um pacote BSC1 válido.");
             }
             if (packed.length < 32 || packed[0] !== 66 || packed[1] !== 83 ||
                 packed[2] !== 67 || packed[3] !== 49) {
@@ -772,13 +744,17 @@
 
         function updateCreatedTeams() {
             const ownTeams = readCreatedTeams();
-            dataCounter.textContent = (3 - ownTeams.length) + "/3";
-            dataCounter.setAttribute("aria-label", (3 - ownTeams.length) + " vagas restantes de 3 para este login");
+            const records = readVisibleTeamRecords();
+            if (isAdminLogin()) {
+                dataCounter.textContent = String(records.length);
+                dataCounter.setAttribute("aria-label", records.length + " time(s) privado(s) cadastrados no total");
+            } else {
+                dataCounter.textContent = (3 - ownTeams.length) + "/3";
+                dataCounter.setAttribute("aria-label", (3 - ownTeams.length) + " vagas restantes de 3 para este login");
+            }
             createTeamButton.disabled = ownTeams.length >= 3;
             createTeamButton.setAttribute("aria-disabled", ownTeams.length >= 3 ? "true" : "false");
             teamList.replaceChildren();
-
-            const records = readVisibleTeamRecords();
             if (!records.length) {
                 const empty = document.createElement("div");
                 empty.className = "side-created-team-empty";
@@ -970,6 +946,9 @@
                 updateCreatedTeams();
             }).catch(function (error) {
                 console.warn("[BSC PRIVADOS] Não foi possível carregar os times desta conta:", error);
+                // Para ADMIN, o registro central já é a fonte completa dos times.
+                // Não exibe um segundo aviso redundante enquanto a lista central carrega.
+                if (isAdminLogin()) return;
                 const note = document.createElement("div");
                 note.className = "side-created-team-empty";
                 note.textContent = /sess[aã]o privada/i.test(String(error && error.message || ""))
