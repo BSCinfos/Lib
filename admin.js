@@ -169,18 +169,20 @@
   function privateRoster(team) {
     var roster = Array.isArray(team && team.roster) ? team.roster.slice() :
       (Array.isArray(team && team.jogadores) ? team.jogadores.slice() : []);
-    var anchor = privateTag(team && (team.playerTag || team.player_tag || team.anchor));
-    if (anchor && !roster.some(function (p) { return privateTag(p && (p.tag || p.playerTag) || p) === anchor; })) {
-      roster.unshift({ tag: anchor, name: String(team.playerName || team.player_name || anchor) });
-    }
     var seen = {};
-    return roster.map(function (p) {
+    var parsed = roster.map(function (p) {
       if (typeof p === 'string') return { tag: privateTag(p), name: privateTag(p) };
       return { tag: privateTag(p && p.tag), name: String(p && (p.name || p.nick || p.nome) || p && p.tag || '') };
     }).filter(function (p) {
       if (!p.tag || seen[p.tag]) return false;
       seen[p.tag] = 1; return true;
     }).slice(0, 3);
+    // Antes da primeira leitura, o ID âncora é a única tag conhecida.
+    if (!parsed.length) {
+      var anchor = privateTag(team && (team.playerTag || team.player_tag || team.anchor));
+      if (anchor) parsed.push({ tag: anchor, name: String(team.playerName || team.player_name || anchor) });
+    }
+    return parsed;
   }
   function readLocalPrivateTeams() {
     var out = [], owners = new Set();
@@ -319,7 +321,13 @@
     return dec.decode(ub64(clean));
   }
   function fetchPrivateRegistry(branch) {
-    return gh('/contents/times_privados.json?ref=' + encodeURIComponent(branch)).then(function (response) {
+    var owner = $('adm-owner').value.trim(), repo = $('adm-repo').value.trim();
+    if (!owner || !repo) return Promise.reject(new Error('Informe o dono e o repositório do GitHub.'));
+    var url = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' +
+      encodeURIComponent(repo) + '/contents/times_privados.json?ref=' + encodeURIComponent(branch);
+    // A consulta é pública (o registro não contém histórico nem credenciais).
+    // Somente a gravação usa o token informado pelo administrador.
+    return fetch(url, { headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } }).then(function (response) {
       if (response.status === 404) return { registry: { versao: 1, times: [] }, sha: null };
       if (!response.ok) throw new Error('Não foi possível ler times_privados.json (HTTP ' + response.status + ').');
       return response.json().then(function (info) {
@@ -350,11 +358,14 @@
     var ownersByTag = new Map(), duplicate = [];
     (teams || []).forEach(function (team) {
       var owner = String(team.owner || '').trim().toLowerCase(), id = String(team.id || '').trim();
-      privateRoster(team).forEach(function (player) {
-        var previous = ownersByTag.get(player.tag);
+      var tags = privateRoster(team).map(function (player) { return player.tag; });
+      var anchor = privateTag(team.anchor || team.playerTag || team.player_tag);
+      if (anchor) tags.push(anchor);
+      Array.from(new Set(tags)).forEach(function (tag) {
+        var previous = ownersByTag.get(tag);
         if (previous && (previous.id !== id || previous.owner !== owner)) {
-          duplicate.push(player.tag + ' (' + previous.owner + '/' + previous.id + ' e ' + owner + '/' + id + ')');
-        } else ownersByTag.set(player.tag, { id: id, owner: owner });
+          duplicate.push(tag + ' (' + previous.owner + '/' + previous.id + ' e ' + owner + '/' + id + ')');
+        } else ownersByTag.set(tag, { id: id, owner: owner });
       });
     });
     if (duplicate.length) throw new Error('Há tags vinculadas a mais de um time privado. Corrija antes de publicar: ' + Array.from(new Set(duplicate)).join(', '));
