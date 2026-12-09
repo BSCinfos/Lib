@@ -23,22 +23,22 @@ function timestamp(v){
 function empty(box,msg){box.innerHTML='<div class="custom-team-empty">'+esc(msg)+'</div>';}
 function brawlerImg(name,cls){
  var key=slug(name);if(!key)return '';
- return '<img class="'+esc(cls||'custom-team-brawler-icon')+'" src="brawlers/'+key+'.png" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\\'element/default.png\\';">';
+ return '<img class="'+esc(cls||'custom-team-brawler-icon')+'" src="brawlers/'+key+'.png" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/default.png&quot;">';
 }
 function modeImg(name){
  var key=slug(name);if(!key)return '';
- return '<img class="custom-team-mode-icon" src="element/modes/'+key+'.png" alt="" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.style.display=\\'none\\'">';
+ return '<img class="custom-team-mode-icon" src="element/modes/'+key+'.png" alt="" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.style.display=&quot;none&quot;">';
 }
 function mapImg(name){
  var key=slug(name);if(!key)return '';
- return '<img class="custom-team-map-icon" src="element/maps/'+key+'.png" alt="" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.style.display=\\'none\\'">';
+ return '<img class="custom-team-map-icon" src="element/maps/'+key+'.png" alt="" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.style.display=&quot;none&quot;">';
 }
 function isAllowedTeamMatchType(value){
  var type=String(value||'').trim().toLowerCase();
  return ['scrim','tournament','friendly','amistosa','amistoso','torneio'].indexOf(type)>=0;
 }
 function logoCandidates(value){
- var raw=String(value||'').trim(),match=raw.match(/[?&]id=([^&#]+)/i)||raw.match(/\\/d\\/([^/?#]+)/i);
+ var raw=String(value||'').trim(),match=raw.match(/[?&]id=([^&#]+)/i)||raw.match(new RegExp('/d/([^/?#]+)','i'));
  if(!raw)return ['element/teams/unknow.png'];
  if(!match)return [raw,'element/teams/unknow.png'];
  var id=match[1];
