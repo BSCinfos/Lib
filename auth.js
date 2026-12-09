@@ -139,36 +139,58 @@
         return privateApiRequest(request);
     };
 
-    // Retorna Promise<boolean>.
+    // Retorna Promise<boolean>. A senha é validada pelo Apps Script; o hash
+    // e os registros de contas nunca são baixados para o navegador.
+    window.BSC_LOGIN_ERROR = '';
     window.BSC_LOGIN = function (username, password) {
-        var cfg = window.BSC_USERS_V2;
-        if (!cfg || !window.crypto || !crypto.subtle) return Promise.resolve(false);
         var nome = String(username || '').trim();
-        return crypto.subtle.digest('SHA-256', enc.encode('bsc|' + nome)).then(function (d) {
-            var id = hex(d), conta = null;
-            for (var i = 0; i < cfg.users.length; i++) if (cfg.users[i].u === id) { conta = cfg.users[i]; break; }
-            if (!conta) return false;
-            return pbkdf2(password, ub64(conta.sa), cfg.iter).then(function (h) {
-                if (!iguais(new Uint8Array(h), ub64(conta.h))) return false;
-                return abrirChave(password, conta, cfg.iter).then(function (dk) {
-                    if (!dk) return false;
-                    try { sessionStorage.setItem(DK_KEY, dk); } catch (e) { return false; }
-                    return privateApiRequest({ action: 'auth', account: nome, password: password })
-                        .then(function (result) {
-                            if (!result || !result.token) throw new Error('Token de sessão não retornado.');
-                            sessionStorage.setItem('bsc_private_session_token', result.token);
-                        })
-                        .catch(function (error) {
-                            // Login local continua funcionando mesmo se o serviço remoto estiver indisponível.
-                            try { sessionStorage.removeItem('bsc_private_session_token'); } catch (e) {}
-                            if (window.console && console.warn) console.warn('[BSC PRIVADOS] Sessão remota indisponível:', error);
-                        })
-                        .then(function () {
-                            return saveSession({ username: nome, exp: Date.now() + SESSION_HOURS * 3600000, isTrial: false });
-                        });
+        window.BSC_LOGIN_ERROR = '';
+        if (!nome || !password || !window.crypto || !crypto.subtle) return Promise.resolve(false);
+
+        function concluirLogin(result, keyPackage, iterations) {
+            return abrirChave(password, keyPackage, iterations).then(function (dk) {
+                if (!dk) return false;
+                try {
+                    sessionStorage.setItem(DK_KEY, dk);
+                    sessionStorage.setItem('bsc_private_session_token', result.token);
+                } catch (e) { return false; }
+                return saveSession({
+                    username: nome,
+                    exp: Date.now() + SESSION_HOURS * 3600000,
+                    isTrial: false
                 });
             });
-        }).catch(function () { return false; });
+        }
+
+        function loginLegado(result) {
+            // Compatibilidade apenas durante a migração: versões antigas do Apps Script
+            // retornam token sem o pacote privado. O novo endpoint nunca usa este ramo.
+            var cfg = window.BSC_USERS_V2;
+            if (!cfg || !Array.isArray(cfg.users)) return Promise.resolve(false);
+            return crypto.subtle.digest('SHA-256', enc.encode('bsc|' + nome)).then(function (d) {
+                var id = hex(d), conta = null;
+                for (var i = 0; i < cfg.users.length; i++) {
+                    if (cfg.users[i].u === id) { conta = cfg.users[i]; break; }
+                }
+                if (!conta) return false;
+                return pbkdf2(password, ub64(conta.sa), cfg.iter).then(function (derived) {
+                    if (!iguais(new Uint8Array(derived), ub64(conta.h))) return false;
+                    return concluirLogin(result, conta, cfg.iter);
+                });
+            });
+        }
+
+        return privateApiRequest({ action: 'auth', account: nome, password: password }).then(function (result) {
+            if (!result || !result.token) return false;
+            if (result.accountKey && result.iter) {
+                return concluirLogin(result, result.accountKey, Number(result.iter) || 200000);
+            }
+            return loginLegado(result);
+        }).catch(function (error) {
+            window.BSC_LOGIN_ERROR = String(error && error.message || 'Não foi possível autenticar no servidor.');
+            if (window.console && console.warn) console.warn('[BSC AUTH] Falha no login:', window.BSC_LOGIN_ERROR);
+            return false;
+        });
     };
 
     window.BSC_DATA_KEY = function () { try { return sessionStorage.getItem(DK_KEY); } catch (e) { return null; } };
