@@ -47,7 +47,7 @@
   <div id="adm-app" hidden>
     <div class="adm-card">
       <h2>Contas</h2>
-      <p class="adm-dica">As alterações são salvas imediatamente na planilha privada vinculada ao Apps Script. Adicionar, redefinir senha, bloquear, desbloquear e excluir não exigem token pessoal do GitHub.</p>
+      <p class="adm-dica">As alterações são salvas imediatamente na planilha privada vinculada ao Apps Script. Criar conta, redefinir senha, bloquear temporariamente, desbloquear e excluir usam automaticamente a sessão ADMIN já autenticada. Não é necessário colar token do GitHub em nenhuma dessas ações.</p>
       <div class="adm-tabela-wrap"><table class="adm-tabela"><thead><tr><th>Usuário</th><th>Situação</th><th class="adm-acoes-col">Ações</th></tr></thead><tbody id="adm-lista"></tbody></table></div>
     </div>
 
@@ -64,10 +64,10 @@
         <label>Branch
           <input id="adm-branch" value="main" autocomplete="off">
         </label>
-        <label class="adm-private-token">Token GitHub — somente para sincronizar os dados dos times privados
+        <label class="adm-private-token">Token GitHub — somente para a integração de times privados e bot (não usado em contas)
           <input id="adm-token" type="password" autocomplete="off" placeholder="github_pat_...">
         </label>
-        <small>Este token não é usado para criar, redefinir, bloquear ou excluir contas. Ele é necessário apenas para ler/publicar o registro criptografado de times privados e acionar o bot.</small>
+        <small>Este campo é independente da gestão de contas. O token é usado apenas pelas operações de integração com o GitHub para consultar/publicar o registro criptografado de times privados e acionar o bot. Criar, redefinir, bloquear, desbloquear e excluir contas não dependem dele.</small>
       </div>
       <div class="adm-linha">
         <button type="button" id="adm-private-refresh" class="adm-btn">Atualizar lista e leitura</button>
