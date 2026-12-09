@@ -67,7 +67,7 @@ function configurarSistema() {
  * Execute depois de configurarSistema() e antes de publicar o novo login.
  */
 function migrarUsuariosDoUsersJs() {
-  const response = UrlFetchApp.fetch(USERS_URL, { muteHttpExceptions: true, cache: false });
+  const response = UrlFetchApp.fetch(USERS_URL + "?migration=" + Date.now(), { muteHttpExceptions: true });
   if (response.getResponseCode() !== 200) {
     throw new Error("Não foi possível ler o users.js antigo para a migração.");
   }
@@ -169,6 +169,11 @@ function doPost(e) {
         iter: ACCOUNT_ITERATIONS,
         accountKey: { sw: record.sw, iv: record.iv, wk: record.wk }
       }, data.nonce);
+    }
+
+    if (action === "sessionCheck") {
+      const owner = requirePrivateSession_(data.token);
+      return outputFrameMessage_({ ok: true, owner: owner }, data.nonce);
     }
 
     if (action === "adminAccountsList") {
@@ -280,8 +285,7 @@ function doPost(e) {
       const token = String(data.token || "");
       const sessionKey = "private_team_session_" + sha256Hex_(token);
       const cache = CacheService.getScriptCache();
-      const sessionOwner = token ? cache.get(sessionKey) : "";
-      if (!sessionOwner) throw new Error("Sessão privada expirada. Entre novamente.");
+      const sessionOwner = requirePrivateSession_(token);
       const teamId = clean_(data.id, 100);
       const logoData = String(data.logo || "");
       if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(logoData) || logoData.length > 550000) {
@@ -319,11 +323,9 @@ function doPost(e) {
     if (action === "list") {
       const token = String(data.token || "");
       if (!token) throw new Error("Sessão privada ausente. Entre novamente.");
+      const owner = requirePrivateSession_(token);
       const sessionKey = "private_team_session_" + sha256Hex_(token);
-      const cache = CacheService.getScriptCache();
-      const owner = cache.get(sessionKey);
-      if (!owner) throw new Error("Sessão privada expirada. Entre novamente.");
-      cache.put(sessionKey, owner, 21600);
+      CacheService.getScriptCache().put(sessionKey, owner, 21600);
       const values = getSheet_().getDataRange().getValues();
       const items = [];
       for (let i = 1; i < values.length; i++) {
@@ -478,7 +480,7 @@ function doPost(e) {
     const error = String(err && err.message || err);
     if (data && (
         data.action === "auth" || data.action === "list" ||
-        data.action === "logoUpdate" || data.action === "register" ||
+        data.action === "sessionCheck" || data.action === "logoUpdate" || data.action === "register" ||
         data.action === "adminAccountsList" || data.action === "adminAccountSave" ||
         data.action === "adminAccountDelete" || data.action === "adminAccountBlock" ||
         data.action === "adminAccountUnblock" || data.action === "adminAccountName"
@@ -574,11 +576,23 @@ function verifyAccount_(username, password) {
   return verifyAccountRecord_(record, password);
 }
 
-function requireAdminSession_(providedToken) {
+function requirePrivateSession_(providedToken) {
   const token = String(providedToken || "");
-  if (!token) throw new Error("Sessão de administrador ausente. Entre novamente.");
+  if (!token) throw new Error("Sessão privada ausente. Entre novamente.");
   const owner = CacheService.getScriptCache().get("private_team_session_" + sha256Hex_(token));
-  if (!owner || String(owner).toLowerCase() !== "admin") {
+  if (!owner) throw new Error("Sessão privada expirada ou revogada. Entre novamente.");
+  const record = getAccountRecordByUsername_(String(owner));
+  if (!record) throw new Error("Esta conta foi removida. A sessão foi encerrada.");
+  const blockedUntil = parseAccountBlock_(record.blockedUntil);
+  if (blockedUntil && blockedUntil.getTime() > Date.now()) {
+    throw new Error("Esta conta está temporariamente bloqueada. A sessão foi encerrada.");
+  }
+  return String(owner);
+}
+
+function requireAdminSession_(providedToken) {
+  const owner = requirePrivateSession_(providedToken);
+  if (String(owner).toLowerCase() !== "admin") {
     throw new Error("Apenas a conta ADMIN pode gerenciar outros logins. Entre novamente.");
   }
   return owner;
