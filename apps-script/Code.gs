@@ -160,7 +160,7 @@ function doPost(e) {
 
       const token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
       const sessionKey = "private_team_session_" + sha256Hex_(token);
-      CacheService.getScriptCache().put(sessionKey, account.toLowerCase(), 21600);
+      CacheService.getScriptCache().put(sessionKey, account, 21600);
       // O hash da senha nunca sai do servidor. O cliente só recebe o pacote
       // AES-GCM embrulhado, e apenas depois de a senha ser validada.
       return outputFrameMessage_({
@@ -579,15 +579,15 @@ function verifyAccount_(username, password) {
 function requirePrivateSession_(providedToken) {
   const token = String(providedToken || "");
   if (!token) throw new Error("Sessão privada ausente. Entre novamente.");
-  const owner = CacheService.getScriptCache().get("private_team_session_" + sha256Hex_(token));
-  if (!owner) throw new Error("Sessão privada expirada ou revogada. Entre novamente.");
-  const record = getAccountRecordByUsername_(String(owner));
+  const accountName = CacheService.getScriptCache().get("private_team_session_" + sha256Hex_(token));
+  if (!accountName) throw new Error("Sessão privada expirada ou revogada. Entre novamente.");
+  const record = getAccountRecordByUsername_(String(accountName));
   if (!record) throw new Error("Esta conta foi removida. A sessão foi encerrada.");
   const blockedUntil = parseAccountBlock_(record.blockedUntil);
   if (blockedUntil && blockedUntil.getTime() > Date.now()) {
     throw new Error("Esta conta está temporariamente bloqueada. A sessão foi encerrada.");
   }
-  return String(owner);
+  return String(accountName).trim().toLowerCase();
 }
 
 function requireAdminSession_(providedToken) {
