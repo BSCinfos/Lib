@@ -9,6 +9,12 @@ const HEADERS = [
   "request_id", "owner", "team_name", "abbreviation", "player_tag",
   "region", "created_at", "status", "submitted_at", "processed_at", "logo_url"
 ];
+const ACCOUNTS_SHEET_NAME = "usuarios";
+const ACCOUNT_HEADERS = [
+  "u", "sa", "h", "sw", "iv", "wk", "name_iv", "name_ct",
+  "blocked_until", "created_at", "updated_at"
+];
+const ACCOUNT_ITERATIONS = 200000;
 
 function configurarSistema() {
   const props = PropertiesService.getScriptProperties();
@@ -30,6 +36,7 @@ function configurarSistema() {
   } else {
     ensureLogoColumn_(sheet);
   }
+  ensureAccountsSheet_(spreadsheet);
 
   // Solicita antecipadamente as permissões de rede, planilha e Drive.
   // O Drive é usado para guardar logos privadas com link de visualização.
@@ -49,8 +56,63 @@ function configurarSistema() {
 
   Logger.log("PLANILHA PRIVADA: " + spreadsheet.getUrl());
   Logger.log("Token privado: " + (feedToken ? "já configurado (não será exibido)" : "não configurado"));
+  Logger.log("Aba privada de contas preparada: " + ACCOUNTS_SHEET_NAME);
   Logger.log("Não compartilhe a planilha nem tokens privados.");
   return spreadsheet.getUrl();
+}
+
+/**
+ * Migra, uma única vez, os registros criptográficos do users.js para a aba
+ * privada "usuarios". Não migra nem grava senhas em texto claro.
+ * Execute depois de configurarSistema() e antes de publicar o novo login.
+ */
+function migrarUsuariosDoUsersJs() {
+  const response = UrlFetchApp.fetch(USERS_URL, { muteHttpExceptions: true, cache: false });
+  if (response.getResponseCode() !== 200) {
+    throw new Error("Não foi possível ler o users.js antigo para a migração.");
+  }
+  const source = response.getContentText();
+  const marker = "window.BSC_USERS_V2 =";
+  const start = source.indexOf(marker);
+  const end = source.lastIndexOf(";");
+  if (start < 0 || end <= start) throw new Error("O users.js está em formato inesperado.");
+  const cfg = JSON.parse(source.substring(start + marker.length, end).trim());
+  if (!cfg || !Array.isArray(cfg.users)) throw new Error("O users.js não contém uma lista de contas válida.");
+
+  const sheet = getAccountsSheet_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let imported = 0;
+  let existing = 0;
+  try {
+    const values = sheet.getDataRange().getValues();
+    const known = new Set(values.slice(1).map(function (row) { return String(row[0] || ""); }));
+    const now = new Date().toISOString();
+    cfg.users.forEach(function (user) {
+      if (!user || !/^[a-f0-9]{64}$/i.test(String(user.u || "")) ||
+          !user.sa || !user.h || !user.sw || !user.iv || !user.wk) {
+        throw new Error("Há um registro de usuário incompleto no users.js. Migração cancelada.");
+      }
+      if (known.has(String(user.u))) {
+        existing++;
+        return;
+      }
+      const n = user.n || {};
+      sheet.appendRow([
+        String(user.u), String(user.sa), String(user.h), String(user.sw),
+        String(user.iv), String(user.wk), String(n.iv || ""), String(n.ct || ""),
+        "", now, now
+      ]);
+      known.add(String(user.u));
+      imported++;
+    });
+    PropertiesService.getScriptProperties().setProperty("USERS_MIGRATION_COMPLETED", "1");
+  } finally {
+    lock.releaseLock();
+  }
+  Logger.log("Migração concluída. Novas contas importadas: " + imported + "; já existentes: " + existing + ".");
+  Logger.log("Nenhuma senha em texto claro foi lida, registrada ou armazenada.");
+  return { imported: imported, existing: existing };
 }
 
 /**
@@ -86,13 +148,131 @@ function doPost(e) {
     if (action === "auth") {
       const account = String(data.account || "").trim();
       const password = String(data.password || "");
-      if (!account || !password || !verifyAccount_(account, password)) {
-        throw new Error("Conta ou senha inválida.");
+      if (!account || !password) throw new Error("Usuário ou senha incorretos.");
+      const record = getAccountRecordByUsername_(account);
+      if (!record) throw new Error("Usuário ou senha incorretos.");
+      const blockedUntil = parseAccountBlock_(record.blockedUntil);
+      if (blockedUntil && blockedUntil.getTime() > Date.now()) {
+        throw new Error("Conta temporariamente bloqueada até " +
+          Utilities.formatDate(blockedUntil, Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm") + ".");
       }
+      if (!verifyAccountRecord_(record, password)) throw new Error("Usuário ou senha incorretos.");
+
       const token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
       const sessionKey = "private_team_session_" + sha256Hex_(token);
       CacheService.getScriptCache().put(sessionKey, account.toLowerCase(), 21600);
-      return outputFrameMessage_({ ok: true, token: token }, data.nonce);
+      // O hash da senha nunca sai do servidor. O cliente só recebe o pacote
+      // AES-GCM embrulhado, e apenas depois de a senha ser validada.
+      return outputFrameMessage_({
+        ok: true,
+        token: token,
+        iter: ACCOUNT_ITERATIONS,
+        accountKey: { sw: record.sw, iv: record.iv, wk: record.wk }
+      }, data.nonce);
+    }
+
+    if (action === "adminAccountsList") {
+      requireAdminSession_(data.token);
+      const values = getAccountsSheet_().getDataRange().getValues();
+      const users = [];
+      for (let i = 1; i < values.length; i++) {
+        const row = values[i];
+        if (!row[0]) continue;
+        users.push({
+          u: String(row[0]),
+          n: row[6] && row[7] ? { iv: String(row[6]), ct: String(row[7]) } : null,
+          blockedUntil: String(row[8] || "")
+        });
+      }
+      return outputFrameMessage_({ ok: true, users: users, iter: ACCOUNT_ITERATIONS }, data.nonce);
+    }
+
+    if (action === "adminAccountSave") {
+      requireAdminSession_(data.token);
+      const entry = validateAccountEntry_(data.entry);
+      const lock = LockService.getScriptLock();
+      lock.waitLock(20000);
+      try {
+        const sheet = getAccountsSheet_();
+        const values = sheet.getDataRange().getValues();
+        let rowNumber = -1;
+        for (let i = 1; i < values.length; i++) {
+          if (String(values[i][0]) === entry.u) { rowNumber = i + 1; break; }
+        }
+        const now = new Date().toISOString();
+        const blocked = rowNumber > 0 ? String(values[rowNumber - 1][8] || "") : "";
+        const row = [
+          entry.u, entry.sa, entry.h, entry.sw, entry.iv, entry.wk,
+          entry.n.iv, entry.n.ct, blocked, rowNumber > 0 ? values[rowNumber - 1][9] || now : now, now
+        ];
+        if (rowNumber > 0) sheet.getRange(rowNumber, 1, 1, ACCOUNT_HEADERS.length).setValues([row]);
+        else sheet.appendRow(row);
+      } finally {
+        lock.releaseLock();
+      }
+      return outputFrameMessage_({ ok: true }, data.nonce);
+    }
+
+    if (action === "adminAccountDelete") {
+      requireAdminSession_(data.token);
+      const uid = String(data.u || "");
+      if (!/^[a-f0-9]{64}$/i.test(uid)) throw new Error("Identificador de conta inválido.");
+      if (uid === sha256Hex_("bsc|admin")) throw new Error("A conta ADMIN principal não pode ser excluída por esta tela.");
+      const lock = LockService.getScriptLock();
+      lock.waitLock(20000);
+      try {
+        const sheet = getAccountsSheet_();
+        const row = findAccountRow_(sheet, uid);
+        if (row < 0) throw new Error("Conta não encontrada.");
+        sheet.deleteRow(row);
+      } finally {
+        lock.releaseLock();
+      }
+      return outputFrameMessage_({ ok: true }, data.nonce);
+    }
+
+    if (action === "adminAccountBlock") {
+      requireAdminSession_(data.token);
+      const uid = String(data.u || "");
+      const hours = Number(data.hours || 24);
+      if (!/^[a-f0-9]{64}$/i.test(uid)) throw new Error("Identificador de conta inválido.");
+      if (uid === sha256Hex_("bsc|admin")) throw new Error("A conta ADMIN principal não pode ser bloqueada por esta tela.");
+      if ([1, 24, 168].indexOf(hours) < 0) throw new Error("Escolha um bloqueio de 1, 24 ou 168 horas.");
+      const sheet = getAccountsSheet_();
+      const row = findAccountRow_(sheet, uid);
+      if (row < 0) throw new Error("Conta não encontrada.");
+      const until = new Date(Date.now() + hours * 3600000).toISOString();
+      sheet.getRange(row, 9).setValue(until);
+      sheet.getRange(row, 11).setValue(new Date().toISOString());
+      return outputFrameMessage_({ ok: true, blockedUntil: until }, data.nonce);
+    }
+
+    if (action === "adminAccountUnblock") {
+      requireAdminSession_(data.token);
+      const uid = String(data.u || "");
+      if (!/^[a-f0-9]{64}$/i.test(uid)) throw new Error("Identificador de conta inválido.");
+      const sheet = getAccountsSheet_();
+      const row = findAccountRow_(sheet, uid);
+      if (row < 0) throw new Error("Conta não encontrada.");
+      sheet.getRange(row, 9).clearContent();
+      sheet.getRange(row, 11).setValue(new Date().toISOString());
+      return outputFrameMessage_({ ok: true }, data.nonce);
+    }
+
+    if (action === "adminAccountName") {
+      requireAdminSession_(data.token);
+      const uid = String(data.u || "");
+      if (!/^[a-f0-9]{64}$/i.test(uid)) throw new Error("Identificador de conta inválido.");
+      const name = data.n;
+      if (!name || !validBase64Field_(name.iv, 64) || !validBase64Field_(name.ct, 2048)) {
+        throw new Error("Nome criptografado inválido.");
+      }
+      const sheet = getAccountsSheet_();
+      const row = findAccountRow_(sheet, uid);
+      if (row < 0) throw new Error("Conta não encontrada.");
+      sheet.getRange(row, 7, 1, 2).setValues([[String(name.iv), String(name.ct)]]);
+      sheet.getRange(row, 11).setValue(new Date().toISOString());
+      return outputFrameMessage_({ ok: true }, data.nonce);
     }
 
     // Migra logos antigas automaticamente, usando a sessão autenticada do proprietário.
@@ -296,50 +476,138 @@ function doPost(e) {
   } catch (err) {
     // Não registrar o payload nem a senha nos logs.
     const error = String(err && err.message || err);
-    if (data && (data.action === "auth" || data.action === "list" ||
-        data.action === "logoUpdate" || data.action === "register")) {
+    if (data && (
+        data.action === "auth" || data.action === "list" ||
+        data.action === "logoUpdate" || data.action === "register" ||
+        data.action === "adminAccountsList" || data.action === "adminAccountSave" ||
+        data.action === "adminAccountDelete" || data.action === "adminAccountBlock" ||
+        data.action === "adminAccountUnblock" || data.action === "adminAccountName"
+      )) {
       return outputFrameMessage_({ ok: false, error: error }, data.nonce);
     }
     return outputJson({ ok: false, error: error });
   }
 }
 
-function verifyAccount_(username, password) {
-  const cache = CacheService.getScriptCache();
-  let cfgText = cache.get("bsc_users_v2");
-  if (!cfgText) {
-    const response = UrlFetchApp.fetch(USERS_URL, { muteHttpExceptions: true });
-    if (response.getResponseCode() !== 200) throw new Error("Não foi possível validar a conta no cadastro do site.");
-    const source = response.getContentText();
-    const marker = "window.BSC_USERS_V2 =";
-    const start = source.indexOf(marker);
-    const end = source.lastIndexOf(";");
-    if (start < 0 || end <= start) throw new Error("O arquivo users.js está em formato inesperado.");
-    cfgText = source.substring(start + marker.length, end).trim();
-    cache.put("bsc_users_v2", cfgText, 300);
+function getAccountsSheet_() {
+  const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+  if (!id) throw new Error("Sistema ainda não configurado. Execute configurarSistema().");
+  const spreadsheet = SpreadsheetApp.openById(id);
+  return ensureAccountsSheet_(spreadsheet);
+}
+
+function ensureAccountsSheet_(spreadsheet) {
+  let sheet = spreadsheet.getSheetByName(ACCOUNTS_SHEET_NAME);
+  if (!sheet) sheet = spreadsheet.insertSheet(ACCOUNTS_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, ACCOUNT_HEADERS.length).setValues([ACCOUNT_HEADERS]);
+    sheet.setFrozenRows(1);
+    try { sheet.hideSheet(); } catch (e) {}
+  } else {
+    const current = sheet.getRange(1, 1, 1, ACCOUNT_HEADERS.length).getValues()[0];
+    if (String(current[0] || "") !== "u") {
+      throw new Error("A aba privada de contas existe, mas tem cabeçalhos incompatíveis.");
+    }
+    try { sheet.hideSheet(); } catch (e) {}
   }
+  return sheet;
+}
 
-  const cfg = JSON.parse(cfgText);
-  const uid = sha256Hex_("bsc|" + username);
-  const user = (cfg.users || []).find(function (item) { return item.u === uid; });
-  if (!user) return false;
+function findAccountRow_(sheet, uid) {
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0] || "") === String(uid)) return i + 1;
+  }
+  return -1;
+}
 
-  // PBKDF2 no Apps Script é caro. Depois de uma verificação correta,
-  // armazena somente a impressão SHA-256 da senha, vinculada ao hash atual
-  // da conta. Isso evita repetir 200 mil HMACs no cadastro feito logo após login.
-  const verifiedKey = "bsc_verified_" + uid + "_" + sha256Hex_(String(user.h || "")).slice(0, 16);
+function accountRecordFromRow_(row) {
+  if (!row || !row[0]) return null;
+  return {
+    u: String(row[0] || ""),
+    sa: String(row[1] || ""),
+    h: String(row[2] || ""),
+    sw: String(row[3] || ""),
+    iv: String(row[4] || ""),
+    wk: String(row[5] || ""),
+    n: row[6] && row[7] ? { iv: String(row[6]), ct: String(row[7]) } : null,
+    blockedUntil: String(row[8] || "")
+  };
+}
+
+function getAccountRecordByUsername_(username) {
+  const uid = sha256Hex_("bsc|" + String(username || "").trim());
+  const sheet = getAccountsSheet_();
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0] || "") === uid) return accountRecordFromRow_(values[i]);
+  }
+  return null;
+}
+
+function parseAccountBlock_(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(String(value));
+  return isNaN(date.getTime()) ? null : date;
+}
+
+function verifyAccountRecord_(record, password) {
+  if (!record || !record.sa || !record.h) return false;
+  const cache = CacheService.getScriptCache();
+  const verifiedKey = "bsc_verified_" + record.u + "_" + sha256Hex_(String(record.h)).slice(0, 16);
   const passwordFingerprint = sha256Hex_(String(password || ""));
   const knownFingerprint = cache.get(verifiedKey);
-  if (knownFingerprint && constantTimeEqual_(knownFingerprint, passwordFingerprint)) {
-    return true;
-  }
+  if (knownFingerprint && constantTimeEqual_(knownFingerprint, passwordFingerprint)) return true;
 
-  const salt = Utilities.base64Decode(user.sa);
-  const calculated = pbkdf2Sha256_(password, salt, Number(cfg.iter) || 200000);
-  const valid = constantTimeEqual_(calculated, String(user.h || ""));
+  const salt = Utilities.base64Decode(record.sa);
+  const calculated = pbkdf2Sha256_(password, salt, ACCOUNT_ITERATIONS);
+  const valid = constantTimeEqual_(calculated, String(record.h));
   if (valid) cache.put(verifiedKey, passwordFingerprint, 21600);
   return valid;
 }
+
+function verifyAccount_(username, password) {
+  const record = getAccountRecordByUsername_(username);
+  if (!record) return false;
+  const blockedUntil = parseAccountBlock_(record.blockedUntil);
+  if (blockedUntil && blockedUntil.getTime() > Date.now()) return false;
+  return verifyAccountRecord_(record, password);
+}
+
+function requireAdminSession_(providedToken) {
+  const token = String(providedToken || "");
+  if (!token) throw new Error("Sessão de administrador ausente. Entre novamente.");
+  const owner = CacheService.getScriptCache().get("private_team_session_" + sha256Hex_(token));
+  if (!owner || String(owner).toLowerCase() !== "admin") {
+    throw new Error("Apenas a conta ADMIN pode gerenciar outros logins. Entre novamente.");
+  }
+  return owner;
+}
+
+function validBase64Field_(value, maxLength) {
+  const text = String(value || "");
+  return !!text && text.length <= maxLength && /^[A-Za-z0-9+/]+={0,2}$/.test(text);
+}
+
+function validateAccountEntry_(entry) {
+  if (!entry || typeof entry !== "object") throw new Error("Registro de conta ausente.");
+  const fields = ["u", "sa", "h", "sw", "iv", "wk"];
+  if (!/^[a-f0-9]{64}$/i.test(String(entry.u || ""))) throw new Error("Hash de usuário inválido.");
+  fields.slice(1).forEach(function (key) {
+    if (!validBase64Field_(entry[key], key === "wk" ? 4096 : 256)) {
+      throw new Error("Campo criptográfico inválido: " + key + ".");
+    }
+  });
+  if (!entry.n || !validBase64Field_(entry.n.iv, 64) || !validBase64Field_(entry.n.ct, 2048)) {
+    throw new Error("Nome de usuário criptografado inválido.");
+  }
+  return {
+    u: String(entry.u), sa: String(entry.sa), h: String(entry.h),
+    sw: String(entry.sw), iv: String(entry.iv), wk: String(entry.wk),
+    n: { iv: String(entry.n.iv), ct: String(entry.n.ct) }
+  };
+}
+
 
 function pbkdf2Sha256_(password, salt, iterations) {
   // Implementação PBKDF2-HMAC-SHA256 otimizada em JavaScript puro.
