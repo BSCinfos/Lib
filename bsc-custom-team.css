@@ -59,3 +59,38 @@
 .custom-team-battle-picks img{width:29px;height:29px;object-fit:contain}
 @media(max-width:900px){.custom-team-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.custom-team-analytics-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:650px){.custom-team-players{grid-template-columns:1fr}.custom-team-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.custom-team-type-grid,.custom-team-analytics-grid{grid-template-columns:1fr}.custom-team-battle-head{gap:5px}.custom-team-battle-head>div{font-size:9px}.custom-team-battle-logo{width:25px;height:25px}}
+
+/* Brawlers em linhas, no mesmo padrão da tabela de modos. */
+.custom-team-brawlers{display:block}
+.custom-team-brawler-list-icon{width:27px;height:27px;flex:0 0 auto;object-fit:contain}
+.custom-team-kpi-icon{display:flex!important;align-items:center;gap:8px;min-width:0}
+.custom-team-kpi-icon .custom-team-mode-icon{width:25px;height:25px}
+.custom-team-kpi-icon .custom-team-map-icon{width:38px;height:28px;border-radius:5px}
+.custom-team-battle-result{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:62px;text-align:center}
+.custom-team-battle-result>b{font-size:9px;white-space:nowrap}
+.custom-team-series-score{font-size:18px;line-height:1;font-weight:1000;color:#fff}
+.custom-team-battle-result>small{font-size:8px;color:var(--texto-secundario,#a7aab8);font-weight:900}
+.custom-team-battle-sets{display:grid;gap:8px;margin-top:9px}
+.custom-team-battle-set{padding:9px;border:1px solid var(--borda-suave,#292936);border-radius:9px;background:var(--bg-paineis,#11121a)}
+.custom-team-battle-set-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.custom-team-battle-set-head>strong{font-size:9px;color:var(--accent-purple,#b26bff);white-space:nowrap}
+.custom-team-battle-set-head>span{display:flex;align-items:center;justify-content:flex-end;gap:5px;color:var(--texto-secundario,#a7aab8);font-size:9px;text-align:right}
+.custom-team-battle-set-head .custom-team-mode-icon{width:17px;height:17px}
+.custom-team-battle-set-head .custom-team-map-icon{width:26px;height:18px}
+.custom-team-battle-set-sides{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:7px}
+.custom-team-set-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
+.custom-team-set-vs{font-size:8px;color:var(--texto-secundario,#8597b0);font-weight:900;text-align:center}
+.custom-team-set-player{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}
+.custom-team-set-brawler-icon{width:34px;height:34px;max-width:100%;object-fit:contain;border-radius:7px;background:rgba(5,12,22,.55)}
+.custom-team-set-player>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--texto-secundario,#a7aab8);font-size:9px;font-weight:800}
+.custom-team-set-player.is-star-player .custom-team-set-brawler-icon{outline:2px solid #f4c542;outline-offset:1px;box-shadow:0 0 8px rgba(244,197,66,.38)}
+.custom-team-set-player>span.is-star-player-name{color:#ffd45e;font-weight:1000;text-shadow:0 0 8px rgba(244,197,66,.2)}
+@media(max-width:650px){
+ .custom-team-battle-set{padding:7px}
+ .custom-team-battle-set-sides{grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);gap:4px}
+ .custom-team-set-side{gap:3px}
+ .custom-team-set-brawler-icon{width:29px;height:29px}
+ .custom-team-set-player>span{font-size:8px}
+ .custom-team-series-score{font-size:15px}
+ .custom-team-battle-result{min-width:48px}
+}
