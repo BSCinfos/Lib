@@ -155,6 +155,7 @@
                 sessionStorage.removeItem('bsc_redirect');
                 window.location.replace(dest);
             } else {
+                erro.textContent = window.BSC_LOGIN_ERROR || 'Usuário ou senha incorretos.';
                 erro.classList.add('visible');
                 document.getElementById('inputPass').value = '';
                 document.getElementById('inputPass').focus();
