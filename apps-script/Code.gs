@@ -1,7 +1,8 @@
 /**
  * BSCinfos — entrada de cadastros de times privados.
- * A planilha fica privada na conta do administrador.
- * Senhas são verificadas contra users.js e nunca são gravadas na planilha.
+ * A planilha e a aba usuarios ficam privadas na conta do administrador.
+ * Senhas são verificadas contra hashes PBKDF2 armazenados na aba privada; nunca são gravadas em texto claro.
+ * users.js é usado apenas como origem de migração das contas legadas.
  */
 const USERS_URL = "https://raw.githubusercontent.com/BSCinfos/Lib/main/users.js";
 const SHEET_NAME = "cadastros";
