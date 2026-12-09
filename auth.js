@@ -147,7 +147,7 @@
         window.BSC_LOGIN_ERROR = '';
         if (!nome || !password || !window.crypto || !crypto.subtle) return Promise.resolve(false);
 
-        function concluirLogin(result, keyPackage, iterations) {
+        function concluirLogin(result, keyPackage, iterations, serverManaged) {
             return abrirChave(password, keyPackage, iterations).then(function (dk) {
                 if (!dk) return false;
                 try {
@@ -157,7 +157,8 @@
                 return saveSession({
                     username: nome,
                     exp: Date.now() + SESSION_HOURS * 3600000,
-                    isTrial: false
+                    isTrial: false,
+                    serverManaged: !!serverManaged
                 });
             });
         }
@@ -175,7 +176,7 @@
                 if (!conta) return false;
                 return pbkdf2(password, ub64(conta.sa), cfg.iter).then(function (derived) {
                     if (!iguais(new Uint8Array(derived), ub64(conta.h))) return false;
-                    return concluirLogin(result, conta, cfg.iter);
+                    return concluirLogin(result, conta, cfg.iter, false);
                 });
             });
         }
@@ -183,7 +184,7 @@
         return privateApiRequest({ action: 'auth', account: nome, password: password }).then(function (result) {
             if (!result || !result.token) return false;
             if (result.accountKey && result.iter) {
-                return concluirLogin(result, result.accountKey, Number(result.iter) || 200000);
+                return concluirLogin(result, result.accountKey, Number(result.iter) || 200000, true);
             }
             return loginLegado(result);
         }).catch(function (error) {
@@ -240,7 +241,7 @@
     if (pagina !== 'login.html' && pagina !== 'regioes.html' && !getSessao()) {
         try { sessionStorage.setItem('bsc_redirect', window.location.href); } catch (e) {}
         window.location.replace('login.html');
-    } else if (pagina !== 'login.html' && pagina !== 'regioes.html' && getSessao() && !getSessao().isTrial) {
+    } else if (pagina !== 'login.html' && pagina !== 'regioes.html' && getSessao() && !getSessao().isTrial && getSessao().serverManaged) {
         // Consulta o servidor ao abrir cada página e periodicamente para aplicar
         // bloqueios/exclusões também às sessões remotas já emitidas.
         var validateRemoteSession = function () {
