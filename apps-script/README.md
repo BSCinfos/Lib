@@ -10,8 +10,8 @@ O sistema recebe cadastros de visitantes por um Google Apps Script e entrega a f
 4. Abra o appsscript.json exibido no editor e substitua o conteúdo pelo arquivo apps-script/appsscript.json deste repositório. Ele declara explicitamente os escopos Drive, Planilhas e solicitações externas.
 5. Salve o projeto e atualize o editor.
 6. No seletor de funções, escolha configurarSistema e clique em Executar. Use a conta Google proprietária do projeto e aceite as permissões de Drive e Planilhas. A execução deve terminar sem erro.
-7. Abra Registro de execução. Copie a URL da planilha e o valor exibido para PRIVATE_TEAMS_FEED_TOKEN. Guarde o token como segredo; não o publique.
-8. A planilha criada deve continuar privada. Não compartilhe a planilha publicamente e não altere as colunas da aba cadastros.
+7. Se já existem contas no users.js, selecione migrarUsuariosDoUsersJs e clique em Executar antes de trocar a versão publicada do Web App. O log informa quantas contas foram importadas e quantas já existiam. A migração copia somente hashes, salts e chaves embrulhadas; nunca copia senhas em texto claro. Não limpe users.js antes de confirmar essa etapa.
+8. A planilha criada deve continuar privada. A aba usuarios é criada e ocultada automaticamente; não compartilhe a planilha publicamente e não altere as colunas das abas cadastros/usuarios.
 
 ## 2. Publicar o endpoint
 
@@ -43,11 +43,19 @@ Não coloque o token em arquivos do repositório, no site, em capturas de tela o
 4. Em GitHub → Settings → Secrets and variables → Actions, edite o segredo `PRIVATE_TEAMS_FEED_TOKEN` e salve o novo valor.
 5. Publique uma nova versão do Web App. O token antigo deixa de funcionar assim que a rotação é executada.
 
-## 4. Conectar o site
+## 4. Conectar o site e administrar contas
 
-Depois de publicar o Apps Script, o endereço /exec também precisa ser colocado na constante PRIVATE_REGISTRATION_URL dentro de platform.js. O cadastro do site pede uma confirmação da senha do login; o Apps Script verifica essa senha comparando com o hash PBKDF2 de users.js. A senha é transmitida somente por HTTPS e não é armazenada.
+Depois de publicar o Apps Script, o endereço /exec também precisa estar configurado em auth.js e platform.js. O login envia a senha pelo corpo HTTPS ao Apps Script, que confere o PBKDF2 na aba privada usuarios. O servidor retorna apenas a chave dos dados embrulhada; o hash da senha e os registros completos não são enviados ao navegador.
+
+A página ADMIN passa a adicionar, redefinir, bloquear temporariamente, desbloquear e excluir contas usando a sessão ADMIN do Apps Script. Essas operações não precisam de token do GitHub. O token de GitHub que ainda aparece na área de times privados é independente e só é usado para publicar o registro privado dos times/acionar o bot.
+
+Depois de confirmar que todas as contas foram migradas e que os usuários conseguem entrar, publique um users.js sem a lista de contas (array users vazio), preservando v, iter e trial para o teste grátis durante a transição. Não remova os registros antigos antes de a migração terminar com sucesso.
 
 O navegador envia o cadastro como text/plain sem ler a resposta cross-origin. O painel ADMIN passa a mostrar o time depois que o GitHub Actions importar o registro e atualizar o arquivo central.
+
+## Bloqueio e exclusão de contas
+
+Os bloqueios de 1, 24 ou 168 horas são aplicados no servidor. Sessões existentes são revalidadas ao abrir páginas e periodicamente; a próxima verificação encerra o acesso de contas bloqueadas/removidas. A conta ADMIN principal não pode ser bloqueada nem excluída pela interface.
 
 ## 5. Fluxo de processamento
 
