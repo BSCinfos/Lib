@@ -4,7 +4,7 @@
 // =====================================================================
 (function () {
     'use strict';
-    var SESSION_KEY = 'bsc_auth_user';
+    var SESSION_KEY = 'bsc_auth_user_v3';
     var TRIAL_USED_KEY = 'bsc_trial_device_used';
     var TRIAL_MS = 30 * 60 * 1000;
     var SESSION_HOURS = 6;
