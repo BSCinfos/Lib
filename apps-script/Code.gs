@@ -48,9 +48,24 @@ function configurarSistema() {
   }
 
   Logger.log("PLANILHA PRIVADA: " + spreadsheet.getUrl());
-  Logger.log("PRIVATE_TEAMS_FEED_TOKEN: " + feedToken);
-  Logger.log("Não compartilhe a planilha nem o token publicamente.");
+  Logger.log("Token privado: " + (feedToken ? "já configurado (não será exibido)" : "não configurado"));
+  Logger.log("Não compartilhe a planilha nem tokens privados.");
   return spreadsheet.getUrl();
+}
+
+/**
+ * Invalida o token do feed anterior e gera um novo.
+ * Execute manualmente uma vez quando o token anterior tiver sido exposto.
+ * Copie o token do Registro de execução diretamente para o segredo do GitHub.
+ */
+function rotacionarTokenFeedPrivado() {
+  const token = Utilities.getUuid().replace(/-/g, "") +
+    Utilities.getUuid().replace(/-/g, "") +
+    Utilities.getUuid().replace(/-/g, "");
+  PropertiesService.getScriptProperties().setProperty("FEED_TOKEN", token);
+  Logger.log("NOVO PRIVATE_TEAMS_FEED_TOKEN: " + token);
+  Logger.log("Token anterior invalidado. Atualize o segredo do GitHub e não compartilhe este registro.");
+  return "Token rotacionado. Atualize o segredo PRIVATE_TEAMS_FEED_TOKEN no GitHub.";
 }
 
 function doGet() {
