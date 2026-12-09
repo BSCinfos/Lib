@@ -5,7 +5,7 @@
   'use strict';
   var $ = function (id) { return d.getElementById(id); };
   var enc = new TextEncoder(), dec = new TextDecoder();
-  var original = w.BSC_USERS_V2 || null, cfg = null, nomes = {}, dirty = false;
+  var original = w.BSC_USERS_V2 || {}, cfg = null, nomes = {};
 
   function ub64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   function b64(buf) { var a = new Uint8Array(buf), s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
@@ -42,26 +42,103 @@
     });
   }
 
-  function marcar(v) { dirty = v; $('adm-pendente').hidden = !v; }
+  function accountRequest(payload) {
+    if (typeof w.BSC_PRIVATE_API_REQUEST !== 'function') {
+      return Promise.reject(new Error('O serviço seguro de contas não foi carregado. Atualize a página e entre novamente.'));
+    }
+    return w.BSC_PRIVATE_API_REQUEST(payload);
+  }
+
+  function carregarContas() {
+    msg('Consultando o cadastro privado de contas…');
+    return accountRequest({ action: 'adminAccountsList' }).then(function (result) {
+      cfg.users = Array.isArray(result.users) ? result.users : [];
+      cfg.iter = Number(result.iter) || cfg.iter || 200000;
+      return lerNomes();
+    }).then(function () {
+      desenhar();
+      msg(cfg.users.length + ' conta(s) carregada(s) do armazenamento privado.', 'ok');
+    });
+  }
 
   function desenhar() {
     var me = (w.BSC_USER && w.BSC_USER()) || '';
     var tb = $('adm-lista'); tb.innerHTML = '';
-    cfg.users.slice().sort(function (a, b) { return String(nomes[a.u] || '~' + a.u).localeCompare(String(nomes[b.u] || '~' + b.u)); }).forEach(function (u) {
+    cfg.users.slice().sort(function (a, b) {
+      return String(nomes[a.u] || '~' + a.u).localeCompare(String(nomes[b.u] || '~' + b.u));
+    }).forEach(function (u) {
       var tr = d.createElement('tr'), nome = nomes[u.u];
-      var td = d.createElement('td'); td.textContent = nome || ('(nome não identificado · #' + u.u.slice(0, 8) + ')'); if (!nome) td.className = 'adm-desc'; tr.appendChild(td);
+      var td = d.createElement('td');
+      td.textContent = nome || ('(nome não identificado · #' + u.u.slice(0, 8) + ')');
+      if (!nome) td.className = 'adm-desc';
+      tr.appendChild(td);
+
+      var statusCell = d.createElement('td');
+      var until = u.blockedUntil ? new Date(u.blockedUntil) : null;
+      var blocked = !!(until && !isNaN(until.getTime()) && until.getTime() > Date.now());
+      statusCell.textContent = blocked
+        ? 'Bloqueado até ' + until.toLocaleString('pt-BR')
+        : 'Ativo';
+      statusCell.className = blocked ? 'adm-account-blocked' : 'adm-account-active';
+      tr.appendChild(statusCell);
+
       var ac = d.createElement('td'); ac.className = 'adm-acoes-col';
-      var bt = function (t, cls, fn) { var b = d.createElement('button'); b.type = 'button'; b.className = 'adm-btn ' + (cls || ''); b.textContent = t; b.addEventListener('click', fn); ac.appendChild(b); };
-      if (nome) bt('Redefinir senha', '', function () { $('adm-nome').value = nome; $('adm-senha').value = ''; $('adm-senha').focus(); $('adm-form-titulo').scrollIntoView({ behavior: 'smooth' }); });
-      else bt('Identificar', '', function () {
-        var n = prompt('Digite o nome exato deste usuário:'); if (!n) return;
-        uid(n.trim()).then(function (h) { if (h === u.u) { nomes[u.u] = n.trim(); u.n = null; reescreverNome(u, n.trim()).then(function () { marcar(true); desenhar(); }); } else alert('Esse nome não corresponde a este usuário.'); });
-      });
-      if (nome !== me) bt('Excluir', 'adm-perigo', function () {
-        if (!confirm('Excluir o usuário ' + (nome || u.u.slice(0, 8)) + '? Ele não conseguirá mais entrar depois da publicação.')) return;
-        cfg.users = cfg.users.filter(function (x) { return x.u !== u.u; }); marcar(true); desenhar();
-      });
-      tr.appendChild(ac); tb.appendChild(tr);
+      var bt = function (t, cls, fn) {
+        var b = d.createElement('button');
+        b.type = 'button'; b.className = 'adm-btn ' + (cls || '');
+        b.textContent = t; b.addEventListener('click', fn); ac.appendChild(b);
+      };
+
+      if (nome) {
+        bt('Redefinir senha', '', function () {
+          $('adm-nome').value = nome; $('adm-senha').value = '';
+          $('adm-senha').focus();
+          $('adm-form-titulo').scrollIntoView({ behavior: 'smooth' });
+        });
+      } else {
+        bt('Identificar', '', function () {
+          var n = prompt('Digite o nome exato desta conta:'); if (!n) return;
+          uid(n.trim()).then(function (h) {
+            if (h !== u.u) { alert('Esse nome não corresponde a esta conta.'); return; }
+            return reescreverNome(u, n.trim()).then(function () {
+              return accountRequest({ action: 'adminAccountName', u: u.u, n: u.n });
+            }).then(carregarContas).catch(function (error) {
+              msg(error.message || 'Não foi possível identificar a conta.', 'erro');
+            });
+          });
+        });
+      }
+
+      if (nome !== me) {
+        if (blocked) {
+          bt('Desbloquear', '', function () {
+            if (!confirm('Desbloquear a conta ' + (nome || u.u.slice(0, 8)) + '?')) return;
+            accountRequest({ action: 'adminAccountUnblock', u: u.u })
+              .then(carregarContas)
+              .catch(function (error) { msg(error.message || 'Não foi possível desbloquear.', 'erro'); });
+          });
+        } else {
+          bt('Bloquear temporariamente', '', function () {
+            var hours = prompt('Duração do bloqueio em horas: 1, 24 ou 168 (7 dias).', '24');
+            if (hours === null) return;
+            hours = Number(hours);
+            if ([1, 24, 168].indexOf(hours) < 0) {
+              msg('Escolha 1, 24 ou 168 horas.', 'erro'); return;
+            }
+            accountRequest({ action: 'adminAccountBlock', u: u.u, hours: hours })
+              .then(carregarContas)
+              .catch(function (error) { msg(error.message || 'Não foi possível bloquear.', 'erro'); });
+          });
+        }
+        bt('Excluir', 'adm-perigo', function () {
+          if (!confirm('Excluir permanentemente a conta ' + (nome || u.u.slice(0, 8)) + '?')) return;
+          accountRequest({ action: 'adminAccountDelete', u: u.u })
+            .then(carregarContas)
+            .catch(function (error) { msg(error.message || 'Não foi possível excluir.', 'erro'); });
+        });
+      }
+      tr.appendChild(ac);
+      tb.appendChild(tr);
     });
   }
   function reescreverNome(u, nome) {
@@ -91,15 +168,26 @@
   function salvar() {
     var nome = $('adm-nome').value.trim(), senha = $('adm-senha').value;
     if (!nome) return msg('Digite o nome do usuário.', 'erro');
+    if (!/^[A-Za-z0-9._-]{3,40}$/.test(nome)) {
+      return msg('Use de 3 a 40 caracteres: letras, números, ponto, hífen ou sublinhado.', 'erro');
+    }
     if (senha.length < 10) return msg('A senha precisa ter pelo menos 10 caracteres.', 'erro');
     if (forca(senha) < 2) return msg('Senha fraca demais. Use o botão Gerar ou misture letras, números e símbolos.', 'erro');
-    novaEntrada(nome, senha).then(function (e) {
-      var i = cfg.users.findIndex(function (x) { return x.u === e.u; });
-      if (i >= 0) cfg.users[i] = e; else cfg.users.push(e);
-      nomes[e.u] = nome; marcar(true); desenhar();
-      msg('Usuário "' + nome + '" salvo. Senha: ' + senha + ' — anote agora e publique as alterações.', 'ok');
+    $('adm-salvar').disabled = true;
+    msg('Criptografando e salvando a conta no armazenamento privado…');
+    novaEntrada(nome, senha).then(function (entry) {
+      return accountRequest({ action: 'adminAccountSave', entry: entry });
+    }).then(function () {
       $('adm-senha').value = ''; pintarForca();
-    }).catch(function () { msg('Não foi possível gerar o usuário neste navegador.', 'erro'); });
+      $('adm-nome').value = '';
+      return carregarContas();
+    }).then(function () {
+      msg('Conta "' + nome + '" salva no armazenamento privado. Senha exibida apenas agora: ' + senha, 'ok');
+    }).catch(function (error) {
+      msg(error.message || 'Não foi possível salvar a conta.', 'erro');
+    }).finally(function () {
+      $('adm-salvar').disabled = false;
+    });
   }
 
   /* ---- publicar ---- */
@@ -517,26 +605,29 @@
 
   function iniciar() {
     var admin = w.BSC_USER && w.BSC_USER() === 'admin' && !(w.BSC_IS_TRIAL && w.BSC_IS_TRIAL());
-    if (!admin || !original || !w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) { $('adm-bloqueio').hidden = false; return; }
-    cfg = JSON.parse(JSON.stringify(original));
+    if (!admin || !w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) {
+      $('adm-bloqueio').hidden = false; return;
+    }
+    cfg = { v: 2, iter: Number(original.iter) || 200000, users: [] };
     var host = (location.hostname || '').split('.')[0], rep = (location.pathname.split('/')[1] || '').replace(/\.html$/, '');
-    $('adm-owner').value = host || ''; $('adm-repo').value = rep || '';
+    $('adm-owner').value = host || '';
+    $('adm-repo').value = rep || '';
     $('adm-app').hidden = false;
     $('adm-senha').addEventListener('input', pintarForca);
     $('adm-gerar').addEventListener('click', gerar);
     $('adm-salvar').addEventListener('click', salvar);
-    $('adm-limpar').addEventListener('click', function () { $('adm-nome').value = ''; $('adm-senha').value = ''; pintarForca(); msg(''); });
-    $('adm-baixar').addEventListener('click', baixar);
-    $('adm-publicar').addEventListener('click', publicar);
+    $('adm-limpar').addEventListener('click', function () {
+      $('adm-nome').value = ''; $('adm-senha').value = ''; pintarForca(); msg('');
+    });
     $('adm-bot').addEventListener('click', rodarBot);
     if ($('adm-private-refresh')) $('adm-private-refresh').addEventListener('click', refreshPrivateAdminData);
     if ($('adm-private-sync')) $('adm-private-sync').addEventListener('click', syncPrivateTeams);
     if ($('adm-private-import')) $('adm-private-import').addEventListener('click', importPrivateTeamFile);
     $('adm-branch').addEventListener('change', refreshPrivateAdminData);
-    w.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-    lerNomes().then(function () {
-      desenhar();
+    carregarContas().then(function () {
       refreshPrivateAdminData();
+    }).catch(function (error) {
+      msg(error.message || 'Não foi possível carregar as contas do armazenamento privado.', 'erro');
     });
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', iniciar); else iniciar();
