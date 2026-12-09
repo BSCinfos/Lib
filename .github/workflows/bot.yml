@@ -1,5 +1,7 @@
 name: Bot Minerador do Brawl Stars
 
+# Verificação de conexão privada após rotação dos segredos: disparar um push no workflow inicia a leitura imediatamente.
+
 on:
   schedule:
     # Verifica a cada 5 minutos, fora do minuto zero. O gerador só coleta quando
