@@ -7,7 +7,7 @@
     var SESSION_KEY = 'bsc_auth_user';
     var TRIAL_USED_KEY = 'bsc_trial_device_used';
     var TRIAL_MS = 30 * 60 * 1000;
-    var SESSION_HOURS = 8;
+    var SESSION_HOURS = 6;
 
     function getSessao() {
         try {
@@ -240,5 +240,22 @@
     if (pagina !== 'login.html' && pagina !== 'regioes.html' && !getSessao()) {
         try { sessionStorage.setItem('bsc_redirect', window.location.href); } catch (e) {}
         window.location.replace('login.html');
+    } else if (pagina !== 'login.html' && pagina !== 'regioes.html' && getSessao() && !getSessao().isTrial) {
+        // Consulta o servidor ao abrir cada página e periodicamente para aplicar
+        // bloqueios/exclusões também às sessões remotas já emitidas.
+        var validateRemoteSession = function () {
+            if (!window.BSC_PRIVATE_API_REQUEST) return;
+            window.BSC_PRIVATE_API_REQUEST({ action: 'sessionCheck' }).catch(function (error) {
+                if (window.console && console.warn) console.warn('[BSC AUTH] Sessão revogada:', error);
+                try {
+                    sessionStorage.removeItem(SESSION_KEY);
+                    sessionStorage.removeItem(DK_KEY);
+                    sessionStorage.removeItem('bsc_private_session_token');
+                } catch (e) {}
+                if (pagina !== 'login.html') window.location.replace('login.html');
+            });
+        };
+        validateRemoteSession();
+        window.setInterval(validateRemoteSession, 60000);
     }
 })();
