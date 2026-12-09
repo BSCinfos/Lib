@@ -5,19 +5,22 @@ O sistema recebe cadastros de visitantes por um Google Apps Script e entrega a f
 ## 1. Criar a planilha e configurar o Apps Script
 
 1. Abra https://script.google.com/ e crie um projeto.
-2. No arquivo Code.gs, substitua o conteúdo pelo arquivo apps-script/Code.gs deste repositório.
-3. Salve o projeto.
-4. No seletor de funções, escolha configurarSistema e clique em Executar. Autorize o acesso solicitado.
-5. Abra Registro de execução. Copie a URL da planilha e o valor exibido para PRIVATE_TEAMS_FEED_TOKEN. Guarde o token como segredo; não o publique.
-6. A planilha criada deve continuar privada. Não compartilhe a planilha publicamente e não altere as colunas da aba cadastros.
+2. Em Configurações do projeto, habilite "Mostrar o arquivo de manifesto appsscript.json no editor".
+3. Substitua o conteúdo de Code.gs pelo arquivo apps-script/Code.gs deste repositório.
+4. Abra o appsscript.json exibido no editor e substitua o conteúdo pelo arquivo apps-script/appsscript.json deste repositório. Ele declara explicitamente os escopos Drive, Planilhas e solicitações externas.
+5. Salve o projeto e atualize o editor.
+6. No seletor de funções, escolha configurarSistema e clique em Executar. Use a conta Google proprietária do projeto e aceite as permissões de Drive e Planilhas. A execução deve terminar sem erro.
+7. Abra Registro de execução. Copie a URL da planilha e o valor exibido para PRIVATE_TEAMS_FEED_TOKEN. Guarde o token como segredo; não o publique.
+8. A planilha criada deve continuar privada. Não compartilhe a planilha publicamente e não altere as colunas da aba cadastros.
 
 ## 2. Publicar o endpoint
 
 1. No Apps Script, clique em Implantar → Nova implantação.
 2. Selecione Aplicativo da Web.
-3. Em Executar como, selecione Eu.
+3. Em Executar como, selecione **Eu (proprietário do projeto)**. Não selecione "Usuário que acessa o app", pois esses visitantes não podem receber a permissão Drive do proprietário.
 4. Em Quem pode acessar, selecione Qualquer pessoa, inclusive usuários não conectados, quando essa opção estiver disponível.
 5. Clique em Implantar, autorize e copie a URL que termina em /exec.
+6. Ao alterar Code.gs ou appsscript.json, execute configurarSistema novamente se o editor solicitar novas permissões e publique uma **Nova versão** da implantação existente.
 
 A URL /dev é apenas para teste e não deve ser usada no site publicado.
 
