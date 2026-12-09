@@ -22,8 +22,48 @@ function timestamp(v){
 }
 function empty(box,msg){box.innerHTML='<div class="custom-team-empty">'+esc(msg)+'</div>';}
 function brawlerImg(name,cls){
-  var key=slug(name);if(!key)return '';
-  return '<img class="'+esc(cls||'custom-team-brawler-icon')+'" src="brawlers/'+key+'.png" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'element/default.png\';">';
+ var key=slug(name);if(!key)return '';
+ return '<img class="'+esc(cls||'custom-team-brawler-icon')+'" src="brawlers/'+key+'.png" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\\'element/default.png\\';">';
+}
+function modeImg(name){
+ var key=slug(name);if(!key)return '';
+ return '<img class="custom-team-mode-icon" src="element/modes/'+key+'.png" alt="" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.style.display=\\'none\\'">';
+}
+function mapImg(name){
+ var key=slug(name);if(!key)return '';
+ return '<img class="custom-team-map-icon" src="element/maps/'+key+'.png" alt="" title="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.style.display=\\'none\\'">';
+}
+function isAllowedTeamMatchType(value){
+ var type=String(value||'').trim().toLowerCase();
+ return ['scrim','tournament','friendly','amistosa','amistoso','torneio'].indexOf(type)>=0;
+}
+function logoCandidates(value){
+ var raw=String(value||'').trim(),match=raw.match(/[?&]id=([^&#]+)/i)||raw.match(/\\/d\\/([^/?#]+)/i);
+ if(!raw)return ['element/teams/unknow.png'];
+ if(!match)return [raw,'element/teams/unknow.png'];
+ var id=match[1];
+ try{id=decodeURIComponent(id);}catch(e){}
+ return [
+  'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w512',
+  'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id),
+  raw,
+  'element/teams/unknow.png'
+ ].filter(function(url,index,all){return all.indexOf(url)===index;});
+}
+function teamLogoMarkup(value,alt){
+ var list=logoCandidates(value);
+ return '<img class="custom-team-battle-logo" src="'+esc(list[0])+'" alt="'+esc(alt||'Logo do time')+'" loading="lazy" data-logo-candidates="'+esc(JSON.stringify(list))+'">';
+}
+function bindTeamLogoFallbacks(root){
+ if(!root||!root.querySelectorAll)return;
+ root.querySelectorAll('img[data-logo-candidates]').forEach(function(img){
+  var list=[];try{list=JSON.parse(img.getAttribute('data-logo-candidates')||'[]');}catch(e){}
+  var index=0;
+  img.addEventListener('error',function(){
+   index++;
+   if(index<list.length){img.src=list[index];return;}
+   img.onerror=null;img.style.visibility='hidden';
+  });
  });
 }
 function rosterFor(rosters,playerTag){
