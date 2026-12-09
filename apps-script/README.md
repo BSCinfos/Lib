@@ -31,9 +31,17 @@ Antes de ligar o site, abra a URL `/exec` no navegador. Ela deve mostrar um JSON
 No repositório BSCinfos/Lib, abra Settings → Secrets and variables → Actions → New repository secret e crie:
 
 - PRIVATE_TEAMS_FEED_URL: URL do Apps Script que termina em /exec.
-- PRIVATE_TEAMS_FEED_TOKEN: token gerado por configurarSistema.
+- PRIVATE_TEAMS_FEED_TOKEN: token exibido uma única vez pela função rotacionarTokenFeedPrivado (ou criado inicialmente por configurarSistema).
 
-Não coloque o token em arquivos do repositório, no site ou nesta conversa.
+Não coloque o token em arquivos do repositório, no site, em capturas de tela ou nesta conversa. Se ele aparecer em um registro compartilhado, execute rotacionarTokenFeedPrivado e substitua imediatamente o segredo do GitHub pelo novo valor.
+
+## Rotacionar o token privado
+
+1. Atualize o `Code.gs` com a versão deste repositório e salve.
+2. No editor, selecione `rotacionarTokenFeedPrivado` e clique em Executar.
+3. Copie o valor de `NOVO PRIVATE_TEAMS_FEED_TOKEN` do Registro de execução sem compartilhar a captura.
+4. Em GitHub → Settings → Secrets and variables → Actions, edite o segredo `PRIVATE_TEAMS_FEED_TOKEN` e salve o novo valor.
+5. Publique uma nova versão do Web App. O token antigo deixa de funcionar assim que a rotação é executada.
 
 ## 4. Conectar o site
 
