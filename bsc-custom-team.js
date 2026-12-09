@@ -105,7 +105,7 @@ function collect(rows,playerTag,rosters,team,owner){
   if(won)wins++;else losses++;
   var mode=String(anchor.modo||'Modo não informado'),map=String(anchor.mapa||'Mapa não informado');
   var date=String(anchor.data_adicao||''),ts=timestamp(date);if(ts>latest)latest=ts;
-  var type=String(anchor.tipo||'Não informado'),ownPicks=[],enemyPicks=[],ownPlayers=[];
+  var type=String(anchor.tipo||'Não informado'),ownPicks=[],enemyPicks=[],ownPlayers=[],ownPickPlayers=[],enemyPickPlayers=[];
 
   // Conta companheiros somente em partidas em que o jogador principal
   // realmente esteve presente no próprio lado da partida.
@@ -146,17 +146,65 @@ function collect(rows,playerTag,rosters,team,owner){
     var bk=slug(pick),bs=brawlers[bk]||(brawlers[bk]={name:pick,picks:0,wins:0});
     bs.picks++;if(won)bs.wins++;
     if(key)playerStats[key].picks++;
+    ownPickPlayers.push({
+     brawler:pick,playerName:name,playerTag:tag,
+     starPlayer:key===tagKey(anchor.star_player_tag||anchor.starPlayerTag||'')
+    });
    }
   });
-  enemy.forEach(function(r){var p=String(r.pick||'').trim();if(p&&enemyPicks.indexOf(p)<0)enemyPicks.push(p);});
+  enemy.forEach(function(r){
+   var p=String(r.pick||'').trim();
+   if(!p)return;
+   if(enemyPicks.indexOf(p)<0)enemyPicks.push(p);
+   enemyPickPlayers.push({
+    brawler:p,
+    playerName:String(r.player_name||r.player_tag||'Jogador não identificado'),
+    playerTag:String(r.player_tag||''),
+    starPlayer:tagKey(r.player_tag)===tagKey(anchor.star_player_tag||anchor.starPlayerTag||'')
+   });
+  });
   var ms=modes[mode]||(modes[mode]={name:mode,played:0,wins:0});ms.played++;if(won)ms.wins++;
   var mk=mode+'|'+map,mp=maps[mk]||(maps[mk]={mode:mode,map:map,played:0,wins:0});mp.played++;if(won)mp.wins++;
   var tk=type.toLowerCase(),tp=types[tk]||(types[tk]={name:type,played:0,wins:0});tp.played++;if(won)tp.wins++;
   var opponent=enemy[0]||{};
-  games.push({id:id,won:won,mode:mode,map:map,type:type,date:date,ts:ts,enemyId:String(opponent.id_time||''),enemyName:String(opponent.nome_time||opponent.id_time||'Adversário'),ownPicks:ownPicks,enemyPicks:enemyPicks,ownPlayers:ownPlayers});
+  var ownTeamTags=Array.from(ownTags).sort();
+  var enemyTeamTags=Array.from(enemyTags).sort();
+  var seriesKey=[privateOwner,teamId,String(type).toLowerCase(),ownTeamTags.join(','),enemyTeamTags.join(',')].join('::');
+  games.push({
+   id:id,won:won,mode:mode,map:map,type:type,date:date,ts:ts,
+   enemyId:String(opponent.id_time||''),
+   enemyName:String(opponent.nome_time||opponent.id_time||'Adversário'),
+   ownPicks:ownPicks,enemyPicks:enemyPicks,
+   ownPickPlayers:ownPickPlayers,enemyPickPlayers:enemyPickPlayers,
+   ownPlayers:ownPlayers,ownTeamTags:ownTeamTags,enemyTeamTags:enemyTeamTags,seriesKey:seriesKey
+  });
  });
  if(!games.length)return null;
  games.sort(function(a,b){return b.ts-a.ts;});
+
+ // Agrupa sets consecutivos dos mesmos dois trios em uma única série.
+ // Um intervalo acima de 35 minutos inicia outra partida.
+ var chronological=games.slice().sort(function(a,b){return a.ts-b.ts;});
+ var recentSeries=[];
+ chronological.forEach(function(game){
+  var previous=recentSeries.length?recentSeries[recentSeries.length-1]:null;
+  var canJoin=previous&&game.ts&&previous.lastTs&&
+   previous.seriesKey===game.seriesKey&&game.ts>=previous.lastTs&&
+   game.ts-previous.lastTs<=35*60*1000;
+  if(canJoin){
+   previous.sets.push(game);
+   previous.lastTs=game.ts;
+   if(game.won)previous.teamSets++;else previous.enemySets++;
+   previous.date=game.date;previous.ts=game.ts;
+  }else{
+   recentSeries.push({
+    seriesKey:game.seriesKey,enemyId:game.enemyId,enemyName:game.enemyName,type:game.type,
+    sets:[game],teamSets:game.won?1:0,enemySets:game.won?0:1,
+    lastTs:game.ts,ts:game.ts,date:game.date
+   });
+  }
+ });
+ recentSeries.sort(function(a,b){return b.ts-a.ts;});
  var current=[];
  function addPlayer(p){
   if(!p)return;
@@ -204,7 +252,7 @@ function collect(rows,playerTag,rosters,team,owner){
   };
  });
  return {
-  games:games,wins:wins,losses:losses,picks:picks,latest:latest,players:current,
+  games:games,recentSeries:recentSeries,wins:wins,losses:losses,picks:picks,latest:latest,players:current,
   brawlers:Object.keys(brawlers).map(function(k){return brawlers[k];}).sort(function(a,b){return b.picks-a.picks;}).slice(0,8),
   modes:Object.keys(modes).map(function(k){return modes[k];}).sort(function(a,b){return b.played-a.played;}),
   maps:Object.keys(maps).map(function(k){return maps[k];}).sort(function(a,b){return b.played-a.played;}).slice(0,6),
@@ -226,7 +274,8 @@ function render(box,team,owner,rows,rosters){
   st.players.push({});
  }
  var bhtml=st.brawlers.map(function(x){
-  return '<div class="custom-team-brawler">'+brawlerImg(x.name)+'<strong>'+esc(x.name)+'</strong><span>'+x.picks.toLocaleString('pt-BR')+' picks · '+(x.picks?((x.wins/x.picks)*100).toFixed(1):'0.0')+'% vitórias</span></div>';
+  var wr=x.picks?((x.wins/x.picks)*100).toFixed(1):'0.0';
+  return '<div class="custom-team-stat-line"><span class="custom-team-icon-label">'+brawlerImg(x.name,'custom-team-brawler-list-icon')+'<span>'+esc(x.name)+'</span></span><b>'+x.picks.toLocaleString('pt-BR')+' · '+wr+'% WR</b></div>';
  }).join('');
  var mhtml=st.modes.slice(0,6).map(function(x){
   return '<div class="custom-team-stat-line"><span class="custom-team-icon-label">'+modeImg(x.name)+'<span>'+esc(x.name)+'</span></span><b>'+x.played.toLocaleString('pt-BR')+' · '+(x.played?((x.wins/x.played)*100).toFixed(1):'0.0')+'% WR</b></div>';
@@ -237,11 +286,35 @@ function render(box,team,owner,rows,rosters){
  var typehtml=st.types.map(function(x){
   return '<article class="custom-team-type"><span>'+esc(x.name.toUpperCase())+'</span><strong>'+x.played.toLocaleString('pt-BR')+' partidas</strong><small>'+x.wins.toLocaleString('pt-BR')+' vitórias · '+(x.played?((x.wins/x.played)*100).toFixed(1):'0.0')+'% WR</small></article>';
  }).join('');
- var recent=st.games.slice(0,10).map(function(g){
+ function renderSetPlayers(players){
+  return (players||[]).map(function(player){
+   var star=!!player.starPlayer;
+   return '<div class="custom-team-set-player'+(star?' is-star-player':'')+'">'+
+    brawlerImg(player.brawler,'custom-team-set-brawler-icon')+
+    '<span'+(star?' class="is-star-player-name"':'')+'>'+esc(player.playerName||player.playerTag||'Jogador')+'</span>'+
+   '</div>';
+  }).join('');
+ }
+ var recent=(st.recentSeries||[]).slice(0,10).map(function(series){
   var ownLogo=teamLogoMarkup(team.logo,team.name||'Seu time');
-  var enemyLogo='<img class="custom-team-battle-logo" src="element/teams/'+esc(slug(g.enemyId))+'.png" alt="'+esc(g.enemyName)+'" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
-  var when=g.ts?new Date(g.ts).toLocaleString('pt-BR'):g.date||'Data não informada';
-  return '<article class="custom-team-battle"><div class="custom-team-battle-head"><div>'+ownLogo+'<span>'+esc(team.name||'Seu time')+'</span></div><b class="'+(g.won?'is-win':'is-loss')+'">'+(g.won?'VITÓRIA':'DERROTA')+'</b><div>'+enemyLogo+'<span>'+esc(g.enemyName)+'</span></div></div><p class="custom-team-battle-meta">'+modeImg(g.mode)+mapImg(g.map)+'<span>'+esc(g.mode)+' · '+esc(g.map)+' · '+esc(g.type)+' · '+esc(when)+'</span></p><div class="custom-team-battle-picks"><div>'+g.ownPicks.map(function(x){return brawlerImg(x);}).join('')+'</div><div>'+g.enemyPicks.map(function(x){return brawlerImg(x);}).join('')+'</div></div></article>';
+  var enemyLogo='<img class="custom-team-battle-logo" src="element/teams/'+esc(slug(series.enemyId))+'.png" alt="'+esc(series.enemyName)+'" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
+  var when=series.ts?new Date(series.ts).toLocaleString('pt-BR'):series.date||'Data não informada';
+  var outcome=series.teamSets===series.enemySets?'EMPATE':(series.teamSets>series.enemySets?'VITÓRIA':'DERROTA');
+  var outcomeClass=series.teamSets===series.enemySets?'':(series.teamSets>series.enemySets?'is-win':'is-loss');
+  var setsHtml=series.sets.map(function(set,index){
+   var setWhen=set.ts?new Date(set.ts).toLocaleString('pt-BR'):set.date||'Data não informada';
+   return '<div class="custom-team-battle-set">'+
+    '<div class="custom-team-battle-set-head"><strong>SET '+(index+1)+'</strong><span>'+modeImg(set.mode)+mapImg(set.map)+esc(set.mode)+' · '+esc(set.map)+' · '+esc(setWhen)+'</span></div>'+
+    '<div class="custom-team-battle-set-sides"><div class="custom-team-set-side">'+renderSetPlayers(set.ownPickPlayers)+'</div><div class="custom-team-set-vs">VS</div><div class="custom-team-set-side">'+renderSetPlayers(set.enemyPickPlayers)+'</div></div>'+
+   '</div>';
+  }).join('');
+  return '<article class="custom-team-battle">'+
+   '<div class="custom-team-battle-head"><div>'+ownLogo+'<span>'+esc(team.name||'Seu time')+'</span></div>'+
+   '<div class="custom-team-battle-result"><b class="'+outcomeClass+'">'+outcome+'</b><strong class="custom-team-series-score">'+series.teamSets+'–'+series.enemySets+'</strong><small>'+series.sets.length+' SET(S)</small></div>'+
+   '<div>'+enemyLogo+'<span>'+esc(series.enemyName)+'</span></div></div>'+
+   '<p class="custom-team-battle-meta"><span>'+esc(series.type)+' · última série em '+esc(when)+'</span></p>'+
+   '<div class="custom-team-battle-sets">'+setsHtml+'</div>'+
+  '</article>';
  }).join('');
  var adminNote=active==='admin'&&active!==owner?'<span class="custom-team-admin-view">VISUALIZAÇÃO ADMINISTRATIVA · PROPRIETÁRIO: '+esc(owner)+'</span>':'';
  box.innerHTML='<div class="custom-team-analytics-head"><div><h2>DADOS DO TIME</h2><p>Histórico automático do gerador · roster mais recente disponível</p></div><span>PLAYER '+esc(team.playerTag)+'</span></div>'+adminNote+
