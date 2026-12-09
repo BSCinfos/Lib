@@ -1,6 +1,7 @@
 /* Administração de logins sem terminal.
-   Gera as entradas de usuário no mesmo formato do proteger_dados.py (PBKDF2-SHA256 + chave dos dados embrulhada em AES-GCM)
-   e publica o users.js pela API do GitHub com um token que fica só na memória desta aba. */
+   As operações de conta usam a sessão ADMIN autenticada no Apps Script (sem token pessoal do GitHub).
+   O token GitHub fica separado e é usado somente na integração do registro de times privados e no acionamento do bot.
+   As credenciais continuam protegidas com PBKDF2-SHA256 e AES-GCM. */
 (function (w, d) {
   'use strict';
   var $ = function (id) { return d.getElementById(id); };
