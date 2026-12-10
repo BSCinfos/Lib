@@ -4,9 +4,9 @@ name: Bot Minerador do Brawl Stars
 
 on:
   schedule:
-    # Dispara uma leitura nos minutos 3, 23 e 43 de cada hora.
-    # O acionamento por push também valida o feed de cadastros privados após configurar os Secrets.
-    - cron: '3,23,43 * * * *'
+    # Watchdog: verifica a cada 5 minutos se já passaram 20 minutos desde a última leitura.
+    # O GitHub pode atrasar schedules; o watchdog reduz o tempo de espera sem ler antes da hora.
+    - cron: '*/5 * * * *'
       timezone: 'America/Sao_Paulo'
   workflow_dispatch:
     inputs:
@@ -74,30 +74,41 @@ jobs:
         shell: bash
         run: python scripts/bridge_times_privados.py baixar
 
-      - name: Hora de ler?
+      - name: Agente automático — verificar se a leitura está vencida
         id: gate
         shell: bash
         run: |
           python - <<'PY'
           import json, os
+          from datetime import datetime, timezone, timedelta
 
+          intervalo = int(os.environ.get("INTERVALO_LEITURA_MIN", "20"))
           evento = os.environ.get("GITHUB_EVENT_NAME", "")
+          forcar_manual = "${{ inputs.forcar_leitura }}" == "true"
+
           try:
-              with open("times_privados_pendentes.json", encoding="utf-8") as arquivo:
-                  pendentes = json.load(arquivo)
+              with open("status_bot.json", encoding="utf-8") as arquivo:
+                  status = json.load(arquivo)
+              ultima = str(status.get("ultima_leitura") or "").strip()
+              instante = datetime.fromisoformat(ultima.replace("Z", "+00:00")) if ultima else None
+              if instante and instante.tzinfo is None:
+                  instante = instante.replace(tzinfo=timezone.utc)
           except Exception:
-              pendentes = []
+              instante = None
 
-          if pendentes:
-              print(f"[AGENDA] {len(pendentes)} cadastro(s) privado(s) pendente(s).")
+          agora = datetime.now(timezone.utc)
+          vencida = instante is None or agora >= instante + timedelta(minutes=intervalo)
+          executar = forcar_manual or vencida
 
-          if evento == "schedule":
-              print("[AGENDA] Execução programada: leitura automática a cada 20 minutos.")
+          if executar:
+              motivo = "execução manual forçada" if forcar_manual else "intervalo de 20 minutos vencido"
+              print(f"[AGENTE] Leitura autorizada: {motivo}. Evento: {evento}.")
           else:
-              print(f"[AGENDA] Evento: {evento}.")
+              restante = (instante + timedelta(minutes=intervalo) - agora).total_seconds()
+              print(f"[AGENTE] Ainda não está na hora. Próxima leitura em aproximadamente {max(0, int(restante // 60))} minuto(s).")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida:
-              saida.write("run=true" + chr(10))
+              saida.write("run=" + ("true" if executar else "false") + chr(10))
           PY
 
       - name: Validar chaves e proteção
@@ -149,19 +160,12 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: python scripts/bridge_times_privados.py importar
 
-      - name: Rodando o Gerador (Bot)
+      - name: Rodando o Gerador (Bot Minerador)
         if: steps.gate.outputs.run == 'true'
         shell: bash
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            echo "Leitura automática programada: executando o Bot Minerador."
-            python -u gerador.py --forcar
-          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "${{ inputs.forcar_leitura }}" = "true" ]; then
-            echo "Leitura manual forçada: ignorando o intervalo mínimo de 20 minutos."
-            python -u gerador.py --forcar
-          else
-            python -u gerador.py
-          fi
+          echo "[AGENTE] Executando o Bot Minerador após validar o intervalo."
+          python -u gerador.py --forcar
 
       - name: Rodando Dados Privados
         if: steps.gate.outputs.run == 'true'
