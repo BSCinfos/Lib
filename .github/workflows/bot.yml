@@ -69,11 +69,6 @@ jobs:
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
 
-      - name: Baixar cadastros privados pendentes
-        id: private-feed
-        shell: bash
-        run: python scripts/bridge_times_privados.py baixar
-
       - name: Agente automático — verificar se a leitura está vencida
         id: gate
         shell: bash
@@ -110,6 +105,13 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida:
               saida.write("run=" + ("true" if executar else "false") + chr(10))
           PY
+
+      - name: Baixar cadastros privados pendentes
+        id: private-feed
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        run: python scripts/bridge_times_privados.py baixar
+
 
       - name: Validar chaves e proteção
         if: steps.gate.outputs.run == 'true'
