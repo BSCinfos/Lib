@@ -169,8 +169,14 @@
       ? '<img src="' + esc(assetBrawler(name)) + '" alt="' + esc(name) + '" loading="lazy" onerror="this.src=\'brawlers/default.png\'"><strong>' + esc(name) + '</strong>' +
         '<button type="button" class="my-analysis-slot-clear" data-action="clear" data-slot="' + esc(slot) + '" aria-label="Remover ' + esc(name) + '">×</button>'
       : '<span class="my-analysis-slot-plus">＋</span><strong>Selecionar</strong>';
-    return '<button type="button" class="my-analysis-slot ' + (name ? 'has-brawler' : '') +
-      '" data-action="pick" data-slot="' + esc(slot) + '" title="' + esc(title || 'Selecionar Brawler') + '">' + content + '</button>';
+    if (name) {
+      content = '<img src="' + esc(assetBrawler(name)) + '" alt="' + esc(name) + '" loading="lazy" onerror="this.src=\\'brawlers/default.png\\'"><strong>' + esc(name) + '</strong>' +
+        '<button type="button" class="my-analysis-slot-clear" data-action="clear" data-slot="' + esc(slot) + '" aria-label="Remover ' + esc(name) + '">×</button>';
+    } else {
+      content = '<span class="my-analysis-slot-plus">＋</span><strong>Selecionar</strong>';
+    }
+    return '<div class="my-analysis-slot-wrap"><button type="button" class="my-analysis-slot ' + (name ? 'has-brawler' : '') +
+      '" data-action="pick" data-slot="' + esc(slot) + '" title="' + esc(title || 'Selecionar Brawler') + '">' + content + '</button></div>';
   }
   function renderComposition(phase, comp, index) {
     var label = phase === 'first' ? 'FIRST PICK' : 'LAST PICK';
