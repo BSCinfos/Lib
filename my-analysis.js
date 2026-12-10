@@ -372,33 +372,102 @@
     }, 700);
   }
 
-  function loadHistory() {
-    if (!w.BSC_DADOS || typeof w.BSC_DADOS.csvTexto !== 'function') {
-      showEmpty('O módulo de histórico protegido não foi inicializado.');
-      return;
-    }
-    status('Carregando histórico...');
+  function requestMapRanking(url, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = w.setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        reject(new Error('Tempo esgotado ao carregar ' + url));
+      }, timeoutMs || 12000);
+      w.fetch(url, { cache: 'no-cache' }).then(function (response) {
+        if (!response.ok) throw new Error(url + ' HTTP ' + response.status);
+        return response.json();
+      }).then(function (payload) {
+        if (settled) return;
+        settled = true;
+        w.clearTimeout(timer);
+        resolve(payload);
+      }).catch(function (error) {
+        if (settled) return;
+        settled = true;
+        w.clearTimeout(timer);
+        reject(error);
+      });
+    });
+  }
+
+  function normalizeMapRanking(payload) {
+    var source = payload && Array.isArray(payload.modes) ? payload.modes : [];
+    return source.map(function (mode) {
+      var maps = Array.isArray(mode.topMaps) ? mode.topMaps : (Array.isArray(mode.maps) ? mode.maps : []);
+      return {
+        name: String(mode.name || '').trim(),
+        total: Number(mode.total || 0),
+        topMaps: maps.map(function (map) {
+          return { name: String(map.name || '').trim(), games: Number(map.games || 0) };
+        }).filter(function (map) { return map.name && map.games > 0; }).slice(0, 3)
+      };
+    }).filter(function (mode) { return mode.name && mode.topMaps.length; });
+  }
+
+  function usePreparedRanking(payload) {
+    var modes = normalizeMapRanking(payload);
+    if (!modes.length) throw new Error('O ranking publicado ainda está vazio.');
+    state.modes = modes;
+    ensureSelection();
     $('myAnalysisMapSelector').hidden = false;
     $('myAnalysisEmpty').hidden = true;
+    renderWorkspace();
+    status('Mapas carregados · ranking atualizado');
+  }
+
+  function loadLegacyHistory() {
+    if (!w.BSC_DADOS || typeof w.BSC_DADOS.papaHistorico !== 'function') {
+      showEmpty('O ranking leve ainda não foi publicado e o leitor do histórico não está disponível.');
+      return;
+    }
+    status('Lendo histórico completo como contingência...');
     var settled = false;
     var watchdog = w.setTimeout(function () {
       if (settled) return;
       settled = true;
-      showEmpty('A leitura do histórico excedeu o tempo esperado. Tente novamente; a página também tentará uma origem alternativa.');
-    }, 55000);
-    w.BSC_DADOS.csvTexto().then(parseHistoryCsv).then(function (result) {
-      if (settled) return;
-      settled = true;
-      w.clearTimeout(watchdog);
-      useHistoryRows(result && result.data);
-    }).catch(function (error) {
-      if (settled) return;
-      settled = true;
-      w.clearTimeout(watchdog);
-      console.error('[MY ANALISYS] Não foi possível carregar o histórico:', error);
-      showEmpty(error && error.message || 'Falha ao buscar ou descriptografar o histórico.');
+      showEmpty('O histórico completo não respondeu. O arquivo leve de mapas será gerado pelo próximo ciclo do minerador; tente novamente depois da publicação.');
+    }, 65000);
+    w.BSC_DADOS.papaHistorico({
+      complete: function (result) {
+        if (settled) return;
+        settled = true;
+        w.clearTimeout(watchdog);
+        useHistoryRows(result && result.data);
+      },
+      error: function (error) {
+        if (settled) return;
+        settled = true;
+        w.clearTimeout(watchdog);
+        console.error('[MY ANALISYS] Falha na contingência de histórico:', error);
+        showEmpty(error && error.message || 'Falha ao ler o histórico completo.');
+      }
     });
   }
+
+  function loadHistory() {
+    status('Carregando ranking de mapas...');
+    $('myAnalysisMapSelector').hidden = false;
+    $('myAnalysisEmpty').hidden = true;
+
+    requestMapRanking('api/map_rankings.json', 12000)
+      .catch(function (pageError) {
+        console.warn('[MY ANALISYS] GitHub Pages não respondeu ao ranking; tentando RAW.', pageError);
+        return requestMapRanking('https://raw.githubusercontent.com/BSCinfos/Lib/main/api/map_rankings.json', 12000);
+      })
+      .then(usePreparedRanking)
+      .catch(function (error) {
+        console.warn('[MY ANALISYS] Ranking compacto ainda indisponível; usando histórico como contingência.', error);
+        loadLegacyHistory();
+      });
+  }
+
   function scheduleRemoteSave(key) {
     if (!state.remoteReady || !key) return;
     if (typeof w.BSC_PRIVATE_API_REQUEST !== 'function' || user === 'guest' || user === 'teste grátis') {
