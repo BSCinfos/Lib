@@ -4,7 +4,7 @@ proteger_dados.py — protege historico_bruto.csv e users.js no repositório pú
 
 COMO FUNCIONA
   * historico_bruto.csv fica no repositório apenas CRIPTOGRAFADO (historico_bruto.enc, AES-256-GCM).
-    Quem abre o arquivo no GitHub vê bytes sem sentido.
+    O formato BSC2 compacta com gzip antes da criptografia; BSC1 antigo continua sendo lido.
   * users.js não guarda mais senhas: guarda só o hash (PBKDF2-SHA256, 200 mil iterações) e uma cópia
     da chave dos dados "embrulhada" com a senha de cada usuário. Ao entrar no site, o navegador
     deriva a chave a partir da senha, abre a chave dos dados e decifra o CSV na memória.
@@ -21,6 +21,7 @@ A chave é lida da variável de ambiente DATA_KEY (nunca commite a chave nem usu
 """
 import argparse
 import base64
+import gzip
 import hashlib
 import json
 import os
@@ -31,7 +32,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 ITERACOES = 200_000
-MAGIC = b"BSC1"
+MAGIC_V1 = b"BSC1"
+MAGIC = b"BSC2"  # gzip antes de AES-GCM para reduzir o histórico publicado
 # Senha pública do período de teste grátis (30 min). Quem inicia o teste recebe acesso aos dados;
 # para BLOQUEAR dados no teste, rode "usuarios --sem-teste" e remova o botão de teste do login.html.
 SENHA_TESTE = "bsc-teste-gratis-v1"
@@ -79,8 +81,12 @@ def cmd_criptografar(a):
         sys.exit(f"ERRO: {a.entrada} não encontrado.")
     with open(a.entrada, "rb") as f:
         texto = f.read()
+    # O CSV tem muitas repetições de tags, nomes, modos e mapas. Comprimir
+    # antes da criptografia reduz bastante o download; depois de cifrado,
+    # o conteúdo não pode mais ser compactado.
+    compacto = gzip.compress(texto, compresslevel=6, mtime=0)
     iv = os.urandom(12)
-    saida = MAGIC + iv + AESGCM(chave).encrypt(iv, texto, None)
+    saida = MAGIC + iv + AESGCM(chave).encrypt(iv, compacto, None)
     tmp = a.saida + ".tmp"
     with open(tmp, "wb") as f:
         f.write(saida)
@@ -95,13 +101,16 @@ def cmd_descriptografar(a):
         return
     with open(a.saida, "rb") as f:
         bruto = f.read()
-    if bruto[:4] != MAGIC:
+    formato = bruto[:4]
+    if formato not in (MAGIC_V1, MAGIC):
         sys.exit("ERRO: arquivo criptografado inválido (cabeçalho).")
     iv, ct = bruto[4:16], bruto[16:]
     try:
         texto = AESGCM(chave).decrypt(iv, ct, None)
+        if formato == MAGIC:
+            texto = gzip.decompress(texto)
     except Exception:
-        sys.exit("ERRO: DATA_KEY incorreta ou arquivo corrompido.")
+        sys.exit("ERRO: DATA_KEY incorreta, arquivo corrompido ou compressão inválida.")
     tmp = a.entrada + ".tmp"
     with open(tmp, "wb") as f:
         f.write(texto)
