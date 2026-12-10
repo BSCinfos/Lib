@@ -263,27 +263,44 @@
     } else if (pagina !== 'login.html' && pagina !== 'regioes.html' && getSessao() && !getSessao().isTrial && getSessao().serverManaged) {
         // Consulta o servidor ao abrir cada página e periodicamente para aplicar
         // bloqueios/exclusões também às sessões remotas já emitidas.
+        var sessionCheckInFlight = false;
+        var nextSessionCheckAt = 0;
         var validateRemoteSession = function () {
-            if (!window.BSC_PRIVATE_API_REQUEST) return;
+            if (!window.BSC_PRIVATE_API_REQUEST || sessionCheckInFlight || Date.now() < nextSessionCheckAt) return;
             var atual = getSessao();
-            var verificadoEm = Number(atual && atual.serverCheckedAt || 0);
-            // Uma autenticação bem-sucedida acabou de validar a sessão no servidor.
-            // Não repita a mesma consulta ao abrir a primeira página após o login.
-            if (verificadoEm && Date.now() - verificadoEm < 55000) return;
+            if (!atual || !atual.serverManaged) return;
+            var verificadoEm = Number(atual.serverCheckedAt || 0);
+            // O servidor já validou a sessão no login ou nos últimos 5 minutos.
+            if (verificadoEm && Date.now() - verificadoEm < 5 * 60 * 1000) return;
+
+            sessionCheckInFlight = true;
             window.BSC_PRIVATE_API_REQUEST({ action: 'sessionCheck' }).then(function () {
                 var sessaoAtual = getSessao();
                 if (sessaoAtual && sessaoAtual.serverManaged) {
                     sessaoAtual.serverCheckedAt = Date.now();
                     saveSession(sessaoAtual);
                 }
+                nextSessionCheckAt = Date.now() + 5 * 60 * 1000;
             }).catch(function (error) {
-                if (window.console && console.warn) console.warn('[BSC AUTH] Sessão revogada:', error);
-                try {
-                    sessionStorage.removeItem(SESSION_KEY);
-                    sessionStorage.removeItem(DK_KEY);
-                    sessionStorage.removeItem('bsc_private_session_token');
-                } catch (e) {}
-                if (pagina !== 'login.html') window.location.replace('login.html');
+                var mensagem = String(error && error.message || '').toLowerCase();
+                // Só encerra a sessão quando o Apps Script confirma que ela expirou,
+                // foi revogada, a conta foi removida ou está bloqueada.
+                var sessaoEncerrada = /sess[aã]o privada (ausente|expirada|revogada)|conta foi removida|temporariamente bloqueada/.test(mensagem);
+                if (sessaoEncerrada) {
+                    try {
+                        sessionStorage.removeItem(SESSION_KEY);
+                        sessionStorage.removeItem(DK_KEY);
+                        sessionStorage.removeItem('bsc_private_session_token');
+                    } catch (e) {}
+                    if (pagina !== 'login.html') window.location.replace('login.html');
+                    return;
+                }
+                // Falha de internet/Apps Script é temporária: mantém a sessão e
+                // aguarda antes de tentar novamente, evitando logout e rajadas.
+                nextSessionCheckAt = Date.now() + 5 * 60 * 1000;
+                if (window.console && console.warn) console.warn('[BSC AUTH] Validação temporariamente indisponível; sessão mantida.', error);
+            }).then(function () {
+                sessionCheckInFlight = false;
             });
         };
         validateRemoteSession();
