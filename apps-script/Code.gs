@@ -618,8 +618,12 @@ function verifyAccount_(username, password) {
 function requirePrivateSession_(providedToken) {
   const token = String(providedToken || "");
   if (!token) throw new Error("Sessão privada ausente. Entre novamente.");
-  const accountName = CacheService.getScriptCache().get("private_team_session_" + sha256Hex_(token));
+  const sessionKey = "private_team_session_" + sha256Hex_(token);
+  const cache = CacheService.getScriptCache();
+  const accountName = cache.get(sessionKey);
   if (!accountName) throw new Error("Sessão privada expirada ou revogada. Entre novamente.");
+  // Expiração deslizante: cada validação bem-sucedida renova a sessão por 6 horas.
+  cache.put(sessionKey, accountName, 21600);
   const record = getAccountRecordByUsername_(String(accountName));
   if (!record) throw new Error("Esta conta foi removida. A sessão foi encerrada.");
   const blockedUntil = parseAccountBlock_(record.blockedUntil);
