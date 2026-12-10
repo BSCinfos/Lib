@@ -7,7 +7,8 @@
   var API = { brawlers: 'https://api.brawlapi.com/v1/brawlers', maps: 'https://api.brawlapi.com/v1/maps', modes: 'https://api.brawlapi.com/v1/gamemodes' };
   var LS = 'bsc_assets_v4', TTL = 24 * 3600 * 1000;
   var norm = function (s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); };
-  var B = {}, M = {}, G = {}, ready = false, timer = null;
+  var B = {}, M = {}, G = {}, ready = false;
+  var pendingRoots = new Set(), scanScheduled = false;
 
   function ingestBrawlers(list) {
     (list || []).forEach(function (b) {
@@ -65,10 +66,18 @@
   function modo(nome) { return G[norm(nome)] || null; }
   function modoUrl(nome) { var x=modo(nome); return x && x.img ? x.img : 'element/modes/' + norm(nome) + '.png'; }
 
-  /* Aplica moldura nos ícones de brawler e troca mapas pelas imagens da API */
+  function selecionarImagens(root, selector) {
+    var list = [];
+    if (!root) return list;
+    if (root.nodeType === 1 && root.matches && root.matches(selector)) list.push(root);
+    if (root.querySelectorAll) Array.prototype.push.apply(list, root.querySelectorAll(selector));
+    return list;
+  }
+
+  /* Decora apenas o nó adicionado e seus descendentes, não o documento todo. */
   function decorar(root) {
     root = root || d.body;
-    root.querySelectorAll('img[src*="brawlers/"]:not(.bsc-pin-image):not([data-bf])').forEach(function (img) {
+    selecionarImagens(root, 'img[src*="brawlers/"]:not(.bsc-pin-image):not([data-bf])').forEach(function (img) {
       var m = (img.getAttribute('src') || '').match(/brawlers\/([^/?]+)\.png/);
       if (!m) return;
       var info = brawler(m[1]);
@@ -87,7 +96,7 @@
       }
     });
     // PINs usam imageUrl3 (emoji-style) e nunca devem receber o retrato com moldura.
-    root.querySelectorAll('img.bsc-pin-image:not([data-pin-ready])').forEach(function(img){
+    selecionarImagens(root, 'img.bsc-pin-image:not([data-pin-ready])').forEach(function(img){
       var name=img.getAttribute('data-brawler') || img.alt.replace(/^PIN\s+/i,'');
       var info=brawler(name);
       if(!info || !info.pin)return;
@@ -95,7 +104,7 @@
       if(img.src!==info.pin)img.src=info.pin;
     });
     // modos: troca o ícone local pelo ícone da API.
-    root.querySelectorAll('img[data-mode]:not([data-mog]), img[src*="element/modes/"]:not([data-mog])').forEach(function (img) {
+    selecionarImagens(root, 'img[data-mode]:not([data-mog]), img[src*="element/modes/"]:not([data-mog])').forEach(function (img) {
       var src=img.getAttribute('src')||'', f=src.match(/element\/modes\/([^/?]+)\.png/);
       var name=img.getAttribute('data-mode') || (f && f[1]);
       if(!name || norm(name)==='default')return;
@@ -106,7 +115,7 @@
       if(src && img.src!==info.img){img.setAttribute('data-local',src);img.src=info.img;}
     });
     // mapas: qualquer <img> de element/maps/ (ou com data-map) passa a usar a imagem da API
-    root.querySelectorAll('img[data-map]:not([data-mf]), img[src*="element/maps/"]:not([data-mf])').forEach(function (img) {
+    selecionarImagens(root, 'img[data-map]:not([data-mf]), img[src*="element/maps/"]:not([data-mf])').forEach(function (img) {
       var src = img.getAttribute('src') || '', f = src.match(/element\/maps\/([^/?]+)\.png/);
       var chave = img.getAttribute('data-map') || (f && f[1]);
       if (!chave || chave === 'default') return;
@@ -117,7 +126,24 @@
       if (src && img.src!==info.img) { img.setAttribute('data-local', src); img.src = info.img; }
     });
   }
-  function agendar() { clearTimeout(timer); timer = setTimeout(function () { decorar(d.body); }, 80); }
+  function agendar(root) {
+    pendingRoots.add(root || d.body);
+    if (scanScheduled) return;
+    scanScheduled = true;
+    var schedule = typeof w.requestAnimationFrame === 'function'
+      ? w.requestAnimationFrame.bind(w)
+      : function (callback) { return w.setTimeout(callback, 50); };
+    schedule(function () {
+      scanScheduled = false;
+      var roots = Array.from(pendingRoots);
+      pendingRoots.clear();
+      if (roots.length > 30 || roots.indexOf(d.body) >= 0) {
+        decorar(d.body);
+        return;
+      }
+      roots.forEach(function (node) { if (node && node.isConnected) decorar(node); });
+    });
+  }
 
   // Imagem de mapa local ausente -> tenta a da API; se não houver, esconde.
   d.addEventListener('error', function (e) {
@@ -148,7 +174,10 @@
       fetch(API.maps).then(function (r) { if(!r.ok)throw new Error('maps HTTP '+r.status);return r.json(); }).then(function (j) { ingestMaps(lista(j)); }),
       fetch(API.modes).then(function (r) { if(!r.ok)throw new Error('gamemodes HTTP '+r.status);return r.json(); }).then(function (j) { ingestModes(lista(j)); })
     ];
-    Promise.all(pedidos.map(function (p) { return p.catch(function () {}); })).then(function () { salvarCache(); agendar(); });
+    Promise.all(pedidos.map(function (p) { return p.catch(function () {}); })).then(function () {
+      salvarCache();
+      agendar(d.body);
+    });
   }
 
   function iniciar() {
@@ -156,13 +185,19 @@
     var local = fetch('brawlapi_brawlers.json').then(function (r) { return r.json(); }).then(function (j) { ingestBrawlers(lista(j)); }).catch(function () {});
     local.then(function () {
       if (cache) { Object.assign(B, cache.b || {}); Object.assign(M, cache.m || {}); Object.assign(G, cache.g || {}); }
-      ready = true; agendar();
+      ready = true; agendar(d.body);
       // O catálogo válido de 24h evita repetir as três leituras externas
       // (Brawlers, mapas e modos) em cada abertura de página/região.
       var cacheCompleto = cache && Object.keys(B).length && Object.keys(M).length && Object.keys(G).length;
       if (!cacheCompleto) carregarAPI();
     });
-    new MutationObserver(agendar).observe(d.body, { childList: true, subtree: true });
+    new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        Array.prototype.forEach.call(record.addedNodes || [], function (node) {
+          if (node && node.nodeType === 1) agendar(node);
+        });
+      });
+    }).observe(d.body, { childList: true, subtree: true });
   }
 
   w.BSC_ASSETS = { brawler: brawler, mapa: mapa, modo: modo, modoUrl: modoUrl, pin: pin, norm: norm, decorar: decorar };
