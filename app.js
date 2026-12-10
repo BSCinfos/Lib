@@ -1210,7 +1210,14 @@ function processarDadosGlobais() {
     // Aqui mantemos as seis linhas de cada partida válida: estruturarMD3 e os
     // counters precisam dos dois lados. TEAMS/CLASS/Rostermania filtram cada
     // linha pelo ID/tag do próprio time.
-    let dadosRaw = dadosBrutos.filter(row => idsPartidasAvancadas.has(row.id_partida));
+    // Reaproveita o índice agrupado por partida; em regiões menores só percorre
+    // as partidas selecionadas em vez de testar todas as linhas do CSV de novo.
+    const indicePartidas = obterIndiceHistoricoPorPartida(dadosBrutos);
+    const dadosRaw = [];
+    idsPartidasAvancadas.forEach(function(id){
+        const grupo = indicePartidas.get(id);
+        if (grupo) Array.prototype.push.apply(dadosRaw, grupo);
+    });
     window.dadosRawFiltradosAvancados = dadosRaw;
     const idsPermitidos = new Set(dadosRaw.map(row => row.id_partida));
     dadosBansFiltrados = dadosBans.filter(row => idsPermitidos.has(row.id_partida) && filterFn(row));
