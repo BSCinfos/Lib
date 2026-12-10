@@ -46,9 +46,12 @@
 
   <div id="adm-app" hidden>
     <div class="adm-card">
-      <h2>Contas</h2>
+      <div class="adm-linha" style="align-items:center;justify-content:space-between">
+        <h2>Contas</h2>
+        <button type="button" id="adm-account-refresh" class="adm-btn">Atualizar contas</button>
+      </div>
       <p class="adm-dica">As alterações são salvas imediatamente na planilha privada vinculada ao Apps Script. Criar conta, redefinir senha, bloquear temporariamente, desbloquear e excluir usam automaticamente a sessão ADMIN já autenticada. Não é necessário colar token do GitHub em nenhuma dessas ações.</p>
-      <div class="adm-tabela-wrap"><table class="adm-tabela"><thead><tr><th>Usuário</th><th>Situação</th><th class="adm-acoes-col">Ações</th></tr></thead><tbody id="adm-lista"></tbody></table></div>
+      <div class="adm-tabela-wrap"><table class="adm-tabela"><thead><tr><th>Usuário</th><th>Situação</th><th class="adm-acoes-col">Ações</th></tr></thead><tbody id="adm-lista"><tr><td colspan="3">Carregando cadastro de contas…</td></tr></tbody></table></div>
     </div>
 
     <div class="adm-card adm-private-card">
