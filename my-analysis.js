@@ -76,6 +76,14 @@
     } catch (e) {}
     return 'element/maps/' + slug(name) + '.png';
   }
+  function displayModeName(name) {
+    try {
+      var item = w.BSC_ASSETS && w.BSC_ASSETS.modo(name);
+      if (item && item.name) return item.name;
+    } catch (e) {}
+    return String(name || '').replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/^./, function (letter) { return letter.toUpperCase(); });
+  }
   function assetMode(name) {
     try {
       var item = w.BSC_ASSETS && w.BSC_ASSETS.modo(name);
@@ -142,7 +150,7 @@
       return '<button type="button" class="my-analysis-mode-btn ' + (mode.name === state.selectedMode ? 'active' : '') +
         '" data-action="mode" data-mode="' + esc(mode.name) + '">' +
         '<img src="' + esc(assetMode(mode.name)) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
-        '<span>' + esc(mode.name) + '</span></button>';
+        '<span>' + esc(displayModeName(mode.name)) + '</span></button>';
     }).join('');
   }
   function renderMaps() {
@@ -163,7 +171,7 @@
     var map = mapInfo && mapInfo.topMaps.find(function (item) { return item.name === state.selectedMap; });
     $('myAnalysisMapName').textContent = state.selectedMap || '—';
     $('myAnalysisMapGames').textContent = map ? map.games.toLocaleString('pt-BR') + ' partidas no histórico' : 'Sem partidas registradas';
-    $('myAnalysisModeName').textContent = state.selectedMode || '';
+    $('myAnalysisModeName').textContent = displayModeName(state.selectedMode);
     $('myAnalysisModeImage').src = assetMode(state.selectedMode);
     var img = $('myAnalysisMapImage');
     img.src = assetMap(state.selectedMap);
@@ -493,10 +501,10 @@
       mapKey: key,
       analysis: analysis,
       clientUpdatedAt: Number(state.mapUpdatedAt[key] || Date.now())
-    }).then(function (result) {
+    }, 18000).then(function (result) {
       if (!result || !result.ok) throw new Error('O servidor não confirmou o salvamento.');
       status('Sincronizado com sua conta');
-    }, 18000).catch(function (error) {
+    }).catch(function (error) {
       console.warn('[MY ANALISYS] Salvamento remoto indisponível; plano mantido no dispositivo.', error);
       status('Salvo localmente · verifique o Apps Script');
     }).then(function () {
