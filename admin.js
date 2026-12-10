@@ -27,6 +27,7 @@
 
   /* ---- entradas ---- */
   function novaEntrada(nome, senha) {
+    if (!w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) return Promise.reject(new Error('A chave de dados da sessão ADMIN não está disponível. Saia e entre novamente.'));
     var sa = rand(16), sw = rand(16), iv = rand(12), ivn = rand(12), dk = ub64(w.BSC_DATA_KEY());
     return Promise.all([uid(nome), pbkdf2(senha, sa), pbkdf2(senha, sw)]).then(function (r) {
       return Promise.all([aes(r[2], iv, dk), chaveDados(['encrypt']).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: ivn }, k, enc.encode(nome)); })]).then(function (c) {
@@ -35,11 +36,16 @@
     });
   }
   function lerNomes() {
+    if (!w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) return Promise.resolve();
     return chaveDados(['decrypt']).then(function (k) {
       return Promise.all(cfg.users.map(function (u) {
         if (!u.n) return null;
-        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(u.n.iv) }, k, ub64(u.n.ct)).then(function (p) { nomes[u.u] = dec.decode(p); }).catch(function () {});
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(u.n.iv) }, k, ub64(u.n.ct)).then(function (p) {
+          nomes[u.u] = dec.decode(p);
+        }).catch(function () {});
       }));
+    }).catch(function (error) {
+      console.warn('[BSC ADMIN] Não foi possível descriptografar os nomes; exibindo identificadores.', error);
     });
   }
 
@@ -48,6 +54,17 @@
       return Promise.reject(new Error('O serviço seguro de contas não foi carregado. Atualize a página e entre novamente.'));
     }
     return w.BSC_PRIVATE_API_REQUEST(payload);
+  }
+
+  function mostrarErroContas(error) {
+    var body = $('adm-lista');
+    if (body) {
+      body.replaceChildren();
+      var row = d.createElement('tr'), cell = d.createElement('td');
+      cell.colSpan = 3;
+      cell.textContent = 'Não foi possível carregar o cadastro: ' + String(error && error.message || 'falha de comunicação') + '. Use “Atualizar contas” para tentar novamente.';
+      row.appendChild(cell); body.appendChild(row);
+    }
   }
 
   function carregarContas() {
@@ -59,6 +76,11 @@
     }).then(function () {
       desenhar();
       msg(cfg.users.length + ' conta(s) carregada(s) do armazenamento privado.', 'ok');
+      return cfg.users;
+    }).catch(function (error) {
+      mostrarErroContas(error);
+      msg(error && error.message || 'Não foi possível carregar as contas.', 'erro');
+      throw error;
     });
   }
 
@@ -143,6 +165,7 @@
     });
   }
   function reescreverNome(u, nome) {
+    if (!w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) return Promise.reject(new Error('A chave de dados da sessão ADMIN não está disponível.'));
     var iv = rand(12);
     return chaveDados(['encrypt']).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, enc.encode(nome)); }).then(function (ct) { u.n = { iv: b64(iv), ct: b64(ct) }; });
   }
@@ -167,6 +190,7 @@
   }
 
   function salvar() {
+    if (!w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) return msg('A sessão ADMIN está sem a chave de dados. Saia e entre novamente para criar ou redefinir contas.', 'erro');
     var nome = $('adm-nome').value.trim(), senha = $('adm-senha').value;
     if (!nome) return msg('Digite o nome do usuário.', 'erro');
     if (!/^[A-Za-z0-9._-]{3,40}$/.test(nome)) {
@@ -606,7 +630,7 @@
 
   function iniciar() {
     var admin = w.BSC_USER && w.BSC_USER() === 'admin' && !(w.BSC_IS_TRIAL && w.BSC_IS_TRIAL());
-    if (!admin || !w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) {
+    if (!admin) {
       $('adm-bloqueio').hidden = false; return;
     }
     cfg = { v: 2, iter: Number(original.iter) || 200000, users: [] };
@@ -616,6 +640,15 @@
     $('adm-app').hidden = false;
     $('adm-senha').addEventListener('input', pintarForca);
     $('adm-gerar').addEventListener('click', gerar);
+    if ($('adm-account-refresh')) $('adm-account-refresh').addEventListener('click', function () {
+      $('adm-account-refresh').disabled = true;
+      carregarContas().catch(function () {}).finally(function () { $('adm-account-refresh').disabled = false; });
+    });
+    if (!w.BSC_DATA_KEY || !w.BSC_DATA_KEY()) {
+      $('adm-salvar').disabled = true;
+      $('adm-gerar').disabled = true;
+      msg('Lista disponível. Para criar ou redefinir contas, saia e entre novamente para restaurar a chave de dados da sessão ADMIN.', 'erro');
+    }
     $('adm-salvar').addEventListener('click', salvar);
     $('adm-limpar').addEventListener('click', function () {
       $('adm-nome').value = ''; $('adm-senha').value = ''; pintarForca(); msg('');
@@ -627,8 +660,8 @@
     $('adm-branch').addEventListener('change', refreshPrivateAdminData);
     carregarContas().then(function () {
       refreshPrivateAdminData();
-    }).catch(function (error) {
-      msg(error.message || 'Não foi possível carregar as contas do armazenamento privado.', 'erro');
+    }).catch(function () {
+      // O erro já aparece na tabela e no status de contas.
     });
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', iniciar); else iniciar();
