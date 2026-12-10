@@ -168,6 +168,10 @@
     }
   }, true);
 
+  function notificarAssetsReady() {
+    try { w.dispatchEvent(new CustomEvent('bsc-assets-ready')); } catch (e) {}
+  }
+
   function carregarAPI() {
     var pedidos = [
       fetch(API.brawlers).then(function (r) { if(!r.ok)throw new Error('brawlers HTTP '+r.status);return r.json(); }).then(function (j) { ingestBrawlers(lista(j)); }),
@@ -177,6 +181,7 @@
     Promise.all(pedidos.map(function (p) { return p.catch(function () {}); })).then(function () {
       salvarCache();
       agendar(d.body);
+      notificarAssetsReady();
     });
   }
 
@@ -186,6 +191,7 @@
     local.then(function () {
       if (cache) { Object.assign(B, cache.b || {}); Object.assign(M, cache.m || {}); Object.assign(G, cache.g || {}); }
       ready = true; agendar(d.body);
+      notificarAssetsReady();
       // O catálogo válido de 24h evita repetir as três leituras externas
       // (Brawlers, mapas e modos) em cada abertura de página/região.
       var cacheCompleto = cache && Object.keys(B).length && Object.keys(M).length && Object.keys(G).length;
