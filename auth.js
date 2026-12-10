@@ -58,6 +58,22 @@
     // Comunicação autenticada com o Apps Script por iframe/form POST.
     // Assim a resposta JSON pode voltar ao navegador sem expor senha ou token na URL.
     var PRIVATE_API_URL = 'https://script.google.com/macros/s/AKfycbwptXfpK-RslQopG-B_YlLQrNISaGGaKqNvoEC3aSviyD-fPHeazlbYNOdYpXJ7q3QeQQ/exec';
+    function warmPrivateApiConnection() {
+        if (window.location.pathname.split('/').pop().toLowerCase() !== 'login.html') return;
+        ['https://script.google.com', 'https://script.googleusercontent.com'].forEach(function (origin) {
+            try {
+                var link = document.createElement('link');
+                link.rel = 'preconnect'; link.href = origin; link.crossOrigin = 'anonymous';
+                document.head.appendChild(link);
+            } catch (e) {}
+        });
+        // GET público e sem credenciais para aquecer DNS/TLS e evitar o arranque frio
+        // do Web App somente depois que o usuário enviar o formulário.
+        try {
+            window.fetch(PRIVATE_API_URL, { method: 'GET', mode: 'no-cors', credentials: 'omit', cache: 'no-store' }).catch(function () {});
+        } catch (e) {}
+    }
+    warmPrivateApiConnection();
     function privateApiRequest(payload) {
         return new Promise(function (resolve, reject) {
             if (!document.body) { reject(new Error('Documento ainda não está pronto.')); return; }
