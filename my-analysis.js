@@ -456,10 +456,10 @@
     $('myAnalysisMapSelector').hidden = false;
     $('myAnalysisEmpty').hidden = true;
 
-    requestMapRanking('api/map_rankings.json', 12000)
+    requestMapRanking('api/map_rankings.json', 3500)
       .catch(function (pageError) {
         console.warn('[MY ANALISYS] GitHub Pages não respondeu ao ranking; tentando RAW.', pageError);
-        return requestMapRanking('https://raw.githubusercontent.com/BSCinfos/Lib/main/api/map_rankings.json', 12000);
+        return requestMapRanking('https://raw.githubusercontent.com/BSCinfos/Lib/main/api/map_rankings.json', 5000);
       })
       .then(usePreparedRanking)
       .catch(function (error) {
