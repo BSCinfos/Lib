@@ -224,7 +224,7 @@
         mainSection.className = "side-nav-section";
         mainSection.appendChild(createSectionTitle("MENU"));
         [
-            ["index.html", "MENU"], ["draft.html", "DRAFT"],
+            ["index.html", "MENU"], ["my-analysis.html", "MY ANALISYS"], ["draft.html", "DRAFT"],
             ["vivo.html", "AO VIVO"], ["found.html", "FOUND"]
         ].concat((window.BSC_USER && window.BSC_USER() === "admin" && !(window.BSC_IS_TRIAL && window.BSC_IS_TRIAL())) ? [["admin.html", "ADMIN"]] : []).forEach(([href, text]) => mainSection.appendChild(createLink(href, text)));
         nav.appendChild(mainSection);
