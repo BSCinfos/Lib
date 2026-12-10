@@ -9,28 +9,49 @@
     var TRIAL_MS = 30 * 60 * 1000;
     var SESSION_HOURS = 6;
 
+    // sessionStorage é isolado por aba e pode desaparecer quando o navegador
+    // restaura/abre uma página em outro contexto. localStorage mantém a sessão
+    // entre páginas e abas do mesmo site; sessionStorage continua como cópia rápida.
+    function readStored(key) {
+        try {
+            var value = sessionStorage.getItem(key);
+            if (value !== null && value !== '') return value;
+        } catch (e) {}
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function writeStored(key, value) {
+        var saved = false;
+        try { sessionStorage.setItem(key, value); saved = true; } catch (e) {}
+        try { localStorage.setItem(key, value); saved = true; } catch (e) {}
+        return saved;
+    }
+    function removeStored(key) {
+        try { sessionStorage.removeItem(key); } catch (e) {}
+        try { localStorage.removeItem(key); } catch (e) {}
+    }
     function getSessao() {
         try {
-            var raw = sessionStorage.getItem(SESSION_KEY);
+            var raw = readStored(SESSION_KEY);
             if (!raw) return null;
             var obj = JSON.parse(raw);
             if (!obj || !obj.username || !obj.exp) return null;
             if (Date.now() >= Number(obj.exp)) {
-                sessionStorage.removeItem(SESSION_KEY);
-                sessionStorage.removeItem('bsc_dk');
-                sessionStorage.removeItem('bsc_private_session_token');
+                removeStored(SESSION_KEY);
+                removeStored('bsc_dk');
+                removeStored('bsc_private_session_token');
                 if (obj.isTrial && window.location.pathname.split('/').pop().toLowerCase() !== 'login.html') {
                     window.location.replace('login.html');
                 }
                 return null;
             }
+            // Restaura a cópia da aba caso a sessão tenha vindo do armazenamento persistente.
+            try { sessionStorage.setItem(SESSION_KEY, raw); } catch (e) {}
             return obj;
         } catch (e) { return null; }
     }
 
     function saveSession(obj) {
-        try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(obj)); return true; }
-        catch (e) { return false; }
+        return writeStored(SESSION_KEY, JSON.stringify(obj));
     }
 
     // ---------- criptografia (WebCrypto) ----------
@@ -150,7 +171,7 @@
         var request = {};
         Object.keys(payload || {}).forEach(function (key) { request[key] = payload[key]; });
         if (request.action !== 'auth' && !request.token) {
-            try { request.token = sessionStorage.getItem('bsc_private_session_token') || ''; } catch (e) {}
+            request.token = readStored('bsc_private_session_token') || '';
         }
         return privateApiRequest(request);
     };
@@ -167,8 +188,7 @@
             return abrirChave(password, keyPackage, iterations).then(function (dk) {
                 if (!dk) return false;
                 try {
-                    sessionStorage.setItem(DK_KEY, dk);
-                    sessionStorage.setItem('bsc_private_session_token', result.token);
+                    if (!writeStored(DK_KEY, dk) || !writeStored('bsc_private_session_token', result.token)) return false;
                 } catch (e) { return false; }
                 return saveSession({
                     username: nome,
@@ -213,7 +233,7 @@
         });
     };
 
-    window.BSC_DATA_KEY = function () { try { return sessionStorage.getItem(DK_KEY); } catch (e) { return null; } };
+    window.BSC_DATA_KEY = function () { return readStored(DK_KEY); };
 
     window.BSC_TRIAL_AVAILABLE = function () {
         try { return localStorage.getItem(TRIAL_USED_KEY) !== '1'; } catch (e) { return false; }
@@ -226,7 +246,7 @@
         try { localStorage.setItem(TRIAL_USED_KEY, '1'); } catch (e) { return Promise.resolve(false); }
         var abrir = cfg.trial ? abrirChave(SENHA_TESTE, cfg.trial, cfg.iter) : Promise.resolve(null);
         return abrir.then(function (dk) {
-            if (dk) { try { sessionStorage.setItem(DK_KEY, dk); } catch (e) {} }
+            if (dk) writeStored(DK_KEY, dk);
             return saveSession({ username: 'Teste grátis', exp: now + TRIAL_MS, isTrial: true, startedAt: now });
         });
     };
@@ -242,13 +262,13 @@
 
     window.BSC_END_TRIAL = function () {
         var s = getSessao();
-        if (s && s.isTrial) { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(DK_KEY); }
+        if (s && s.isTrial) { removeStored(SESSION_KEY); removeStored(DK_KEY); }
     };
 
     window.BSC_LOGOUT = function () {
-        sessionStorage.removeItem(SESSION_KEY);
-        sessionStorage.removeItem(DK_KEY);
-        sessionStorage.removeItem('bsc_private_session_token');
+        removeStored(SESSION_KEY);
+        removeStored(DK_KEY);
+        removeStored('bsc_private_session_token');
         window.location.href = 'login.html';
     };
 
@@ -287,11 +307,9 @@
                 // foi revogada, a conta foi removida ou está bloqueada.
                 var sessaoEncerrada = /sess[aã]o privada (ausente|expirada|revogada)|conta foi removida|temporariamente bloqueada/.test(mensagem);
                 if (sessaoEncerrada) {
-                    try {
-                        sessionStorage.removeItem(SESSION_KEY);
-                        sessionStorage.removeItem(DK_KEY);
-                        sessionStorage.removeItem('bsc_private_session_token');
-                    } catch (e) {}
+                    removeStored(SESSION_KEY);
+                    removeStored(DK_KEY);
+                    removeStored('bsc_private_session_token');
                     if (pagina !== 'login.html') window.location.replace('login.html');
                     return;
                 }
