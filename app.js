@@ -8,6 +8,9 @@ let timeSelecionado = null;
 let cacheDetalhesBrawlerFonte = null;
 let cacheDetalhesBrawlerBansFonte = null;
 let cacheDetalhesBrawlerHtml = new Map();
+let _timesDesconhecidosProcessados = false;
+let _historicoPartidasFonte = null;
+let _historicoPartidasIndex = null;
 
 const _REGIAO = window.REGIAO_ATUAL ? window.REGIAO_ATUAL.toUpperCase() : "SA";
 // ========================================================
@@ -156,14 +159,11 @@ function normalizarRostersAutomaticos(dados) {
 }
 
 async function carregarRostersAutomaticos() {
-    const fontes = [`rosters.json?v=${Date.now()}`];
+    const fontes = ['rosters.json'];
 
     for (const fonte of fontes) {
         try {
-            const resposta = await fetch(fonte, {
-                cache: 'no-store',
-                headers: { 'Cache-Control': 'no-cache' }
-            });
+            const resposta = await fetch(fonte, { cache: 'no-cache' });
 
             if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
 
@@ -674,7 +674,8 @@ window.BSC_REGION = (function(){
         return mapaCache;
     }
     return {
-        refresh:function(){mapaCache=mapaRegioesDosTimes();return mapaCache;},
+        refresh:function(){if(!mapaCache)mapaCache=mapaRegioesDosTimes();return mapaCache;},
+        invalidate:function(){mapaCache=null;},
         pageRegion:pagina,
         regionsForRow:function(row){return regioesDaLinhaHistorico(row,mapa());},
         includesRow:function(row){
@@ -683,9 +684,21 @@ window.BSC_REGION = (function(){
         }
     };
 })();
+function obterIndiceHistoricoPorPartida(rows){
+    if (_historicoPartidasFonte === rows && _historicoPartidasIndex) return _historicoPartidasIndex;
+    const porId = new Map();
+    (rows || []).forEach(function(row){
+        const id = row && row.id_partida;
+        if (!id) return;
+        if (!porId.has(id)) porId.set(id, []);
+        porId.get(id).push(row);
+    });
+    _historicoPartidasFonte = rows;
+    _historicoPartidasIndex = porId;
+    return porId;
+}
 function obterIdsPartidasFiltradas(mapaTimes){
-    const porId=new Map();
-    (dadosBrutos||[]).forEach(r=>{if(!porId.has(r.id_partida))porId.set(r.id_partida,[]);porId.get(r.id_partida).push(r);});
+    const porId=obterIndiceHistoricoPorPartida(dadosBrutos);
     const f=FILTROS_AVANCADOS, idsSet=new Set();
     mapaTimes = mapaTimes || mapaRegioesDosTimes();
     const regiaoPagina=String(_REGIAO||'SA').toUpperCase();
@@ -723,6 +736,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // os rosters terminarem, caso o histórico já tenha sido carregado.
     const rostersProntos = carregarRostersAutomaticos().then(() => {
         atualizarRostersAtuais();
+        _timesDesconhecidosProcessados = false;
+        if (window.BSC_REGION && typeof window.BSC_REGION.invalidate === 'function') window.BSC_REGION.invalidate();
         if (dadosBrutos.length > 0) processarDadosGlobais();
     });
 
@@ -739,8 +754,16 @@ function carregarCSV() {
         complete: function(results) {
             if (results.data && results.data.length > 0 && results.data[0].pick !== undefined) {
                 dadosBrutos = results.data;
+                _historicoPartidasFonte = null;
+                _historicoPartidasIndex = null;
+                _timesDesconhecidosProcessados = false;
                 dadosBrutos.forEach(r => { if (r.nome_time) r.nome_time = normalizarNomeTime(r.nome_time); });
-            } else { dadosBrutos = []; }
+            } else {
+                dadosBrutos = [];
+                _historicoPartidasFonte = null;
+                _historicoPartidasIndex = null;
+                _timesDesconhecidosProcessados = false;
+            }
             
             const finalizarLeituraBans = function (banRes) {
                 const linhas = banRes && Array.isArray(banRes.data) ? banRes.data : [];
@@ -973,7 +996,9 @@ function estruturarMD3(dadosPeriodo) {
     });
     porPartida.forEach((porTag, id) => porPartida.set(id, Array.from(porTag.values())));
 
-    const mapaRegioesEstruturacao = mapaRegioesDosTimes();
+    const mapaRegioesEstruturacao = window.BSC_REGION && typeof window.BSC_REGION.refresh === 'function'
+        ? window.BSC_REGION.refresh()
+        : mapaRegioesDosTimes();
     const partidasEstruturadas = [];
     const idsPartidasComPickDuplicado = new Set();
     const normalizarPickBattlelog = valor => String(valor || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -1147,9 +1172,12 @@ function estruturarMD3(dadosPeriodo) {
 function processarDadosGlobais() {
     window.BSC_ALL_RAW_ROWS = dadosBrutos;
     window.BSC_ALL_FILTERED_ROWS = dadosFiltrados;
-    // Os rosters são preparados no início e quando a leitura de rosters.json termina.
-    // Não reconstruir toda a configuração a cada troca de filtro.
-    processarTimesDesconhecidos(dadosBrutos); 
+    // Reconhece times desconhecidos uma vez por versão do histórico/roster.
+    // Antes isso refazia duas passagens por todo o CSV a cada troca de filtro.
+    if (!_timesDesconhecidosProcessados) {
+        processarTimesDesconhecidos(dadosBrutos);
+        _timesDesconhecidosProcessados = true;
+    }
 
     const ano = document.getElementById('select-ano') ? document.getElementById('select-ano').value : 'todos';
     const mes = document.getElementById('select-mes') ? document.getElementById('select-mes').value : 'todos';
@@ -1601,7 +1629,7 @@ function renderizarDetalhesBrawler(brawler) {
             const name = rowName && rowName !== tag ? rowName : String(photo && photo.name || rowName || tag || 'Player');
             const initial = esc((name.trim().charAt(0) || '?').toUpperCase());
             const image = photo && photo.image
-                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\';var f=this.nextElementSibling;f.setAttribute(\'data-bsc-remote-photo-tag\',\''+esc(tag)+'\');f.setAttribute(\'data-bsc-remote-photo-name\',\''+esc(name)+'\');if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)">' 
+                ? '<img src="' + esc(String(photo.image).replace(/["<>]/g, '')) + '" alt="' + esc(name) + '" title="' + esc(photo.credit || 'Foto de jogador') + '" loading="lazy" onload="var f=this.nextElementSibling;if(f)f.remove()" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\';var f=this.nextElementSibling;f.setAttribute(\'data-bsc-remote-photo-tag\',\''+esc(tag)+'\');f.setAttribute(\'data-bsc-remote-photo-name\',\''+esc(name)+'\');if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)">' 
                 : '';
             const remoteAttrs = image ? '' : ' data-bsc-remote-photo-tag="' + esc(tag) + '" data-bsc-remote-photo-name="' + esc(name) + '"';
             const avatar = '<span class="bsc-brawler-example-player">' + image +
@@ -2583,7 +2611,7 @@ function renderizarListaScrims(scrimsOriginais) {
                 var initial=(p.name||'?').charAt(0).toUpperCase(),safeTag=esc(p.tag||''),safeName=esc(p.name||p.tag||'Player');
                 var fallback='<span class="scrim-player-avatar scrim-player-initial bsc-player-avatar-fallback bsc-player-avatar-pending" data-bsc-remote-photo-tag="'+safeTag+'" data-bsc-remote-photo-name="'+safeName+'" title="'+safeName+'">'+initial+'</span>';
                 if(!photo||!photo.image)return fallback;
-                return '<span class="scrim-player-photo-wrap"><img class="scrim-player-avatar" src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+safeName+'" title="'+safeName+'" loading="lazy" onerror="this.style.display=&#39;none&#39;;var f=this.nextElementSibling;f.style.display=&#39;flex&#39;;f.classList.add(&#39;bsc-player-avatar-fallback&#39;);f.classList.add(&#39;bsc-player-avatar-pending&#39;);f.setAttribute(&#39;data-bsc-remote-photo-tag&#39;,&#39;'+safeTag+'&#39;);f.setAttribute(&#39;data-bsc-remote-photo-name&#39;,&#39;'+safeName+'&#39;);if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)"><span class="scrim-player-avatar scrim-player-initial" style="display:none">'+initial+'</span></span>';
+                return '<span class="scrim-player-photo-wrap"><img class="scrim-player-avatar" src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+safeName+'" title="'+safeName+'" loading="lazy" onload="var f=this.nextElementSibling;if(f)f.remove()" onerror="this.style.display=&#39;none&#39;;var f=this.nextElementSibling;f.style.display=&#39;flex&#39;;f.classList.add(&#39;bsc-player-avatar-fallback&#39;);f.classList.add(&#39;bsc-player-avatar-pending&#39;);f.setAttribute(&#39;data-bsc-remote-photo-tag&#39;,&#39;'+safeTag+'&#39;);f.setAttribute(&#39;data-bsc-remote-photo-name&#39;,&#39;'+safeName+'&#39;);if(window.BSC_HYDRATE_PLAYER_PHOTOS)window.BSC_HYDRATE_PLAYER_PHOTOS(this.parentNode,true)"><span class="scrim-player-avatar scrim-player-initial" style="display:none">'+initial+'</span></span>';
             }).join('')+'</div>';
         };
         var div=document.createElement('div');
