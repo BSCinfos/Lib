@@ -431,6 +431,20 @@
     });
   }
 
+  function analysisHasContent(analysis) {
+    if (!analysis) return false;
+    var phases = [analysis.first && analysis.first.comps, analysis.last && analysis.last.comps];
+    for (var p = 0; p < phases.length; p++) {
+      var comps = phases[p] || [];
+      for (var i = 0; i < comps.length; i++) {
+        var comp = comps[i] || {};
+        if (comp.pick || (Array.isArray(comp.bans) && comp.bans.some(Boolean))) return true;
+      }
+    }
+    var priorities = analysis.first && analysis.first.priorities || [];
+    return priorities.some(function (item) { return item && item.brawler; });
+  }
+
   function loadRemoteAnalyses() {
     if (typeof w.BSC_PRIVATE_API_REQUEST !== 'function' || user === 'guest' || user === 'teste grátis') {
       state.remoteReady = true;
@@ -457,7 +471,10 @@
       state.remoteReady = true;
       localNewer.forEach(function (key) { scheduleRemoteSave(key); });
       Object.keys(state.analyses).forEach(function (key) {
-        if (!remoteKeys[key] && Number(state.mapUpdatedAt[key] || 0) > 0) scheduleRemoteSave(key);
+        if (!remoteKeys[key] && analysisHasContent(state.analyses[key])) {
+          if (!Number(state.mapUpdatedAt[key] || 0)) state.mapUpdatedAt[key] = Date.now();
+          scheduleRemoteSave(key);
+        }
       });
       persist(false);
       if (state.modes.length && state.selectedMapKey) renderEditor();
@@ -505,7 +522,7 @@
         return;
       }
       priority.comps[compIndex] = target.checked;
-      persist();
+      persist(true);
     }
   }
   function start() {
