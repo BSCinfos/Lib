@@ -9,7 +9,9 @@
   var state = {
     rows: [], modes: [], selectedMode: '', selectedMap: '', selectedMapKey: '',
     tab: 'first', brawlers: [], brawlerByName: Object.create(null),
-    analyses: Object.create(null), pickerSlot: null
+    analyses: Object.create(null), mapUpdatedAt: Object.create(null),
+    remoteTimers: Object.create(null), remoteSaving: Object.create(null),
+    remotePending: Object.create(null), remoteReady: false, pickerSlot: null
   };
 
   function esc(value) {
@@ -42,13 +44,16 @@
     if (!state.analyses[state.selectedMapKey]) state.analyses[state.selectedMapKey] = emptyAnalysis();
     return state.analyses[state.selectedMapKey];
   }
-  function persist() {
+  function persist(syncRemote) {
     try {
+      if (syncRemote === true && state.selectedMapKey) state.mapUpdatedAt[state.selectedMapKey] = Date.now();
       w.localStorage.setItem(STORAGE_KEY, JSON.stringify({
         selectedMapKey: state.selectedMapKey,
-        analyses: state.analyses
+        analyses: state.analyses,
+        mapUpdatedAt: state.mapUpdatedAt
       }));
-      status('Salvo neste dispositivo');
+      status(syncRemote === true ? 'Salvo · sincronizando sua conta...' : 'Salvo localmente');
+      if (syncRemote === true && state.selectedMapKey) scheduleRemoteSave(state.selectedMapKey);
     } catch (error) {
       status('Não foi possível salvar localmente');
       console.warn('[MY ANALISYS] Falha ao salvar:', error);
@@ -60,6 +65,7 @@
       if (!raw) return;
       var saved = JSON.parse(raw);
       if (saved && saved.analyses && typeof saved.analyses === 'object') state.analyses = saved.analyses;
+      if (saved && saved.mapUpdatedAt && typeof saved.mapUpdatedAt === 'object') state.mapUpdatedAt = saved.mapUpdatedAt;
       state.selectedMapKey = saved && saved.selectedMapKey || '';
     } catch (e) { console.warn('[MY ANALISYS] Dados salvos inválidos; iniciando plano vazio.', e); }
   }
@@ -80,10 +86,12 @@
   }
   function assetBrawler(name) {
     var b = state.brawlerByName[norm(name)];
-    if (b) return b.imageUrl2 || b.imageUrl || b.imageUrl3 || 'brawlers/default.png';
+    // imageUrl3 é o ícone emoji; imageUrl e imageUrl2 são os retratos com moldura.
+    if (b && b.imageUrl3) return b.imageUrl3;
     try {
       var item = w.BSC_ASSETS && w.BSC_ASSETS.brawler(name);
-      if (item && item.img) return item.img;
+      if (item && item.pin) return item.pin;
+      if (item && item.id) return 'https://cdn.brawlify.com/brawlers/emoji/' + item.id + '.png';
     } catch (e) {}
     return 'brawlers/default.png';
   }
@@ -165,11 +173,15 @@
   }
   function renderSlot(slot, value, title) {
     var name = value || '';
+    var bits = slot.split(':');
+    var phase = bits[0], kind = bits[2];
+    var variant = kind === 'ban' ? 'my-analysis-slot--ban' :
+      (phase === 'last' ? 'my-analysis-slot--last' : (phase === 'priority' ? 'my-analysis-slot--priority' : 'my-analysis-slot--first'));
     var content = name
-      ? '<img src="' + esc(assetBrawler(name)) + '" alt="' + esc(name) + '" loading="lazy" onerror="this.src=\'brawlers/default.png\'"><strong>' + esc(name) + '</strong>' +
+      ? '<img src="' + esc(assetBrawler(name)) + '" alt="' + esc(name) + '" loading="lazy"><strong>' + esc(name) + '</strong>' +
         '<button type="button" class="my-analysis-slot-clear" data-action="clear" data-slot="' + esc(slot) + '" aria-label="Remover ' + esc(name) + '">×</button>'
       : '<span class="my-analysis-slot-plus">＋</span><strong>Selecionar</strong>';
-    return '<div role="button" tabindex="0" class="my-analysis-slot ' + (name ? 'has-brawler' : '') +
+    return '<div role="button" tabindex="0" class="my-analysis-slot ' + variant + ' ' + (name ? 'has-brawler' : '') +
       '" data-action="pick" data-slot="' + esc(slot) + '" title="' + esc(title || 'Selecionar Brawler') + '">' + content + '</div>';
   }
   function renderComposition(phase, comp, index) {
@@ -220,7 +232,7 @@
     $('myAnalysisWorkspace').hidden = false;
     $('myAnalysisEmpty').hidden = true;
     renderModes(); renderMaps(); renderMapPanel(); renderTabs(); renderEditor();
-    persist();
+    persist(false);
   }
   function changeMode(modeName) {
     var mode = state.modes.find(function (item) { return item.name === modeName; });
@@ -256,7 +268,8 @@
       if (kind === 'ban') comp.bans[sub] = value;
       else comp.pick = value;
     }
-    persist(); renderEditor();
+    persist(true);
+    renderEditor();
   }
   function openPicker(slot) {
     state.pickerSlot = slot;
@@ -275,7 +288,7 @@
     var list = state.brawlers.filter(function (b) { return !query || norm(b.name).indexOf(query) >= 0; });
     host.innerHTML = list.map(function (b) {
       return '<button type="button" class="my-analysis-brawler-option" data-action="select-brawler" data-brawler="' + esc(b.name) + '">' +
-        '<img src="' + esc(b.imageUrl2 || b.imageUrl || b.imageUrl3 || 'brawlers/default.png') + '" alt="" loading="lazy" onerror="this.src=\'brawlers/default.png\'">' +
+        '<img src="' + esc(b.imageUrl3 || 'brawlers/default.png') + '" alt="" loading="lazy">' +
         '<strong>' + esc(b.name) + '</strong></button>';
     }).join('') || '<div class="my-analysis-picker-empty">Nenhum Brawler encontrado.</div>';
   }
@@ -298,41 +311,167 @@
     $('myAnalysisError').textContent = message;
     status('Histórico indisponível');
   }
+  function parseHistoryCsv(text) {
+    return new Promise(function (resolve, reject) {
+      if (!w.Papa || typeof w.Papa.parse !== 'function') {
+        reject(new Error('O parser CSV não foi carregado.'));
+        return;
+      }
+      var finished = false, timer = null;
+      function finish(error, result) {
+        if (finished) return;
+        finished = true;
+        if (timer) w.clearTimeout(timer);
+        if (error) reject(error);
+        else resolve(result || { data: [] });
+      }
+      function fallback() {
+        if (finished) return;
+        try { finish(null, w.Papa.parse(text, { header: true, skipEmptyLines: true, worker: false })); }
+        catch (error) { finish(error); }
+      }
+      if (typeof w.Worker !== 'undefined' && w.Papa.WORKERS_SUPPORTED !== false) {
+        timer = w.setTimeout(fallback, 16000);
+        try {
+          w.Papa.parse(text, {
+            header: true, skipEmptyLines: true, worker: true,
+            complete: function (result) { finish(null, result); },
+            error: fallback
+          });
+        } catch (error) { fallback(); }
+      } else fallback();
+    });
+  }
+
+  function useHistoryRows(rows) {
+    rows = Array.isArray(rows) ? rows : [];
+    if (!rows.length) {
+      showEmpty('O histórico público não trouxe partidas. Verifique a conexão com o repositório e tente novamente.');
+      return;
+    }
+    state.rows = rows;
+    state.modes = buildMapRanking(rows);
+    if (!state.modes.length) {
+      showEmpty('O histórico foi lido, mas não contém registros válidos de modo, mapa e partida.');
+      return;
+    }
+    ensureSelection();
+    $('myAnalysisMapSelector').hidden = false;
+    renderWorkspace();
+    if (state.remoteReady) status('Histórico e planos carregados');
+    w.setTimeout(function () {
+      if (state.modes.length) { renderModes(); renderMaps(); renderMapPanel(); renderEditor(); }
+    }, 700);
+  }
+
   function loadHistory() {
-    if (!w.BSC_DADOS || typeof w.BSC_DADOS.papaHistorico !== 'function') {
-      showEmpty('O módulo de dados não foi inicializado. Recarregue a página.');
+    if (!w.BSC_DADOS || typeof w.BSC_DADOS.csvTexto !== 'function') {
+      showEmpty('O módulo de histórico protegido não foi inicializado.');
       return;
     }
     status('Carregando histórico...');
-    w.BSC_DADOS.papaHistorico({
-      complete: function (result) {
-        var rows = result && Array.isArray(result.data) ? result.data : [];
-        if (!rows.length) {
-          showEmpty('O histórico público não trouxe partidas. Verifique se sua sessão e a chave dos dados estão disponíveis.');
-          return;
-        }
-        state.rows = rows;
-        state.modes = buildMapRanking(rows);
-        if (!state.modes.length) {
-          showEmpty('Não foram encontrados registros válidos de modo, mapa e partida no histórico.');
-          return;
-        }
-        ensureSelection();
-        $('myAnalysisMapSelector').hidden = false;
-        renderWorkspace();
-        // O catálogo de imagens pode terminar depois do CSV; atualiza os previews ao concluir.
-        window.setTimeout(function () { if (state.modes.length) { renderModes(); renderMaps(); renderMapPanel(); renderEditor(); } }, 1800);
-      },
-      error: function (error) {
-        showEmpty(error && error.message || 'Falha ao descriptografar ou ler o histórico público.');
+    $('myAnalysisMapSelector').hidden = false;
+    $('myAnalysisEmpty').hidden = true;
+    var settled = false;
+    var watchdog = w.setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      showEmpty('A leitura do histórico excedeu o tempo esperado. Tente novamente; a página também tentará uma origem alternativa.');
+    }, 55000);
+    w.BSC_DADOS.csvTexto().then(parseHistoryCsv).then(function (result) {
+      if (settled) return;
+      settled = true;
+      w.clearTimeout(watchdog);
+      useHistoryRows(result && result.data);
+    }).catch(function (error) {
+      if (settled) return;
+      settled = true;
+      w.clearTimeout(watchdog);
+      console.error('[MY ANALISYS] Não foi possível carregar o histórico:', error);
+      showEmpty(error && error.message || 'Falha ao buscar ou descriptografar o histórico.');
+    });
+  }
+  function scheduleRemoteSave(key) {
+    if (!state.remoteReady || !key) return;
+    if (typeof w.BSC_PRIVATE_API_REQUEST !== 'function' || user === 'guest' || user === 'teste grátis') {
+      status('Salvo neste dispositivo · sem sincronização de conta');
+      return;
+    }
+    if (state.remoteTimers[key]) w.clearTimeout(state.remoteTimers[key]);
+    state.remoteTimers[key] = w.setTimeout(function () {
+      delete state.remoteTimers[key];
+      saveRemoteMap(key);
+    }, 650);
+  }
+
+  function saveRemoteMap(key) {
+    if (state.remoteSaving[key]) {
+      state.remotePending[key] = true;
+      return;
+    }
+    var analysis = state.analyses[key] || emptyAnalysis();
+    state.remoteSaving[key] = true;
+    w.BSC_PRIVATE_API_REQUEST({
+      action: 'analysisSave',
+      mapKey: key,
+      analysis: analysis,
+      clientUpdatedAt: Number(state.mapUpdatedAt[key] || Date.now())
+    }).then(function (result) {
+      if (!result || !result.ok) throw new Error('O servidor não confirmou o salvamento.');
+      status('Sincronizado com sua conta');
+    }).catch(function (error) {
+      console.warn('[MY ANALISYS] Salvamento remoto indisponível; plano mantido no dispositivo.', error);
+      status('Salvo localmente · sincronização indisponível');
+    }).then(function () {
+      state.remoteSaving[key] = false;
+      if (state.remotePending[key]) {
+        delete state.remotePending[key];
+        scheduleRemoteSave(key);
       }
     });
   }
+
+  function loadRemoteAnalyses() {
+    if (typeof w.BSC_PRIVATE_API_REQUEST !== 'function' || user === 'guest' || user === 'teste grátis') {
+      state.remoteReady = true;
+      return;
+    }
+    status('Sincronizando planos da sua conta...');
+    w.BSC_PRIVATE_API_REQUEST({ action: 'analysisGet' }).then(function (result) {
+      var items = result && Array.isArray(result.items) ? result.items : [];
+      var remoteKeys = Object.create(null);
+      items.forEach(function (item) {
+        if (!item || !item.mapKey || !item.analysis) return;
+        var key = String(item.mapKey);
+        remoteKeys[key] = true;
+        var remoteStamp = Date.parse(item.updatedAt || '') || 0;
+        var localStamp = Number(state.mapUpdatedAt[key] || 0);
+        if (remoteStamp >= localStamp) {
+          state.analyses[key] = item.analysis;
+          state.mapUpdatedAt[key] = remoteStamp || Date.now();
+        } else {
+          scheduleRemoteSave(key);
+        }
+      });
+      state.remoteReady = true;
+      Object.keys(state.analyses).forEach(function (key) {
+        if (!remoteKeys[key] && Number(state.mapUpdatedAt[key] || 0) > 0) scheduleRemoteSave(key);
+      });
+      persist(false);
+      if (state.modes.length && state.selectedMapKey) renderEditor();
+      status('Planos sincronizados com sua conta');
+    }).catch(function (error) {
+      state.remoteReady = true;
+      console.warn('[MY ANALISYS] Não foi possível buscar os planos da conta; mantendo a cópia local.', error);
+      status('Planos locais disponíveis · sincronização pendente');
+    });
+  }
+
   function resetCurrentMap() {
     if (!w.confirm('Limpar todas as composições e prioridades deste mapa?')) return;
-    delete state.analyses[state.selectedMapKey];
+    state.analyses[state.selectedMapKey] = emptyAnalysis();
     state.tab = 'first';
-    persist(); renderTabs(); renderEditor();
+    persist(true); renderTabs(); renderEditor();
   }
   function onClick(event) {
     var close = event.target.closest('[data-close-picker]');
@@ -369,6 +508,7 @@
   }
   function start() {
     restore();
+    loadRemoteAnalyses();
     d.addEventListener('click', onClick);
     d.addEventListener('change', onChange);
     w.addEventListener('bsc-assets-ready', function () {
