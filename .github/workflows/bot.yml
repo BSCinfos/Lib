@@ -426,6 +426,21 @@ jobs:
               print("[STATUS] Mantido o status remoto, que é mais recente ou igual.")
           PY
 
+            # Migra os históricos antigos uma única vez para BSC2 (gzip + AES-GCM).
+            # A conversão preserva a chave e o CSV; somente reduz o tamanho publicado.
+            python - <<'PY'
+          from pathlib import Path
+
+          for arquivo, marcador in (
+              ("historico_bruto.enc", "/tmp/bscinfos-bot/historico_alterado"),
+              ("historico_bruto_privados.enc", "/tmp/bscinfos-bot/historico_privado_alterado"),
+          ):
+              path = Path(arquivo)
+              if path.exists() and path.read_bytes()[:4] != b"BSC2":
+                  Path(marcador).write_text("1", encoding="utf-8")
+                  print(f"[MIGRAÇÃO] {arquivo}: BSC1 -> BSC2.")
+          PY
+
             # Cada histórico só recebe um novo IV quando seu conteúdo muda.
             if [ -f /tmp/bscinfos-bot/historico_alterado ]; then
               python proteger_dados.py criptografar
@@ -450,8 +465,33 @@ jobs:
             # no mesmo domínio do GitHub Pages, sem API externa, CORS ou rate limit.
             test -s times_privados.enc || { echo "Registro privado criptografado ausente."; exit 1; }
             base64 -w0 times_privados.enc > api/private_teams_registry.txt
+
+            # O manifesto é estável entre leituras: só muda quando um dos históricos
+            # criptografados muda. Assim, o navegador reaproveita o arquivo no cache.
+            python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          def digest(path):
+              arquivo = Path(path)
+              conteudo = arquivo.read_bytes() if arquivo.exists() else b""
+              return hashlib.sha256(conteudo).hexdigest()
+
+          manifesto = {
+              "versao": 1,
+              "publico": digest("historico_bruto.enc"),
+              "privado": digest("historico_bruto_privados.enc")
+          }
+          Path("api/data_manifest.json").write_text(
+              json.dumps(manifesto, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8"
+          )
+          print("[CACHE] Manifesto dos históricos atualizado:", manifesto)
+          PY
+
             # Não use git add api/: outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt times_privados.enc
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json times_privados.enc
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
