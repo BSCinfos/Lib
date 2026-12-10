@@ -13,10 +13,12 @@ from collections import Counter
 # Duas chaves da API pública do Brawl Stars, revezadas a cada execução.
 # Cadastre nos Secrets do repositório: BRAWL_STARS_API_KEY_1 e BRAWL_STARS_API_KEY_2
 # (BRAWL_STARS_API_KEY continua aceita como chave 1 por compatibilidade).
-# O workflow verifica a cada 5 min e só inicia uma leitura quando passaram 20 min
-# desde a última leitura concluída. Com duas chaves, alterna a chave a cada leitura.
+# O GitHub Actions agenda uma leitura a cada 20 minutos, no horário de São Paulo.
+# Execuções por push/manual sem força respeitam o intervalo desde o início da última leitura.
+# Com duas chaves, alterna a chave a cada leitura.
 INTERVALO_LEITURA_MIN = int(os.getenv("INTERVALO_LEITURA_MIN", "20") or 20)
 ARQUIVO_STATUS_BOT = "status_bot.json"
+INICIO_LEITURA_EPOCH = None
 CHAVES_API = [
     k for k in (
         os.getenv("BRAWL_STARS_API_KEY_1", "").strip() or os.getenv("BRAWL_STARS_API_KEY", "").strip(),
@@ -832,13 +834,15 @@ def diagnosticar_historico_por_regiao():
 
 
 def gravar_status_bot(novas_partidas=0):
-    """Registra a conclusão e agenda a próxima leitura 20 min depois dela."""
+    """Registra a conclusão e agenda a próxima leitura 20 min após o início desta leitura."""
     passo = INTERVALO_LEITURA_MIN * 60
     agora = int(time.time())
-    proxima = agora + passo
+    inicio = int(INICIO_LEITURA_EPOCH or agora)
+    proxima = inicio + passo
     iso = lambda t: datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     dados = {
         "ultima_leitura": iso(agora),
+        "inicio_ultima_leitura": iso(inicio),
         "proxima_leitura": iso(proxima),
         "intervalo_minutos": INTERVALO_LEITURA_MIN,
         "chave": CHAVE_ATUAL_NUM,
@@ -959,16 +963,16 @@ def gerar_base_found():
 
 
 def leitura_esta_pendente():
-    """Permite que o workflow verifique a cada 5 min, mas só inicia coleta após 20 min."""
+    """Verifica o intervalo mínimo desde o início da última leitura registrada."""
     if not os.path.exists(ARQUIVO_STATUS_BOT):
         return True
     try:
         with open(ARQUIVO_STATUS_BOT, "r", encoding="utf-8") as arquivo:
             status = json.load(arquivo)
-        ultima = str(status.get("ultima_leitura", "")).strip()
-        if not ultima:
+        ultima_inicio = str(status.get("inicio_ultima_leitura") or status.get("ultima_leitura") or "").strip()
+        if not ultima_inicio:
             return True
-        instante = datetime.fromisoformat(ultima.replace("Z", "+00:00"))
+        instante = datetime.fromisoformat(ultima_inicio.replace("Z", "+00:00"))
         if instante.tzinfo is None:
             instante = instante.replace(tzinfo=timezone.utc)
         decorrido = (datetime.now(timezone.utc) - instante.astimezone(timezone.utc)).total_seconds()
@@ -984,7 +988,7 @@ def leitura_esta_pendente():
 
 
 def minerar_dados(forcar=False):
-    global MAPEAMENTO_PLAYERS, CHAVE_ATUAL_NUM, API_KEY
+    global MAPEAMENTO_PLAYERS, CHAVE_ATUAL_NUM, API_KEY, INICIO_LEITURA_EPOCH
     if forcar:
         print("[AGENDA] Leitura manual forçada; ignorando o intervalo mínimo.")
     elif not leitura_esta_pendente():
@@ -1000,6 +1004,7 @@ def minerar_dados(forcar=False):
         return
     if not API_KEY:
         raise RuntimeError("Nenhuma chave da API configurada. Cadastre BRAWL_STARS_API_KEY_1 (e BRAWL_STARS_API_KEY_2) nos Secrets do GitHub e disponibilize-as no workflow.")
+    INICIO_LEITURA_EPOCH = int(time.time())
     tags_torneio = set()
 
     # Automatização do Matcherino via arquivo 'torneios.txt'
