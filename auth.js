@@ -297,7 +297,10 @@
             window.BSC_PRIVATE_API_REQUEST({ action: 'sessionCheck' }).then(function () {
                 var sessaoAtual = getSessao();
                 if (sessaoAtual && sessaoAtual.serverManaged) {
+                    // Sessão deslizante: enquanto a conta estiver ativa e o servidor
+                    // confirmar o token, renova o prazo local por mais 6 horas.
                     sessaoAtual.serverCheckedAt = Date.now();
+                    sessaoAtual.exp = Date.now() + SESSION_HOURS * 60 * 60 * 1000;
                     saveSession(sessaoAtual);
                 }
                 nextSessionCheckAt = Date.now() + 5 * 60 * 1000;
