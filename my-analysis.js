@@ -371,6 +371,11 @@
     restore();
     d.addEventListener('click', onClick);
     d.addEventListener('change', onChange);
+    w.addEventListener('bsc-assets-ready', function () {
+      if (state.modes.length) {
+        renderModes(); renderMaps(); renderMapPanel(); renderEditor();
+      }
+    });
     d.querySelectorAll('.my-analysis-tab').forEach(function (button) {
       button.addEventListener('click', function () {
         state.tab = button.dataset.tab;
