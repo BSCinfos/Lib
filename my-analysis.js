@@ -440,6 +440,7 @@
     w.BSC_PRIVATE_API_REQUEST({ action: 'analysisGet' }).then(function (result) {
       var items = result && Array.isArray(result.items) ? result.items : [];
       var remoteKeys = Object.create(null);
+      var localNewer = [];
       items.forEach(function (item) {
         if (!item || !item.mapKey || !item.analysis) return;
         var key = String(item.mapKey);
@@ -450,10 +451,11 @@
           state.analyses[key] = item.analysis;
           state.mapUpdatedAt[key] = remoteStamp || Date.now();
         } else {
-          scheduleRemoteSave(key);
+          localNewer.push(key);
         }
       });
       state.remoteReady = true;
+      localNewer.forEach(function (key) { scheduleRemoteSave(key); });
       Object.keys(state.analyses).forEach(function (key) {
         if (!remoteKeys[key] && Number(state.mapUpdatedAt[key] || 0) > 0) scheduleRemoteSave(key);
       });
