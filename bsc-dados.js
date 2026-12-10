@@ -11,7 +11,7 @@
   var VERSAO_DADOS = '20261206-region-refresh1';
   var cache = null;
   var cachePrivado = null;
-  var versaoCache = null;
+  var versoesCache = null;
 
   function ub64(b64) {
     var bin = atob(b64), a = new Uint8Array(bin.length);
@@ -21,33 +21,62 @@
 
   function decifrar(buf) {
     var a = new Uint8Array(buf);
-    if (a.length < 32 || !(a[0] === 0x42 && a[1] === 0x53 && a[2] === 0x43 && a[3] === 0x31)) {
-      throw new Error('arquivo de dados inválido ou incompleto');
-    }
+    var bsc1 = a.length >= 32 && a[0] === 0x42 && a[1] === 0x53 && a[2] === 0x43 && a[3] === 0x31;
+    var bsc2 = a.length >= 32 && a[0] === 0x42 && a[1] === 0x53 && a[2] === 0x43 && a[3] === 0x32;
+    if (!bsc1 && !bsc2) throw new Error('arquivo de dados inválido ou incompleto');
     var chave = w.BSC_DATA_KEY && w.BSC_DATA_KEY();
     if (!chave) throw new Error('sessão sem chave de dados; entre novamente');
     return crypto.subtle.importKey('raw', ub64(chave), 'AES-GCM', false, ['decrypt']).then(function (k) {
       return crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.slice(4, 16) }, k, a.slice(16));
-    }).then(function (txt) { return new TextDecoder('utf-8').decode(txt); });
+    }).then(function (txt) {
+      if (!bsc2) return new TextDecoder('utf-8').decode(txt);
+      if (typeof w.DecompressionStream !== 'function') {
+        throw new Error('este navegador não oferece descompressão gzip nativa; atualize o navegador');
+      }
+      var stream = new Blob([txt]).stream().pipeThrough(new w.DecompressionStream('gzip'));
+      return new Response(stream).text();
+    });
   }
 
-  function versaoAtualDados() {
-    // Uma única revalidação do pequeno arquivo de status por página.
-    // O histórico criptografado conserva cache HTTP enquanto sua versão não muda.
-    if (versaoCache) return versaoCache;
-    versaoCache = fetch('status_bot.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error('status HTTP ' + r.status); return r.json(); })
-      .then(function (status) {
-        var versao = status && (status.ultima_leitura || status.updated_at || status.proxima_leitura);
-        return versao ? encodeURIComponent(String(versao)) : VERSAO_DADOS;
+  function versoesAtuaisDados() {
+    // O manifesto muda apenas quando o conteúdo criptografado muda.
+    // A leitura pode acontecer a cada 20 min sem invalidar o cache do CSV.
+    if (versoesCache) return versoesCache;
+    versoesCache = fetch('api/data_manifest.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('manifesto HTTP ' + r.status); return r.json(); })
+      .then(function (manifesto) {
+        var publico = String(manifesto && manifesto.publico || '').trim();
+        var privado = String(manifesto && manifesto.privado || '').trim();
+        if (!/^[a-f0-9]{16,64}$/i.test(publico) || !/^[a-f0-9]{16,64}$/i.test(privado)) {
+          throw new Error('manifesto de dados inválido');
+        }
+        return { publico: publico, privado: privado };
       })
-      .catch(function () { return VERSAO_DADOS + '-fallback'; });
-    return versaoCache;
+      .catch(function () {
+        // Compatibilidade durante a primeira implantação do manifesto.
+        return fetch('status_bot.json', { cache: 'no-cache' })
+          .then(function (r) { if (!r.ok) throw new Error('status HTTP ' + r.status); return r.json(); })
+          .then(function (status) {
+            var versao = status && (status.ultima_leitura || status.updated_at || status.proxima_leitura);
+            var fallback = versao ? encodeURIComponent(String(versao)) : VERSAO_DADOS + '-fallback';
+            return { publico: fallback, privado: fallback };
+          })
+          .catch(function () {
+            return { publico: VERSAO_DADOS + '-fallback', privado: VERSAO_DADOS + '-fallback' };
+          });
+      });
+    return versoesCache;
+  }
+
+  function versaoAtualDados(tipo) {
+    return versoesAtuaisDados().then(function (versoes) {
+      return encodeURIComponent(versoes[tipo] || VERSAO_DADOS);
+    });
   }
 
   function csvTexto() {
     if (cache) return cache;
-    cache = versaoAtualDados().then(function (versao) {
+    cache = versaoAtualDados('publico').then(function (versao) {
       return fetch(ARQUIVO + '?v=' + versao, { cache: 'force-cache' }).then(function (r) {
         if (!r.ok) throw new Error('histórico criptografado: HTTP ' + r.status);
         return r.arrayBuffer();
@@ -170,7 +199,7 @@
 
   function csvTextoPrivado() {
     if (cachePrivado) return cachePrivado;
-    cachePrivado = versaoAtualDados().then(function (versao) {
+    cachePrivado = versaoAtualDados('privado').then(function (versao) {
       return fetch(ARQUIVO_PRIVADO + '?v=' + versao, { cache: 'force-cache' }).then(function (r) {
         if (r.status === 404) return 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time\n';
         if (!r.ok) throw new Error('histórico privado criptografado: HTTP ' + r.status);
