@@ -565,7 +565,7 @@
     else node.innerHTML=wrap(key,heading('Carregando análise','A API local está inicializando.')+'<div class="bsc-analysis-empty">Aguardando o histórico de partidas.</div>');
     if(key==='players')loadPhotos().then(function(){if(current==='players')renderPlayers(node);});
   }
-  loadPhotos().then(function(){w.dispatchEvent(new CustomEvent('bscinfos:player-photos-ready'));});
+  loadPhotos().then(function(){w.BSC_PLAYER_PHOTOS_READY=true;w.dispatchEvent(new CustomEvent('bscinfos:player-photos-ready'));});
   w.BSC_ANALYSIS_PANELS={
     open:open,
     openPlayer:function(tag){open('players',tag);},
