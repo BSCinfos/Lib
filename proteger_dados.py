@@ -81,12 +81,14 @@ def cmd_criptografar(a):
         sys.exit(f"ERRO: {a.entrada} não encontrado.")
     with open(a.entrada, "rb") as f:
         texto = f.read()
-    # O CSV tem muitas repetições de tags, nomes, modos e mapas. Comprimir
-    # antes da criptografia reduz bastante o download; depois de cifrado,
-    # o conteúdo não pode mais ser compactado.
-    compacto = gzip.compress(texto, compresslevel=6, mtime=0)
+    # Históricos CSV têm muitas repetições e são compactados antes da
+    # criptografia. Registros JSON pequenos continuam no formato BSC1 para
+    # manter compatibilidade com leitores de cadastro privado já publicados.
+    compactar = a.entrada.lower().endswith(".csv")
+    payload = gzip.compress(texto, compresslevel=6, mtime=0) if compactar else texto
+    formato = MAGIC if compactar else MAGIC_V1
     iv = os.urandom(12)
-    saida = MAGIC + iv + AESGCM(chave).encrypt(iv, compacto, None)
+    saida = formato + iv + AESGCM(chave).encrypt(iv, payload, None)
     tmp = a.saida + ".tmp"
     with open(tmp, "wb") as f:
         f.write(saida)
