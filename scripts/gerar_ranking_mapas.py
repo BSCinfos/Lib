@@ -73,6 +73,9 @@ def main() -> None:
     DESTINATION.parent.mkdir(parents=True, exist_ok=True)
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
     DESTINATION.write_text(encoded, encoding="utf-8")
+    # Espelho na raiz para clientes do GitHub Pages com problemas ao servir /api/.
+    ROOT_MIRROR = Path("map_rankings.json")
+    ROOT_MIRROR.write_text(encoded, encoding="utf-8")
     print(
         f"[MAP RANKINGS] {payload['totalMatches']} partidas · "
         f"{len(modes)} modos · catálogo {len(encoded)} bytes."
