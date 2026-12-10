@@ -179,9 +179,12 @@ function doPost(e) {
 
     if (action === "adminAccountsList") {
       requireAdminSession_(data.token);
-      const values = getAccountsSheet_().getDataRange().getValues();
+      ensureLegacyAccountsMigrated_();
+      const sheet = getAccountsSheet_();
+      const lastRow = sheet.getLastRow();
+      const values = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 9).getValues() : [];
       const users = [];
-      for (let i = 1; i < values.length; i++) {
+      for (let i = 0; i < values.length; i++) {
         const row = values[i];
         if (!row[0]) continue;
         users.push({
@@ -200,19 +203,18 @@ function doPost(e) {
       lock.waitLock(20000);
       try {
         const sheet = getAccountsSheet_();
-        const values = sheet.getDataRange().getValues();
-        let rowNumber = -1;
-        for (let i = 1; i < values.length; i++) {
-          if (String(values[i][0]) === entry.u) { rowNumber = i + 1; break; }
-        }
+        const rowNumber = findAccountRow_(sheet, entry.u);
         const now = new Date().toISOString();
-        const blocked = rowNumber > 0 ? String(values[rowNumber - 1][8] || "") : "";
+        const existing = rowNumber > 0 ? sheet.getRange(rowNumber, 9, 1, 2).getValues()[0] : [];
+        const blocked = rowNumber > 0 ? String(existing[0] || "") : "";
+        const createdAt = rowNumber > 0 ? existing[1] || now : now;
         const row = [
           entry.u, entry.sa, entry.h, entry.sw, entry.iv, entry.wk,
-          entry.n.iv, entry.n.ct, blocked, rowNumber > 0 ? values[rowNumber - 1][9] || now : now, now
+          entry.n.iv, entry.n.ct, blocked, createdAt, now
         ];
         if (rowNumber > 0) sheet.getRange(rowNumber, 1, 1, ACCOUNT_HEADERS.length).setValues([row]);
         else sheet.appendRow(row);
+        clearAccountRecordCache_(entry.u);
       } finally {
         lock.releaseLock();
       }
@@ -231,6 +233,7 @@ function doPost(e) {
         const row = findAccountRow_(sheet, uid);
         if (row < 0) throw new Error("Conta não encontrada.");
         sheet.deleteRow(row);
+        clearAccountRecordCache_(uid);
       } finally {
         lock.releaseLock();
       }
@@ -250,6 +253,7 @@ function doPost(e) {
       const until = new Date(Date.now() + hours * 3600000).toISOString();
       sheet.getRange(row, 9).setValue(until);
       sheet.getRange(row, 11).setValue(new Date().toISOString());
+      clearAccountRecordCache_(uid);
       return outputFrameMessage_({ ok: true, blockedUntil: until }, data.nonce);
     }
 
@@ -262,6 +266,7 @@ function doPost(e) {
       if (row < 0) throw new Error("Conta não encontrada.");
       sheet.getRange(row, 9).clearContent();
       sheet.getRange(row, 11).setValue(new Date().toISOString());
+      clearAccountRecordCache_(uid);
       return outputFrameMessage_({ ok: true }, data.nonce);
     }
 
@@ -278,6 +283,7 @@ function doPost(e) {
       if (row < 0) throw new Error("Conta não encontrada.");
       sheet.getRange(row, 7, 1, 2).setValues([[String(name.iv), String(name.ct)]]);
       sheet.getRange(row, 11).setValue(new Date().toISOString());
+      clearAccountRecordCache_(uid);
       return outputFrameMessage_({ ok: true }, data.nonce);
     }
 
@@ -492,6 +498,17 @@ function doPost(e) {
   }
 }
 
+function ensureLegacyAccountsMigrated_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('USERS_MIGRATION_COMPLETED') === '1') return;
+  // Migração idempotente: importa do users.js apenas os registros criptográficos ausentes.
+  migrarUsuariosDoUsersJs();
+}
+function accountRecordCacheKey_(uid) { return 'bsc_account_record_v1_' + String(uid || ''); }
+function clearAccountRecordCache_(uid) {
+  if (uid) CacheService.getScriptCache().remove(accountRecordCacheKey_(uid));
+}
+
 function getAccountsSheet_() {
   const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
   if (!id) throw new Error("Sistema ainda não configurado. Execute configurarSistema().");
@@ -527,9 +544,11 @@ function ensureAccountsSheet_(spreadsheet) {
 }
 
 function findAccountRow_(sheet, uid) {
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0] || "") === String(uid)) return i + 1;
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return -1;
+  const values = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (let i = 0; i < values.length; i++) {
+    if (String(values[i][0] || "") === String(uid)) return i + 2;
   }
   return -1;
 }
@@ -549,13 +568,22 @@ function accountRecordFromRow_(row) {
 }
 
 function getAccountRecordByUsername_(username) {
+  ensureLegacyAccountsMigrated_();
   const uid = sha256Hex_("bsc|" + String(username || "").trim());
-  const sheet = getAccountsSheet_();
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0] || "") === uid) return accountRecordFromRow_(values[i]);
+  const cache = CacheService.getScriptCache();
+  const cacheKey = accountRecordCacheKey_(uid);
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    if (cached === '!') return null;
+    try { return JSON.parse(cached); } catch (e) { cache.remove(cacheKey); }
   }
-  return null;
+  const sheet = getAccountsSheet_();
+  const rowNumber = findAccountRow_(sheet, uid);
+  if (rowNumber < 0) { cache.put(cacheKey, '!', 60); return null; }
+  const row = sheet.getRange(rowNumber, 1, 1, 9).getValues()[0];
+  const record = accountRecordFromRow_(row);
+  if (record) cache.put(cacheKey, JSON.stringify(record), 300);
+  return record;
 }
 
 function parseAccountBlock_(value) {
