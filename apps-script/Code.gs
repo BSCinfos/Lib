@@ -502,17 +502,27 @@ function getAccountsSheet_() {
 function ensureAccountsSheet_(spreadsheet) {
   let sheet = spreadsheet.getSheetByName(ACCOUNTS_SHEET_NAME);
   if (!sheet) sheet = spreadsheet.insertSheet(ACCOUNTS_SHEET_NAME);
+  if (sheet.getMaxColumns() < ACCOUNT_HEADERS.length) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), ACCOUNT_HEADERS.length - sheet.getMaxColumns());
+  }
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, ACCOUNT_HEADERS.length).setValues([ACCOUNT_HEADERS]);
     sheet.setFrozenRows(1);
-    try { sheet.hideSheet(); } catch (e) {}
   } else {
     const current = sheet.getRange(1, 1, 1, ACCOUNT_HEADERS.length).getValues()[0];
     if (String(current[0] || "") !== "u") {
       throw new Error("A aba privada de contas existe, mas tem cabeçalhos incompatíveis.");
     }
-    try { sheet.hideSheet(); } catch (e) {}
+    // Repara cabeçalhos vazios sem tocar nos registros já gravados.
+    for (let i = 0; i < ACCOUNT_HEADERS.length; i++) {
+      const value = String(current[i] || "");
+      if (value && value !== ACCOUNT_HEADERS[i]) {
+        throw new Error("Cabeçalho incompatível na coluna " + (i + 1) + " da aba de contas.");
+      }
+      if (!value) sheet.getRange(1, i + 1).setValue(ACCOUNT_HEADERS[i]);
+    }
   }
+  try { sheet.hideSheet(); } catch (e) {}
   return sheet;
 }
 
