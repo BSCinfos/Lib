@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <script src="users.js"></script>
+  <script src="auth.js?v=20261210-session-persist4"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08111f">
+  <title>MY ANALISYS | BSCinfos</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="platform.css">
+  <link rel="stylesheet" href="bsc-theme.css?v=20261208-battlelog-mvp-center5">
+  <link rel="stylesheet" href="bsc-redesign.css?v=20261208-synergy-team-contour-v2">
+  <link rel="stylesheet" href="my-analysis.css?v=20261210-v1">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" defer></script>
+  <script src="bsc-dados.js?v=20261210-my-analysis1" defer></script>
+  <script src="bsc-assets.js?v=20261210-incremental1" defer></script>
+  <script src="platform.js?v=20261210-my-analysis1" defer></script>
+  <script src="bsc-footer.js?v=20261201" defer></script>
+  <script src="my-analysis.js?v=20261210-v1" defer></script>
+</head>
+<body>
+  <main class="main-container my-analysis-page">
+    <header class="my-analysis-header">
+      <div>
+        <span class="my-analysis-eyebrow">BSCINFOS STRATEGY LAB</span>
+        <h1>MY <span>ANALISYS</span></h1>
+        <p>Monte planos de draft por mapa, organize bans e defina suas prioridades de First Pick e Last Pick.</p>
+      </div>
+      <div class="my-analysis-save-status" id="myAnalysisSaveStatus" aria-live="polite">
+        <span class="my-analysis-save-dot"></span>
+        <span>Preparando análise...</span>
+      </div>
+    </header>
+
+    <section class="my-analysis-map-selector">
+      <div class="my-analysis-section-heading">
+        <div><span class="my-analysis-step">01</span><h2>Escolha o modo</h2></div>
+        <small>Os três mapas mais jogados de cada modo, calculados pelo histórico.</small>
+      </div>
+      <div class="my-analysis-mode-list" id="myAnalysisModes">
+        <div class="my-analysis-loading">Carregando modos e mapas...</div>
+      </div>
+      <div class="my-analysis-map-list" id="myAnalysisMaps"></div>
+    </section>
+
+    <section class="my-analysis-workspace" id="myAnalysisWorkspace" hidden>
+      <aside class="my-analysis-map-panel">
+        <div class="my-analysis-panel-label">MAPA SELECIONADO</div>
+        <div class="my-analysis-map-art-wrap">
+          <img id="myAnalysisMapImage" class="my-analysis-map-art" alt="Mapa selecionado">
+          <div class="my-analysis-map-art-fallback" id="myAnalysisMapFallback">MAPA</div>
+        </div>
+        <div class="my-analysis-map-details">
+          <div class="my-analysis-mode-badge">
+            <img id="myAnalysisModeImage" alt="">
+            <span id="myAnalysisModeName"></span>
+          </div>
+          <h2 id="myAnalysisMapName">—</h2>
+          <p id="myAnalysisMapGames">— partidas registradas</p>
+        </div>
+        <div class="my-analysis-map-tip">
+          <strong>Plano de draft</strong>
+          <span>Use as composições ao lado para registrar os bans e a escolha principal de cada cenário.</span>
+        </div>
+      </aside>
+
+      <section class="my-analysis-builder">
+        <div class="my-analysis-tabs" role="tablist" aria-label="Tipo de estratégia">
+          <button type="button" class="my-analysis-tab active" data-tab="first" role="tab" aria-selected="true">
+            <span class="my-analysis-tab-number">A</span>
+            <span><strong>FIRST PICK</strong><small>3 composições e prioridades</small></span>
+          </button>
+          <button type="button" class="my-analysis-tab" data-tab="last" role="tab" aria-selected="false">
+            <span class="my-analysis-tab-number">B</span>
+            <span><strong>LAST PICK</strong><small>3 composições e pretensões</small></span>
+          </button>
+        </div>
+        <div id="myAnalysisEditor" class="my-analysis-editor"></div>
+        <div class="my-analysis-bottom-actions">
+          <span>As alterações são salvas automaticamente neste dispositivo.</span>
+          <button type="button" id="myAnalysisReset" class="my-analysis-reset">Limpar plano deste mapa</button>
+        </div>
+      </section>
+    </section>
+
+    <section class="my-analysis-empty" id="myAnalysisEmpty" hidden>
+      <strong>Não foi possível montar a lista de mapas.</strong>
+      <span id="myAnalysisError">O histórico ainda não foi carregado.</span>
+      <button type="button" id="myAnalysisRetry">Tentar novamente</button>
+    </section>
+  </main>
+
+  <div class="my-analysis-picker" id="myAnalysisPicker" hidden>
+    <div class="my-analysis-picker-backdrop" data-close-picker></div>
+    <section class="my-analysis-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="myAnalysisPickerTitle">
+      <header class="my-analysis-picker-header">
+        <div><span class="my-analysis-panel-label">SELEÇÃO DE BRAWLER</span><h2 id="myAnalysisPickerTitle">Escolha um Brawler</h2></div>
+        <button type="button" class="my-analysis-picker-close" data-close-picker aria-label="Fechar">×</button>
+      </header>
+      <input type="search" id="myAnalysisBrawlerSearch" class="my-analysis-brawler-search" placeholder="Buscar Brawler..." autocomplete="off">
+      <div class="my-analysis-brawler-grid" id="myAnalysisBrawlerGrid"></div>
+    </section>
+  </div>
+</body>
+</html>
