@@ -92,22 +92,30 @@
     </div>
 </main>
 <section class="video-side" aria-label="Vídeo de apresentação BSCinfos">
-    <video id="loginVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture poster="logos_loop_poster.jpg">
-        <source src="logos_loop.mp4" type="video/mp4">
-        <source src="logos_loop.webm" type="video/webm">
-    </video>
+    <video id="loginVideo" muted loop playsinline preload="none" disablepictureinpicture poster="logos_loop_poster.jpg"></video>
 </section>
 <script>
-    // Garante o início do vídeo em loop (alguns navegadores exigem o play() explícito com o vídeo mudo).
+    // O pôster aparece imediatamente; o vídeo só é baixado quando a área visual é usada.
     (function () {
         var v = document.getElementById('loginVideo');
-        if (!v) return;
-        v.muted = true; v.loop = true;
-        var tentar = function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
-        tentar();
-        v.addEventListener('canplay', tentar);
-        document.addEventListener('visibilitychange', function () { if (!document.hidden) tentar(); });
-        document.addEventListener('pointerdown', tentar, { once: true });
+        var area = document.querySelector('.video-side');
+        if (!v || !area) return;
+        var started = false;
+        function iniciarVideo() {
+            if (started) return;
+            started = true;
+            [['logos_loop.mp4','video/mp4'],['logos_loop.webm','video/webm']].forEach(function (source) {
+                var node = document.createElement('source');
+                node.src = source[0]; node.type = source[1]; v.appendChild(node);
+            });
+            v.load();
+            var play = function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
+            v.addEventListener('canplay', play);
+            play();
+        }
+        area.addEventListener('pointerenter', iniciarVideo, { once: true });
+        area.addEventListener('focusin', iniciarVideo, { once: true });
+        area.addEventListener('touchstart', iniciarVideo, { once: true, passive: true });
     })();
 </script>
 
