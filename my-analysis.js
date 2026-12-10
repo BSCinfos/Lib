@@ -294,14 +294,22 @@
   }
   function loadBrawlers() {
     return fetch('brawlapi_brawlers.json', { cache: 'force-cache' }).then(function (response) {
-      if (!response.ok) throw new Error('Não foi possível carregar o catálogo de Brawlers.');
+      if (!response.ok) throw new Error('Catálogo local HTTP ' + response.status);
       return response.json();
+    }).catch(function (localError) {
+      // Fallback para o RAW se a origem GitHub Pages estiver temporariamente limitada.
+      return fetch('https://raw.githubusercontent.com/BSCinfos/Lib/main/brawlapi_brawlers.json', { cache: 'force-cache' })
+        .then(function (response) {
+          if (!response.ok) throw localError;
+          return response.json();
+        });
     }).then(function (payload) {
       var list = Array.isArray(payload) ? payload : (payload && payload.list) || [];
       state.brawlers = list.filter(function (item) { return item && item.name; }).sort(function (a, b) {
         return a.name.localeCompare(b.name);
       });
       state.brawlers.forEach(function (b) { state.brawlerByName[norm(b.name)] = b; });
+      if (state.pickerSlot) renderBrawlerGrid($('myAnalysisBrawlerSearch').value);
     });
   }
   function showEmpty(message) {
