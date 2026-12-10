@@ -95,7 +95,7 @@
         } catch (e) {}
     }
     warmPrivateApiConnection();
-    function privateApiRequest(payload) {
+    function privateApiRequest(payload, timeoutMs) {
         return new Promise(function (resolve, reject) {
             if (!document.body) { reject(new Error('Documento ainda não está pronto.')); return; }
             var nonceBytes = new Uint8Array(24);
@@ -130,9 +130,12 @@
             form.appendChild(input);
 
             var finished = false;
+            var requestTimeout = Number(timeoutMs);
+            if (!Number.isFinite(requestTimeout) || requestTimeout < 5000) requestTimeout = 60000;
+            requestTimeout = Math.min(60000, requestTimeout);
             var timeoutId = window.setTimeout(function () {
-                finish(new Error('O servidor de times privados não respondeu. Confira a implantação do Apps Script.'));
-            }, 60000);
+                finish(new Error('O servidor de times privados não respondeu em ' + Math.round(requestTimeout / 1000) + ' segundos. Verifique a implantação do Apps Script.'));
+            }, requestTimeout);
             function finish(error, result) {
                 if (finished) return;
                 finished = true;
@@ -167,13 +170,13 @@
         });
     }
 
-    window.BSC_PRIVATE_API_REQUEST = function (payload) {
+    window.BSC_PRIVATE_API_REQUEST = function (payload, timeoutMs) {
         var request = {};
         Object.keys(payload || {}).forEach(function (key) { request[key] = payload[key]; });
         if (request.action !== 'auth' && !request.token) {
             request.token = readStored('bsc_private_session_token') || '';
         }
-        return privateApiRequest(request);
+        return privateApiRequest(request, timeoutMs);
     };
 
     // Retorna Promise<boolean>. A senha é validada pelo Apps Script; o hash
