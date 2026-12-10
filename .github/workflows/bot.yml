@@ -484,7 +484,7 @@ jobs:
               "privado": digest("historico_bruto_privados.enc")
           }
           Path("api/data_manifest.json").write_text(
-              json.dumps(manifesto, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(manifesto, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8"
           )
           print("[CACHE] Manifesto dos históricos atualizado:", manifesto)
