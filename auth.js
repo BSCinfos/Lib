@@ -174,7 +174,10 @@
                     username: nome,
                     exp: Date.now() + SESSION_HOURS * 3600000,
                     isTrial: false,
-                    serverManaged: !!serverManaged
+                    serverManaged: !!serverManaged,
+                    // O próprio endpoint acabou de validar a conta e emitir a sessão.
+                    // Evita uma segunda chamada sessionCheck imediatamente após o login.
+                    serverCheckedAt: serverManaged ? Date.now() : 0
                 });
             });
         }
@@ -262,7 +265,18 @@
         // bloqueios/exclusões também às sessões remotas já emitidas.
         var validateRemoteSession = function () {
             if (!window.BSC_PRIVATE_API_REQUEST) return;
-            window.BSC_PRIVATE_API_REQUEST({ action: 'sessionCheck' }).catch(function (error) {
+            var atual = getSessao();
+            var verificadoEm = Number(atual && atual.serverCheckedAt || 0);
+            // Uma autenticação bem-sucedida acabou de validar a sessão no servidor.
+            // Não repita a mesma consulta ao abrir a primeira página após o login.
+            if (verificadoEm && Date.now() - verificadoEm < 55000) return;
+            window.BSC_PRIVATE_API_REQUEST({ action: 'sessionCheck' }).then(function () {
+                var sessaoAtual = getSessao();
+                if (sessaoAtual && sessaoAtual.serverManaged) {
+                    sessaoAtual.serverCheckedAt = Date.now();
+                    saveSession(sessaoAtual);
+                }
+            }).catch(function (error) {
                 if (window.console && console.warn) console.warn('[BSC AUTH] Sessão revogada:', error);
                 try {
                     sessionStorage.removeItem(SESSION_KEY);
