@@ -1171,7 +1171,19 @@ function estruturarMD3(dadosPeriodo) {
     };
 }
 
+// Agrupa mudanças de filtros ocorridas no mesmo frame e evita recálculos redundantes.
+let _bscProcessamentoAgendado = false;
 function processarDadosGlobais() {
+    if (_bscProcessamentoAgendado) return;
+    _bscProcessamentoAgendado = true;
+    const executar = function () {
+        _bscProcessamentoAgendado = false;
+        processarDadosGlobaisAgora();
+    };
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(executar);
+    else window.setTimeout(executar, 0);
+}
+function processarDadosGlobaisAgora() {
     window.BSC_ALL_RAW_ROWS = dadosBrutos;
     window.BSC_ALL_FILTERED_ROWS = dadosFiltrados;
     // Reconhece times desconhecidos uma vez por versão do histórico/roster.
