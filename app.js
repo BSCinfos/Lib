@@ -738,8 +738,8 @@ document.addEventListener("DOMContentLoaded", () => {
         atualizarRostersAtuais();
         _timesDesconhecidosProcessados = false;
         if (window.BSC_REGION && typeof window.BSC_REGION.invalidate === 'function') window.BSC_REGION.invalidate();
-        if (dadosBrutos.length > 0) processarDadosGlobais();
     });
+    window.__BSC_ROSTERS_READY = rostersProntos;
 
     atualizarRostersAtuais();
     carregarCSV();
@@ -770,7 +770,9 @@ function carregarCSV() {
                 dadosBans = linhas.length > 0 && linhas[0].brawler_banido !== undefined ? linhas : [];
                 popularFiltrosGlobais();
                 atualizarOpcoesFiltrosAvancados();
-                processarDadosGlobais();
+                Promise.resolve(window.__BSC_ROSTERS_READY).then(function () {
+                    processarDadosGlobais();
+                });
             };
 
             // O histórico possui parser próprio de contingência. Não deixe a
@@ -1640,7 +1642,7 @@ function renderizarDetalhesBrawler(brawler) {
                 : '';
             const remoteAttrs = image ? '' : ' data-bsc-remote-photo-tag="' + esc(tag) + '" data-bsc-remote-photo-name="' + esc(name) + '"';
             const avatar = '<span class="bsc-brawler-example-player">' + image +
-                '<i' + (image ? ' style="display:none"' : '') + remoteAttrs + '>' + initial + '</i><small>' + esc(name) + '</small></span>';
+                '<i class="bsc-player-avatar-fallback bsc-player-avatar-pending"' + (image ? ' style="display:none"' : '') + remoteAttrs + '>' + initial + '</i><small>' + esc(name) + '</small></span>';
             return photo && photo.source && !photo.image
                 ? '<a class="bsc-brawler-example-player-source" href="' + esc(photo.source) + '" target="_blank" rel="noopener noreferrer" title="Ver perfil e foto na Liquipedia">' + avatar + '</a>'
                 : avatar;
