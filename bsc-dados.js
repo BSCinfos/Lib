@@ -38,12 +38,38 @@
     });
   }
 
+  var RAW_BASE = 'https://raw.githubusercontent.com/BSCinfos/Lib/main/';
+
+  function fetchJsonWithFallback(path) {
+    return fetch(path, { cache: 'no-cache' }).then(function (response) {
+      if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+      return response.json();
+    }).catch(function (pageError) {
+      return fetch(RAW_BASE + path, { cache: 'no-cache' }).then(function (response) {
+        if (!response.ok) throw pageError;
+        return response.json();
+      });
+    });
+  }
+
+  function fetchBufferWithFallback(path, version) {
+    var url = path + '?v=' + version;
+    return fetch(url, { cache: 'force-cache' }).then(function (response) {
+      if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+      return response.arrayBuffer();
+    }).catch(function (pageError) {
+      return fetch(RAW_BASE + url, { cache: 'force-cache' }).then(function (response) {
+        if (!response.ok) throw pageError;
+        return response.arrayBuffer();
+      });
+    });
+  }
+
   function versoesAtuaisDados() {
-    // O manifesto muda apenas quando o conteúdo criptografado muda.
-    // A leitura pode acontecer a cada 20 min sem invalidar o cache do CSV.
+    // O manifesto é pequeno e muda só quando o histórico é republicado.
+    // Se o domínio GitHub Pages for limitado, busca o mesmo arquivo no RAW.
     if (versoesCache) return versoesCache;
-    versoesCache = fetch('api/data_manifest.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error('manifesto HTTP ' + r.status); return r.json(); })
+    versoesCache = fetchJsonWithFallback('api/data_manifest.json')
       .then(function (manifesto) {
         var publico = String(manifesto && manifesto.publico || '').trim();
         var privado = String(manifesto && manifesto.privado || '').trim();
@@ -53,17 +79,13 @@
         return { publico: publico, privado: privado };
       })
       .catch(function () {
-        // Compatibilidade durante a primeira implantação do manifesto.
-        return fetch('status_bot.json', { cache: 'no-cache' })
-          .then(function (r) { if (!r.ok) throw new Error('status HTTP ' + r.status); return r.json(); })
-          .then(function (status) {
-            var versao = status && (status.ultima_leitura || status.updated_at || status.proxima_leitura);
-            var fallback = versao ? encodeURIComponent(String(versao)) : VERSAO_DADOS + '-fallback';
-            return { publico: fallback, privado: fallback };
-          })
-          .catch(function () {
-            return { publico: VERSAO_DADOS + '-fallback', privado: VERSAO_DADOS + '-fallback' };
-          });
+        return fetchJsonWithFallback('status_bot.json').then(function (status) {
+          var versao = status && (status.ultima_leitura || status.updated_at || status.proxima_leitura);
+          var fallback = versao ? encodeURIComponent(String(versao)) : VERSAO_DADOS + '-fallback';
+          return { publico: fallback, privado: fallback };
+        }).catch(function () {
+          return { publico: VERSAO_DADOS + '-fallback', privado: VERSAO_DADOS + '-fallback' };
+        });
       });
     return versoesCache;
   }
@@ -77,10 +99,7 @@
   function csvTexto() {
     if (cache) return cache;
     cache = versaoAtualDados('publico').then(function (versao) {
-      return fetch(ARQUIVO + '?v=' + versao, { cache: 'force-cache' }).then(function (r) {
-        if (!r.ok) throw new Error('histórico criptografado: HTTP ' + r.status);
-        return r.arrayBuffer();
-      });
+      return fetchBufferWithFallback(ARQUIVO, versao);
     }).then(decifrar).catch(function (erroCripto) {
       // Compatibilidade somente com instalações antigas que ainda publicam CSV.
       return fetch(ARQUIVO_LEGADO + '?v=' + VERSAO_DADOS, { cache: 'force-cache' }).then(function (r) {
@@ -200,10 +219,11 @@
   function csvTextoPrivado() {
     if (cachePrivado) return cachePrivado;
     cachePrivado = versaoAtualDados('privado').then(function (versao) {
-      return fetch(ARQUIVO_PRIVADO + '?v=' + versao, { cache: 'force-cache' }).then(function (r) {
-        if (r.status === 404) return 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time\n';
-        if (!r.ok) throw new Error('histórico privado criptografado: HTTP ' + r.status);
-        return r.arrayBuffer().then(decifrar);
+      return fetchBufferWithFallback(ARQUIVO_PRIVADO, versao).then(decifrar).catch(function (error) {
+        if (error && /404/.test(String(error.message || ''))) {
+          return 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time\n';
+        }
+        throw error;
       });
     });
     cachePrivado.catch(function () { cachePrivado = null; });
