@@ -6,6 +6,9 @@
   var $ = function (id) { return d.getElementById(id); };
   var user = String((typeof w.BSC_USER === 'function' && w.BSC_USER()) || 'guest').trim().toLowerCase();
   var STORAGE_KEY = 'bsc_my_analysis_v1_' + user.replace(/[^a-z0-9_-]/g, '_');
+  // Snapshot gerado pelo Bot Minerador: a tela abre sem esperar a rede.
+  var EMBEDDED_MAP_RANKING = {"version":1,"totalMatches":13927,"modes":[{"name":"brawlBall","total":2852,"topMaps":[{"name":"Pinhole Punt","games":1049},{"name":"Triple Dribble","games":948},{"name":"Beach Ball","games":426}]},{"name":"gemGrab","total":2514,"topMaps":[{"name":"Hard Rock Mine","games":1034},{"name":"Crystal Arcade","games":761},{"name":"Deathcap Trap","games":597}]},{"name":"hotZone","total":2224,"topMaps":[{"name":"Ring of Fire","games":890},{"name":"Open Business","games":723},{"name":"Dueling Beetles","games":605}]},{"name":"bounty","total":2197,"topMaps":[{"name":"Hideout","games":818},{"name":"Layer Cake","games":743},{"name":"Dry Season","games":463}]},{"name":"heist","total":2122,"topMaps":[{"name":"Kaboom Canyon","games":710},{"name":"Safe Zone","games":704},{"name":"Hot Potato","games":626}]},{"name":"knockout","total":1949,"topMaps":[{"name":"Out in the Open","games":699},{"name":"Goldarm Gulch","games":599},{"name":"Belle's Rock","games":531}]},{"name":"brawlBallV2","total":41,"topMaps":[{"name":"Impossible Arena","games":37},{"name":"Midfield Madness","games":4}]},{"name":"deathmatch","total":15,"topMaps":[{"name":"Deathmatch","games":3},{"name":"Palette Hangout","games":3},{"name":"Twentyfive to Two","games":3}]},{"name":"airHockey","total":5,"topMaps":[{"name":"Bouncy Bowl","games":3},{"name":"Cabin Fever","games":2}]},{"name":"basketBrawl","total":5,"topMaps":[{"name":"Turnover","games":5}]},{"name":"cooking","total":3,"topMaps":[{"name":"Turbine Terrace","games":3}]}]};
+
   var state = {
     rows: [], modes: [], selectedMode: '', selectedMap: '', selectedMapKey: '',
     tab: 'first', brawlers: [], brawlerByName: Object.create(null),
@@ -459,21 +462,48 @@
     });
   }
 
-  function loadHistory() {
-    status('Carregando ranking de mapas...');
-    $('myAnalysisMapSelector').hidden = false;
-    $('myAnalysisEmpty').hidden = true;
+  function refreshMapRankingFromNetwork() {
+    var urls = [
+      'map_rankings.json',
+      'api/map_rankings.json',
+      'https://raw.githubusercontent.com/BSCinfos/Lib/main/map_rankings.json',
+      'https://raw.githubusercontent.com/BSCinfos/Lib/main/api/map_rankings.json'
+    ];
+    var chain = Promise.reject(new Error('início'));
+    urls.forEach(function (url) {
+      chain = chain.catch(function () { return requestMapRanking(url, 4500); });
+    });
+    chain.then(function (payload) {
+      var modes = normalizeMapRanking(payload);
+      if (!modes.length) throw new Error('Ranking remoto sem modos ou mapas válidos.');
+      var previousKey = state.selectedMapKey;
+      state.modes = modes;
+      if (!state.modes.some(function (mode) {
+        return mode.topMaps.some(function (map) { return mapKey(mode.name, map.name) === previousKey; });
+      })) {
+        state.selectedMapKey = '';
+      }
+      ensureSelection();
+      renderWorkspace();
+      status('Mapas atualizados pelo histórico · ' + Number(payload.totalMatches || 0).toLocaleString('pt-BR') + ' partidas');
+    }).catch(function (error) {
+      console.warn('[MY ANALISYS] Atualização online indisponível; mantendo ranking local.', error);
+      if (state.modes.length) status('Mapas carregados · atualização online indisponível');
+    });
+  }
 
-    requestMapRanking('api/map_rankings.json', 3500)
-      .catch(function (pageError) {
-        console.warn('[MY ANALISYS] GitHub Pages não respondeu ao ranking; tentando RAW.', pageError);
-        return requestMapRanking('https://raw.githubusercontent.com/BSCinfos/Lib/main/api/map_rankings.json', 5000);
-      })
-      .then(usePreparedRanking)
-      .catch(function (error) {
-        console.warn('[MY ANALISYS] Ranking compacto ainda indisponível; usando histórico como contingência.', error);
-        loadLegacyHistory();
-      });
+  function loadHistory() {
+    // Renderiza o ranking embutido no script antes de qualquer requisição de rede.
+    try {
+      usePreparedRanking(EMBEDDED_MAP_RANKING);
+      status('Mapas carregados · ranking disponível');
+    } catch (error) {
+      console.error('[MY ANALISYS] Snapshot de mapas inválido:', error);
+      showEmpty('O ranking de mapas local está inválido. Atualize a página novamente.');
+      return;
+    }
+    // Busca a versão mais recente em segundo plano, sem impedir a seleção dos mapas.
+    refreshMapRankingFromNetwork();
   }
 
   function scheduleRemoteSave(key) {
