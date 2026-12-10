@@ -80,7 +80,9 @@
     });
   }
   function visibleImages() {
-    return Array.prototype.slice.call(d.images).filter(isVisible);
+    return Array.prototype.slice.call(d.images).filter(function(image){
+      return isVisible(image) && image.dataset.bscLoaderTimedOut !== '1';
+    });
   }
   async function waitForVisibleImages() {
     for (var pass = 0; pass < 8; pass++) {
