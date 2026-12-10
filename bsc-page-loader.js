@@ -162,4 +162,7 @@
   w.addEventListener('bscinfos:player-photos-ready', function () {
     photoIndexReady = true; finishWhenReady();
   });
+  // Trata o caso em que o índice terminou de carregar antes deste script executar.
+  if (w.BSC_PLAYER_PHOTOS_READY) photoIndexReady = true;
+  finishWhenReady();
 })(window, document);
