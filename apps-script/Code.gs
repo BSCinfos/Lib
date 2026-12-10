@@ -177,6 +177,67 @@ function doPost(e) {
       return outputFrameMessage_({ ok: true, owner: owner }, data.nonce);
     }
 
+    if (action === "analysisGet") {
+      const owner = requirePrivateSession_(data.token);
+      const sheet = getDraftAnalysisSheet_();
+      const lastRow = sheet.getLastRow();
+      const values = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 4).getValues() : [];
+      const items = [];
+      for (let i = 0; i < values.length; i++) {
+        if (String(values[i][0] || "").trim().toLowerCase() !== owner) continue;
+        const mapKey = String(values[i][1] || "");
+        if (!mapKey) continue;
+        try {
+          items.push({
+            mapKey: mapKey,
+            analysis: JSON.parse(String(values[i][2] || "{}")),
+            updatedAt: values[i][3] instanceof Date
+              ? values[i][3].toISOString()
+              : String(values[i][3] || "")
+          });
+        } catch (parseError) {
+          console.warn("Plano de draft inválido ignorado para " + owner + " / " + mapKey);
+        }
+      }
+      return outputFrameMessage_({ ok: true, items: items }, data.nonce);
+    }
+
+    if (action === "analysisSave") {
+      const owner = requirePrivateSession_(data.token);
+      const mapKey = String(data.mapKey || "").trim().slice(0, 220);
+      if (!mapKey) throw new Error("Mapa da análise não informado.");
+      if (!data.analysis || typeof data.analysis !== "object" || Array.isArray(data.analysis)) {
+        throw new Error("Conteúdo da análise inválido.");
+      }
+      const serialized = JSON.stringify(data.analysis);
+      if (!serialized || serialized.length > 12000) {
+        throw new Error("Esta composição excedeu o tamanho permitido.");
+      }
+
+      const lock = LockService.getScriptLock();
+      lock.waitLock(20000);
+      try {
+        const sheet = getDraftAnalysisSheet_();
+        const lastRow = sheet.getLastRow();
+        const values = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 2).getValues() : [];
+        let targetRow = -1;
+        for (let i = 0; i < values.length; i++) {
+          if (String(values[i][0] || "").trim().toLowerCase() === owner &&
+              String(values[i][1] || "") === mapKey) {
+            targetRow = i + 2;
+            break;
+          }
+        }
+        const updatedAt = new Date().toISOString();
+        const row = [owner, mapKey, serialized, updatedAt];
+        if (targetRow > 0) sheet.getRange(targetRow, 1, 1, 4).setValues([row]);
+        else sheet.appendRow(row);
+        return outputFrameMessage_({ ok: true, mapKey: mapKey, updatedAt: updatedAt }, data.nonce);
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
     if (action === "adminAccountsList") {
       requireAdminSession_(data.token);
       ensureLegacyAccountsMigrated_();
@@ -507,6 +568,29 @@ function ensureLegacyAccountsMigrated_() {
 function accountRecordCacheKey_(uid) { return 'bsc_account_record_v1_' + String(uid || ''); }
 function clearAccountRecordCache_(uid) {
   if (uid) CacheService.getScriptCache().remove(accountRecordCacheKey_(uid));
+}
+
+function getDraftAnalysisSheet_() {
+  const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+  if (!id) throw new Error("Sistema ainda não configurado. Execute configurarSistema().");
+  const spreadsheet = SpreadsheetApp.openById(id);
+  const name = "analises_draft";
+  let sheet = spreadsheet.getSheetByName(name);
+  const headers = ["owner", "map_key", "analysis_json", "updated_at"];
+  if (!sheet) sheet = spreadsheet.insertSheet(name);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+  } else {
+    const current = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+    for (let i = 0; i < headers.length; i++) {
+      if (String(current[i] || "") !== headers[i]) {
+        throw new Error("Cabeçalho incompatível na aba de análises.");
+      }
+    }
+  }
+  try { sheet.hideSheet(); } catch (e) {}
+  return sheet;
 }
 
 function getAccountsSheet_() {
