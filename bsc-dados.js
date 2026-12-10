@@ -11,6 +11,7 @@
   var VERSAO_DADOS = '20261206-region-refresh1';
   var cache = null;
   var cachePrivado = null;
+  var versaoCache = null;
 
   function ub64(b64) {
     var bin = atob(b64), a = new Uint8Array(bin.length);
@@ -31,17 +32,17 @@
   }
 
   function versaoAtualDados() {
-    // status_bot.json é pequeno e recebe uma nova ultima_leitura a cada ciclo do gerador.
-    // Isso atualiza o cache do histórico criptografado sem baixar o CSV inteiro em cada visita.
-    return fetch('status_bot.json?v=' + Date.now(), { cache: 'no-store' })
+    // Uma única revalidação do pequeno arquivo de status por página.
+    // O histórico criptografado conserva cache HTTP enquanto sua versão não muda.
+    if (versaoCache) return versaoCache;
+    versaoCache = fetch('status_bot.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('status HTTP ' + r.status); return r.json(); })
       .then(function (status) {
-        var versao = status && (status.ultima_leitura || status.proxima_leitura || status.updated_at);
+        var versao = status && (status.ultima_leitura || status.updated_at || status.proxima_leitura);
         return versao ? encodeURIComponent(String(versao)) : VERSAO_DADOS;
       })
-      .catch(function () {
-        return VERSAO_DADOS + '-fallback-' + Math.floor(Date.now() / 60000);
-      });
+      .catch(function () { return VERSAO_DADOS + '-fallback'; });
+    return versaoCache;
   }
 
   function csvTexto() {
@@ -117,10 +118,44 @@
     return resultado;
   }
 
+  function parseHistoricoAsync(texto, opts) {
+    opts = opts || {};
+    // PapaParse worker evita converter centenas de milhares de células na thread
+    // principal. O callback é obrigatório porque a leitura em worker é assíncrona.
+    if (w.Papa && typeof w.Papa.parse === 'function' &&
+        typeof w.Worker !== 'undefined' && w.Papa.WORKERS_SUPPORTED !== false) {
+      return new Promise(function (resolve) {
+        var finished = false;
+        function fallback(error) {
+          if (finished) return;
+          finished = true;
+          if (error && w.console) console.warn('[BSC_DADOS] Worker indisponível; usando parser local.', error);
+          try { resolve(parseHistorico(texto, opts)); }
+          catch (parseError) { resolve({ data: [], errors: [{ message: parseError.message }], meta: { fields: [] } }); }
+        }
+        try {
+          w.Papa.parse(texto, {
+            header: opts.header !== false,
+            skipEmptyLines: opts.skipEmptyLines !== false,
+            worker: true,
+            complete: function (result) {
+              if (finished) return;
+              finished = true;
+              resolve(result || { data: [], errors: [], meta: { fields: [] } });
+            },
+            error: fallback
+          });
+        } catch (error) { fallback(error); }
+      });
+    }
+    return Promise.resolve().then(function () { return parseHistorico(texto, opts); });
+  }
+
   function finalizarLeitura(promise, opts, descricao) {
     opts = opts || {};
     promise.then(function (texto) {
-      var resultado = parseHistorico(texto, opts);
+      return parseHistoricoAsync(texto, opts);
+    }).then(function (resultado) {
       if (typeof opts.complete === 'function') opts.complete(resultado);
     }).catch(function (e) {
       if (w.console) console.error('[BSC_DADOS] Falha ao carregar ' + descricao + ':', e && e.message);
