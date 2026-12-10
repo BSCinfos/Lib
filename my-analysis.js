@@ -496,9 +496,9 @@
     }).then(function (result) {
       if (!result || !result.ok) throw new Error('O servidor não confirmou o salvamento.');
       status('Sincronizado com sua conta');
-    }).catch(function (error) {
+    }, 18000).catch(function (error) {
       console.warn('[MY ANALISYS] Salvamento remoto indisponível; plano mantido no dispositivo.', error);
-      status('Salvo localmente · sincronização indisponível');
+      status('Salvo localmente · verifique o Apps Script');
     }).then(function () {
       state.remoteSaving[key] = false;
       if (state.remotePending[key]) {
@@ -528,7 +528,7 @@
       return;
     }
     status('Sincronizando planos da sua conta...');
-    w.BSC_PRIVATE_API_REQUEST({ action: 'analysisGet' }).then(function (result) {
+    w.BSC_PRIVATE_API_REQUEST({ action: 'analysisGet' }, 18000).then(function (result) {
       var items = result && Array.isArray(result.items) ? result.items : [];
       var remoteKeys = Object.create(null);
       var localNewer = [];
@@ -559,7 +559,7 @@
     }).catch(function (error) {
       state.remoteReady = true;
       console.warn('[MY ANALISYS] Não foi possível buscar os planos da conta; mantendo a cópia local.', error);
-      status('Planos locais disponíveis · sincronização pendente');
+      status('Planos locais preservados · verifique a implantação do Apps Script');
     });
   }
 
