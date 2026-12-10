@@ -629,7 +629,7 @@
   }
 
   function iniciar() {
-    var admin = w.BSC_USER && w.BSC_USER() === 'admin' && !(w.BSC_IS_TRIAL && w.BSC_IS_TRIAL());
+    var admin = w.BSC_USER && String(w.BSC_USER() || '').trim().toLowerCase() === 'admin' && !(w.BSC_IS_TRIAL && w.BSC_IS_TRIAL());
     if (!admin) {
       $('adm-bloqueio').hidden = false; return;
     }
