@@ -154,21 +154,40 @@
 
     function tentarLogin(e) {
         e.preventDefault();
+        if (window.__BSC_LOGIN_RUNNING) return;
+        window.__BSC_LOGIN_RUNNING = true;
         var user = document.getElementById('inputUser').value;
         var pass = document.getElementById('inputPass').value;
         var erro = document.getElementById('loginErro');
+        var botao = document.querySelector('#loginForm .login-btn');
+        if (botao) {
+            botao.disabled = true;
+            botao.textContent = 'VALIDANDO ACESSO…';
+        }
 
-        Promise.resolve(window.BSC_LOGIN(user, pass)).then(function (ok) {
+        Promise.resolve().then(function () {
+            return window.BSC_LOGIN(user, pass);
+        }).then(function (ok) {
             if (ok) {
                 erro.classList.remove('visible');
+                window.__BSC_LOGIN_REDIRECTING = true;
                 var dest = sessionStorage.getItem('bsc_redirect') || 'index.html';
                 sessionStorage.removeItem('bsc_redirect');
                 window.location.replace(dest);
-            } else {
-                erro.textContent = window.BSC_LOGIN_ERROR || 'Usuário ou senha incorretos.';
-                erro.classList.add('visible');
-                document.getElementById('inputPass').value = '';
-                document.getElementById('inputPass').focus();
+                return;
+            }
+            erro.textContent = window.BSC_LOGIN_ERROR || 'Usuário ou senha incorretos.';
+            erro.classList.add('visible');
+            document.getElementById('inputPass').value = '';
+            document.getElementById('inputPass').focus();
+        }).catch(function (error) {
+            erro.textContent = String(error && error.message || 'Não foi possível concluir o login.');
+            erro.classList.add('visible');
+        }).finally(function () {
+            window.__BSC_LOGIN_RUNNING = false;
+            if (botao && !window.__BSC_LOGIN_REDIRECTING) {
+                botao.disabled = false;
+                botao.textContent = 'ENTRAR';
             }
         });
     }
