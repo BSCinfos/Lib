@@ -93,6 +93,9 @@ def main():
                 {"orgId":"1180","game":"122","type":"tournament","page":"0","pageSize":"100","sort":"startAt,desc"},
                 {"game":"122","type":"tournament","page":"0","pageSize":"100","sort":"startAt,desc"},
                 {"orgId":"1180","type":"tournament","page":"0","pageSize":"100","sort":"startAt,desc"},
+                {"orgId":"1180","game":"122","gameRegionId":"30","type":"tournament","page":"0","pageSize":"20","sort":"startAt,desc"},
+                {"orgId":"1180","game":"122","regionId":"30","type":"tournament","page":"0","pageSize":"20","sort":"startAt,desc"},
+                {"orgId":"1180","game":"122","status":"ready,in-progress","type":"tournament","page":"0","pageSize":"100","sort":"startAt,desc"},
             ]
             for params in variants:
                 try:
