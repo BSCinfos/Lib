@@ -1274,6 +1274,30 @@ function processarDadosGlobaisAgora() {
         !keysBansHistoricas.has(String(row.id_partida || '') + '|' + String(row.brawler_banido || '').toUpperCase())
     ));
 
+    // Índice de TODOS os confrontos Matcherino, inclusive os que não reportaram bans.
+    // Será usado como denominador de BanRate, evitando superestimar jogos com ban.
+    const matcherinoMatchesFiltradas = (Array.isArray(window.BSC_MATCHERINO_MATCHES) ? window.BSC_MATCHERINO_MATCHES : [])
+        .map(function (row) {
+            const copy = Object.assign({}, row);
+            const rawDate = String(copy.data_adicao || '');
+            if (rawDate && rawDate.indexOf('/') < 0) {
+                const date = new Date(rawDate);
+                if (!Number.isNaN(date.getTime())) {
+                    const pad = value => String(value).padStart(2, '0');
+                    copy.data_adicao = pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' +
+                        date.getFullYear() + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+                }
+            }
+            copy.tipo = 'matcherino';
+            return copy;
+        })
+        .filter(function (row) {
+            const rowRegion = String(row.regiao || '').toUpperCase();
+            if (regiaoObrigatoria && regiaoObrigatoria !== 'ALL' && rowRegion !== regiaoObrigatoria) return false;
+            return filterFn(row);
+        });
+    window.BSC_MATCHERINO_MATCHES_FILTERED = matcherinoMatchesFiltradas;
+
     atualizarContadorFiltros();
     let estruturado = estruturarMD3(dadosRaw);
     const idsBattlelogValidos = estruturado.idsPartidasValidas || new Set();
@@ -1377,7 +1401,7 @@ function renderizarMeta() {
         ? classApi.classIconMarkup(selectedClass)
         : '';
     let sMap = {}, sAll = {}, bMap = {}, bAll = {}, mSet = new Set(), pMap = {}, tPU = 0, jBMap = {}, jBT = new Set();
-    let jBByBrawlerMap = {}, jBByBrawlerAll = {}, matcherinoMapSets = {};
+    let jBByBrawlerMap = {}, jBByBrawlerAll = {};
     let iS = document.getElementById('sample-picks-meta'), samplePicks = iS ? parseInt(iS.value) || 1 : 1;
     const _am = anoMesDosFiltros();
     const ano = _am.ano || (document.getElementById('select-ano') ? document.getElementById('select-ano').value : 'todos');
@@ -1385,6 +1409,21 @@ function renderizarMeta() {
     const rotacaoAtiva = obterRotacaoAtiva(ano, mes);
     // Contagem por mapa (ids distintos) separada em amistosas, torneio e matcherino.
     const tiposMapa = {};
+
+    // Cada registro do match_index é um confronto real; inclui jogos sem bans.
+    (Array.isArray(window.BSC_MATCHERINO_MATCHES_FILTERED) ? window.BSC_MATCHERINO_MATCHES_FILTERED : []).forEach(row => {
+        const id = String(row.id_partida || '');
+        if (!id || mSet.has(id)) return;
+        mSet.add(id);
+        tPU++;
+        const mode = row.modo || 'Unknown';
+        const map = row.mapa || 'Unknown';
+        if (!pMap[mode]) pMap[mode] = {};
+        pMap[mode][map] = (pMap[mode][map] || 0) + 1;
+        if (!tiposMapa[mode]) tiposMapa[mode] = {};
+        if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
+        tiposMapa[mode][map].matcherino++;
+    });
 
     metaRows.forEach(row => {
         let b = (row.pick || '').toUpperCase(), map = row.mapa || "Desconhecido", mode = row.modo || "Desconhecido";
@@ -1423,27 +1462,6 @@ function renderizarMeta() {
         bAll[b] = (bAll[b] || 0) + 1;
         jBT.add(row.id_partida);
 
-        // Confrontos com bans, mesmo sem picks Brawl Stars associados no histórico,
-        // contam como partidas do mapa para os denominadores e para a navegação de META.
-        if (!mSet.has(row.id_partida)) {
-            mSet.add(row.id_partida);
-            tPU++;
-        }
-        if (!pMap[mode]) pMap[mode] = {};
-        if (!pMap[mode][map]) pMap[mode][map] = 0;
-        if (!matcherinoMapSets[mode]) matcherinoMapSets[mode] = {};
-        if (!matcherinoMapSets[mode][map]) matcherinoMapSets[mode][map] = new Set();
-        if (row.tipo === 'matcherino') matcherinoMapSets[mode][map].add(row.id_partida);
-    });
-
-    Object.keys(matcherinoMapSets).forEach(mode => {
-        Object.keys(matcherinoMapSets[mode]).forEach(map => {
-            const uniqueMatches = matcherinoMapSets[mode][map].size;
-            pMap[mode][map] = Math.max(pMap[mode][map] || 0, uniqueMatches);
-            if (!tiposMapa[mode]) tiposMapa[mode] = {};
-            if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
-            tiposMapa[mode][map].matcherino = uniqueMatches;
-        });
     });
 
     const montarCardMapa = (modeKeyReal, mapaConfig, infoPartidas) => {
@@ -3758,3 +3776,7 @@ function aplicarCoresTabelaMeta() {
 }
 
 window.addEventListener('bscinfos:player-photos-ready',function(){if(Array.isArray(window.__BSC_LAST_SCRIMS))renderizarListaScrims(window.__BSC_LAST_SCRIMS);});
+
+window.addEventListener('bscinfos:matcherino-brackets-ready', function () {
+    if (typeof processarDadosGlobais === 'function') processarDadosGlobais();
+});
