@@ -7,6 +7,7 @@ temporária de uma leitura.
 """
 from __future__ import annotations
 
+import html
 import json
 import re
 import time
@@ -22,7 +23,12 @@ EVENTS_FILE = Path("api/matcherino_public.json")
 CATALOG_FILE = Path("api/matcherino_catalogs.json")
 OUT = Path("api/matcherino_brackets.json")
 DETAIL_DIR = Path("api/matcherino_bracket_details")
-MAX_EVENTS = 250
+MAX_EVENTS = 220
+ACTIVE_STATUSES = "ready,in-progress"
+CLOSED_RECENT_LIMIT = 100
+EVENT_PAGE_SIZE = 100
+SUMMARY_FILE = Path("/tmp/matcherino-region-summary.md")
+REGION_COUNTS_FILE = Path("api/matcherino_region_counts.json")
 TIMEOUT = 22
 REGIONS = ("SA", "EMEA", "NA", "EA", "CN")
 HEADERS = {
@@ -80,23 +86,61 @@ def parse_json_value(value):
     return safe_value(value)
 
 
-def region_code(event):
-    code = str((event or {}).get("region_code") or "").upper()
-    if code in REGIONS:
-        return code
-    name = str((event or {}).get("region") or "").upper()
-    if name.startswith("SA/") or name == "SA":
-        return "SA"
-    if name.startswith("NA/") or name == "NA":
-        return "NA"
-    if name.startswith(("EU/", "ME/")) or name in {"EU", "ME", "EMEA"}:
-        return "EMEA"
-    if name.startswith(("AP/", "EA/", "ASIA/")) or name in {"AP", "EA", "ASIA"}:
-        return "EA"
-    if name.startswith(("CN/", "CHINA/")) or name in {"CN", "CHINA"}:
-        return "CN"
-    return "ALL"
+def region_code(event, catalog=None):
+    """Mapeia os IDs oficiais de servidor Matcherino para as cinco regiões BSCinfos."""
+    event = event or {}
+    catalog = catalog or {}
+    region_id = event.get("region_id") or event.get("gameRegionId")
+    region_entry = (catalog.get("regions") or {}).get(str(region_id), {})
+    server_name = str(region_entry.get("name") or event.get("region") or "").strip().upper()
+    title = str(event.get("title") or "").upper()
+    country = str(event.get("country") or event.get("country_code") or "").strip().upper()
+    meta = event.get("meta") if isinstance(event.get("meta"), dict) else {}
+    zone = str(event.get("timezone") or meta.get("zone") or "").strip()
 
+    # China só é identificada quando o evento ou o catálogo diz explicitamente CN/China.
+    if (server_name.startswith(("CN/", "CHINA/")) or server_name in {"CN", "CHINA"}
+            or country in {"CN", "CHN", "CHINA", "MAINLAND CHINA"}
+            or re.search(r"(^|[\\s\\[\\(])CN([\\s\\]\\):#]|$)", title)
+            or "MAINLAND CHINA" in title):
+        return "CN"
+
+    prefix = server_name.split("/", 1)[0]
+    if prefix == "SA":
+        return "SA"
+    if prefix == "NA":
+        return "NA"
+    if prefix in {"EU", "ME", "EMEA"}:
+        return "EMEA"
+    if prefix in {"AP", "EA", "ASIA"}:
+        return "EA"
+
+    # Títulos e campos livres podem identificar torneios de regiões antigas sem ID no catálogo.
+    if re.search(r"(^|[\\s\\[\\(])SA([\\s\\]\\):#]|$)|SOUTH AMERICA", title):
+        return "SA"
+    if re.search(r"(^|[\\s\\[\\(])NA([\\s\\]\\):#]|$)|NORTH AMERICA", title):
+        return "NA"
+    if re.search(r"(^|[\\s\\[\\(])EMEA([\\s\\]\\):#]|$)|EUROPE|MIDDLE EAST|AFRICA", title):
+        return "EMEA"
+    if re.search(r"(^|[\\s\\[\\(])EA([\\s\\]\\):#]|$)|APAC|ASIA", title):
+        return "EA"
+
+    # Fallback pelo fuso horário, sem transformar todo ID desconhecido em EMEA.
+    zone_lower = zone.lower()
+    if zone_lower.startswith(("europe/", "africa/")):
+        return "EMEA"
+    if zone_lower.startswith("asia/"):
+        if any(token in zone_lower for token in ("shanghai", "chongqing", "urumqi", "beijing")):
+            return "CN"
+        return "EA"
+    if zone_lower.startswith("america/"):
+        if any(token in zone_lower for token in (
+            "argentina", "sao_paulo", "santiago", "lima", "bogota",
+            "montevideo", "buenos_aires", "fortaleza", "maceio", "recife"
+        )):
+            return "SA"
+        return "NA"
+    return "ALL"
 
 def request_json(session, path, params=None):
     last_error = None
@@ -123,12 +167,12 @@ def catalogs():
         "locations": {str(x.get("id")): x for x in raw.get("locations", []) if x.get("id") is not None},
         "modes": {str(x.get("id")): x for x in raw.get("modes", []) if x.get("id") is not None},
         "brawlers": {str(x.get("id")): x for x in raw.get("brawlers", []) if x.get("id") is not None},
+        "regions": {str(x.get("id")): x for x in raw.get("regions", []) if x.get("id") is not None},
         "brawlers_by_name": {
             re.sub(r"[^a-z0-9]", "", str(x.get("name", "")).lower()): x
             for x in raw.get("brawlers", []) if x.get("name")
         },
     }
-
 
 def brawler(value, catalog):
     identifier = value
@@ -183,6 +227,177 @@ def public_players(entrant):
             "captain": bool(member.get("captain")),
         })
     return result
+
+
+def html_to_text(value, limit=5000):
+    raw = str(value or "")
+    raw = re.sub(r"(?is)<(script|style).*?>.*?</\\1>", " ", raw)
+    raw = re.sub(r"(?i)</(p|div|li|h[1-6]|br|tr)>", " ", raw)
+    raw = re.sub(r"<[^>]+>", " ", raw)
+    return re.sub(r"\\s+", " ", html.unescape(raw)).strip()[:limit]
+
+
+def normalize_event(raw, catalog):
+    event = dict(raw or {})
+    region_id = event.get("gameRegionId")
+    region_entry = (catalog.get("regions") or {}).get(str(region_id), {})
+    meta = event.get("meta") if isinstance(event.get("meta"), dict) else {}
+    code = region_code({
+        "id": event.get("id"),
+        "title": event.get("title"),
+        "region_id": region_id,
+        "region": region_entry.get("name") or "",
+        "country": event.get("country"),
+        "timezone": meta.get("zone"),
+        "meta": meta,
+    }, catalog)
+    rules_html = str(event.get("rules") or "")
+    description_html = str(event.get("description") or "")
+    prize_label = str(meta.get("prizePoolLabel") or "").strip()
+    gold_reward = event.get("totalGoldRewardPayout")
+    total_balance = event.get("totalBalance")
+    balance = event.get("balance")
+    logo = event.get("heroImg") or event.get("thumbnailImg") or meta.get("backgroundImg") or ""
+    region_name = region_entry.get("name") or ("China (CN)" if code == "CN" else "Região não identificada")
+    bracket_ids = event.get("bracketIds") or []
+    if not isinstance(bracket_ids, list):
+        bracket_ids = [bracket_ids] if bracket_ids else []
+    start_at = event.get("startAt") or ""
+    end_at = event.get("endAt") or ""
+    result = {
+        "id": str(event.get("id") or ""),
+        "title": str(event.get("title") or "Torneio Matcherino"),
+        "tier": str(event.get("supercellTier") or event.get("tier") or ""),
+        "status": str(event.get("status") or ""),
+        "game_id": event.get("gameId"),
+        "region_id": region_id,
+        "region": region_name,
+        "region_code": code,
+        "date": start_at,
+        "start_at": start_at,
+        "end_at": end_at,
+        "finalized_at": event.get("finalizedAt") or "",
+        "timezone": str(meta.get("zone") or event.get("timezone") or ""),
+        "format": str(event.get("kind") or event.get("bracketKind") or "tournament"),
+        "rules": html_to_text(rules_html, 12000),
+        "rules_html": rules_html[:30000],
+        "description": html_to_text(description_html, 12000),
+        "description_html": description_html[:30000],
+        "prize_pool": gold_reward,
+        "prize_pool_label": prize_label,
+        "prize_pool_balance": total_balance,
+        "balance": balance,
+        "currency": "Gold / Matcherino" if gold_reward not in (None, "", 0, "0") else "",
+        "logo_url": str(event.get("heroImg") or ""),
+        "thumbnail_url": str(event.get("thumbnailImg") or ""),
+        "background_url": str(meta.get("backgroundImg") or ""),
+        "url": f"{BASE}/tournaments/{event.get('id')}",
+        "bracket_ids": [str(value) for value in bracket_ids if value not in (None, "")],
+        "bracket_kind": str(event.get("bracketKind") or ""),
+        "bracket_status": str(event.get("bracketStatus") or ""),
+        "bracket_size": event.get("bracketSize") or 0,
+        "bracket_entrants": event.get("bracketEntrants") or 0,
+        "has_bracket": bool(bracket_ids),
+        "event_socials": safe_value(meta.get("eventSocials") or {}),
+        "country": event.get("country") or "",
+        "city": event.get("city") or "",
+        "last_seen": now_iso(),
+        "source": "matcherino_public_events_api",
+    }
+    return result
+
+
+def fetch_event_page(session, page, status, catalog, sort="startAt,desc"):
+    payload = request_json(session, "/events/search", {
+        "game": "122",
+        "page": page,
+        "pageSize": EVENT_PAGE_SIZE,
+        "sort": sort,
+        "type": "tournament",
+        "status": status,
+    })
+    if not isinstance(payload, dict):
+        return [], 0, 0
+    contents = payload.get("contents") or []
+    events = [normalize_event(item, catalog) for item in contents if isinstance(item, dict)]
+    events = [item for item in events if item.get("id")]
+    return events, int(payload.get("pageCount") or 1), int(payload.get("itemCount") or len(events))
+
+
+def fetch_discovered_events(session, catalog):
+    """Busca todos os ativos em todas as regiões e a primeira página dos fechados recentes."""
+    discovered = {}
+    counts = {
+        "active": {"total": 0, "pages": 0, "regions": {region: 0 for region in REGIONS}, "ALL": 0},
+        "closed_recent": {"total": 0, "pages": 0, "regions": {region: 0 for region in REGIONS}, "ALL": 0},
+    }
+
+    for category, status, sort, max_pages in (
+        ("active", ACTIVE_STATUSES, "startAt,desc", 20),
+        ("closed_recent", "closed", "updatedAt,desc", 1),
+    ):
+        first, page_count, item_count = fetch_event_page(session, 0, status, catalog, sort)
+        pages_to_read = min(max(1, page_count), max_pages)
+        pages = [first]
+        for page in range(1, pages_to_read):
+            events, _, _ = fetch_event_page(session, page, status, catalog, sort)
+            pages.append(events)
+        flat = [event for page_events in pages for event in page_events]
+        counts[category]["total"] = item_count
+        counts[category]["pages"] = pages_to_read
+        for event in flat:
+            code = event.get("region_code") or "ALL"
+            counts[category]["regions"][code] = counts[category]["regions"].get(code, 0) + 1
+            if code == "ALL":
+                counts[category]["ALL"] += 1
+            discovered[str(event["id"])] = event
+
+    # Mantém a leitura ativa prioritária; eventos fechados complementam o arquivo recente.
+    active_ids = set()
+    active_first, active_pages, _ = fetch_event_page(session, 0, ACTIVE_STATUSES, catalog, "startAt,desc")
+    active_total = active_first
+    for event in active_total:
+        active_ids.add(str(event["id"]))
+    # A lista "active" já foi carregada acima; usa status para ordenar.
+    events = list(discovered.values())
+    events.sort(key=lambda item: (
+        0 if item.get("status") == "in-progress" else
+        1 if item.get("status") == "ready" else 2,
+        str(item.get("start_at") or "")
+    ))
+    return events, counts
+
+
+def write_region_summary(counts, result, updated_count, errors, bans_count):
+    cycle_active = counts["active"]["regions"]
+    cycle_closed = counts["closed_recent"]["regions"]
+    lines = [
+        "## Matcherino · Brawl Stars",
+        "",
+        f"Eventos ativos encontrados: **{counts['active']['total']}** · páginas lidas: **{counts['active']['pages']}**",
+        f"Eventos encerrados recentes consultados: **{counts['closed_recent']['total']}** (1 página)",
+        "",
+        "| Região | Ativos | Encerrados recentes | Brackets no arquivo |",
+        "|---|---:|---:|---:|",
+    ]
+    for region in REGIONS:
+        stored = sum(1 for item in result.values() if region_code(item) == region and item.get("brackets"))
+        lines.append(f"| {region} | {cycle_active.get(region, 0)} | {cycle_closed.get(region, 0)} | {stored} |")
+    lines.extend([
+        f"| Outros/não identificados | {cycle_active.get('ALL', 0)} | {cycle_closed.get('ALL', 0)} | {sum(1 for item in result.values() if region_code(item) == 'ALL' and item.get('brackets'))} |",
+        "",
+        f"Atualizados neste ciclo: **{updated_count}** · falhas de bracket: **{errors}** · bans estruturados: **{bans_count}**",
+    ])
+    content = "\n".join(lines) + "\n"
+    SUMMARY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SUMMARY_FILE.write_text(content, encoding="utf-8")
+    summary_path = Path(os.getenv("GITHUB_STEP_SUMMARY", "")) if os.getenv("GITHUB_STEP_SUMMARY") else None
+    if summary_path:
+        with summary_path.open("a", encoding="utf-8") as handle:
+            handle.write(content)
+    print("[MATCHERINO][REGIAO] " + " | ".join(
+        f"{region}={cycle_active.get(region, 0)}" for region in (*REGIONS, "ALL")
+    ))
 
 
 def normalize_entrant(entrant):
