@@ -45,7 +45,7 @@ PRIVATE_KEYS = {
     "authid", "userid", "user_id", "email", "password", "token",
     "accesstoken", "refreshtoken", "authorization", "cookie",
     "chatroomid", "createdby", "updatedby", "socialmediaidentifier",
-    "socials", "ipaddress", "phone", "address",
+    "socials", "ipaddress", "phone", "address", "accountid", "account_id",
 }
 
 
@@ -898,7 +898,7 @@ def main():
     DETAIL_DIR.mkdir(parents=True, exist_ok=True)
     index_tournaments = []
     for event_id, tournament in result.items():
-        detail = dict(tournament)
+        detail = safe_value(dict(tournament))
         detail["detail_url"] = "api/matcherino_bracket_details/" + str(event_id) + ".json"
         detail_path = DETAIL_DIR / (str(event_id) + ".json")
         temporary = detail_path.with_suffix(".json.tmp")
