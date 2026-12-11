@@ -87,6 +87,43 @@ def main():
                 print("[DETAIL DONE] title="+page.title()+" responses="+str(len(seen)))
             except Exception as exc:
                 print("[DETAIL WARN] "+str(exc)[:250])
+
+            # Confere diretamente a paginação pública de torneios sem filtro de tier.
+            variants = [
+                {"orgId":"1180","game":"122","type":"tournament","page":"0","pageSize":"100","sort":"startAt,desc"},
+                {"game":"122","type":"tournament","page":"0","pageSize":"100","sort":"startAt,desc"},
+                {"orgId":"1180","type":"tournament","page":"0","pageSize":"100","sort":"startAt,desc"},
+            ]
+            for params in variants:
+                try:
+                    query="&".join(k+"="+v.replace(",","%2C") for k,v in params.items())
+                    response=page.request.get("https://matcherino.com/__api/events/search?"+query,timeout=30000)
+                    payload=response.json()
+                    body=payload.get("body",{}) if isinstance(payload,dict) else {}
+                    items=body.get("contents",[]) if isinstance(body,dict) else []
+                    samples=[{
+                        "id":x.get("id"),"title":x.get("title"),
+                        "region_id":x.get("gameRegionId"),"game_id":x.get("gameId"),
+                        "status":x.get("status"),"tier":x.get("supercellTier") or x.get("tier"),
+                        "start_at":x.get("startAt"),"bracket_ids":x.get("bracketIds")
+                    } for x in items[:5] if isinstance(x,dict)]
+                    print("[SEARCH VARIANT] "+json.dumps({
+                        "params":params,"status":response.status,
+                        "count":len(items),"item_count":body.get("itemCount"),
+                        "page_count":body.get("pageCount"),"next":body.get("links",{}).get("next"),
+                        "samples":samples
+                    },ensure_ascii=False,separators=(",",":"))[:9000])
+                except Exception as exc:
+                    print("[SEARCH VARIANT ERROR] "+json.dumps({"params":params,"error":str(exc)[:300]}))
+            try:
+                response=page.request.get("https://matcherino.com/__api/games/regions",timeout=30000)
+                payload=response.json()
+                body=payload.get("body") if isinstance(payload,dict) else payload
+                if isinstance(body,dict): body=body.get("regions") or body.get("contents") or []
+                regions=[{k:x.get(k) for k in ("id","name","slug","code","gameId","publisherId") if k in x} for x in (body or []) if isinstance(x,dict)]
+                print("[GAME REGIONS] "+json.dumps({"status":response.status,"count":len(regions),"regions":regions[:100]},ensure_ascii=False,separators=(",",":"))[:12000])
+            except Exception as exc:
+                print("[GAME REGIONS ERROR] "+str(exc)[:300])
         finally:browser.close()
 
 if __name__=="__main__":main()
