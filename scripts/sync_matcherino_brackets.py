@@ -67,6 +67,17 @@ def safe_team(team, depth=0):
     }
 
 
+def safe_json_value(value):
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.startswith("{") or stripped.startswith("["):
+            try:
+                return safe_value(json.loads(stripped))
+            except (ValueError, TypeError):
+                return value
+    return safe_value(value)
+
+
 def entrant_name(entrant):
     if not isinstance(entrant, dict):
         return ""
@@ -125,6 +136,38 @@ def normalize_report(report):
 def normalize_match(match, entrants):
     if not isinstance(match, dict):
         return None
+    team_a = resolve_entrant(match.get("entrantA"), entrants)
+    team_b = resolve_entrant(match.get("entrantB"), entrants)
+    winner = safe_value(match.get("winner"))
+    winner_name = ""
+    if team_a and str(winner) == str(team_a.get("entrant_id")):
+        winner_name = team_a.get("name") or ""
+    elif team_b and str(winner) == str(team_b.get("entrant_id")):
+        winner_name = team_b.get("name") or ""
+
+    reports = [normalize_report(x) for x in (match.get("reports") or [])]
+    played_sides = bool(team_a and team_a.get("name")) and bool(team_b and team_b.get("name"))
+    status = str(match.get("status") or "").lower()
+    score_confirmed = (
+        played_sides
+        and team_a.get("score") is not None
+        and team_b.get("score") is not None
+        and winner not in (None, 0, "0", 1, "1", "")
+    )
+    completed = played_sides and (bool(reports) or score_confirmed or status in {"done", "completed", "finalized"})
+    players = []
+    names = match.get("populateBrawlerNames")
+    if isinstance(names, dict):
+        for player in names.values():
+            if not isinstance(player, dict):
+                continue
+            if player.get("name") or player.get("playerTag"):
+                players.append({
+                    "name": player.get("name") or "",
+                    "name_color": player.get("nameColor") or "",
+                    "player_tag": player.get("playerTag") or "",
+                })
+
     return {
         "id": match.get("id"),
         "round_number": match.get("roundNum"),
@@ -134,25 +177,29 @@ def normalize_match(match, entrants):
         "status_at": match.get("statusAt"),
         "created_at": match.get("createdAt"),
         "ended_at": match.get("endAt"),
-        "team_a": resolve_entrant(match.get("entrantA"), entrants),
-        "team_b": resolve_entrant(match.get("entrantB"), entrants),
-        "winner": safe_value(match.get("winner")),
+        "team_a": team_a,
+        "team_b": team_b,
+        "winner": winner,
+        "winner_name": winner_name,
+        "is_bye": not played_sides,
+        "is_completed": bool(completed),
         "loser": safe_value(match.get("loser")),
         "winner_match": match.get("winnerMatch"),
         "loser_match": match.get("loserMatch"),
         "winner_placement": match.get("winnerPlacement"),
         "match_winning_score": safe_value(match.get("matchWinningScore")),
         "match_set_winning_score": safe_value(match.get("matchSetWinningScore")),
-        "games": [normalize_report(x) for x in (match.get("reports") or [])],
+        "games": reports,
         "bans": {
             "team_a": safe_value(match.get("bannedBrawlersEntrantA") or []),
             "team_b": safe_value(match.get("bannedBrawlersEntrantB") or []),
         },
         "picks": {
-            "selected": safe_value(match.get("pickedBrawlers") or {}),
-            "realtime": safe_value(match.get("pickedBrawlersRealtime") or {}),
+            "selected": safe_json_value(match.get("pickedBrawlers") or {}),
+            "realtime": safe_json_value(match.get("pickedBrawlersRealtime") or {}),
             "phase_complete": bool(match.get("pickPhaseComplete")),
         },
+        "players": players,
         "ban_phase_complete": bool(match.get("banPhaseComplete")),
         "brawl_stars_match_id": match.get("brawlStarsMatchId"),
         "brawl_stars_battle_region_id": match.get("brawlStarsBattleRegionId"),
@@ -160,7 +207,6 @@ def normalize_match(match, entrants):
         "rounds_total": match.get("totalRounds"),
         "match_num_in_bracket": match.get("matchNum"),
     }
-
 
 def normalize_standings(payload):
     body = payload.get("body") if isinstance(payload, dict) else payload
@@ -263,8 +309,11 @@ def normalize_bracket(payload, tournament_id, meta, standings_payload=None):
             "rounds": len(rounds),
             "entrants": len(normalized_entrants),
             "matches": len(matches),
-            "completed_matches": sum(1 for match in matches if match.get("winner") is not None),
-            "reported_games": sum(len(match.get("games") or []) for match in matches),
+            "played_matches": sum(1 for match in matches if not match.get("is_bye")),
+            "completed_matches": sum(1 for match in matches if match.get("is_completed")),
+            "bye_matches": sum(1 for match in matches if match.get("is_bye")),
+            "scheduled_matches": sum(1 for match in matches if str(match.get("status") or "").lower() in {"waiting", "pending", "ready"}),
+            "reported_games": sum(len(match.get("games") or []) for match in matches if not match.get("is_bye")),
         },
         "source": "matcherino_public_bracket",
         "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -294,6 +343,7 @@ def old_catalog():
 def import_tournament(browser, tournament_id, meta, existing):
     page = browser.new_page(locale="en-US")
     captured = {"bracket": None, "standings": None}
+    page_title = ""
     seen = set()
 
     def on_response(response):
@@ -327,6 +377,7 @@ def import_tournament(browser, tournament_id, meta, existing):
     try:
         page.goto(f"{BASE}/tournaments/{tournament_id}",
                   wait_until="domcontentloaded", timeout=60000)
+        page_title = page.title()
         page.wait_for_timeout(4500)
         try:
             page.wait_for_load_state("networkidle", timeout=4500)
@@ -345,6 +396,10 @@ def import_tournament(browser, tournament_id, meta, existing):
         print(f"[EMPTY] tournament={tournament_id} no public bracket")
         return None
 
+    if not meta.get("title") and page_title:
+        title = re.sub(r"\\s+-\\s+(Overview|Tournament|Matcherino).*?$", "", page_title, flags=re.I).strip()
+        if title:
+            meta = {**meta, "title": title}
     normalized = normalize_bracket(captured["bracket"], tournament_id, meta, captured["standings"])
     if not normalized:
         previous = existing.get(str(tournament_id))
