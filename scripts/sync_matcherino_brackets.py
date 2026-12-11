@@ -712,22 +712,42 @@ def main():
         "bans": bans,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
-    # Tags públicas de participantes para classificar partidas do Battlelog como Matcherino.
-    tournament_tags = set()
-    for tournament in result.values():
+    # Tags públicas de participantes, com a janela do torneio para classificar o Battlelog
+    # sem marcar scrims do mesmo jogador fora do período do evento.
+    tournament_tag_entries = {}
+    for tournament_id, tournament in result.items():
+        start_at = tournament.get("start_at") or tournament.get("date") or ""
+        end_at = tournament.get("end_at") or tournament.get("finalized_at") or ""
         for entrant in tournament.get("entrants") or []:
+            team = entrant.get("team") or {}
             for player in entrant.get("players") or []:
                 tag = str(player.get("player_tag") or "").strip().upper()
-                if tag:
-                    tournament_tags.add(tag if tag.startswith("#") else "#" + tag)
+                if not tag:
+                    continue
+                if not tag.startswith("#"):
+                    tag = "#" + tag
+                tournament_tag_entries.setdefault(tag, []).append({
+                    "tag": tag,
+                    "event_id": str(tournament_id),
+                    "event_title": str(tournament.get("title") or ""),
+                    "team_id": str(entrant.get("team_id") or team.get("id") or ""),
+                    "team_name": str(entrant.get("name") or team.get("name") or ""),
+                    "region": region_code(tournament, catalog),
+                    "start_at": start_at,
+                    "end_at": end_at,
+                    "status": str(tournament.get("status") or ""),
+                })
+    tournament_tags = sorted(tournament_tag_entries)
+    tag_entries = [entry for tag in tournament_tags for entry in tournament_tag_entries[tag]]
     TAGS_OUT.parent.mkdir(parents=True, exist_ok=True)
     TAGS_OUT.write_text(json.dumps({
-        "version": 1,
+        "version": 2,
         "updated_at": now_iso(),
         "source": "Matcherino public bracket entrants",
         "total_tags": len(tournament_tags),
-        "tags": sorted(tournament_tags),
-    }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+        "tags": tournament_tags,
+        "entries": tag_entries,
+    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     REGION_COUNTS_FILE.parent.mkdir(parents=True, exist_ok=True)
     REGION_COUNTS_FILE.write_text(json.dumps({
