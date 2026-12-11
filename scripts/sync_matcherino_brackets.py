@@ -1,148 +1,228 @@
 #!/usr/bin/env python3
-"""Sincroniza brackets públicos do Matcherino para a API estática do BSCinfos.
+"""Sincroniza brackets públicos Matcherino para a API estática do BSCinfos.
 
-A captura ocorre durante o carregamento normal de páginas públicas em navegador.
-Não chama o endpoint de autenticação, não usa credenciais/cookies de conta e
-remove identificadores internos de usuário antes de gravar o JSON público.
+Somente endpoints GET públicos; sem login, cookies, tokens ou autenticação.
+O JSON remove campos internos de conta e preserva partidas em caso de falha
+temporária de uma leitura.
 """
 from __future__ import annotations
 
 import json
-import os
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
+
 import requests
 
-ROOT = Path(".")
-EVENTS_FILE = ROOT / "api/matcherino_public.json"
-CATALOG_FILE = ROOT / "api/matcherino_catalogs.json"
-OUT = ROOT / "api/matcherino_brackets.json"
 BASE = "https://matcherino.com"
-BACKFILL_IDS = ["207733", "216265"]
-MAX_TOURNAMENTS = 60
-
+API = BASE + "/__api"
+EVENTS_FILE = Path("api/matcherino_public.json")
+CATALOG_FILE = Path("api/matcherino_catalogs.json")
+OUT = Path("api/matcherino_brackets.json")
+MAX_EVENTS = 180
+TIMEOUT = 22
+REGIONS = ("SA", "EMEA", "NA", "EA", "CN")
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; BSCinfosMatcherinoBracketSync/2.1)",
+    "Accept": "application/json",
+    "Referer": BASE + "/supercell?gameId=122",
+}
 PRIVATE_KEYS = {
     "authid", "userid", "user_id", "email", "password", "token",
     "accesstoken", "refreshtoken", "authorization", "cookie",
     "chatroomid", "createdby", "updatedby", "socialmediaidentifier",
-    "socials", "participantinfo",
+    "socials", "ipaddress", "phone", "address",
 }
 
 
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def read_json(path, fallback):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return fallback
+
+
 def safe_value(value, depth=0):
-    """Conserva campos de jogo, mas remove propriedades de autenticação/conta."""
-    if depth > 8:
+    if depth > 9:
         return None
     if isinstance(value, dict):
         result = {}
         for key, child in value.items():
             normalized = re.sub(r"[^a-z0-9_]", "", str(key).lower())
-            if normalized in PRIVATE_KEYS:
-                continue
-            if normalized in {"team", "creator"} and isinstance(child, dict):
-                # Os objetos de equipe podem trazer membros e identificadores privados.
-                if normalized == "team":
-                    result[str(key)] = safe_team(child, depth + 1)
+            if normalized in PRIVATE_KEYS or normalized == "participantinfo":
                 continue
             cleaned = safe_value(child, depth + 1)
             if cleaned is not None:
                 result[str(key)] = cleaned
         return result
     if isinstance(value, list):
-        return [item for item in (safe_value(x, depth + 1) for x in value) if item is not None][:1000]
+        return [x for x in (safe_value(v, depth + 1) for v in value) if x is not None][:1200]
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     return None
 
 
-def safe_team(team, depth=0):
-    if not isinstance(team, dict):
-        return None
-    return {
-        key: safe_value(team.get(key), depth + 1)
-        for key in ("id", "name", "avatar", "public", "complete")
-        if team.get(key) is not None
-    }
-
-
-def safe_json_value(value):
+def parse_json_value(value):
     if isinstance(value, str):
-        stripped = value.strip()
-        if stripped.startswith("{") or stripped.startswith("["):
+        raw = value.strip()
+        if raw.startswith("{") or raw.startswith("["):
             try:
-                return safe_value(json.loads(stripped))
+                return safe_value(json.loads(raw))
             except (ValueError, TypeError):
                 return value
     return safe_value(value)
 
 
-def entrant_name(entrant):
-    if not isinstance(entrant, dict):
-        return ""
-    team = entrant.get("team") or {}
-    if isinstance(team, dict):
-        nested = team.get("team") if isinstance(team.get("team"), dict) else {}
-        return str(team.get("name") or nested.get("name") or entrant.get("name") or "")
-    return str(entrant.get("name") or "")
+def region_code(event):
+    code = str((event or {}).get("region_code") or "").upper()
+    if code in REGIONS:
+        return code
+    name = str((event or {}).get("region") or "").upper()
+    if name.startswith("SA/") or name == "SA":
+        return "SA"
+    if name.startswith("NA/") or name == "NA":
+        return "NA"
+    if name.startswith(("EU/", "ME/")) or name in {"EU", "ME", "EMEA"}:
+        return "EMEA"
+    if name.startswith(("AP/", "EA/", "ASIA/")) or name in {"AP", "EA", "ASIA"}:
+        return "EA"
+    if name.startswith(("CN/", "CHINA/")) or name in {"CN", "CHINA"}:
+        return "CN"
+    return "ALL"
 
 
-def normalize_player(member):
-    if not isinstance(member, dict):
-        return None
-    info = member.get("participantInfo") if isinstance(member.get("participantInfo"), dict) else {}
-    name = member.get("displayName") or info.get("displayName") or info.get("name") or ""
-    tag = info.get("playerTag") or info.get("tag") or ""
-    if not name and not tag:
-        return None
+def request_json(session, path, params=None):
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = session.get(API + path, params=params or {}, timeout=TIMEOUT)
+            if response.status_code == 429 or response.status_code >= 500:
+                raise requests.HTTPError(f"HTTP {response.status_code} em {path}")
+            response.raise_for_status()
+            payload = response.json()
+            status = int(payload.get("status", 200) or 200) if isinstance(payload, dict) else 200
+            if status >= 400:
+                raise requests.HTTPError(f"Matcherino status {status} em {path}")
+            return payload.get("body") if isinstance(payload, dict) and "body" in payload else payload
+        except Exception as error:
+            last_error = error
+            time.sleep(0.3 * (attempt + 1))
+    raise RuntimeError(f"{path}: {last_error}")
+
+
+def catalogs():
+    raw = read_json(CATALOG_FILE, {})
     return {
-        "name": str(name), "player_tag": str(tag),
-        "avatar": str(member.get("avatar") or ""),
-        "character": member.get("supercellCharacter"),
-        "color": str(member.get("supercellBgcolor") or ""),
-        "captain": bool(member.get("captain"))
+        "locations": {str(x.get("id")): x for x in raw.get("locations", []) if x.get("id") is not None},
+        "modes": {str(x.get("id")): x for x in raw.get("modes", []) if x.get("id") is not None},
+        "brawlers": {str(x.get("id")): x for x in raw.get("brawlers", []) if x.get("id") is not None},
+        "brawlers_by_name": {
+            re.sub(r"[^a-z0-9]", "", str(x.get("name", "")).lower()): x
+            for x in raw.get("brawlers", []) if x.get("name")
+        },
     }
 
 
-def team_members(entrant):
+def brawler(value, catalog):
+    identifier = value
+    name = None
+    if isinstance(value, dict):
+        identifier = value.get("id") or value.get("brawlerId")
+        name = value.get("name") or value.get("brawlerName")
+    found = catalog["brawlers"].get(str(identifier)) if identifier is not None else None
+    if found:
+        return {"id": found.get("id"), "name": found.get("name") or "", "image": found.get("image") or ""}
+    if name:
+        found = catalog["brawlers_by_name"].get(re.sub(r"[^a-z0-9]", "", str(name).lower()), {})
+        return {"id": found.get("id"), "name": str(name), "image": found.get("image") or ""}
+    if identifier is not None:
+        return {"id": identifier, "name": str(identifier), "image": ""}
+    return safe_value(value)
+
+
+def normalize_bans(values, catalog):
+    if not isinstance(values, list):
+        values = [values] if values not in (None, "") else []
+    return [brawler(value, catalog) for value in values if value not in (None, "")]
+
+
+def entrant_name(entrant):
+    if not isinstance(entrant, dict):
+        return ""
+    team = entrant.get("team") if isinstance(entrant.get("team"), dict) else {}
+    nested = team.get("team") if isinstance(team.get("team"), dict) else {}
+    return str(team.get("name") or nested.get("name") or entrant.get("name") or "")
+
+
+def public_players(entrant):
     team = entrant.get("team") if isinstance(entrant.get("team"), dict) else {}
     nested = team.get("team") if isinstance(team.get("team"), dict) else {}
     members = team.get("members") if isinstance(team.get("members"), list) else nested.get("members", [])
-    return [x for x in (normalize_player(item) for item in (members or [])) if x]
+    result = []
+    for member in members or []:
+        if not isinstance(member, dict):
+            continue
+        info = member.get("participantInfo") if isinstance(member.get("participantInfo"), dict) else {}
+        name = member.get("displayName") or info.get("displayName") or info.get("name") or ""
+        tag = info.get("playerTag") or info.get("tag") or ""
+        if not name and not tag:
+            continue
+        result.append({
+            "name": str(name),
+            "player_tag": str(tag),
+            "avatar": str(member.get("avatar") or ""),
+            "character": member.get("supercellCharacter"),
+            "color": str(member.get("supercellBgcolor") or ""),
+            "captain": bool(member.get("captain")),
+        })
+    return result
 
 
 def normalize_entrant(entrant):
     if not isinstance(entrant, dict):
         return None
     team = entrant.get("team") if isinstance(entrant.get("team"), dict) else {}
+    nested = team.get("team") if isinstance(team.get("team"), dict) else {}
     return {
         "id": entrant.get("id"),
-        "team_id": entrant.get("teamId") or team.get("id"),
+        "team_id": entrant.get("teamId") or team.get("id") or nested.get("id"),
         "name": entrant_name(entrant),
         "seed": entrant.get("seed"),
         "status": entrant.get("status"),
         "placement": entrant.get("placement"),
         "scores": safe_value(entrant.get("scores") or {}),
-        "team": safe_team(team.get("team") if isinstance(team.get("team"), dict) else team),
-        "players": team_members(entrant),
+        "team": {
+            "id": team.get("id") or nested.get("id"),
+            "name": team.get("name") or nested.get("name") or entrant_name(entrant),
+            "avatar": team.get("avatar") or nested.get("avatar") or "",
+        },
+        "players": public_players(entrant),
     }
 
 
 def resolve_entrant(reference, entrants):
     if not isinstance(reference, dict):
-        return {"entrant_id": reference} if reference is not None else None
-    entrant_id = reference.get("entrantId")
-    entry = entrants.get(str(entrant_id), {})
+        return None
+    identifier = reference.get("entrantId")
+    entrant = entrants.get(str(identifier), {})
     return {
-        "entrant_id": entrant_id,
-        "name": entry.get("name") or "",
-        "team_id": entry.get("team_id"),
+        "entrant_id": identifier,
+        "name": entrant.get("name") or "",
+        "team_id": entrant.get("team_id"),
+        "team": entrant.get("team") or {},
+        "players": entrant.get("players") or [],
         "score": reference.get("score"),
         "ready_at": reference.get("readyAt"),
     }
 
 
-def normalize_report(report):
+def normalize_game(report):
     if not isinstance(report, dict):
         return safe_value(report)
     return {
@@ -157,78 +237,56 @@ def normalize_report(report):
     }
 
 
-def brawler_name(value, catalogs):
-    by_id = catalogs.get("brawlers_by_id", {})
-    by_name = catalogs.get("brawlers_by_name", {})
-    if isinstance(value, dict):
-        identifier = value.get("id") or value.get("brawlerId")
-        name = value.get("name") or value.get("brawlerName")
-    else:
-        identifier = value
-        name = None
-    found = by_id.get(str(identifier)) if identifier is not None else None
-    if found:
-        return {"id": found.get("id"), "name": found.get("name"), "image": found.get("image") or ""}
-    if name:
-        key = re.sub(r"[^a-z0-9]", "", str(name).lower())
-        found = by_name.get(key, {})
-        return {"id": found.get("id"), "name": str(name), "image": found.get("image") or ""}
-    if identifier is not None:
-        return {"id": identifier, "name": str(identifier), "image": ""}
-    return safe_value(value)
-
-
-def normalize_bans(values, catalogs):
-    if not isinstance(values, list):
-        values = [values] if values not in (None, "") else []
-    return [brawler_name(x, catalogs) for x in values if x not in (None, "")]
-
-
-def normalize_match(match, entrants, catalogs):
+def normalize_match(match, entrants, catalog):
     if not isinstance(match, dict):
         return None
     team_a = resolve_entrant(match.get("entrantA"), entrants)
     team_b = resolve_entrant(match.get("entrantB"), entrants)
     winner = safe_value(match.get("winner"))
+    name_a = team_a.get("name") if team_a else ""
+    name_b = team_b.get("name") if team_b else ""
     winner_name = ""
     if team_a and str(winner) == str(team_a.get("entrant_id")):
-        winner_name = team_a.get("name") or ""
+        winner_name = name_a or ""
     elif team_b and str(winner) == str(team_b.get("entrant_id")):
-        winner_name = team_b.get("name") or ""
+        winner_name = name_b or ""
 
-    reports = [normalize_report(x) for x in (match.get("reports") or [])]
-    played_sides = bool(team_a and team_a.get("name")) and bool(team_b and team_b.get("name"))
+    reports = [normalize_game(x) for x in (match.get("reports") or [])]
+    played_sides = bool(name_a and name_b)
     status = str(match.get("status") or "").lower()
     has_winner = winner not in (None, 0, "0", "")
-    score_confirmed = played_sides and team_a.get("score") is not None and team_b.get("score") is not None and has_winner
-    completed = played_sides and (bool(reports) or score_confirmed or status in {"done", "completed", "finalized"})
+    score_confirmed = bool(
+        played_sides and team_a.get("score") is not None and
+        team_b.get("score") is not None and has_winner
+    )
+    completed = played_sides and (
+        bool(reports) or score_confirmed or status in {"done", "completed", "finalized"}
+    )
 
     players = []
     names = match.get("populateBrawlerNames")
     if isinstance(names, dict):
-        for player in names.values():
-            if isinstance(player, dict) and (player.get("name") or player.get("playerTag")):
+        for item in names.values():
+            if isinstance(item, dict) and (item.get("name") or item.get("playerTag")):
                 players.append({
-                    "name": player.get("name") or "",
-                    "player_tag": player.get("playerTag") or "",
-                    "name_color": player.get("nameColor") or "",
+                    "name": item.get("name") or "",
+                    "player_tag": item.get("playerTag") or "",
+                    "name_color": item.get("nameColor") or "",
                 })
-    known_tags = {p.get("player_tag") for p in players if p.get("player_tag")}
+    known_tags = {x.get("player_tag") for x in players if x.get("player_tag")}
     for side in (team_a, team_b):
         if side:
-            for player in side.get("players") or []:
-                tag = player.get("player_tag")
+            for item in side.get("players") or []:
+                tag = item.get("player_tag")
                 if not tag or tag not in known_tags:
-                    players.append(player)
+                    players.append(item)
                     if tag:
                         known_tags.add(tag)
 
     location_id = match.get("brawlStarsMatchLocationId")
-    location = catalogs.get("locations", {}).get(str(location_id), {}) if location_id not in (None, 0, "0") else {}
-    mode_name = location.get("mode_name") or ""
+    location = catalog["locations"].get(str(location_id), {}) if location_id not in (None, 0, "0") else {}
     mode_id = location.get("mode_id")
-    if not mode_name and mode_id is not None:
-        mode_name = (catalogs.get("modes_by_id", {}).get(str(mode_id)) or {}).get("name") or ""
+    mode_name = location.get("mode_name") or (catalog["modes"].get(str(mode_id), {}) or {}).get("name", "")
 
     return {
         "id": match.get("id"),
@@ -253,12 +311,12 @@ def normalize_match(match, entrants, catalogs):
         "match_set_winning_score": safe_value(match.get("matchSetWinningScore")),
         "games": reports,
         "bans": {
-            "team_a": normalize_bans(match.get("bannedBrawlersEntrantA") or [], catalogs),
-            "team_b": normalize_bans(match.get("bannedBrawlersEntrantB") or [], catalogs),
+            "team_a": normalize_bans(match.get("bannedBrawlersEntrantA") or [], catalog),
+            "team_b": normalize_bans(match.get("bannedBrawlersEntrantB") or [], catalog),
         },
         "picks": {
-            "selected": safe_json_value(match.get("pickedBrawlers") or {}),
-            "realtime": safe_json_value(match.get("pickedBrawlersRealtime") or {}),
+            "selected": parse_json_value(match.get("pickedBrawlers") or {}),
+            "realtime": parse_json_value(match.get("pickedBrawlersRealtime") or {}),
             "phase_complete": bool(match.get("pickPhaseComplete")),
         },
         "players": players,
@@ -272,93 +330,68 @@ def normalize_match(match, entrants, catalogs):
     }
 
 
-
-
-def normalize_standings(payload):
-    body = payload.get("body") if isinstance(payload, dict) else payload
-    if not isinstance(body, list):
-        return []
-    standings = []
-    for item in body:
-        if not isinstance(item, dict):
-            continue
-        entrant = item.get("entrant") if isinstance(item.get("entrant"), dict) else {}
-        standings.append({
-            "entrant_id": item.get("entrantId") or entrant.get("id"),
-            "name": entrant_name(entrant),
-            "placement": item.get("placement") or entrant.get("placement"),
-            "wins": item.get("wins"),
-            "losses": item.get("losses"),
-            "draws": item.get("draws"),
-            "match_points": item.get("matchPoints"),
-            "game_win_percentage": item.get("gameWinPercentage"),
-            "opponents_game_win_percentage": item.get("opponentsGameWinPercentage"),
-            "opponents_match_win_percentage": item.get("opponentsMatchWinPercentage"),
-            "scores": safe_value(entrant.get("scores") or {}),
-        })
-    return standings
-
-
-def normalize_bracket(payload, tournament_id, meta, standings_payload=None, bracket_id=None, catalogs=None):
+def normalize_bracket(payload, event, bracket_id, catalog):
     body = payload.get("body") if isinstance(payload, dict) else payload
     if not isinstance(body, list) or not body:
         return None
-    bracket = next((x for x in body if isinstance(x, dict)), None)
-    if not bracket:
+    raw = next((x for x in body if isinstance(x, dict)), None)
+    if not raw:
         return None
-    catalogs = catalogs or {}
+
     entrants = {}
     normalized_entrants = []
-    for item in bracket.get("entrants") or []:
+    for item in raw.get("entrants") or []:
         normalized = normalize_entrant(item)
-        if not normalized:
-            continue
-        if normalized.get("id") is not None:
-            entrants[str(normalized["id"])] = normalized
-        normalized_entrants.append(normalized)
+        if normalized:
+            normalized_entrants.append(normalized)
+            if normalized.get("id") is not None:
+                entrants[str(normalized["id"])] = normalized
+
     rounds = [{
-        "id": item.get("id"),
-        "number": item.get("roundNum"),
-        "status": item.get("status"),
-        "created_at": item.get("createdAt"),
-        "status_at": item.get("statusAt"),
-        "standings": safe_value(item.get("standings") or []),
-    } for item in bracket.get("rounds") or [] if isinstance(item, dict)]
+        "id": x.get("id"),
+        "number": x.get("roundNum"),
+        "status": x.get("status"),
+        "created_at": x.get("createdAt"),
+        "status_at": x.get("statusAt"),
+        "standings": safe_value(x.get("standings") or []),
+    } for x in raw.get("rounds") or [] if isinstance(x, dict)]
     rounds.sort(key=lambda x: (x.get("number") is None, x.get("number") or 0))
+
     matches = [
-        normalized for normalized in
-        (normalize_match(item, entrants, catalogs) for item in bracket.get("matches") or [])
-        if normalized
+        item for item in (normalize_match(x, entrants, catalog) for x in raw.get("matches") or [])
+        if item
     ]
     matches.sort(key=lambda x: (
         x.get("round_number") is None, x.get("round_number") or 0,
         x.get("match_number") is None, x.get("match_number") or 0,
     ))
-    config = bracket.get("config") if isinstance(bracket.get("config"), dict) else {}
+
+    config = raw.get("config") if isinstance(raw.get("config"), dict) else {}
     game_config = config.get("gameConfig") if isinstance(config.get("gameConfig"), dict) else {}
     return {
-        "id": str(tournament_id),
-        "bracket_id": str(bracket_id or bracket.get("id") or ""),
-        "bounty_id": bracket.get("bountyId"),
-        "title": bracket.get("title") or meta.get("title") or ("Matcherino " + str(tournament_id)),
-        "url": meta.get("url") or f"{BASE}/tournaments/{tournament_id}",
-        "tier": meta.get("tier") or "",
-        "region": meta.get("region") or "",
-        "region_code": region_code(meta),
-        "region_id": meta.get("region_id"),
-        "status": bracket.get("status") or meta.get("status") or "",
-        "phase": bracket.get("phase"),
-        "start_at": meta.get("start_at") or meta.get("date") or bracket.get("startAt"),
-        "end_at": meta.get("end_at") or "",
-        "rules": meta.get("rules") or "",
-        "description": meta.get("description") or "",
-        "prize_pool": meta.get("prize_pool"),
-        "prize_pool_label": meta.get("prize_pool_label") or "",
-        "logo_url": meta.get("logo_url") or "",
-        "published_at": bracket.get("publishedAt"),
-        "published": bracket.get("published"),
-        "bracket_kind": bracket.get("kind") or meta.get("bracket_kind") or "",
-        "bracket_size": config.get("bracketSize") or meta.get("bracket_size"),
+        "id": str(event.get("id")),
+        "bracket_id": str(bracket_id),
+        "bounty_id": raw.get("bountyId"),
+        "title": raw.get("title") or event.get("title") or "Matcherino",
+        "url": event.get("url") or f"{BASE}/tournaments/{event.get('id')}",
+        "tier": event.get("tier") or "",
+        "region": event.get("region") or "",
+        "region_code": region_code(event),
+        "region_id": event.get("region_id"),
+        "status": raw.get("status") or event.get("status") or "",
+        "phase": raw.get("phase"),
+        "start_at": event.get("start_at") or event.get("date") or raw.get("startAt"),
+        "end_at": event.get("end_at") or "",
+        "rules": event.get("rules") or "",
+        "rules_html": event.get("rules_html") or "",
+        "description": event.get("description") or "",
+        "prize_pool": event.get("prize_pool"),
+        "prize_pool_label": event.get("prize_pool_label") or "",
+        "logo_url": event.get("logo_url") or "",
+        "published_at": raw.get("publishedAt"),
+        "published": raw.get("published"),
+        "bracket_kind": raw.get("kind") or event.get("bracket_kind") or "",
+        "bracket_size": config.get("bracketSize") or event.get("bracket_size"),
         "best_of_per_round": safe_value(config.get("matchBestOfPerRound") or {}),
         "set_best_of_per_round": safe_value(config.get("matchSetBestOfPerRound") or {}),
         "game_config": {
@@ -371,102 +404,41 @@ def normalize_bracket(payload, tournament_id, meta, standings_payload=None, brac
         "rounds": rounds,
         "entrants": normalized_entrants,
         "matches": matches,
-        "standings": normalize_standings(standings_payload) if standings_payload else [],
+        "standings": [],
         "counts": {
             "rounds": len(rounds),
             "entrants": len(normalized_entrants),
             "matches": len(matches),
-            "played_matches": sum(1 for m in matches if not m.get("is_bye")),
-            "completed_matches": sum(1 for m in matches if m.get("is_completed")),
-            "bye_matches": sum(1 for m in matches if m.get("is_bye")),
-            "scheduled_matches": sum(1 for m in matches if str(m.get("status") or "").lower() in {"waiting", "pending", "ready"}),
-            "reported_games": sum(len(m.get("games") or []) for m in matches if not m.get("is_bye")),
-            "bans": sum(len(m.get("bans", {}).get(side, [])) for m in matches for side in ("team_a", "team_b")),
+            "played_matches": sum(1 for x in matches if not x.get("is_bye")),
+            "completed_matches": sum(1 for x in matches if x.get("is_completed")),
+            "bye_matches": sum(1 for x in matches if x.get("is_bye")),
+            "scheduled_matches": sum(1 for x in matches if str(x.get("status") or "").lower() in {"waiting","pending","ready"}),
+            "reported_games": sum(len(x.get("games") or []) for x in matches if not x.get("is_bye")),
+            "bans": sum(len(x.get("bans", {}).get(side, [])) for x in matches for side in ("team_a", "team_b")),
         },
         "source": "matcherino_public_bracket_api",
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": now_iso(),
     }
-
-def load_metadata():
-    if not EVENTS_FILE.exists():
-        return {}
-    try:
-        data = json.loads(EVENTS_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-    return {str(x.get("id")): x for x in data.get("events", []) if x.get("id")}
-
-
-def old_catalog():
-    if not OUT.exists():
-        return {}
-    try:
-        data = json.loads(OUT.read_text(encoding="utf-8"))
-        return {str(x.get("id")): x for x in data.get("tournaments", []) if x.get("id")}
-    except Exception:
-        return {}
-
-
-def load_catalog_maps():
-    raw = read_json(CATALOG_FILE, {})
-    return {
-        "locations": {str(x.get("id")): x for x in raw.get("locations", []) if x.get("id") is not None},
-        "modes_by_id": {str(x.get("id")): x for x in raw.get("modes", []) if x.get("id") is not None},
-        "brawlers_by_id": {str(x.get("id")): x for x in raw.get("brawlers", []) if x.get("id") is not None},
-        "brawlers_by_name": {
-            re.sub(r"[^a-z0-9]", "", str(x.get("name", "")).lower()): x
-            for x in raw.get("brawlers", []) if x.get("name")
-        },
-    }
-
-
-def request_json(session, path, params=None):
-    last_error = None
-    for attempt in range(3):
-        try:
-            response = session.get(BASE + "/__api" + path, params=params or {}, timeout=TIMEOUT)
-            if response.status_code == 429 or response.status_code >= 500:
-                raise requests.HTTPError(f"HTTP {response.status_code} em {path}")
-            response.raise_for_status()
-            payload = response.json()
-            api_status = int(payload.get("status", 200) or 200) if isinstance(payload, dict) else 200
-            if api_status >= 400:
-                raise requests.HTTPError(f"Matcherino status {api_status} em {path}")
-            return payload.get("body") if isinstance(payload, dict) and "body" in payload else payload
-        except Exception as error:
-            last_error = error
-            time.sleep(0.35 * (attempt + 1))
-    raise RuntimeError(f"{path}: {last_error}")
-
-
-def import_bracket(session, tournament, bracket_id, catalogs):
-    payload = request_json(session, "/brackets", {
-        "bountyId": tournament.get("id"),
-        "id": bracket_id,
-        "isAdmin": "false",
-    })
-    normalized = normalize_bracket(payload, tournament.get("id"), tournament, None, bracket_id, catalogs)
-    if normalized:
-        counts = normalized["counts"]
-        print(f"[OK] {tournament.get('id')} | {region_code(tournament)} | bracket={bracket_id} | rounds={counts['rounds']} | matches={counts['played_matches']} | games={counts['reported_games']} | bans={counts['bans']}")
-    return normalized
 
 
 def main():
-    metadata = load_metadata()
-    existing = old_catalog()
-    catalogs = load_catalog_maps()
-    active = [x for x in metadata.values() if x.get("bracket_ids")]
-    active.sort(key=lambda x: (x.get("status") != "in-progress", x.get("start_at") or ""))
+    metadata_payload = read_json(EVENTS_FILE, {"events": []})
+    metadata = {str(x.get("id")): x for x in metadata_payload.get("events", []) if x.get("id")}
+    existing_payload = read_json(OUT, {"tournaments": []})
+    existing = {str(x.get("id")): x for x in existing_payload.get("tournaments", []) if x.get("id")}
+    catalog = catalogs()
+
+    active = [event for event in metadata.values() if event.get("bracket_ids")]
+    active.sort(key=lambda event: (event.get("status") != "in-progress", event.get("start_at") or ""))
     tasks = [(event, str(bracket_id)) for event in active[:MAX_EVENTS] for bracket_id in (event.get("bracket_ids") or [])]
 
-    known_events = {str(event.get("id")) for event, _ in tasks}
+    active_event_ids = {str(event.get("id")) for event, _ in tasks}
     for event_id, previous in existing.items():
-        if event_id in known_events:
+        if event_id in active_event_ids:
             continue
         event = metadata.get(event_id) or previous
         bracket_ids = event.get("bracket_ids") or [
-            str(x.get("bracket_id")) for x in (previous.get("brackets") or []) if x.get("bracket_id")
+            str(bracket.get("bracket_id")) for bracket in (previous.get("brackets") or []) if bracket.get("bracket_id")
         ]
         for bracket_id in bracket_ids:
             if bracket_id:
@@ -477,29 +449,38 @@ def main():
         session = requests.Session()
         session.headers.update(HEADERS)
         try:
-            return event, bracket_id, import_bracket(session, event, bracket_id, catalogs), None
-        except Exception as exc:
-            return event, bracket_id, None, str(exc)
+            response = request_json(session, "/brackets", {
+                "bountyId": event.get("id"),
+                "id": bracket_id,
+                "isAdmin": "false",
+            })
+            return event, bracket_id, normalize_bracket(response, event, bracket_id, catalog), None
+        except Exception as error:
+            return event, bracket_id, None, str(error)
 
     result = dict(existing)
-    updated_ids = set()
+    updated = set()
     errors = 0
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        futures = [pool.submit(worker, task) for task in tasks]
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        futures = [executor.submit(worker, task) for task in tasks]
         for future in as_completed(futures):
-            event, bracket_id, normalized, error = future.result()
+            event, bracket_id, bracket, error = future.result()
             event_id = str(event.get("id"))
-            if error or not normalized:
+            if error or not bracket:
                 errors += 1
-                print(f"[WARN] {event_id}/{bracket_id}: {error or 'bracket vazio'}")
+                print(f"[MATCHERINO_BRACKET_WARN] {event_id}/{bracket_id}: {error or 'bracket vazio'}")
                 continue
+
             previous = result.get(event_id, {})
-            brackets = list(previous.get("brackets") or [])
-            old_bracket = next((x for x in brackets if str(x.get("bracket_id")) == bracket_id), {})
-            replacement = {**old_bracket, **normalized}
-            brackets = [x for x in brackets if str(x.get("bracket_id")) != bracket_id] + [replacement]
+            previous_brackets = list(previous.get("brackets") or [])
+            old = next((x for x in previous_brackets if str(x.get("bracket_id")) == bracket_id), {})
+            replacement = dict(old)
+            replacement.update(bracket)
+            brackets = [x for x in previous_brackets if str(x.get("bracket_id")) != bracket_id]
+            brackets.append(replacement)
             brackets.sort(key=lambda x: str(x.get("bracket_id")))
             primary = brackets[0]
+
             counts = {
                 "brackets": len(brackets),
                 "rounds": sum((x.get("counts") or {}).get("rounds", 0) for x in brackets),
@@ -512,7 +493,8 @@ def main():
                 "bans": sum((x.get("counts") or {}).get("bans", 0) for x in brackets),
             }
             result[event_id] = {
-                **previous, **event,
+                **previous,
+                **event,
                 "region_code": region_code(event),
                 "brackets": brackets,
                 "rounds": primary.get("rounds") or [],
@@ -520,19 +502,32 @@ def main():
                 "entrants": primary.get("entrants") or [],
                 "standings": primary.get("standings") or [],
                 "counts": counts,
-                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": now_iso(),
             }
-            updated_ids.add(event_id)
+            updated.add(event_id)
+            print(f"[MATCHERINO_BRACKET] {event_id} | {region_code(event)} | R={counts['rounds']} | M={counts['played_matches']} | Games={counts['reported_games']} | B={counts['bans']}")
 
     bans = []
+    match_index = []
     for event_id, tournament in result.items():
-        code = tournament.get("region_code") or region_code(tournament)
+        code = region_code(tournament)
         for bracket in tournament.get("brackets") or []:
             for match in bracket.get("matches") or []:
                 if match.get("is_bye"):
                     continue
                 match_key = "mtcr_" + str(event_id) + "_" + str(bracket.get("bracket_id")) + "_" + str(match.get("id"))
                 date_value = match.get("created_at") or tournament.get("start_at") or ""
+                match_index.append({
+                    "id_partida": match_key,
+                    "event_id": str(event_id),
+                    "bracket_id": str(bracket.get("bracket_id")),
+                    "match_id": str(match.get("id")),
+                    "regiao": code,
+                    "mapa": match.get("map") or "",
+                    "modo": match.get("mode") or "",
+                    "data_adicao": date_value,
+                    "tipo": "matcherino",
+                })
                 for side_key in ("team_a", "team_b"):
                     side = match.get(side_key) or {}
                     team = side.get("team") or {}
@@ -553,18 +548,23 @@ def main():
                             "match_id": str(match.get("id")),
                         })
 
-    region_counts = {key: sum(1 for x in result.values() if region_code(x) == key) for key in REGIONS}
+    region_counts = {
+        region: sum(1 for tournament in result.values() if region_code(tournament) == region)
+        for region in REGIONS
+    }
     output = {
         "version": 2,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": now_iso(),
         "source": "Matcherino public tournament API",
         "schema": "tournament -> brackets -> rounds -> matches -> games",
         "coverage_note": "Somente campos públicos devolvidos pelo Matcherino. Identificadores de autenticação e conta são removidos.",
         "total_tournaments": len(result),
-        "current_cycle_updated": len(updated_ids),
+        "current_cycle_updated": len(updated),
         "region_counts": region_counts,
         "errors": errors,
         "tournaments": sorted(result.values(), key=lambda x: (x.get("start_at") or "", x.get("title") or ""), reverse=True),
+        "match_index": match_index,
+        "total_matches": len(match_index),
         "bans": bans,
         "total_bans": len(bans),
     }
@@ -572,12 +572,8 @@ def main():
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     tmp.replace(OUT)
-    print("[MATCHERINO BRACKETS] " + " | ".join(f"{key}={region_counts[key]}" for key in REGIONS))
-    print(f"[MATCHERINO BRACKETS] updated={len(updated_ids)} bans={len(bans)} errors={errors}")
-
-
-if __name__ == "__main__":
-    main()
+    print("[MATCHERINO BRACKETS] " + " | ".join(f"{region}={region_counts[region]}" for region in REGIONS))
+    print(f"[MATCHERINO BRACKETS] updated={len(updated)} matches={len(match_index)} bans={len(bans)} errors={errors}")
 
 
 if __name__ == "__main__":
