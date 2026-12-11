@@ -103,7 +103,7 @@ def region_code(event, catalog=None):
     # China só é identificada quando o evento ou o catálogo diz explicitamente CN/China.
     if (server_name.startswith(("CN/", "CHINA/")) or server_name in {"CN", "CHINA"}
             or country in {"CN", "CHN", "CHINA", "MAINLAND CHINA"}
-            or re.search(r"(^|[\\s\\[\\(])CN([\\s\\]\\):#]|$)", title)
+            or re.search(r"(?<![A-Z0-9])CN(?![A-Z0-9])", title)
             or "MAINLAND CHINA" in title):
         return "CN"
 
@@ -118,13 +118,13 @@ def region_code(event, catalog=None):
         return "EA"
 
     # Títulos e campos livres podem identificar torneios de regiões antigas sem ID no catálogo.
-    if re.search(r"(^|[\\s\\[\\(])SA([\\s\\]\\):#]|$)|SOUTH AMERICA", title):
+    if re.search(r"(?<![A-Z0-9])SA(?![A-Z0-9])|SOUTH AMERICA", title):
         return "SA"
-    if re.search(r"(^|[\\s\\[\\(])NA([\\s\\]\\):#]|$)|NORTH AMERICA", title):
+    if re.search(r"(?<![A-Z0-9])NA(?![A-Z0-9])|NORTH AMERICA", title):
         return "NA"
-    if re.search(r"(^|[\\s\\[\\(])EMEA([\\s\\]\\):#]|$)|EUROPE|MIDDLE EAST|AFRICA", title):
+    if re.search(r"(?<![A-Z0-9])EMEA(?![A-Z0-9])|EUROPE|MIDDLE EAST|AFRICA", title):
         return "EMEA"
-    if re.search(r"(^|[\\s\\[\\(])EA([\\s\\]\\):#]|$)|APAC|ASIA", title):
+    if re.search(r"(?<![A-Z0-9])EA(?![A-Z0-9])|APAC|ASIA", title):
         return "EA"
 
     # Fallback pelo fuso horário, sem transformar todo ID desconhecido em EMEA.
@@ -347,6 +347,7 @@ def fetch_discovered_events(session, catalog):
         flat = [event for page_events in pages for event in page_events]
         counts[category]["total"] = item_count
         counts[category]["pages"] = pages_to_read
+        counts[category]["fetched"] = len(flat)
         for event in flat:
             code = event.get("region_code") or "ALL"
             counts[category]["regions"][code] = counts[category]["regions"].get(code, 0) + 1
@@ -458,9 +459,12 @@ def main():
             if merged.get(key) in (None, "", [], {}):
                 merged[key] = previous.get(key) or ([] if key != "counts" else {})
         region_entry = (catalog.get("regions") or {}).get(str(event.get("region_id")), {})
+        code = region_code(event, catalog)
         region_name = region_entry.get("name") or event.get("region") or (
-            "China (CN)" if region_code(event, catalog) == "CN" else "Região não identificada"
+            "China (CN)" if code == "CN" else code if code != "ALL" else "Região não identificada"
         )
+        if region_name == "Região não identificada" and code != "ALL":
+            region_name = code
         merged["region"] = region_name
         merged["region_code"] = region_code(event, catalog)
         merged["url"] = merged.get("url") or f"{BASE}/tournaments/{event_id}"
