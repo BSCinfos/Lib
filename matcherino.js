@@ -59,7 +59,7 @@
       .matcherino-detail-section ul{padding-left:17px;margin:0}
       .matcherino-detail-back{border:1px solid var(--borda-destaque,#555);border-radius:7px;padding:8px 11px;background:transparent;color:inherit;font-weight:800;cursor:pointer}
     `;
-    style.textContent += "\n      .matcherino-region-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}\n      .matcherino-region-tab{border:1px solid var(--borda-destaque,#3a4452);border-radius:7px;background:var(--bg-cards,#111b29);color:var(--texto,#fff);padding:6px 10px;font-size:10px;font-weight:800;cursor:pointer}\n      .matcherino-region-tab.active{border-color:#3289d6;background:#142d45}\n      .matcherino-event-card{min-width:0;border:1px solid var(--borda-destaque,#29384a);border-radius:10px;background:var(--bg-cards,#111b29);overflow:hidden}\n      .matcherino-public-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:11px;background:transparent;border:0;border-radius:0;text-align:left}\n      .matcherino-event-logo{width:40px;height:40px;object-fit:cover;border-radius:6px;background:#1a2c40}\n      .matcherino-event-copy{display:flex;flex-direction:column;gap:4px;min-width:0}\n      .matcherino-event-copy strong{font-size:12px;color:var(--texto,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n      .matcherino-event-copy small{font-size:9px;color:var(--texto-secundario,#8997aa)}\n      .matcherino-open-label{font-size:8px;color:#91bce9}\n      .matcherino-original-link{display:block;padding:0 12px 9px 63px;color:#70a8df;font-size:9px;text-decoration:none}\n      .matcherino-original-link:hover{text-decoration:underline}\n      .matcherino-detail-title{display:flex;align-items:center;gap:10px}\n      .matcherino-detail-title img{width:42px;height:42px;object-fit:cover;border-radius:7px}\n      .matcherino-detail-title a{color:#72a9e5;font-size:9px}\n      .matcherino-event-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;margin-top:12px}\n      .matcherino-event-overview>div{padding:8px;border:1px solid var(--borda-destaque,#344252);border-radius:6px}\n      .matcherino-event-overview small{display:block;color:var(--texto-secundario,#8997aa);font-size:8px}\n      .matcherino-event-overview b{display:block;margin-top:3px;font-size:10px}\n      .matcherino-bracket-heading{display:flex;justify-content:space-between;align-items:center;margin:14px 0 7px;color:var(--texto,#fff);font-size:11px}\n      .matcherino-round-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px}\n      .matcherino-round{padding:9px;border:1px solid var(--borda-destaque,#344252);border-radius:7px}\n      .matcherino-round h5,.matcherino-match-section h5{margin:0 0 7px;color:#92b9e4;font-size:9px}\n      .matcherino-match{display:block;width:100%;padding:7px;margin:5px 0;background:rgba(255,255,255,.03);border:1px solid transparent;border-radius:6px;color:var(--texto,#fff);text-align:left;cursor:pointer}\n      .matcherino-match.active,.matcherino-match:hover{border-color:#4387c0;background:rgba(43,115,176,.12)}\n      .matcherino-team-line{display:flex;justify-content:space-between;gap:6px;font-size:9px}\n      .matcherino-team-line.winner{color:#88d5ab;font-weight:900}\n      .matcherino-team-line b{font-variant-numeric:tabular-nums}\n      .matcherino-match small,.matcherino-muted{display:block;margin-top:4px;color:var(--texto-secundario,#929eae);font-size:8px}\n      .matcherino-match-detail{display:none;margin-top:10px;padding:12px;border:1px solid #365b7a;border-radius:8px}\n      .matcherino-match-detail.active{display:block}\n      .matcherino-match-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}\n      .matcherino-match-section{min-width:0;padding:9px;border:1px solid var(--borda-destaque,#344252);border-radius:6px}\n      .matcherino-match-section p,.matcherino-match-section li{font-size:9px;line-height:1.45}\n      .matcherino-match-section ul{padding-left:15px}\n      .matcherino-chip-list{display:flex;flex-wrap:wrap;gap:4px}\n      .matcherino-chip{display:inline-block;padding:4px 6px;border:1px solid #35495f;border-radius:5px;background:#101e2d;color:#dce7f3;font-size:8px}\n      .matcherino-pick-json{white-space:pre-wrap;word-break:break-word;color:var(--texto,#ddd);font-size:8px;max-height:160px;overflow:auto}\n      .matcherino-player-list{display:grid;gap:5px}\n      .matcherino-player{display:flex;flex-direction:column;padding:5px;border:1px solid var(--borda-destaque,#344252);border-radius:5px}\n      .matcherino-player strong{font-size:9px}.matcherino-player small{font-size:8px;color:var(--texto-secundario,#8997aa)}\n      .matcherino-player-history{display:block;margin-top:4px;font-size:8px;line-height:1.45;color:#8fb7dc}\n      .matcherino-player-history.matcherino-muted{color:var(--texto-secundario,#8997aa)}\n      @media(max-width:600px){.matcherino-public-card{grid-template-columns:36px minmax(0,1fr)}.matcherino-event-logo{width:34px;height:34px}.matcherino-open-label{grid-column:2;justify-self:start}}\n";
+    style.textContent += "\n      .matcherino-region-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}\n      .matcherino-region-tab{border:1px solid var(--borda-destaque,#3a4452);border-radius:7px;background:var(--bg-cards,#111b29);color:var(--texto,#fff);padding:6px 10px;font-size:10px;font-weight:800;cursor:pointer}\n      .matcherino-region-tab.active{border-color:#3289d6;background:#142d45}\n      .matcherino-event-card{min-width:0;border:1px solid var(--borda-destaque,#29384a);border-radius:10px;background:var(--bg-cards,#111b29);overflow:hidden}\n      .matcherino-public-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:11px;background:transparent;border:0;border-radius:0;text-align:left}\n      .matcherino-event-logo{width:40px;height:40px;object-fit:cover;border-radius:6px;background:#1a2c40}\n      .matcherino-event-copy{display:flex;flex-direction:column;gap:4px;min-width:0}\n      .matcherino-event-copy strong{font-size:12px;color:var(--texto,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n      .matcherino-event-copy small{font-size:9px;color:var(--texto-secundario,#8997aa)}\n      .matcherino-open-label{font-size:8px;color:#91bce9}\n      .matcherino-original-link{display:block;padding:0 12px 9px 63px;color:#70a8df;font-size:9px;text-decoration:none}\n      .matcherino-original-link:hover{text-decoration:underline}\n      .matcherino-detail-title{display:flex;align-items:center;gap:10px}\n      .matcherino-detail-title img{width:42px;height:42px;object-fit:cover;border-radius:7px}\n      .matcherino-detail-title a{color:#72a9e5;font-size:9px}\n      .matcherino-event-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;margin-top:12px}\n      .matcherino-event-overview>div{padding:8px;border:1px solid var(--borda-destaque,#344252);border-radius:6px}\n      .matcherino-event-overview small{display:block;color:var(--texto-secundario,#8997aa);font-size:8px}\n      .matcherino-event-overview b{display:block;margin-top:3px;font-size:10px}\n      .matcherino-bracket-heading{display:flex;justify-content:space-between;align-items:center;margin:14px 0 7px;color:var(--texto,#fff);font-size:11px}\n      .matcherino-round-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px}\n      .matcherino-round{padding:9px;border:1px solid var(--borda-destaque,#344252);border-radius:7px}\n      .matcherino-round h5,.matcherino-match-section h5{margin:0 0 7px;color:#92b9e4;font-size:9px}\n      .matcherino-match{display:block;width:100%;padding:7px;margin:5px 0;background:rgba(255,255,255,.03);border:1px solid transparent;border-radius:6px;color:var(--texto,#fff);text-align:left;cursor:pointer}\n      .matcherino-match.active,.matcherino-match:hover{border-color:#4387c0;background:rgba(43,115,176,.12)}\n      .matcherino-team-line{display:flex;justify-content:space-between;gap:6px;font-size:9px}\n      .matcherino-team-line.winner{color:#88d5ab;font-weight:900}\n      .matcherino-team-line b{font-variant-numeric:tabular-nums}\n      .matcherino-match small,.matcherino-muted{display:block;margin-top:4px;color:var(--texto-secundario,#929eae);font-size:8px}\n      .matcherino-match-detail{display:none;margin-top:10px;padding:12px;border:1px solid #365b7a;border-radius:8px}\n      .matcherino-match-detail.active{display:block}\n      .matcherino-match-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}\n      .matcherino-match-section{min-width:0;padding:9px;border:1px solid var(--borda-destaque,#344252);border-radius:6px}\n      .matcherino-match-section p,.matcherino-match-section li{font-size:9px;line-height:1.45}\n      .matcherino-match-section ul{padding-left:15px}\n      .matcherino-chip-list{display:flex;flex-wrap:wrap;gap:4px}\n      .matcherino-chip{display:inline-block;padding:4px 6px;border:1px solid #35495f;border-radius:5px;background:#101e2d;color:#dce7f3;font-size:8px}\n      .matcherino-pick-json{white-space:pre-wrap;word-break:break-word;color:var(--texto,#ddd);font-size:8px;max-height:160px;overflow:auto}\n      .matcherino-player-list{display:grid;gap:5px}\n      .matcherino-player{display:flex;flex-direction:column;padding:5px;border:1px solid var(--borda-destaque,#344252);border-radius:5px}\n      .matcherino-player strong{font-size:9px}.matcherino-player small{font-size:8px;color:var(--texto-secundario,#8997aa)}\n      .matcherino-player-history{display:block;margin-top:4px;font-size:8px;line-height:1.45;color:#8fb7dc}\n      .matcherino-player-history.matcherino-muted{color:var(--texto-secundario,#8997aa)}\n      .matcherino-game-reports{grid-column:1/-1}\n      .matcherino-game-report{margin:6px 0;padding:7px;border:1px solid var(--borda-destaque,#344252);border-radius:6px;background:rgba(255,255,255,.02)}\n      .matcherino-game-report>summary{cursor:pointer;color:var(--texto,#e5edf7);font-size:9px;font-weight:800}\n      .matcherino-game-report-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:9px}\n      .matcherino-game-team{padding:8px;border:1px solid var(--borda-destaque,#344252);border-radius:5px}\n      .matcherino-game-team h6{display:flex;justify-content:space-between;margin:0 0 7px;font-size:9px;color:#93bce4}\n      .matcherino-game-player{display:flex;gap:7px;align-items:flex-start;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)}\n      .matcherino-game-brawler{width:30px;height:30px;object-fit:contain;flex:0 0 30px}\n      .matcherino-game-player-main{min-width:0;flex:1}\n      .matcherino-game-player-main>b{display:block;font-size:9px;color:var(--texto,#eee)}\n      .matcherino-game-player-main>small{display:block;margin-top:2px;font-size:8px;color:var(--texto-secundario,#95a1b1)}\n      .matcherino-game-player-metrics{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}\n      .matcherino-game-player-metrics span,.matcherino-stat-item{display:flex;flex-direction:column;gap:1px;padding:3px 5px;border:1px solid rgba(255,255,255,.07);border-radius:4px}\n      .matcherino-game-player-metrics small,.matcherino-stat-item small{font-size:7px;color:var(--texto-secundario,#8997aa)}\n      .matcherino-game-player-metrics b,.matcherino-stat-item b{font-size:8px;color:var(--texto,#eee)}\n      .matcherino-player-all-stats{margin-top:5px;font-size:8px}\n      .matcherino-player-all-stats summary{cursor:pointer;color:#8bb4dd}\n      .matcherino-player-all-stats>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}\n      @media(max-width:600px){.matcherino-public-card{grid-template-columns:36px minmax(0,1fr)}.matcherino-event-logo{width:34px;height:34px}.matcherino-open-label{grid-column:2;justify-self:start}}\n";
     document.head.appendChild(style);
   }
 
@@ -200,6 +200,76 @@ function renderDetail(event) {
           '</small>' + history + '</div>';
       }).join('') + '</div>';
     }
+    function renderGameReport(game, match, index) {
+      const properties = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
+      const sides = Array.isArray(properties.teams) ? properties.teams : [];
+      const rosterNames = new Map();
+      (Array.isArray(match.players) ? match.players : []).forEach(function (player) {
+        const tag = String(player.player_tag || player.tag || '').trim().toUpperCase();
+        if (tag) rosterNames.set(tag, player.name || tag);
+      });
+      const metricLabels = {
+        kills: 'K', deaths: 'D', damageDealt: 'Dano', healingDone: 'Cura',
+        maxKillStreak: 'Sequência', averageLatency: 'Latência',
+        damageReceived: 'Dano recebido', superUsedCount: 'Supers',
+        gadgetUsedCount: 'Gadgets', bountyStarsGained: 'Estrelas +',
+        bountyStarsLost: 'Estrelas −', gemGrabGemsCollected: 'Gemas',
+        gemGrabGemsLost: 'Gemas perdidas', brawlBallGoalsScored: 'Gols',
+        brawlBallShotsOnGoal: 'Chutes', brawlBallShotsSaved: 'Defesas',
+        siegeBoltsCollected: 'Parafusos', siegeDamageToRobot: 'Dano no robô',
+        totalDamageToSafe: 'Dano no cofre', objectivesStolen: 'Objetivos roubados',
+        healingDoneToTeamMates: 'Cura aliados'
+      };
+      const sideNames = [match.team_a && match.team_a.name || 'Equipe A', match.team_b && match.team_b.name || 'Equipe B'];
+      const teamBlocks = sides.map(function (side, sideIndex) {
+        const players = Array.isArray(side.players) ? side.players : [];
+        const playerRows = players.map(function (player) {
+          const tag = String(player.tag || '').trim().toUpperCase();
+          const name = rosterNames.get(tag) || player.name || tag || 'Jogador';
+          const brawler = player.brawler || {};
+          const brawlerImage = brawler.image
+            ? '<img class="matcherino-game-brawler" src="' + esc(brawler.image) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+            : '';
+          const stats = player.statistics && typeof player.statistics === 'object' ? player.statistics : {};
+          const visibleKeys = ['kills','deaths','damageDealt','healingDone','maxKillStreak','averageLatency'];
+          const visibleStats = visibleKeys.filter(function (key) { return stats[key] !== undefined && stats[key] !== null; });
+          const primary = visibleStats.map(function (key) {
+            return '<span><small>' + esc(metricLabels[key] || key) + '</small><b>' + esc(Number(stats[key]).toLocaleString('pt-BR')) + '</b></span>';
+          }).join('');
+          const allStats = Object.keys(stats).filter(function (key) {
+            return stats[key] !== null && stats[key] !== undefined && typeof stats[key] !== 'object';
+          }).map(function (key) {
+            return '<span class="matcherino-stat-item"><small>' + esc(metricLabels[key] || key) + '</small><b>' +
+              esc(typeof stats[key] === 'boolean' ? (stats[key] ? 'Sim' : 'Não') : Number.isFinite(Number(stats[key]) ? Number(stats[key]) : null) ? Number(stats[key]).toLocaleString('pt-BR') : stats[key]) +
+              '</b></span>';
+          }).join('');
+          const extras = allStats
+            ? '<details class="matcherino-player-all-stats"><summary>Ver todas as estatísticas</summary><div>' + allStats + '</div></details>'
+            : '';
+          return '<div class="matcherino-game-player">' + brawlerImage +
+            '<div class="matcherino-game-player-main"><b>' + esc(name) + '</b>' +
+            '<small>' + esc(tag || 'Tag não publicada') + (brawler.name ? ' · ' + esc(brawler.name) : '') + '</small>' +
+            (primary ? '<div class="matcherino-game-player-metrics">' + primary + '</div>' : '') +
+            extras + '</div></div>';
+        }).join('');
+        const score = side.score == null ? '—' : side.score;
+        return '<section class="matcherino-game-team"><h6>' + esc(sideNames[sideIndex] || ('Equipe ' + (sideIndex + 1))) +
+          ' <b>' + esc(score) + '</b></h6>' + (playerRows || '<span class="matcherino-muted">Dados individuais não publicados</span>') + '</section>';
+      }).join('');
+      const location = properties.location || {};
+      const mode = location.gameMode || location.mode || '';
+      return '<details class="matcherino-game-report"><summary>Jogo ' +
+        esc(game.game_number || index + 1) + ' · ' +
+        esc(location.name || match.map || 'Mapa não informado') +
+        (mode ? ' · ' + esc(mode) : '') +
+        ' · ' + esc(game.score_a == null ? '—' : game.score_a) +
+        ' × ' + esc(game.score_b == null ? '—' : game.score_b) +
+        '</summary><div class="matcherino-game-report-body">' +
+        (teamBlocks || '<span class="matcherino-muted">O Matcherino não publicou estatísticas individuais para este jogo.</span>') +
+        (game.created_at ? '<small class="matcherino-muted">Registrado: ' + esc(formatDateValue(game.created_at)) + '</small>' : '') +
+        '</div></details>';
+    }
+
     function detailForMatch(match) {
       const a = match.team_a || {}, b = match.team_b || {};
       const games = Array.isArray(match.games) ? match.games : [];
@@ -208,11 +278,9 @@ function renderDetail(event) {
         if (!value || (typeof value === 'object' && !Object.keys(value).length)) return '<span class="matcherino-muted">Sem picks publicados</span>';
         return '<pre class="matcherino-pick-json">' + esc(typeof value === 'string' ? value : JSON.stringify(value, null, 2)) + '</pre>';
       };
-      const reports = games.length ? '<ul>' + games.map(function (game) {
-        return '<li>Jogo ' + esc(game.game_number || '?') + ': ' +
-          esc(game.score_a == null ? '—' : game.score_a) + ' × ' +
-          esc(game.score_b == null ? '—' : game.score_b) + '</li>';
-      }).join('') + '</ul>' : '<span class="matcherino-muted">Sem relatórios individuais publicados</span>';
+      const reports = games.length
+        ? games.map(function (game, index) { return renderGameReport(game, match, index); }).join('')
+        : '<span class="matcherino-muted">Sem relatórios individuais publicados</span>';
 
       return '<div class="matcherino-match-detail-grid">' +
         '<section class="matcherino-match-section"><h5>Resultado</h5><p><b>' +
@@ -230,7 +298,7 @@ function renderDetail(event) {
         '<section class="matcherino-match-section"><h5>Jogadores · ' + esc(a.name || 'Equipe A') +
         '</h5>' + listPlayers(a.players, match) + '<h5>Jogadores · ' + esc(b.name || 'Equipe B') +
         '</h5>' + listPlayers(b.players, match) + '</section>' +
-        '<section class="matcherino-match-section"><h5>Partidas individuais</h5>' + reports + '</section></div>';
+        '<section class="matcherino-match-section matcherino-game-reports"><h5>Partidas individuais e estatísticas</h5>' + reports + '</section></div>';
     }
 
     const roundBlocks = brackets.map(function (bracket, bracketIndex) {
