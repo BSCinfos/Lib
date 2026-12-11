@@ -141,7 +141,33 @@
     return pending;
   }
 
-function regionMatches(event) {
+function hasPrizeOrPin(event) {
+    const prize = Number(event && event.prize_pool);
+    const hasPrize = Number.isFinite(prize) && prize > 0;
+    const text = [
+      event && event.prize_pool_label,
+      event && event.description,
+      event && event.description_html,
+      event && event.rules,
+      event && event.title
+    ].filter(Boolean).join(' ').replace(/<[^>]*>/g, ' ');
+    const hasPin = /\\b(?:pin|pins)\\b/i.test(text) ||
+      /winner.{0,80}(?:pin|pins)|(?:pin|pins).{0,80}winner/i.test(text);
+    return hasPrize || hasPin;
+  }
+
+  function hasPublishedBracket(event) {
+    if (!event || event.has_bracket !== true) return false;
+    if (event.published === false || event.bracket_published === false) return false;
+    const status = String(event.bracket_status || '').toLowerCase().replace(/[_ ]/g, '-');
+    return ['ready', 'in-progress', 'completed', 'published', 'live', 'finished'].includes(status);
+  }
+
+  function isEligibleTournament(event) {
+    return hasPrizeOrPin(event) && hasPublishedBracket(event);
+  }
+
+  function regionMatches(event) {
     const selected = matcherinoSelectedRegion || REGION;
     if (selected === 'ALL') return true;
     return String(event.region_code || 'ALL').toUpperCase() === selected;
@@ -404,9 +430,9 @@ function renderDetail(event) {
 function renderEvents(events) {
     const panel = $('matcherino-public-panel');
     if (!panel) return;
-    const visible = (events || []).filter(regionMatches);
+    const eligible = (events || []).filter(isEligibleTournament);\n    const visible = eligible.filter(regionMatches);
     const updated = window.__BSC_MATCHERINO_UPDATED || '';
-    const hasChina = Number(matcherinoRegionCounts.CN || 0) > 0 || (events || []).some(function (event) { return String(event.region_code || '').toUpperCase() === 'CN'; });
+    const hasChina = eligible.some(function (event) { return String(event.region_code || '').toUpperCase() === 'CN'; });
     const visibleRegionOrder = REGION_ORDER.filter(function (code) { return code !== 'CN' || hasChina; });
     const regionChoices = REGION === 'ALL' ? ['ALL'].concat(visibleRegionOrder) : [REGION];
     const tabs = regionChoices.map(function (code) {
@@ -435,7 +461,7 @@ function renderEvents(events) {
     }).join('') : '<div class="matcherino-public-empty">Nenhum torneio encontrado nesta região nesta leitura.</div>';
 
     panel.innerHTML = '<div class="matcherino-public-head"><div><h2>MATCHERINO · TORNEIOS</h2>' +
-      '<small>Busca pública de Brawl Stars · ' + esc(REGION) + '</small></div><small>' +
+      '<small>Somente torneios com prize pool ou PIN e bracket publicada · ' + visible.length + ' encontrados</small></div><small>' +
       (updated ? 'Atualizado: ' + esc(new Date(updated).toLocaleString('pt-BR')) : 'Catálogo armazenado') +
       '</small></div><div class="matcherino-region-tabs">' + tabs + '</div>' +
       '<div class="matcherino-public-grid">' + cards + '</div><div id="matcherino-public-detail"></div>';
@@ -453,7 +479,7 @@ function renderEvents(events) {
         if (!card || !panel.contains(card)) return;
         clickEvent.preventDefault();
         clickEvent.stopPropagation();
-        const event = (window.BSC_MATCHERINO_TOURNAMENTS || []).find(function (item) {
+        const event = (eligible || []).find(function (item) {
           return String(item.id) === String(card.dataset.eventId);
         });
         if (!event) return;
@@ -466,7 +492,7 @@ function renderEvents(events) {
           return;
         }
         host.innerHTML = '<div class="matcherino-public-empty">Carregando bracket e detalhes do torneio…</div>';
-        host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (typeof host.scrollIntoView === 'function') host.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
         function showFailure(error) {
           console.error('[MATCHERINO] Não foi possível abrir o torneio ' + event.id, error);
