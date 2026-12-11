@@ -31,6 +31,7 @@ CLOSED_RECENT_LIMIT = 100
 EVENT_PAGE_SIZE = 100
 SUMMARY_FILE = Path("/tmp/matcherino-region-summary.md")
 REGION_COUNTS_FILE = Path("api/matcherino_region_counts.json")
+TAGS_OUT = Path("api/matcherino_tournament_tags.json")
 TIMEOUT = 22
 REGIONS = ("SA", "EMEA", "NA", "EA", "CN")
 HEADERS = {
@@ -710,6 +711,23 @@ def main():
         "total_bans": len(bans),
         "bans": bans,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+    # Tags públicas de participantes para classificar partidas do Battlelog como Matcherino.
+    tournament_tags = set()
+    for tournament in result.values():
+        for entrant in tournament.get("entrants") or []:
+            for player in entrant.get("players") or []:
+                tag = str(player.get("player_tag") or "").strip().upper()
+                if tag:
+                    tournament_tags.add(tag if tag.startswith("#") else "#" + tag)
+    TAGS_OUT.parent.mkdir(parents=True, exist_ok=True)
+    TAGS_OUT.write_text(json.dumps({
+        "version": 1,
+        "updated_at": now_iso(),
+        "source": "Matcherino public bracket entrants",
+        "total_tags": len(tournament_tags),
+        "tags": sorted(tournament_tags),
+    }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
 
     REGION_COUNTS_FILE.parent.mkdir(parents=True, exist_ok=True)
     REGION_COUNTS_FILE.write_text(json.dumps({
