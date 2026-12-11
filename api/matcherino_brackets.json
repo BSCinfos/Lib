@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "updated_at": null,
+  "source": "Matcherino public tournament pages",
+  "schema": "tournament -> rounds -> matches -> games",
+  "coverage_note": "Only information returned during public tournament page loading is stored. Missing fields remain empty; account/authentication identifiers are excluded.",
+  "total_tournaments": 0,
+  "tournaments": []
+}
