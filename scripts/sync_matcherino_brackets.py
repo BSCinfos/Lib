@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -353,11 +354,6 @@ def fetch_discovered_events(session, catalog):
             discovered[str(event["id"])] = event
 
     # Mantém a leitura ativa prioritária; eventos fechados complementam o arquivo recente.
-    active_ids = set()
-    active_first, active_pages, _ = fetch_event_page(session, 0, ACTIVE_STATUSES, catalog, "startAt,desc")
-    active_total = active_first
-    for event in active_total:
-        active_ids.add(str(event["id"]))
     # A lista "active" já foi carregada acima; usa status para ordenar.
     events = list(discovered.values())
     events.sort(key=lambda item: (
@@ -381,7 +377,7 @@ def write_region_summary(counts, result, updated_count, errors, bans_count):
         "|---|---:|---:|---:|",
     ]
     for region in REGIONS:
-        stored = sum(1 for item in result.values() if region_code(item) == region and item.get("brackets"))
+        stored = sum(1 for item in result.values() if region_code(item, catalog) == region and item.get("brackets"))
         lines.append(f"| {region} | {cycle_active.get(region, 0)} | {cycle_closed.get(region, 0)} | {stored} |")
     lines.extend([
         f"| Outros/não identificados | {cycle_active.get('ALL', 0)} | {cycle_closed.get('ALL', 0)} | {sum(1 for item in result.values() if region_code(item) == 'ALL' and item.get('brackets'))} |",
@@ -502,7 +498,7 @@ def normalize_match(match, entrants, catalog):
     location_id = match.get("brawlStarsMatchLocationId")
     location = catalog["locations"].get(str(location_id), {}) if location_id not in (None, 0, "0") else {}
     mode_id = location.get("mode_id")
-    mode_name = location.get("mode_name") or (catalog["modes"].get(str(mode_id), {}) or {}).get("name", "")
+    mode_name = location.get("mode_name") or (catalog["modes"].get(str(mode_id), {}) or {}).get("name", "") or str(location.get("mode_id") or "")
 
     return {
         "id": match.get("id"),
@@ -592,7 +588,7 @@ def normalize_bracket(payload, event, bracket_id, catalog):
         "url": event.get("url") or f"{BASE}/tournaments/{event.get('id')}",
         "tier": event.get("tier") or "",
         "region": event.get("region") or "",
-        "region_code": region_code(event),
+        "region_code": region_code(event, catalog),
         "region_id": event.get("region_id"),
         "status": raw.get("status") or event.get("status") or "",
         "phase": raw.get("phase"),
@@ -737,7 +733,7 @@ def main():
             result[event_id] = {
                 **previous,
                 **event,
-                "region_code": region_code(event),
+                "region_code": region_code(event, catalog),
                 "brackets": brackets,
                 "rounds": primary.get("rounds") or [],
                 "matches": primary.get("matches") or [],
@@ -747,12 +743,12 @@ def main():
                 "updated_at": now_iso(),
             }
             updated.add(event_id)
-            print(f"[MATCHERINO_BRACKET] {event_id} | {region_code(event)} | R={counts['rounds']} | M={counts['played_matches']} | Scheduled={counts['scheduled_matches']} | Games={counts['reported_games']} | B={counts['bans']}")
+            print(f"[MATCHERINO_BRACKET] {event_id} | {region_code(event, catalog)} | R={counts['rounds']} | M={counts['played_matches']} | Scheduled={counts['scheduled_matches']} | Games={counts['reported_games']} | B={counts['bans']}")
 
     bans = []
     match_index = []
     for event_id, tournament in result.items():
-        code = region_code(tournament)
+        code = region_code(tournament, catalog)
         for bracket in tournament.get("brackets") or []:
             for match in bracket.get("matches") or []:
                 if match.get("is_bye") or not match.get("is_completed"):
@@ -794,10 +790,10 @@ def main():
                         })
 
     region_counts = {
-        region: sum(1 for tournament in result.values() if region_code(tournament) == region)
+        region: sum(1 for tournament in result.values() if region_code(tournament, catalog) == region)
         for region in REGIONS
     }
-    region_counts["ALL"] = sum(1 for tournament in result.values() if region_code(tournament) == "ALL")
+    region_counts["ALL"] = sum(1 for tournament in result.values() if region_code(tournament, catalog) == "ALL")
 
     DETAIL_DIR.mkdir(parents=True, exist_ok=True)
     index_tournaments = []
