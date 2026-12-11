@@ -1011,6 +1011,22 @@ def main():
                 for player in match.get("players") or []:
                     register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), None)
 
+    # Fallback direto do array de confrontos do detalhe consolidado. Algumas versões
+    # antigas guardam matches no nível do torneio em vez de dentro de brackets[].
+    for tournament_id, tournament in result.items():
+        for match in tournament.get("matches") or []:
+            for side_key in ("team_a", "team_b"):
+                side = match.get(side_key) or {}
+                for player in side.get("players") or []:
+                    register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), side)
+            for player in match.get("players") or []:
+                register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), None)
+            for game in match.get("games") or []:
+                properties = game.get("properties") if isinstance(game.get("properties"), dict) else {}
+                for game_team in properties.get("teams") or []:
+                    for player in game_team.get("players") or []:
+                        register_tournament_tag(tournament_id, tournament, player.get("tag"), None)
+
     tournament_tags = sorted(tournament_tag_entries)
     tag_entries = [entry for tag in tournament_tags for entry in tournament_tag_entries[tag]]
     TAGS_OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -1022,6 +1038,7 @@ def main():
         "tags": tournament_tags,
         "entries": tag_entries,
     }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    print(f"[MATCHERINO][TAGS] {len(tournament_tags)} tags públicas em {len(tag_entries)} vínculos de torneio.")
 
     REGION_COUNTS_FILE.parent.mkdir(parents=True, exist_ok=True)
     REGION_COUNTS_FILE.write_text(json.dumps({
