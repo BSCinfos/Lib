@@ -73,7 +73,7 @@
 
   async function fetchMatcherinoJson(path) {
     const url = new URL(matcherinoAssetUrl(path));
-    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261211-v5');
+    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261211-v6');
     const response = await fetch(url.href, {
       method: 'GET',
       cache: 'no-store',
@@ -164,7 +164,8 @@ function hasPrizeOrPin(event) {
   }
 
   function isEligibleTournament(event) {
-    return hasPrizeOrPin(event) && hasPublishedBracket(event);
+    // Prize pool e PIN são opcionais: basta possuir uma bracket publicada.
+    return hasPublishedBracket(event);
   }
 
   function regionMatches(event) {
@@ -462,7 +463,7 @@ function renderEvents(events) {
     }).join('') : '<div class="matcherino-public-empty">Nenhum torneio encontrado nesta região nesta leitura.</div>';
 
     panel.innerHTML = '<div class="matcherino-public-head"><div><h2>MATCHERINO · TORNEIOS</h2>' +
-      '<small>Somente torneios com prize pool ou PIN e bracket publicada · ' + visible.length + ' encontrados</small></div><small>' +
+      '<small>Somente torneios com bracket publicada · ' + visible.length + ' encontrados</small></div><small>' +
       (updated ? 'Atualizado: ' + esc(new Date(updated).toLocaleString('pt-BR')) : 'Catálogo armazenado') +
       '</small></div><div class="matcherino-region-tabs">' + tabs + '</div>' +
       '<div class="matcherino-public-grid">' + cards + '</div><div id="matcherino-public-detail"></div>';
