@@ -6,6 +6,8 @@
   let matcherinoCatalogs = { brawlers: [], modes: [], locations: [] };
   let matcherinoRegionCounts = {};
   let matcherinoDetailCache = new Map();
+  let matcherinoPlayerHistoryCache = new Map();
+  window.addEventListener('bscinfos:data-ready', function () { matcherinoPlayerHistoryCache.clear(); });
   const $ = id => document.getElementById(id);
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -134,17 +136,68 @@ function renderDetail(event) {
         return '<span class="matcherino-chip">' + esc(brawlerName(item)) + '</span>';
       }).join('') + '</div>';
     }
-    function listPlayers(values) {
+    function playerHistory(player, match) {
+      const rawTag = String(player && (player.player_tag || player.tag) || '').trim().toUpperCase();
+      const tag = rawTag.replace(/[^A-Z0-9]/g, '');
+      if (!tag) return null;
+      if (matcherinoPlayerHistoryCache.has(tag)) return matcherinoPlayerHistoryCache.get(tag);
+      const rows = Array.isArray(window.BSC_ALL_RAW_ROWS) ? window.BSC_ALL_RAW_ROWS : [];
+      const playerRows = rows.filter(function (row) {
+        const rowTag = String(row && (row.player_tag || row.tag) || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        return rowTag === tag;
+      });
+      const games = new Map();
+      const picks = new Map();
+      playerRows.forEach(function (row) {
+        const id = String(row.id_partida || row.battle_id || '');
+        if (id) {
+          const existing = games.get(id) || { wins: 0, row: row };
+          if (Number(row.win) === 1) existing.wins = 1;
+          if (!existing.row || String(row.data_adicao || '') > String(existing.row.data_adicao || '')) existing.row = row;
+          games.set(id, existing);
+        }
+        const pick = String(row.pick || '').trim();
+        if (pick) picks.set(pick, (picks.get(pick) || 0) + 1);
+      });
+      const total = games.size;
+      const wins = Array.from(games.values()).filter(function (game) { return game.wins === 1; }).length;
+      const favorite = Array.from(picks.entries()).sort(function (a, b) { return b[1] - a[1]; })[0] || null;
+      const battleId = String(match && match.brawl_stars_match_id || '');
+      const exact = battleId ? playerRows.filter(function (row) {
+        return String(row.id_partida || row.battle_id || '') === battleId;
+      }) : [];
+      const result = {
+        total: total,
+        wins: wins,
+        winRate: total ? (wins / total * 100) : 0,
+        favorite: favorite ? favorite[0] : '',
+        favoriteCount: favorite ? favorite[1] : 0,
+        exactMatch: exact.length > 0,
+        latest: Array.from(games.values()).map(function (game) { return game.row; })
+          .sort(function (a, b) { return String(b.data_adicao || '').localeCompare(String(a.data_adicao || '')); })[0] || null
+      };
+      matcherinoPlayerHistoryCache.set(tag, result);
+      return result;
+    }
+
+    function listPlayers(values, match) {
       const list = Array.isArray(values) ? values : [];
       if (!list.length) return '<span class="matcherino-muted">Jogadores não publicados</span>';
       return '<div class="matcherino-player-list">' + list.map(function (player) {
+        const stats = playerHistory(player, match);
+        const history = stats && stats.total
+          ? '<small class="matcherino-player-history">BSCinfos: ' + stats.total + ' partidas · ' +
+            stats.wins + ' vitórias · ' + stats.winRate.toFixed(1) + '% WR' +
+            (stats.favorite ? ' · Mais usado: ' + esc(stats.favorite) + ' (' + stats.favoriteCount + ')' : '') +
+            (stats.exactMatch ? ' · participou desta partida' : '') + '</small>'
+          : '<small class="matcherino-player-history matcherino-muted">Sem histórico associado no BSCinfos</small>';
         return '<div class="matcherino-player">' +
-          (player.avatar ? '<img src="' + esc(player.avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
-          '<b>' + esc(player.name || 'Jogador') + '</b><small>' +
+          (player.avatar ? '<img src="' + esc(player.avatar) + '" alt="" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\'">' : '') +
+          '<b>' + esc(player.name || (stats && stats.latest && stats.latest.player_name) || 'Jogador') + '</b><small>' +
           esc(player.player_tag || 'Tag não publicada') +
           (player.captain ? ' · Capitão' : '') +
           (player.character && player.character.name ? ' · ' + esc(player.character.name) : '') +
-          '</small></div>';
+          '</small>' + history + '</div>';
       }).join('') + '</div>';
     }
     function detailForMatch(match) {
@@ -175,8 +228,8 @@ function renderDetail(event) {
         '<section class="matcherino-match-section"><h5>Draft / picks</h5>' + pickText(picks.selected) +
         '<h5>Picks em tempo real</h5>' + pickText(picks.realtime) + '</section>' +
         '<section class="matcherino-match-section"><h5>Jogadores · ' + esc(a.name || 'Equipe A') +
-        '</h5>' + listPlayers(a.players) + '<h5>Jogadores · ' + esc(b.name || 'Equipe B') +
-        '</h5>' + listPlayers(b.players) + '</section>' +
+        '</h5>' + listPlayers(a.players, match) + '<h5>Jogadores · ' + esc(b.name || 'Equipe B') +
+        '</h5>' + listPlayers(b.players, match) + '</section>' +
         '<section class="matcherino-match-section"><h5>Partidas individuais</h5>' + reports + '</section></div>';
     }
 
