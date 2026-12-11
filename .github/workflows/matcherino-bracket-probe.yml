@@ -1,0 +1,33 @@
+name: Diagnóstico público de bracket Matcherino
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/matcherino-bracket-probe.yml'
+      - 'scripts/probe_matcherino_brackets.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar Playwright
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Inspecionar respostas públicas de bracket
+        run: python scripts/probe_matcherino_brackets.py
