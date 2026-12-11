@@ -63,9 +63,33 @@
     document.head.appendChild(style);
   }
 
+  function matcherinoAssetUrl(path) {
+    const script = Array.from(document.scripts).find(function (item) {
+      return /(?:^|\/)matcherino\.js(?:\?|$)/.test(item.src || '');
+    });
+    const base = script && script.src ? script.src : new URL('./', window.location.href).href;
+    return new URL(String(path || '').replace(/^\/+/, ''), base).href;
+  }
+
   async function fetchMatcherinoJson(path) {
-    const response = await fetch(path + '?v=' + (window.__BSC_MATCHERINO_CACHE_VERSION || '20261211-v3'), { cache: 'no-cache' });
-    if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+    const url = new URL(matcherinoAssetUrl(path));
+    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261211-v4');
+    const response = await fetch(url.href, {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!response.ok) {
+      const error = new Error('HTTP ' + response.status + ' ao ler ' + url.pathname);
+      error.status = response.status;
+      error.url = url.href;
+      throw error;
+    }
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.indexOf('json') === -1) {
+      throw new Error('A resposta de ' + url.pathname + ' não é JSON (Content-Type: ' + contentType + ').');
+    }
     return response.json();
   }
 
@@ -95,16 +119,22 @@
   }
 
   async function loadTournamentDetail(event) {
-    const id = String(event && event.id || '').replace(/[^0-9]/g, '');
-    if (!id) throw new Error('Identificador do torneio inválido.');
+    const id = String(event && event.id || '').trim();
+    if (!/^\d+$/.test(id)) throw new Error('Identificador do torneio inválido: ' + id);
     if (matcherinoDetailCache.has(id)) return matcherinoDetailCache.get(id);
 
-    const detailUrl = 'api/matcherino_bracket_details/' + id + '.json';
+    const detailUrl = event.detail_url || ('api/matcherino_bracket_details/' + id + '.json');
     const pending = fetchMatcherinoJson(detailUrl).then(function (detail) {
-      if (!detail || String(detail.id) !== id) throw new Error('O detalhe recebido não corresponde ao torneio selecionado.');
-      return Object.assign({}, event, detail);
+      if (!detail || (detail.id != null && String(detail.id) !== id)) {
+        throw new Error('O arquivo de detalhes não corresponde ao torneio ' + id + '.');
+      }
+      const merged = Object.assign({}, event, detail);
+      if (!Array.isArray(merged.brackets)) merged.brackets = [];
+      if (!Array.isArray(merged.matches)) merged.matches = [];
+      return merged;
     }).catch(function (error) {
       matcherinoDetailCache.delete(id);
+      console.error('[MATCHERINO] Falha ao abrir torneio', id, error);
       throw error;
     });
     matcherinoDetailCache.set(id, pending);
@@ -416,28 +446,46 @@ function renderEvents(events) {
         renderEvents(events);
       });
     });
-    panel.querySelectorAll('[data-event-id]').forEach(function (card) {
-      card.addEventListener('click', function () {
-        const event = visible.find(function (item) { return String(item.id) === card.dataset.eventId; });
+    if (panel.dataset.matcherinoOpenHandler !== '1') {
+      panel.dataset.matcherinoOpenHandler = '1';
+      panel.addEventListener('click', function (clickEvent) {
+        const card = clickEvent.target.closest('[data-event-id]');
+        if (!card || !panel.contains(card)) return;
+        clickEvent.preventDefault();
+        clickEvent.stopPropagation();
+        const event = (window.BSC_MATCHERINO_TOURNAMENTS || []).find(function (item) {
+          return String(item.id) === String(card.dataset.eventId);
+        });
         if (!event) return;
-        panel.querySelectorAll('.matcherino-public-card').forEach(function (item) { item.classList.toggle('active', item === card); });
+        panel.querySelectorAll('.matcherino-public-card').forEach(function (item) {
+          item.classList.toggle('active', item === card);
+        });
         const host = $('matcherino-public-detail');
-        if (host) host.innerHTML = '<div class="matcherino-public-empty">Carregando bracket e detalhes do torneio…</div>';
-        loadTournamentDetail(event).then(function (detail) {
-          renderDetail(detail);
-        }).catch(function (error) {
-          if (host) host.innerHTML = '<div class="matcherino-public-empty">Não foi possível carregar os detalhes deste torneio. ' +
-            esc(error && error.message || 'Erro de leitura.') + ' <button type="button" id="matcherino-detail-retry">Tentar novamente</button></div>';
+        if (!host) {
+          console.error('[MATCHERINO] Área de detalhes não foi criada.');
+          return;
+        }
+        host.innerHTML = '<div class="matcherino-public-empty">Carregando bracket e detalhes do torneio…</div>';
+        host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        function showFailure(error) {
+          console.error('[MATCHERINO] Não foi possível abrir o torneio ' + event.id, error);
+          host.innerHTML = '<div class="matcherino-public-empty"><b>Não foi possível abrir este torneio.</b><br>' +
+            esc(error && error.message || 'Erro de leitura.') +
+            '<br><button type="button" id="matcherino-detail-retry">Tentar novamente</button></div>';
           const retry = $('matcherino-detail-retry');
           if (retry) retry.addEventListener('click', function () {
             matcherinoDetailCache.delete(String(event.id));
-            loadTournamentDetail(event).then(renderDetail).catch(function (retryError) {
-              if (host) host.innerHTML = '<div class="matcherino-public-empty">' + esc(retryError.message || 'Falha ao tentar novamente.') + '</div>';
-            });
-          });
-        });
+            host.innerHTML = '<div class="matcherino-public-empty">Carregando novamente…</div>';
+            loadTournamentDetail(event).then(renderDetail).catch(showFailure);
+          }, { once: true });
+        }
+        loadTournamentDetail(event).then(function (detail) {
+          renderDetail(detail);
+          host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }).catch(showFailure);
       });
-    });
+    }
   }
 
 function install() {
