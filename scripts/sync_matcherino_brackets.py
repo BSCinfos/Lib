@@ -951,42 +951,77 @@ def main():
         "bans": bans,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
-    # Tags públicas de participantes, com a janela do torneio para classificar o Battlelog
-    # sem marcar scrims do mesmo jogador fora do período do evento.
+    # Tags públicas dos participantes. Os registros completos de jogador também
+    # aparecem nos confrontos e reports, mesmo quando entrant.players omite a tag.
     tournament_tag_entries = {}
-    for tournament_id, tournament in result.items():
+
+    def register_tournament_tag(tournament_id, tournament, tag_value, side=None):
+        tag = str(tag_value or "").strip().upper()
+        if not tag:
+            return
+        tag = tag if tag.startswith("#") else "#" + tag
         start_at = tournament.get("start_at") or tournament.get("date") or ""
         end_at = tournament.get("end_at") or tournament.get("finalized_at") or ""
+        side = side or {}
+        team = side.get("team") if isinstance(side.get("team"), dict) else {}
+        entry = {
+            "tag": tag,
+            "event_id": str(tournament_id),
+            "event_title": str(tournament.get("title") or ""),
+            "team_id": str(side.get("team_id") or side.get("entrant_id") or team.get("id") or ""),
+            "team_name": str(side.get("name") or team.get("name") or ""),
+            "region": region_code(tournament, catalog),
+            "start_at": start_at,
+            "end_at": end_at,
+            "status": str(tournament.get("status") or ""),
+        }
+        entries = tournament_tag_entries.setdefault(tag, [])
+        key = (entry["event_id"], entry["team_id"])
+        if not any((x.get("event_id"), x.get("team_id")) == key for x in entries):
+            entries.append(entry)
+
+    for tournament_id, tournament in result.items():
+        # Tags da lista de participantes/entrants.
         for entrant in tournament.get("entrants") or []:
             team = entrant.get("team") or {}
+            side = {
+                "team_id": entrant.get("team_id") or team.get("id"),
+                "name": entrant.get("name") or team.get("name"),
+                "team": team,
+            }
             for player in entrant.get("players") or []:
-                tag = str(player.get("player_tag") or "").strip().upper()
-                if not tag:
-                    continue
-                if not tag.startswith("#"):
-                    tag = "#" + tag
-                tournament_tag_entries.setdefault(tag, []).append({
-                    "tag": tag,
-                    "event_id": str(tournament_id),
-                    "event_title": str(tournament.get("title") or ""),
-                    "team_id": str(entrant.get("team_id") or team.get("id") or ""),
-                    "team_name": str(entrant.get("name") or team.get("name") or ""),
-                    "region": region_code(tournament, catalog),
-                    "start_at": start_at,
-                    "end_at": end_at,
-                    "status": str(tournament.get("status") or ""),
-                })
+                register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), side)
+
+        # Tags extraídas do roster individual de cada confronto.
+        for bracket in tournament.get("brackets") or []:
+            for match in bracket.get("matches") or []:
+                for side_key in ("team_a", "team_b"):
+                    side = match.get(side_key) or {}
+                    for player in side.get("players") or []:
+                        register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), side)
+
+                # Os relatórios de cada jogo guardam as tags reais do Battle Stars.
+                for game in match.get("games") or []:
+                    properties = game.get("properties") if isinstance(game.get("properties"), dict) else {}
+                    for game_team in properties.get("teams") or []:
+                        for player in game_team.get("players") or []:
+                            register_tournament_tag(tournament_id, tournament, player.get("tag"), None)
+
+                # Último fallback: nomes públicos de jogador anexados ao confronto.
+                for player in match.get("players") or []:
+                    register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), None)
+
     tournament_tags = sorted(tournament_tag_entries)
     tag_entries = [entry for tag in tournament_tags for entry in tournament_tag_entries[tag]]
     TAGS_OUT.parent.mkdir(parents=True, exist_ok=True)
     TAGS_OUT.write_text(json.dumps({
-        "version": 2,
+        "version": 3,
         "updated_at": now_iso(),
-        "source": "Matcherino public bracket entrants",
+        "source": "Matcherino public entrants, matches and game reports",
         "total_tags": len(tournament_tags),
         "tags": tournament_tags,
         "entries": tag_entries,
-    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
 
     REGION_COUNTS_FILE.parent.mkdir(parents=True, exist_ok=True)
     REGION_COUNTS_FILE.write_text(json.dumps({
