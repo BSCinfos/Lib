@@ -73,7 +73,7 @@
 
   async function fetchMatcherinoJson(path) {
     const url = new URL(matcherinoAssetUrl(path));
-    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261211-v4');
+    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261211-v5');
     const response = await fetch(url.href, {
       method: 'GET',
       cache: 'no-store',
@@ -430,14 +430,15 @@ function renderDetail(event) {
 function renderEvents(events) {
     const panel = $('matcherino-public-panel');
     if (!panel) return;
-    const eligible = (events || []).filter(isEligibleTournament);\n    const visible = eligible.filter(regionMatches);
+    const eligible = (events || []).filter(isEligibleTournament);
+    const visible = eligible.filter(regionMatches);
     const updated = window.__BSC_MATCHERINO_UPDATED || '';
     const hasChina = eligible.some(function (event) { return String(event.region_code || '').toUpperCase() === 'CN'; });
     const visibleRegionOrder = REGION_ORDER.filter(function (code) { return code !== 'CN' || hasChina; });
     const regionChoices = REGION === 'ALL' ? ['ALL'].concat(visibleRegionOrder) : [REGION];
     const tabs = regionChoices.map(function (code) {
-      const count = code === 'ALL' ? events.length :
-        (matcherinoRegionCounts[code] || visible.filter(function (event) { return event.region_code === code; }).length);
+      const count = code === 'ALL' ? eligible.length :
+        eligible.filter(function (event) { return String(event.region_code || '').toUpperCase() === code; }).length;
       return '<button type="button" class="matcherino-region-tab ' +
         (matcherinoSelectedRegion === code ? 'active' : '') + '" data-region="' + code + '">' +
         (code === 'ALL' ? 'TODAS' : code) + ' <small>' + count + '</small></button>';
