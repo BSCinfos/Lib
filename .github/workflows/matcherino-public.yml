@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/matcherino-public.yml'
       - 'matcherino_public.py'
+      - 'scripts/probe_matcherino_brackets.py'
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
@@ -40,6 +41,9 @@ jobs:
 
       - name: Importar páginas públicas Gold e Silver
         run: python matcherino_public.py
+
+      - name: Inspecionar estrutura JSON pública dos brackets
+        run: python scripts/probe_matcherino_brackets.py
 
       - name: Preparar catálogo gerado
         run: cp api/matcherino_public.json /tmp/matcherino_generated.json
