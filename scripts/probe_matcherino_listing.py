@@ -78,6 +78,15 @@ def main():
             try:page.wait_for_load_state("networkidle",timeout=4000)
             except Exception:pass
             print("[LISTING DONE] title="+page.title()+" responses="+str(len(seen)))
+            # Detalhe de torneio público também carrega o catálogo global de regiões.
+            try:
+                page.goto("https://matcherino.com/tournaments/217207",wait_until="domcontentloaded",timeout=60000)
+                page.wait_for_timeout(3500)
+                try:page.wait_for_load_state("networkidle",timeout=4000)
+                except Exception:pass
+                print("[DETAIL DONE] title="+page.title()+" responses="+str(len(seen)))
+            except Exception as exc:
+                print("[DETAIL WARN] "+str(exc)[:250])
         finally:browser.close()
 
 if __name__=="__main__":main()
