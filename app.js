@@ -1449,6 +1449,19 @@ function renderizarMeta() {
     (selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function' ? dadosBansFiltrados : dadosBansFiltrados.filter(row => classApi.classOf(row.brawler_banido) === selectedClass)).forEach(row => {
         let b = (row.brawler_banido || '').toUpperCase(), map = row.mapa || 'Unknown', mode = row.modo || 'Unknown';
         if (!b) return;
+        // Inclui partidas que só possuem registro de ban, sem pick associado.
+        if (row.id_partida && !mSet.has(row.id_partida)) {
+            mSet.add(row.id_partida);
+            tPU++;
+            if (!pMap[mode]) pMap[mode] = {};
+            pMap[mode][map] = (pMap[mode][map] || 0) + 1;
+            if (!tiposMapa[mode]) tiposMapa[mode] = {};
+            if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
+            const _tp = tiposMapa[mode][map];
+            if (String(row.id_partida).startsWith('mtcr_') || row.tipo === 'matcherino') _tp.matcherino++;
+            else if (row.tipo === 'tournament') _tp.torneio++;
+            else _tp.amistoso++;
+        }
         if (!bMap[mode]) bMap[mode] = {}; if (!bMap[mode][map]) bMap[mode][map] = {};
         bMap[mode][map][b] = (bMap[mode][map][b] || 0) + 1;
         if (!jBMap[mode]) jBMap[mode] = {}; if (!jBMap[mode][map]) jBMap[mode][map] = new Set();
@@ -1612,7 +1625,7 @@ function renderizarMeta() {
                         let prPct = totalPicksAllMaps > 0 ? ((s.picks/totalPicksAllMaps)*100).toFixed(1) : '0.0';
                         return `<tr>
                             <td style="text-align:left; font-weight:bold; color:var(--winrate-color)"><img src="brawlers/${formatImg(b)}.png" style="width:28px; vertical-align:middle; margin-right:10px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')">${b}</td>
-                            <td>${s.picks}</td><td style="color:var(--texto-secundario);">${prPct}%</td><td>${s.wins}</td><td class="winrate-cell">${((s.wins/s.picks)*100).toFixed(1)}%</td><td style="color:#b06aff; font-weight:bold;">${bc}</td><td style="color:#b06aff; font-weight:bold;">${brPct}%</td>
+                            <td>${s.picks}</td><td style="color:var(--texto-secundario);">${prPct}%</td><td>${s.wins}</td><td class="winrate-cell"> ${(s.picks ? (s.wins/s.picks*100) : 0).toFixed(1)}%</td><td style="color:#b06aff; font-weight:bold;">${bc}</td><td style="color:#b06aff; font-weight:bold;">${brPct}%</td>
                         </tr>`;
                     }).join('')}
                 </tbody>
