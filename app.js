@@ -1507,7 +1507,7 @@ function renderizarMeta() {
                             let brPct = tBM ? ((banGames / tJM) * 100).toFixed(1) : '0.0';
                             return `<tr>
                                 <td style="text-align:left; font-weight:bold; color:var(#898989); white-space:nowrap; padding:5px 8px;"><img src="brawlers/${formatImg(b)}.png" style="width:24px; vertical-align:middle; margin-right:5px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')">${b}</td>
-                                <td style="padding:5px 8px;">${s.picks}</td><td style="color: #00ffff; padding:5px 8px;">${(totalPicksTabela > 0 ? ((s.picks/totalPicksTabela)*100) : 0).toFixed(1)}%</td><td style="padding:5px 8px;">${s.wins}</td><td style="color: #00ff00; padding:5px 8px;">${((s.wins/s.picks)*100).toFixed(1)}%</td>
+                                <td style="padding:5px 8px;">${s.picks}</td><td style="color: #00ffff; padding:5px 8px;">${(totalPicksTabela > 0 ? ((s.picks/totalPicksTabela)*100) : 0).toFixed(1)}%</td><td style="padding:5px 8px;">${s.wins}</td><td style="color: #00ff00; padding:5px 8px;"> ${(s.picks ? (s.wins/s.picks*100) : 0).toFixed(1)}%</td>
                                 <td style="color:#898989; font-weight:bold; padding:5px 8px;">${bc}</td><td style="color:#ff0000; font-weight:bold; padding:5px 8px;">${brPct}%</td>
                             </tr>`;
                         }).join('')}
@@ -1570,11 +1570,25 @@ function renderizarMeta() {
                 atual.picks += st.picks;
                 atual.wins += st.wins;
             });
+            Object.keys((bMap[real] && bMap[real][mapa]) || {}).forEach(b => {
+                if (!somaModo[b]) somaModo[b] = {picks:0,wins:0};
+            });
         });
         const totalPicksTop3 = Object.values(somaModo).reduce((acc, x) => acc + x.picks, 0);
-        const resumoModo = Object.entries(somaModo).sort((a,b) => b[1].picks-a[1].picks).slice(0,20);
+        const totalMatchesTop3 = top3.reduce((acc, mapa) => acc + Number((pMap[real] || {})[mapa] || 0), 0);
+        const resumoModo = Object.entries(somaModo).sort((a,b) =>
+            b[1].picks-a[1].picks ||
+            top3.reduce((n,mapa) => n + Number((((bMap[real] || {})[mapa] || {})[b[0]]) || 0), 0) -
+            top3.reduce((n,mapa) => n + Number((((bMap[real] || {})[mapa] || {})[a[0]]) || 0), 0)
+        ).slice(0,20);
         const resumoModoHtml = resumoModo.length
-            ? `<section class="meta-mode-summary"><h3>GERAL DO MODO · SOMA DOS 3 MAPAS MAIS JOGADOS</h3><div class="meta-mode-summary-table"><table class="excel-table"><thead><tr><th>BRAWLER</th><th>P</th><th>PR%</th><th>W</th><th>WR%</th></tr></thead><tbody>${resumoModo.map(([b,st]) => `<tr><td><img src="brawlers/${formatImg(b)}.png" alt="" onerror="this.style.display='none'"> ${b}</td><td>${st.picks}</td><td>${(totalPicksTop3 ? st.picks/totalPicksTop3*100 : 0).toFixed(1)}%</td><td>${st.wins}</td><td>${(st.wins/st.picks*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div></section>`
+            ? `<section class="meta-mode-summary"><h3>GERAL DO MODO · SOMA DOS 3 MAPAS MAIS JOGADOS</h3><div class="meta-mode-summary-table"><table class="excel-table"><thead><tr><th>BRAWLER</th><th>P</th><th>PR%</th><th>W</th><th>WR%</th><th>B</th><th>BR%</th></tr></thead><tbody>${resumoModo.map(([b,st]) => {
+                const bansTop3 = top3.reduce((n,mapa) => n + Number((((bMap[real] || {})[mapa] || {})[b]) || 0), 0);
+                const banGamesTop3 = top3.reduce((n,mapa) => n + Number(((((jBByBrawlerMap[real] || {})[mapa] || {})[b] || new Set()).size) || 0), 0);
+                const banRateTop3 = totalMatchesTop3 ? (banGamesTop3 / totalMatchesTop3 * 100) : 0;
+                const winRateTop3 = st.picks ? (st.wins / st.picks * 100) : 0;
+                return `<tr><td><img src="brawlers/${formatImg(b)}.png" alt="" onerror="this.style.display='none'"> ${b}</td><td>${st.picks}</td><td>${(totalPicksTop3 ? st.picks/totalPicksTop3*100 : 0).toFixed(1)}%</td><td>${st.wins}</td><td>${winRateTop3.toFixed(1)}%</td><td>${bansTop3}</td><td>${banRateTop3.toFixed(1)}%</td></tr>`;
+            }).join('')}</tbody></table></div></section>`
             : '';
         html += `<div class="modo-card" onclick="toggleModoMeta('${cleanMode}')"><img src="element/modes/${cleanMode}.png" style="width:40px; margin-right:15px;" onerror="fallbackImagem(this,'element/modes/default.png')">${nome}</div><div id="modo-content-${cleanMode}" class="modo-section" style="display:none; padding:15px;"><div class="mapa-content" style="display:grid; grid-template-columns:repeat(3, minmax(300px, 1fr)); gap:15px; align-items:start;">${conteudoMapa}</div>${resumoModoHtml}</div>`;
     });
