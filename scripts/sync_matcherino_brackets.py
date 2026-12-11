@@ -34,8 +34,10 @@ REGION_COUNTS_FILE = Path("api/matcherino_region_counts.json")
 TIMEOUT = 22
 REGIONS = ("SA", "EMEA", "NA", "EA", "CN")
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; BSCinfosMatcherinoBracketSync/2.1)",
-    "Accept": "application/json",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Origin": BASE,
     "Referer": BASE + "/supercell?gameId=122",
 }
 PRIVATE_KEYS = {
@@ -146,7 +148,7 @@ def region_code(event, catalog=None):
 
 def request_json(session, path, params=None):
     last_error = None
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             response = session.get(API + path, params=params or {}, timeout=TIMEOUT)
             if response.status_code == 429 or response.status_code >= 500:
@@ -159,7 +161,7 @@ def request_json(session, path, params=None):
             return payload.get("body") if isinstance(payload, dict) and "body" in payload else payload
         except Exception as error:
             last_error = error
-            time.sleep(0.3 * (attempt + 1))
+            time.sleep(0.8 * (attempt + 1))
     raise RuntimeError(f"{path}: {last_error}")
 
 
@@ -336,7 +338,7 @@ def fetch_discovered_events(session, catalog):
 
     for category, status, sort, max_pages in (
         ("active", ACTIVE_STATUSES, "startAt,desc", 20),
-        ("closed_recent", "closed", "updatedAt,desc", 1),
+        ("closed_recent", "closed", "startAt,desc", 1),
     ):
         first, page_count, item_count = fetch_event_page(session, 0, status, catalog, sort)
         pages_to_read = min(max(1, page_count), max_pages)
@@ -408,6 +410,12 @@ def write_region_summary(counts, result, updated_count, errors, bans_count, cata
 def main():
     session = requests.Session()
     session.headers.update(HEADERS)
+    # A página pública inicial cria cookies de roteamento que o endpoint de eventos reutiliza.
+    try:
+        warm = session.get(BASE + "/supercell?gameId=122", timeout=TIMEOUT)
+        print(f"[MATCHERINO][SESSION] aquecimento público HTTP {warm.status_code}")
+    except Exception as warm_error:
+        print(f"[MATCHERINO][SESSION] aquecimento não obrigatório: {warm_error}")
 
     # Atualiza o catálogo oficial de servidores do próprio Matcherino.
     raw_catalogs = read_json(CATALOG_FILE, {})
@@ -424,17 +432,27 @@ def main():
         print(f"[MATCHERINO][REGIOES] Catálogo anterior preservado: {error}")
     catalog = catalogs()
 
-    # Busca eventos públicos de Brawl Stars em todas as regiões, sem filtrar Gold/Silver/Featured.
-    discovered, cycle_counts = fetch_discovered_events(session, catalog)
-    if not discovered:
-        raise RuntimeError("A busca pública do Matcherino não retornou eventos; os dados anteriores foram preservados.")
-
     metadata_payload = read_json(EVENTS_FILE, {"events": []})
     metadata = {
         str(item.get("id")): item
         for item in metadata_payload.get("events", [])
         if item.get("id") is not None
     }
+
+    # Busca eventos públicos de Brawl Stars em todas as regiões, sem filtrar Gold/Silver/Featured.
+    try:
+        discovered, cycle_counts = fetch_discovered_events(session, catalog)
+    except Exception as search_error:
+        # Uma falha HTTP temporária não apaga a base anterior nem impede atualização dos brackets já conhecidos.
+        print(f"[MATCHERINO][BUSCA][WARN] Catálogo anterior será usado nesta execução: {search_error}")
+        discovered = list(metadata.values())
+        cycle_counts = {
+            category: {"total": 0, "pages": 0, "fetched": 0,
+                       "regions": {region: 0 for region in REGIONS}, "ALL": 0}
+            for category in ("active", "closed_recent")
+        }
+    if not discovered:
+        raise RuntimeError("Matcherino não retornou eventos e o catálogo anterior está vazio; publicação cancelada.")
 
     index_payload = read_json(OUT, {"tournaments": []})
     existing = {}
