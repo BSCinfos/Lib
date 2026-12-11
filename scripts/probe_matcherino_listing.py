@@ -42,9 +42,30 @@ def main():
                 if key in seen:return
                 seen.add(key)
                 payload=response.json()
+                body = payload.get("body") if isinstance(payload,dict) else payload
+                extra = {}
+                if path.endswith("/events/search") and isinstance(body,dict):
+                    contents = body.get("contents") or []
+                    extra = {
+                        "page":body.get("query",{}).get("page"),
+                        "page_count":body.get("pageCount"),
+                        "item_count":body.get("itemCount"),
+                        "next":body.get("links",{}).get("next"),
+                        "event_samples":[{
+                            k:item.get(k) for k in (
+                                "id","title","gameId","gameRegionId","gameModeId",
+                                "startAt","endAt","status","rules","description",
+                                "totalGoldRewardPayout","totalBalance","heroImg",
+                                "thumbnailImg","bracketIds","bracketKind","bracketStatus",
+                                "bracketSize","bracketEntrants","regionRequired","meta"
+                            ) if k in item
+                        } for item in contents[:3] if isinstance(item,dict)]
+                    }
+                if path.endswith("/games/regions") and isinstance(body,list):
+                    extra = {"regions":[{k:item.get(k) for k in ("id","name","slug","code","gameId") if k in item} for item in body]}
                 print("[LISTING JSON] "+json.dumps({
-                    "path":path,"query_keys":list(key[1]),"status":response.status,
-                    "shape":shape(payload)
+                    "path":path,"query":{k:v for k,v in parse_qs(parsed.query).items() if k.lower() not in {"token","auth","authorization"}},
+                    "status":response.status,"shape":shape(payload),**extra
                 },ensure_ascii=False,separators=(",",":"))[:16000])
             except Exception:return
         page.on("response",response_handler)
