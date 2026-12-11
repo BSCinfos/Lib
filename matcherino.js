@@ -93,6 +93,7 @@
       if (!merged.some(function (event) { return String(event.id) === id; })) merged.push(bracket);
     });
     window.BSC_MATCHERINO_BANS = Array.isArray(bracketData.bans) ? bracketData.bans : [];
+    window.BSC_MATCHERINO_MATCHES = Array.isArray(bracketData.match_index) ? bracketData.match_index : [];
     window.BSC_MATCHERINO_TOURNAMENTS = merged;
     window.BSC_MATCHERINO_CATALOGS = matcherinoCatalogs;
     window.dispatchEvent(new CustomEvent('bscinfos:matcherino-brackets-ready', {
@@ -324,7 +325,7 @@ function install() {
     }
     if (typeSelect) {
       typeSelect.addEventListener('change', function () {
-        selectKind(this.value === 'matcherino' ? 'matcherino' : 'matches');
+        selectKind(this.value);
       });
     }
 
@@ -334,7 +335,7 @@ function install() {
     }).catch(error => {
       panel.innerHTML = '<div class="matcherino-public-empty">Não foi possível carregar o catálogo armazenado. ' + esc(error.message) + '</div>';
     });
-    selectKind(typeSelect && typeSelect.value === 'matcherino' ? 'matcherino' : 'matches');
+    selectKind(typeSelect ? typeSelect.value : 'todos');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
