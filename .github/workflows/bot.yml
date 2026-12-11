@@ -24,6 +24,9 @@ on:
       - 'proteger_dados.py'
       - 'times_privados.json'
       - 'scripts/bridge_times_privados.py'
+      - 'scripts/sync_matcherino_events.py'
+      - 'scripts/sync_matcherino_brackets.py'
+      - 'scripts/resumo_matcherino.py'
 
 # Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
 concurrency:
@@ -168,6 +171,18 @@ jobs:
         run: |
           echo "[AGENTE] Executando o Bot Minerador após validar o intervalo."
           python -u gerador.py --forcar
+
+      - name: Matcherino — buscar torneios em SA, EMEA, NA, EA e CN
+        if: steps.gate.outputs.run == 'true'
+        run: python scripts/sync_matcherino_events.py
+
+      - name: Matcherino — sincronizar brackets, confrontos, drafts e bans
+        if: steps.gate.outputs.run == 'true'
+        run: python scripts/sync_matcherino_brackets.py
+
+      - name: Matcherino — contagem de torneios por região
+        if: steps.gate.outputs.run == 'true'
+        run: python scripts/resumo_matcherino.py
 
       - name: Rodando Dados Privados
         if: steps.gate.outputs.run == 'true'
@@ -501,7 +516,7 @@ jobs:
           PY
 
             # Não use git add api/: outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json api/map_rankings.json map_rankings.json times_privados.enc
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json api/map_rankings.json map_rankings.json api/matcherino_public.json api/matcherino_catalogs.json api/matcherino_brackets.json times_privados.enc
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
