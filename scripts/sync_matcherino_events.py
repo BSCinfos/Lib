@@ -22,7 +22,7 @@ API = BASE + "/__api"
 GAME_ID = 122
 ORG_ID = 1180
 PAGE_SIZE = 100
-MAX_PAGES = 5
+MAX_PAGES = 20
 OUT_EVENTS = Path("api/matcherino_public.json")
 OUT_CATALOGS = Path("api/matcherino_catalogs.json")
 REGIONS = ("SA", "EMEA", "NA", "EA", "CN")
@@ -68,21 +68,42 @@ def request_json(session, path, params=None, timeout=25):
     return payload.get("body") if isinstance(payload, dict) and "body" in payload else payload
 
 
-def region_code(region_id, regions_by_id):
-    item = regions_by_id.get(str(region_id))
-    if not item:
-        return "CN" if "CN" in str(region_id).upper() else "ALL"
+def region_code(region_id, regions_by_id, event=None):
+    item = regions_by_id.get(str(region_id)) or {}
     name = str(item.get("name") or "").upper()
-    if name.startswith("SA/") or name == "SA":
+    event = event if isinstance(event, dict) else {}
+    meta = event.get("meta") if isinstance(event.get("meta"), dict) else {}
+    zone = str(meta.get("zone") or event.get("timezone") or "").replace("_", "/").upper()
+    country = str(event.get("country") or "").strip().upper()
+    title = str(event.get("title") or "").upper()
+    evidence = " ".join((name, country, zone, title))
+
+    if name.startswith("SA/") or name == "SA" or country in {"BRAZIL", "BRASIL", "ARGENTINA", "CHILE", "PERU", "COLOMBIA"}:
         return "SA"
-    if name.startswith("NA/") or name == "NA":
+    if name.startswith("NA/") or name == "NA" or country in {"UNITED STATES", "USA", "CANADA", "MEXICO"}:
         return "NA"
     if name.startswith(("EU/", "ME/")) or name in {"EU", "ME", "EMEA"}:
         return "EMEA"
     if name.startswith(("AP/", "EA/", "ASIA/")) or name in {"AP", "EA", "ASIA"}:
         return "EA"
-    if name.startswith(("CN/", "CHINA/")) or name in {"CN", "CHINA"}:
+    if name.startswith(("CN/", "CHINA/")) or name in {"CN", "CHINA"} or country in {"CHINA", "MAINLAND CHINA"}:
         return "CN"
+
+    # Alguns eventos não preenchem gameRegionId; usa apenas evidências explícitas
+    # de país/fuso horário. Não classifica um torneio global por suposição.
+    if any(token in evidence for token in ("SOUTH AMERICA", "AMERICA/SAO_PAULO", "AMERICA/ARGENTINA", "AMERICA/SANTIAGO", "AMERICA/LIMA")):
+        return "SA"
+    if any(token in evidence for token in ("EUROPE/", "EUROPE/", "AFRICA/", "ASIA/RIYADH", "ASIA/DUBAI", "ASIA/JERUSALEM")):
+        return "EMEA"
+    if any(token in evidence for token in ("AMERICA/NEW_YORK", "AMERICA/CHICAGO", "AMERICA/LOS_ANGELES", "AMERICA/DENVER", "AMERICA/DETROIT", "AMERICA/MEXICO")):
+        return "NA"
+    if any(token in evidence for token in ("ASIA/SHANGHAI", "ASIA/BEIJING", "ASIA/HONG_KONG")):
+        return "CN"
+    if "ASIA/" in evidence or "AUSTRALIA/" in evidence or "PACIFIC/" in evidence:
+        return "EA"
+    for code in ("SA", "EMEA", "NA", "EA", "CN"):
+        if re.search(r"(^|[^A-Z])" + code + r"([^A-Z]|$)", evidence):
+            return code
     return "ALL"
 
 
@@ -129,11 +150,12 @@ def fetch_events(session):
     found = {}
     page = 0
     total_pages = 1
+    statuses = {}
     while page < min(MAX_PAGES, total_pages):
+        # Sem filtro de status: inclui torneios próximos, em andamento e finalizados.
         payload = request_json(session, "/events/search", {
             "orgId": ORG_ID,
             "game": GAME_ID,
-            "status": "ready,in-progress",
             "type": "tournament",
             "sort": "startAt,desc",
             "page": page,
@@ -146,21 +168,26 @@ def fetch_events(session):
         for item in items:
             if not isinstance(item, dict) or str(item.get("gameId")) != str(GAME_ID):
                 continue
+            if item.get("isDeleted"):
+                continue
             event_id = item.get("id")
             if event_id is not None:
                 found[str(event_id)] = item
+                status = str(item.get("status") or "unknown").lower()
+                statuses[status] = statuses.get(status, 0) + 1
         print(f"[MATCHERINO SEARCH] page={page+1}/{min(MAX_PAGES,total_pages)} items={len(items)}")
         if not items:
             break
         page += 1
         time.sleep(0.12)
+    print("[MATCHERINO SEARCH STATUS] " + " | ".join(f"{key}={value}" for key, value in sorted(statuses.items())))
     return list(found.values()), total_pages
 
 
 def normalize_event(item, regions_by_id):
     region_id = item.get("gameRegionId")
-    code = region_code(region_id, regions_by_id)
-    region_name = (regions_by_id.get(str(region_id)) or {}).get("name") or "Região não identificada"
+    code = region_code(region_id, regions_by_id, item)
+    region_name = (regions_by_id.get(str(region_id)) or {}).get("name") or str(item.get("country") or item.get("timezone") or "Região não identificada")
     meta = item.get("meta") if isinstance(item.get("meta"), dict) else {}
     ids = item.get("bracketIds") if isinstance(item.get("bracketIds"), list) else []
     logo = item.get("heroImg") or item.get("thumbnailImg") or meta.get("backgroundImg") or ""
@@ -252,7 +279,7 @@ def main():
         "version": 3,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source": "Matcherino public events search API",
-        "search": {"org_id": ORG_ID, "game_id": GAME_ID, "statuses": ["ready", "in-progress"], "pages_read": min(MAX_PAGES, pages)},
+        "search": {"org_id": ORG_ID, "game_id": GAME_ID, "statuses": "all", "pages_read": min(MAX_PAGES, pages)},
         "region_counts": {key: counts[key] for key in (*REGIONS, "ALL")},
         "current_discovered": len(discovered),
         "total_events": len(merged),
