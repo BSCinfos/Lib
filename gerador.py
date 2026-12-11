@@ -1027,6 +1027,53 @@ def minerar_dados(forcar=False):
                     except Exception as e:
                         print(f"Erro Matcherino {t_id}: {e}")
 
+    # Participantes dos brackets públicos Matcherino: a tag só marca uma partida
+    # como Matcherino quando o battleTime cai dentro da janela daquele torneio.
+    matcherino_tag_periods = {}
+    try:
+        matcherino_tags_path = os.path.join("api", "matcherino_tournament_tags.json")
+        if os.path.exists(matcherino_tags_path):
+            with open(matcherino_tags_path, "r", encoding="utf-8") as arquivo_tags:
+                payload_tags = json.load(arquivo_tags)
+            for entry in payload_tags.get("entries", []):
+                tag = str(entry.get("tag") or "").strip().upper()
+                if not tag:
+                    continue
+                start_raw = str(entry.get("start_at") or "").strip()
+                end_raw = str(entry.get("end_at") or "").strip()
+                try:
+                    start_dt = datetime.fromisoformat(start_raw.replace("Z", "+00:00")) if start_raw else None
+                except Exception:
+                    start_dt = None
+                try:
+                    end_dt = datetime.fromisoformat(end_raw.replace("Z", "+00:00")) if end_raw else None
+                except Exception:
+                    end_dt = None
+                if start_dt and start_dt.tzinfo is None:
+                    start_dt = start_dt.replace(tzinfo=timezone.utc)
+                if end_dt and end_dt.tzinfo is None:
+                    end_dt = end_dt.replace(tzinfo=timezone.utc)
+                if start_dt:
+                    matcherino_tag_periods.setdefault(tag, []).append((start_dt, end_dt))
+            print(f"[MATCHERINO] {len(matcherino_tag_periods)} tags públicas com janela de torneio carregadas.")
+    except Exception as erro_tags:
+        print(f"[MATCHERINO][AVISO] Não foi possível carregar o índice de participantes: {erro_tags}")
+
+    def partida_pertence_matcherino(tags_partida, battle_time):
+        if not matcherino_tag_periods or not battle_time:
+            return False
+        try:
+            instante = datetime.strptime(str(battle_time), "%Y%m%dT%H%M%S.%fZ").replace(tzinfo=timezone.utc)
+        except Exception:
+            return False
+        for tag in tags_partida:
+            chave = str(tag or "").strip().upper()
+            for inicio, fim in matcherino_tag_periods.get(chave, []):
+                limite = fim or (inicio + timedelta(days=21))
+                if inicio <= instante <= limite:
+                    return True
+        return False
+
     tags_privados, times_privados = carregar_times_privados()
     if not os.path.exists(ARQUIVO_HISTORICO_PRIVADOS):
         pd.DataFrame(columns=COLUNAS_PICKS_PRIVADOS).to_csv(ARQUIVO_HISTORICO_PRIVADOS, index=False)
@@ -1168,7 +1215,10 @@ def minerar_dados(forcar=False):
                 nicks_list = [p.get('name', 'Unknown') for p in all_p]
                 brawlers_list = [nome_brawler(p.get('brawler', {})) for p in all_p]
 
-                is_matcherino = any(t in tags_torneio for t in tags_list)
+                is_matcherino = (
+                    any(str(t).strip().upper() in tags_torneio for t in tags_list)
+                    or partida_pertence_matcherino(tags_list, b_time)
+                )
                 tipo_raw = str(battle.get('type') or '').strip().lower()
                 bans_raw = battle.get('bannedBrawlers') or battle.get('bans') or []
 
@@ -1182,11 +1232,10 @@ def minerar_dados(forcar=False):
                     stats['items_tipo_nao_permitido'] += 1
                     continue
                 if tipo_raw == 'tournament':
-                    tipo_final = 'tournament'
+                    tipo_final = 'matcherino' if is_matcherino else 'tournament'
                 elif tipo_raw == 'friendly':
-                    # Friendly com registro Matcherino/bans é torneio;
-                    # os demais são partidas amistosas/scrims.
-                    tipo_final = 'tournament' if (is_matcherino or len(bans_raw) > 0) else 'scrim'
+                    # Só marca como Matcherino quando a tag e a data coincidem com o torneio.
+                    tipo_final = 'matcherino' if is_matcherino else ('tournament' if len(bans_raw) > 0 else 'scrim')
                 else:
                     stats['items_tipo_nao_permitido'] += 1
                     continue
