@@ -1,6 +1,10 @@
 (function () {
   'use strict';
   const REGION = String(window.REGIAO_ATUAL || 'ALL').toUpperCase();
+  const REGION_ORDER = ['SA','EMEA','NA','EA','CN'];
+  let matcherinoSelectedRegion = REGION === 'ALL' ? 'ALL' : REGION;
+  let matcherinoCatalogs = { brawlers: [], modes: [], locations: [] };
+  let matcherinoRegionCounts = {};
   const $ = id => document.getElementById(id);
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -11,6 +15,17 @@
     const text = clean(value).trim();
     return text && text.length <= 110 && text.split(/\s+/).length <= 14 ? text : fallback;
   };
+
+  function formatDateValue(value) {
+    if (!value) return 'Data não informada';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? clean(value) : date.toLocaleString('pt-BR');
+  }
+  function formatPrizeValue(value, label) {
+    if (label) return clean(label);
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number.toLocaleString('pt-BR') + ' Gold' : 'Não informado';
+  }
 
   function installStyles() {
     if ($('matcherino-public-styles')) return;
@@ -41,92 +56,247 @@
       .matcherino-detail-section ul{padding-left:17px;margin:0}
       .matcherino-detail-back{border:1px solid var(--borda-destaque,#555);border-radius:7px;padding:8px 11px;background:transparent;color:inherit;font-weight:800;cursor:pointer}
     `;
+    style.textContent += "\n      .matcherino-region-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}\n      .matcherino-region-tab{border:1px solid var(--borda-destaque,#3a4452);border-radius:7px;background:var(--bg-cards,#111b29);color:var(--texto,#fff);padding:6px 10px;font-size:10px;font-weight:800;cursor:pointer}\n      .matcherino-region-tab.active{border-color:#3289d6;background:#142d45}\n      .matcherino-event-card{min-width:0;border:1px solid var(--borda-destaque,#29384a);border-radius:10px;background:var(--bg-cards,#111b29);overflow:hidden}\n      .matcherino-public-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:11px;background:transparent;border:0;border-radius:0;text-align:left}\n      .matcherino-event-logo{width:40px;height:40px;object-fit:cover;border-radius:6px;background:#1a2c40}\n      .matcherino-event-copy{display:flex;flex-direction:column;gap:4px;min-width:0}\n      .matcherino-event-copy strong{font-size:12px;color:var(--texto,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n      .matcherino-event-copy small{font-size:9px;color:var(--texto-secundario,#8997aa)}\n      .matcherino-open-label{font-size:8px;color:#91bce9}\n      .matcherino-original-link{display:block;padding:0 12px 9px 63px;color:#70a8df;font-size:9px;text-decoration:none}\n      .matcherino-original-link:hover{text-decoration:underline}\n      .matcherino-detail-title{display:flex;align-items:center;gap:10px}\n      .matcherino-detail-title img{width:42px;height:42px;object-fit:cover;border-radius:7px}\n      .matcherino-detail-title a{color:#72a9e5;font-size:9px}\n      .matcherino-event-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;margin-top:12px}\n      .matcherino-event-overview>div{padding:8px;border:1px solid var(--borda-destaque,#344252);border-radius:6px}\n      .matcherino-event-overview small{display:block;color:var(--texto-secundario,#8997aa);font-size:8px}\n      .matcherino-event-overview b{display:block;margin-top:3px;font-size:10px}\n      .matcherino-bracket-heading{display:flex;justify-content:space-between;align-items:center;margin:14px 0 7px;color:var(--texto,#fff);font-size:11px}\n      .matcherino-round-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px}\n      .matcherino-round{padding:9px;border:1px solid var(--borda-destaque,#344252);border-radius:7px}\n      .matcherino-round h5,.matcherino-match-section h5{margin:0 0 7px;color:#92b9e4;font-size:9px}\n      .matcherino-match{display:block;width:100%;padding:7px;margin:5px 0;background:rgba(255,255,255,.03);border:1px solid transparent;border-radius:6px;color:var(--texto,#fff);text-align:left;cursor:pointer}\n      .matcherino-match.active,.matcherino-match:hover{border-color:#4387c0;background:rgba(43,115,176,.12)}\n      .matcherino-team-line{display:flex;justify-content:space-between;gap:6px;font-size:9px}\n      .matcherino-team-line.winner{color:#88d5ab;font-weight:900}\n      .matcherino-team-line b{font-variant-numeric:tabular-nums}\n      .matcherino-match small,.matcherino-muted{display:block;margin-top:4px;color:var(--texto-secundario,#929eae);font-size:8px}\n      .matcherino-match-detail{display:none;margin-top:10px;padding:12px;border:1px solid #365b7a;border-radius:8px}\n      .matcherino-match-detail.active{display:block}\n      .matcherino-match-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}\n      .matcherino-match-section{min-width:0;padding:9px;border:1px solid var(--borda-destaque,#344252);border-radius:6px}\n      .matcherino-match-section p,.matcherino-match-section li{font-size:9px;line-height:1.45}\n      .matcherino-match-section ul{padding-left:15px}\n      .matcherino-chip-list{display:flex;flex-wrap:wrap;gap:4px}\n      .matcherino-chip{display:inline-block;padding:4px 6px;border:1px solid #35495f;border-radius:5px;background:#101e2d;color:#dce7f3;font-size:8px}\n      .matcherino-pick-json{white-space:pre-wrap;word-break:break-word;color:var(--texto,#ddd);font-size:8px;max-height:160px;overflow:auto}\n      .matcherino-player-list{display:grid;gap:5px}\n      .matcherino-player{display:flex;flex-direction:column;padding:5px;border:1px solid var(--borda-destaque,#344252);border-radius:5px}\n      .matcherino-player strong{font-size:9px}.matcherino-player small{font-size:8px;color:var(--texto-secundario,#8997aa)}\n      @media(max-width:600px){.matcherino-public-card{grid-template-columns:36px minmax(0,1fr)}.matcherino-event-logo{width:34px;height:34px}.matcherino-open-label{grid-column:2;justify-self:start}}\n";
     document.head.appendChild(style);
   }
 
   async function loadEvents() {
-    const response = await fetch('api/matcherino_public.json?v=' + Date.now(), { cache: 'no-store' });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    return response.json();
+    const paths = [
+      'api/matcherino_public.json',
+      'api/matcherino_brackets.json',
+      'api/matcherino_catalogs.json'
+    ];
+    const results = await Promise.all(paths.map(async function (path) {
+      const response = await fetch(path + '?v=' + Date.now(), { cache: 'no-store' });
+      if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+      return response.json();
+    }));
+    const publicData = results[0] || {};
+    const bracketData = results[1] || {};
+    matcherinoCatalogs = results[2] || matcherinoCatalogs;
+    matcherinoRegionCounts = publicData.region_counts || {};
+    const bracketById = new Map((bracketData.tournaments || []).map(function (item) {
+      return [String(item.id), item];
+    }));
+    const merged = (publicData.events || []).map(function (event) {
+      const bracket = bracketById.get(String(event.id)) || {};
+      return Object.assign({}, bracket, event, {
+        brackets: bracket.brackets || [],
+        rounds: bracket.rounds || [],
+        matches: bracket.matches || [],
+        entrants: bracket.entrants || [],
+        standings: bracket.standings || [],
+        counts: bracket.counts || {}
+      });
+    });
+    bracketById.forEach(function (bracket, id) {
+      if (!merged.some(function (event) { return String(event.id) === id; })) merged.push(bracket);
+    });
+    window.BSC_MATCHERINO_BANS = Array.isArray(bracketData.bans) ? bracketData.bans : [];
+    window.BSC_MATCHERINO_TOURNAMENTS = merged;
+    window.BSC_MATCHERINO_CATALOGS = matcherinoCatalogs;
+    window.dispatchEvent(new CustomEvent('bscinfos:matcherino-brackets-ready', {
+      detail: { tournaments: merged.length, bans: window.BSC_MATCHERINO_BANS.length }
+    }));
+    return {
+      updated_at: publicData.updated_at || bracketData.updated_at || '',
+      region_counts: matcherinoRegionCounts,
+      current_discovered: publicData.current_discovered || merged.length,
+      events: merged
+    };
   }
 
-  function regionMatches(event) {
-    if (REGION === 'ALL') return true;
-    return String(event.region_code || '').toUpperCase() === REGION;
+function regionMatches(event) {
+    const selected = matcherinoSelectedRegion || REGION;
+    if (selected === 'ALL') return true;
+    return String(event.region_code || 'ALL').toUpperCase() === selected;
   }
 
-  function renderDetail(event) {
+function renderDetail(event) {
     const detail = $('matcherino-public-detail');
     if (!detail) return;
+    const brackets = Array.isArray(event.brackets) && event.brackets.length
+      ? event.brackets
+      : [{ bracket_id: 'principal', rounds: event.rounds || [], matches: event.matches || [] }];
+
+    function brawlerName(value) {
+      if (value && typeof value === 'object') return value.name || value.id || '';
+      const found = matcherinoCatalogs.brawlers.find(function (item) { return String(item.id) === String(value); });
+      return found ? found.name : String(value == null ? '' : value);
+    }
+    function listBans(values) {
+      const list = Array.isArray(values) ? values : [];
+      if (!list.length) return '<span class="matcherino-muted">Sem bans publicados</span>';
+      return '<div class="matcherino-chip-list">' + list.map(function (item) {
+        return '<span class="matcherino-chip">' + esc(brawlerName(item)) + '</span>';
+      }).join('') + '</div>';
+    }
+    function listPlayers(values) {
+      const list = Array.isArray(values) ? values : [];
+      if (!list.length) return '<span class="matcherino-muted">Jogadores não publicados</span>';
+      return '<div class="matcherino-player-list">' + list.map(function (player) {
+        return '<div class="matcherino-player"><b>' + esc(player.name || 'Jogador') + '</b><small>' +
+          esc(player.player_tag || 'Tag não publicada') + '</small></div>';
+      }).join('') + '</div>';
+    }
+    function detailForMatch(match) {
+      const a = match.team_a || {}, b = match.team_b || {};
+      const games = Array.isArray(match.games) ? match.games : [];
+      const picks = match.picks || {};
+      const pickText = function (value) {
+        if (!value || (typeof value === 'object' && !Object.keys(value).length)) return '<span class="matcherino-muted">Sem picks publicados</span>';
+        return '<pre class="matcherino-pick-json">' + esc(typeof value === 'string' ? value : JSON.stringify(value, null, 2)) + '</pre>';
+      };
+      const reports = games.length ? '<ul>' + games.map(function (game) {
+        return '<li>Jogo ' + esc(game.game_number || '?') + ': ' +
+          esc(game.score_a == null ? '—' : game.score_a) + ' × ' +
+          esc(game.score_b == null ? '—' : game.score_b) + '</li>';
+      }).join('') + '</ul>' : '<span class="matcherino-muted">Sem relatórios individuais publicados</span>';
+
+      return '<div class="matcherino-match-detail-grid">' +
+        '<section class="matcherino-match-section"><h5>Resultado</h5><p><b>' +
+        esc(a.name || 'Equipe A') + '</b> ' + esc(a.score == null ? '—' : a.score) +
+        ' × ' + esc(b.score == null ? '—' : b.score) + ' <b>' + esc(b.name || 'Equipe B') +
+        '</b></p><p>Vencedor: ' + esc(match.winner_name || 'Não definido') +
+        '</p><p>Status: ' + esc(match.status || 'Não informado') +
+        '</p><p>Modo/mapa: ' + esc(match.mode || 'Não informado') + ' / ' + esc(match.map || 'Não informado') +
+        '</p></section>' +
+        '<section class="matcherino-match-section"><h5>Bans · ' + esc(a.name || 'Equipe A') +
+        '</h5>' + listBans((match.bans || {}).team_a) + '<h5>Bans · ' + esc(b.name || 'Equipe B') +
+        '</h5>' + listBans((match.bans || {}).team_b) + '</section>' +
+        '<section class="matcherino-match-section"><h5>Draft / picks</h5>' + pickText(picks.selected) +
+        '<h5>Picks em tempo real</h5>' + pickText(picks.realtime) + '</section>' +
+        '<section class="matcherino-match-section"><h5>Jogadores · ' + esc(a.name || 'Equipe A') +
+        '</h5>' + listPlayers(a.players) + '<h5>Jogadores · ' + esc(b.name || 'Equipe B') +
+        '</h5>' + listPlayers(b.players) + '</section>' +
+        '<section class="matcherino-match-section"><h5>Partidas individuais</h5>' + reports + '</section></div>';
+    }
+
+    const roundBlocks = brackets.map(function (bracket, bracketIndex) {
+      const matches = bracket.matches || [];
+      const byRound = new Map();
+      matches.forEach(function (match) {
+        const number = String(match.round_number == null ? '—' : match.round_number);
+        if (!byRound.has(number)) byRound.set(number, []);
+        byRound.get(number).push(match);
+      });
+      const roundNumbers = (bracket.rounds || []).map(function (round) { return String(round.number); });
+      const keys = roundNumbers.length ? roundNumbers : Array.from(byRound.keys()).sort(function (a,b) { return Number(a)-Number(b); });
+      const cards = keys.map(function (roundNumber) {
+        const items = byRound.get(roundNumber) || [];
+        const matchCards = items.map(function (match) {
+          const a=match.team_a||{}, b=match.team_b||{}, winner=String(match.winner||'');
+          const winA=winner && winner===String(a.entrant_id||''), winB=winner && winner===String(b.entrant_id||'');
+          return '<button type="button" class="matcherino-match" data-match-id="' + esc(match.id) +
+            '" data-bracket-index="' + bracketIndex + '"><span class="matcherino-team-line ' +
+            (winA?'winner':'') + '">' + esc(a.name||'A definir') + '<b>' + esc(a.score==null?'—':a.score) +
+            '</b></span><span class="matcherino-team-line ' + (winB?'winner':'') + '">' +
+            esc(b.name||'A definir') + '<b>' + esc(b.score==null?'—':b.score) +
+            '</b></span><small>' + esc(match.status||'') + (match.is_bye?' · bye':'') + '</small></button>';
+        }).join('');
+        return '<section class="matcherino-round"><h5>Rodada ' + esc(roundNumber) +
+          '</h5>' + (matchCards || '<span class="matcherino-muted">Sem confrontos nesta rodada.</span>') + '</section>';
+      }).join('');
+      return '<div class="matcherino-bracket-heading"><b>' + esc(bracket.title || event.title || 'Bracket') +
+        '</b><small>' + esc(bracket.bracket_kind || event.bracket_kind || '') + '</small></div>' +
+        '<div class="matcherino-round-grid">' + cards + '</div>';
+    }).join('');
+
+    const logo = event.logo_url || event.thumbnail_url || event.background_url || 'element/matcherino.png';
+    const link = event.url || ('https://matcherino.com/tournaments/' + event.id);
     const fields = [
-      ['Resumo', event.description],
-      ['Formato e informações', [shortValue(event.format), shortValue(event.date), shortValue(event.region)].filter(Boolean).join('\n')],
-      ['Times', event.teams],
-      ['Jogadores / participantes', event.participants || event.players],
-      ['Partidas e resultados', event.matches],
-      ['Chaveamento', event.bracket],
-      ['Picks e bans', event.picks_bans],
-      ['Premiação', event.prize_pool],
-      ['Equipe organizadora', event.staff],
-      ['Regras', event.rules],
-      ['Inscrições', event.registration],
-      ['Check-in', event.check_in]
+      ['Região', (event.region_code || 'ALL') + ' · ' + (event.region || '')],
+      ['Data', formatDateValue(event.start_at || event.date)],
+      ['Prize pool', formatPrizeValue(event.prize_pool, event.prize_pool_label)],
+      ['Status', event.status || 'Não informado'],
+      ['Formato', event.format || event.bracket_kind || 'Não informado'],
+      ['Participantes', event.bracket_entrants || (event.counts || {}).entrants || '—']
     ];
-    const sections = fields.filter(([, value]) => hasValue(value));
-    detail.innerHTML = `
-      <div class="matcherino-detail">
-        <div class="matcherino-detail-top">
-          <div><span class="matcherino-public-pill">DADOS ARMAZENADOS NO BSCINFOS</span><h3>${esc(event.title || 'Torneio')}</h3>
-          <div class="matcherino-public-meta"><span>${esc(event.status || 'Status indisponível')}</span><span>·</span><span>${esc(event.region || 'Região não identificada')}</span></div></div>
-          <button type="button" class="matcherino-detail-back" id="matcherino-detail-back">VOLTAR À LISTA</button>
-        </div>
-        <div class="matcherino-detail-grid">
-          ${sections.map(([label, value]) => `
-            <section class="matcherino-detail-section"><h4>${esc(label)}</h4>
-              ${Array.isArray(value) ? '<ul>' + value.map(item => '<li>' + esc(typeof item === 'string' ? item : JSON.stringify(item)) + '</li>').join('') + '</ul>' : '<p>' + esc(clean(value)) + '</p>'}
-            </section>`).join('')}
-          ${sections.length ? '' : '<div class="matcherino-public-empty">Ainda não há detalhes públicos armazenados para este torneio.</div>'}
-        </div>
-      </div>`;
-    $('matcherino-detail-back').addEventListener('click', () => {
+    detail.innerHTML = '<div class="matcherino-detail"><div class="matcherino-detail-top">' +
+      '<div class="matcherino-detail-title"><img src="' + esc(logo) + '" alt="" onerror="this.onerror=null;this.src=\'element/matcherino.png\'">' +
+      '<div><span class="matcherino-public-pill">TORNEIO MATCHERINO</span><h3>' + esc(event.title || 'Torneio') +
+      '</h3><a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Abrir página original ↗</a></div></div>' +
+      '<button type="button" class="matcherino-detail-back" id="matcherino-detail-back">VOLTAR À LISTA</button></div>' +
+      '<div class="matcherino-event-overview">' + fields.map(function (item) {
+        return '<div><small>' + esc(item[0]) + '</small><b>' + esc(item[1]) + '</b></div>';
+      }).join('') + '</div>' +
+      (event.rules ? '<section class="matcherino-detail-section"><h4>Regras</h4><p>' + esc(clean(event.rules)) + '</p></section>' : '') +
+      (event.description ? '<section class="matcherino-detail-section"><h4>Sobre o torneio</h4><p>' + esc(clean(event.description)) + '</p></section>' : '') +
+      '<div class="matcherino-bracket-heading"><b>BRACKET E CONFRONTOS</b></div>' + roundBlocks +
+      '<div class="matcherino-match-detail" id="matcherino-selected-match"></div></div>';
+
+    detail.querySelectorAll('[data-match-id]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        const bracket = brackets[Number(button.dataset.bracketIndex)] || {};
+        const match = (bracket.matches || []).find(function (item) { return String(item.id) === String(button.dataset.matchId); });
+        const host = $('matcherino-selected-match');
+        if (!match || !host) return;
+        detail.querySelectorAll('.matcherino-match').forEach(function (item) { item.classList.toggle('active', item === button); });
+        host.innerHTML = detailForMatch(match);
+        host.classList.add('active');
+      });
+    });
+    $('matcherino-detail-back').addEventListener('click', function () {
       detail.innerHTML = '';
-      document.querySelectorAll('.matcherino-public-card').forEach(card => card.classList.remove('active'));
+      document.querySelectorAll('.matcherino-public-card').forEach(function (card) { card.classList.remove('active'); });
     });
   }
 
-  function renderEvents(events) {
+function renderEvents(events) {
     const panel = $('matcherino-public-panel');
     if (!panel) return;
-    const visible = events.filter(event => ["gold", "silver"].includes(String(event.tier || "").trim().toLowerCase())).filter(regionMatches);
+    const visible = (events || []).filter(regionMatches);
     const updated = window.__BSC_MATCHERINO_UPDATED || '';
-    panel.innerHTML = `
-      <div class="matcherino-public-head">
-        <div><h2>MATCHERINO · GOLD + SILVER EVENTS</h2><small>Consulta interna do catálogo · ${esc(REGION)}</small></div>
-        <small>${updated ? 'Dados atualizados: ' + esc(new Date(updated).toLocaleString('pt-BR')) : 'Catálogo armazenado'}</small>
-      </div>
-      <div class="matcherino-public-grid">
-        ${visible.length ? visible.map(event => `
-          <button type="button" class="matcherino-public-card" data-event-id="${esc(event.id)}">
-            <span class="matcherino-public-pill">MATCHERINO ${esc(String(event.tier).toUpperCase())}</span>
-            <h3>${esc(event.title || 'Torneio Matcherino')}</h3>
-            <div class="matcherino-public-meta"><span>${esc(shortValue(event.status, 'Status indisponível'))}</span><span>·</span><span>${esc(shortValue(event.region, 'Região não identificada'))}</span></div>
-            <div class="matcherino-public-meta"><span>${esc(shortValue(event.date, 'Data não identificada'))}</span>${shortValue(event.format) ? '<span>·</span><span>' + esc(shortValue(event.format)) + '</span>' : ''}</div>
-            <span class="matcherino-public-meta">VER DETALHES NO BSCINFOS →</span>
-          </button>`).join('') : '<div class="matcherino-public-empty">Nenhum torneio Gold ou Silver identificado nesta região.</div>'}
-      </div>
-      <div id="matcherino-public-detail"></div>
-    `;
-    panel.querySelectorAll('[data-event-id]').forEach(card => {
-      card.addEventListener('click', () => {
-        const event = visible.find(item => String(item.id) === card.dataset.eventId);
+    const regionChoices = REGION === 'ALL' ? ['ALL'].concat(REGION_ORDER) : [REGION];
+    const tabs = regionChoices.map(function (code) {
+      const count = code === 'ALL' ? (matcherinoRegionCounts.ALL || visible.length) :
+        (matcherinoRegionCounts[code] || visible.filter(function (event) { return event.region_code === code; }).length);
+      return '<button type="button" class="matcherino-region-tab ' +
+        (matcherinoSelectedRegion === code ? 'active' : '') + '" data-region="' + code + '">' +
+        (code === 'ALL' ? 'TODAS' : code) + ' <small>' + count + '</small></button>';
+    }).join('');
+
+    const cards = visible.length ? visible.map(function (event) {
+      const brackets = Array.isArray(event.brackets) ? event.brackets : [];
+      const matches = brackets.reduce(function (sum, bracket) { return sum + ((bracket.matches || []).length); }, 0) ||
+        ((event.matches || []).length);
+      const logo = event.logo_url || event.thumbnail_url || event.background_url || 'element/matcherino.png';
+      const link = event.url || ('https://matcherino.com/tournaments/' + event.id);
+      return '<article class="matcherino-event-card"><button type="button" class="matcherino-public-card" data-event-id="' +
+        esc(event.id) + '"><img class="matcherino-event-logo" src="' + esc(logo) +
+        '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/matcherino.png\'">' +
+        '<span class="matcherino-event-copy"><strong>' + esc(event.title || 'Torneio Matcherino') +
+        '</strong><small>' + esc(event.status || 'Status não informado') + ' · ' +
+        esc(event.region_code || 'ALL') + ' · ' + esc(formatDateValue(event.start_at || event.date)) +
+        '</small><small>' + (matches ? matches + ' confrontos armazenados' : 'Bracket não publicado') +
+        '</small></span><b class="matcherino-open-label">ABRIR</b></button>' +
+        '<a class="matcherino-original-link" href="' + esc(link) +
+        '" target="_blank" rel="noopener noreferrer">Página original do torneio ↗</a></article>';
+    }).join('') : '<div class="matcherino-public-empty">Nenhum torneio encontrado nesta região nesta leitura.</div>';
+
+    panel.innerHTML = '<div class="matcherino-public-head"><div><h2>MATCHERINO · TORNEIOS</h2>' +
+      '<small>Busca pública de Brawl Stars · ' + esc(REGION) + '</small></div><small>' +
+      (updated ? 'Atualizado: ' + esc(new Date(updated).toLocaleString('pt-BR')) : 'Catálogo armazenado') +
+      '</small></div><div class="matcherino-region-tabs">' + tabs + '</div>' +
+      '<div class="matcherino-public-grid">' + cards + '</div><div id="matcherino-public-detail"></div>';
+
+    panel.querySelectorAll('[data-region]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        matcherinoSelectedRegion = button.dataset.region;
+        renderEvents(events);
+      });
+    });
+    panel.querySelectorAll('[data-event-id]').forEach(function (card) {
+      card.addEventListener('click', function () {
+        const event = visible.find(function (item) { return String(item.id) === card.dataset.eventId; });
         if (!event) return;
-        panel.querySelectorAll('.matcherino-public-card').forEach(item => item.classList.toggle('active', item === card));
+        panel.querySelectorAll('.matcherino-public-card').forEach(function (item) { item.classList.toggle('active', item === card); });
         renderDetail(event);
       });
     });
   }
 
-  function install() {
+function install() {
     const screen = $('tela-scrims');
     const list = $('scrims-lista');
     const detail = $('scrims-detalhe');
@@ -147,8 +317,9 @@
     }
 
     function selectKind(kind) {
-      panel.style.display = kind === 'matcherino' ? 'block' : 'none';
-      list.style.display = kind === 'matcherino' ? 'none' : 'grid';
+      const showPanel = kind === 'matcherino' || kind === 'todos';
+      panel.style.display = showPanel ? 'block' : 'none';
+      list.style.display = kind === 'matcherino' ? 'none' : '';
       detail.style.display = kind === 'matcherino' ? 'none' : '';
     }
     if (typeSelect) {
