@@ -265,6 +265,20 @@ jobs:
           # Guardamos a saída desta leitura para poder reaplicá-la sobre a main
           # mais recente se outro bot/commit publicar dados enquanto esta execução roda.
           mkdir -p /tmp/bscinfos-bot
+
+          # Preserve os catálogos públicos Matcherino gerados antes do merge.
+          # O git reset abaixo parte da main remota e apagaria esses JSONs e
+          # os detalhes dos brackets se não forem guardados neste snapshot.
+          for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json; do
+            if [ -s "api/$arquivo" ]; then
+              cp "api/$arquivo" "/tmp/bscinfos-bot/$arquivo"
+            fi
+          done
+          if [ -d api/matcherino_bracket_details ]; then
+            mkdir -p /tmp/bscinfos-bot/matcherino_bracket_details
+            cp -a api/matcherino_bracket_details/. /tmp/bscinfos-bot/matcherino_bracket_details/
+          fi
+
           # O gerador pode não criar o CSV privado quando ainda não há partidas novas.
           # Garanta o arquivo com cabeçalho antes de salvar o snapshot da execução.
           if [ ! -f historico_bruto_privados.csv ]; then
@@ -284,6 +298,18 @@ jobs:
             # Em vez de rebasear .enc/JSON, parte sempre do estado remoto atual.
             git fetch origin main
             git reset --hard origin/main
+
+            # Reaplica os arquivos Matcherino deste ciclo sobre a main recém-baixada.
+            mkdir -p api
+            for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json; do
+              if [ -s "/tmp/bscinfos-bot/$arquivo" ]; then
+                cp "/tmp/bscinfos-bot/$arquivo" "api/$arquivo"
+              fi
+            done
+            if [ -d /tmp/bscinfos-bot/matcherino_bracket_details ]; then
+              mkdir -p api/matcherino_bracket_details
+              cp -a /tmp/bscinfos-bot/matcherino_bracket_details/. api/matcherino_bracket_details/
+            fi
 
             # Abre as versões mais recentes dos históricos que já estão no GitHub.
             python proteger_dados.py descriptografar
@@ -516,7 +542,7 @@ jobs:
           PY
 
             # Não use git add api/: outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json api/map_rankings.json map_rankings.json api/matcherino_public.json api/matcherino_catalogs.json api/matcherino_brackets.json times_privados.enc
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json api/map_rankings.json map_rankings.json api/matcherino_public.json api/matcherino_catalogs.json api/matcherino_brackets.json api/matcherino_bracket_details/ times_privados.enc
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
