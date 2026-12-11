@@ -5,6 +5,7 @@
   let matcherinoSelectedRegion = REGION === 'ALL' ? 'ALL' : REGION;
   let matcherinoCatalogs = { brawlers: [], modes: [], locations: [] };
   let matcherinoRegionCounts = {};
+  let matcherinoDetailCache = new Map();
   const $ = id => document.getElementById(id);
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -60,51 +61,52 @@
     document.head.appendChild(style);
   }
 
+  async function fetchMatcherinoJson(path) {
+    const response = await fetch(path + '?v=' + (window.__BSC_MATCHERINO_CACHE_VERSION || '20261211-v3'), { cache: 'no-cache' });
+    if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+    return response.json();
+  }
+
   async function loadEvents() {
-    const paths = [
-      'api/matcherino_public.json',
-      'api/matcherino_brackets.json',
-      'api/matcherino_catalogs.json'
-    ];
-    const results = await Promise.all(paths.map(async function (path) {
-      const response = await fetch(path + '?v=' + Date.now(), { cache: 'no-store' });
-      if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
-      return response.json();
-    }));
-    const publicData = results[0] || {};
-    const bracketData = results[1] || {};
-    matcherinoCatalogs = results[2] || matcherinoCatalogs;
-    matcherinoRegionCounts = publicData.region_counts || {};
-    const bracketById = new Map((bracketData.tournaments || []).map(function (item) {
-      return [String(item.id), item];
-    }));
-    const merged = (publicData.events || []).map(function (event) {
-      const bracket = bracketById.get(String(event.id)) || {};
-      return Object.assign({}, bracket, event, {
-        brackets: bracket.brackets || [],
-        rounds: bracket.rounds || [],
-        matches: bracket.matches || [],
-        entrants: bracket.entrants || [],
-        standings: bracket.standings || [],
-        counts: bracket.counts || {}
-      });
-    });
-    bracketById.forEach(function (bracket, id) {
-      if (!merged.some(function (event) { return String(event.id) === id; })) merged.push(bracket);
-    });
+    const results = await Promise.all([
+      fetchMatcherinoJson('api/matcherino_brackets.json'),
+      fetchMatcherinoJson('api/matcherino_catalogs.json')
+    ]);
+    const bracketData = results[0] || {};
+    matcherinoCatalogs = results[1] || matcherinoCatalogs;
+    matcherinoRegionCounts = bracketData.region_counts || {};
+
+    const events = Array.isArray(bracketData.tournaments) ? bracketData.tournaments : [];
     window.BSC_MATCHERINO_BANS = Array.isArray(bracketData.bans) ? bracketData.bans : [];
     window.BSC_MATCHERINO_MATCHES = Array.isArray(bracketData.match_index) ? bracketData.match_index : [];
-    window.BSC_MATCHERINO_TOURNAMENTS = merged;
+    window.BSC_MATCHERINO_TOURNAMENTS = events;
     window.BSC_MATCHERINO_CATALOGS = matcherinoCatalogs;
     window.dispatchEvent(new CustomEvent('bscinfos:matcherino-brackets-ready', {
-      detail: { tournaments: merged.length, bans: window.BSC_MATCHERINO_BANS.length }
+      detail: { tournaments: events.length, bans: window.BSC_MATCHERINO_BANS.length }
     }));
     return {
-      updated_at: publicData.updated_at || bracketData.updated_at || '',
+      updated_at: bracketData.updated_at || '',
       region_counts: matcherinoRegionCounts,
-      current_discovered: publicData.current_discovered || merged.length,
-      events: merged
+      current_discovered: Number(bracketData.total_tournaments || events.length),
+      events: events
     };
+  }
+
+  async function loadTournamentDetail(event) {
+    const id = String(event && event.id || '').replace(/[^0-9]/g, '');
+    if (!id) throw new Error('Identificador do torneio inválido.');
+    if (matcherinoDetailCache.has(id)) return matcherinoDetailCache.get(id);
+
+    const detailUrl = 'api/matcherino_bracket_details/' + id + '.json';
+    const pending = fetchMatcherinoJson(detailUrl).then(function (detail) {
+      if (!detail || String(detail.id) !== id) throw new Error('O detalhe recebido não corresponde ao torneio selecionado.');
+      return Object.assign({}, event, detail);
+    }).catch(function (error) {
+      matcherinoDetailCache.delete(id);
+      throw error;
+    });
+    matcherinoDetailCache.set(id, pending);
+    return pending;
   }
 
 function regionMatches(event) {
@@ -136,8 +138,13 @@ function renderDetail(event) {
       const list = Array.isArray(values) ? values : [];
       if (!list.length) return '<span class="matcherino-muted">Jogadores não publicados</span>';
       return '<div class="matcherino-player-list">' + list.map(function (player) {
-        return '<div class="matcherino-player"><b>' + esc(player.name || 'Jogador') + '</b><small>' +
-          esc(player.player_tag || 'Tag não publicada') + '</small></div>';
+        return '<div class="matcherino-player">' +
+          (player.avatar ? '<img src="' + esc(player.avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+          '<b>' + esc(player.name || 'Jogador') + '</b><small>' +
+          esc(player.player_tag || 'Tag não publicada') +
+          (player.captain ? ' · Capitão' : '') +
+          (player.character && player.character.name ? ' · ' + esc(player.character.name) : '') +
+          '</small></div>';
       }).join('') + '</div>';
     }
     function detailForMatch(match) {
@@ -248,9 +255,11 @@ function renderEvents(events) {
     if (!panel) return;
     const visible = (events || []).filter(regionMatches);
     const updated = window.__BSC_MATCHERINO_UPDATED || '';
-    const regionChoices = REGION === 'ALL' ? ['ALL'].concat(REGION_ORDER) : [REGION];
+    const hasChina = Number(matcherinoRegionCounts.CN || 0) > 0 || (events || []).some(function (event) { return String(event.region_code || '').toUpperCase() === 'CN'; });
+    const visibleRegionOrder = REGION_ORDER.filter(function (code) { return code !== 'CN' || hasChina; });
+    const regionChoices = REGION === 'ALL' ? ['ALL'].concat(visibleRegionOrder) : [REGION];
     const tabs = regionChoices.map(function (code) {
-      const count = code === 'ALL' ? (matcherinoRegionCounts.ALL || visible.length) :
+      const count = code === 'ALL' ? events.length :
         (matcherinoRegionCounts[code] || visible.filter(function (event) { return event.region_code === code; }).length);
       return '<button type="button" class="matcherino-region-tab ' +
         (matcherinoSelectedRegion === code ? 'active' : '') + '" data-region="' + code + '">' +
@@ -258,9 +267,8 @@ function renderEvents(events) {
     }).join('');
 
     const cards = visible.length ? visible.map(function (event) {
-      const brackets = Array.isArray(event.brackets) ? event.brackets : [];
-      const matches = brackets.reduce(function (sum, bracket) { return sum + ((bracket.matches || []).length); }, 0) ||
-        ((event.matches || []).length);
+      const counts = event.counts || {};
+      const matches = Number(counts.played_matches || counts.completed_matches || 0);
       const logo = event.logo_url || event.thumbnail_url || event.background_url || 'element/matcherino.png';
       const link = event.url || ('https://matcherino.com/tournaments/' + event.id);
       return '<article class="matcherino-event-card"><button type="button" class="matcherino-public-card" data-event-id="' +
@@ -292,7 +300,21 @@ function renderEvents(events) {
         const event = visible.find(function (item) { return String(item.id) === card.dataset.eventId; });
         if (!event) return;
         panel.querySelectorAll('.matcherino-public-card').forEach(function (item) { item.classList.toggle('active', item === card); });
-        renderDetail(event);
+        const host = $('matcherino-public-detail');
+        if (host) host.innerHTML = '<div class="matcherino-public-empty">Carregando bracket e detalhes do torneio…</div>';
+        loadTournamentDetail(event).then(function (detail) {
+          renderDetail(detail);
+        }).catch(function (error) {
+          if (host) host.innerHTML = '<div class="matcherino-public-empty">Não foi possível carregar os detalhes deste torneio. ' +
+            esc(error && error.message || 'Erro de leitura.') + ' <button type="button" id="matcherino-detail-retry">Tentar novamente</button></div>';
+          const retry = $('matcherino-detail-retry');
+          if (retry) retry.addEventListener('click', function () {
+            matcherinoDetailCache.delete(String(event.id));
+            loadTournamentDetail(event).then(renderDetail).catch(function (retryError) {
+              if (host) host.innerHTML = '<div class="matcherino-public-empty">' + esc(retryError.message || 'Falha ao tentar novamente.') + '</div>';
+            });
+          });
+        });
       });
     });
   }
