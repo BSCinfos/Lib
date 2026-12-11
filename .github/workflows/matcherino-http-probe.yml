@@ -1,0 +1,23 @@
+name: Diagnóstico HTTP Matcherino
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/matcherino-http-probe.yml','scripts/probe_matcherino_direct_api.py']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar requests
+        run: python -m pip install requests
+      - name: Testar endpoints públicos sem navegador
+        run: python scripts/probe_matcherino_direct_api.py
