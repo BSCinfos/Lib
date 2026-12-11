@@ -55,6 +55,7 @@ jobs:
           cp api/matcherino_bracket_bans.json /tmp/matcherino-generated/
           cp api/matcherino_region_counts.json /tmp/matcherino-generated/
           cp api/matcherino_catalogs.json /tmp/matcherino-generated/
+          cp api/matcherino_tournament_tags.json /tmp/matcherino-generated/
           mkdir -p /tmp/matcherino-generated/matcherino_bracket_details
           if [ -d api/matcherino_bracket_details ]; then
             cp -a api/matcherino_bracket_details/. /tmp/matcherino-generated/matcherino_bracket_details/
@@ -166,6 +167,22 @@ jobs:
           }
           write(root / "matcherino_brackets.json", index)
 
+          # Tags públicas com janelas de torneio: usadas pelo gerador para classificar Battlelogs.
+          old_tags = read(root / "matcherino_tournament_tags.json", {"tags": [], "entries": []})
+          new_tags = read(generated / "matcherino_tournament_tags.json", {"tags": [], "entries": []})
+          entries_by_key = {}
+          for entry in old_tags.get("entries", []) + new_tags.get("entries", []):
+              key = str(entry.get("tag") or "") + "|" + str(entry.get("event_id") or "")
+              if key.strip("|"):
+                  entries_by_key[key] = entry
+          tag_values = sorted(set(old_tags.get("tags", [])) | set(new_tags.get("tags", [])))
+          write(root / "matcherino_tournament_tags.json", {
+              **old_tags, **new_tags,
+              "total_tags": len(tag_values),
+              "tags": tag_values,
+              "entries": list(entries_by_key.values()),
+          })
+
           # Arquivo de bans independente, consumido pela META.
           old_bans = read(root / "matcherino_bracket_bans.json", {"bans": []})
           new_bans = read(generated / "matcherino_bracket_bans.json", {"bans": []})
@@ -180,7 +197,7 @@ jobs:
                 str(len(match_index)) + " partidas concluídas | " + str(len(merged_bans)) + " bans.")
           PY
 
-            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_bracket_details
+            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
               exit 0
