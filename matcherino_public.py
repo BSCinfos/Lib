@@ -8,7 +8,7 @@ import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -263,69 +263,9 @@ def normalize_region(value):
     return "ALL"
 
 
-def json_shape(value):
-    """Resumo estrutural sem gravar payloads, cookies, tokens ou dados de conta."""
-    if isinstance(value, dict):
-        out = {"type": "object", "keys": sorted(str(k)[:80] for k in value.keys())[:80]}
-        for key in ("matches", "rounds", "bracket", "participants", "teams", "games", "results"):
-            child = value.get(key)
-            if isinstance(child, list):
-                out[key + "_count"] = len(child)
-                if child and isinstance(child[0], dict):
-                    out[key + "_item_keys"] = sorted(str(k)[:80] for k in child[0].keys())[:60]
-            elif isinstance(child, dict):
-                out[key + "_keys"] = sorted(str(k)[:80] for k in child.keys())[:60]
-        return out
-    if isinstance(value, list):
-        out = {"type": "array", "count": len(value)}
-        if value and isinstance(value[0], dict):
-            out["item_keys"] = sorted(str(k)[:80] for k in value[0].keys())[:60]
-        return out
-    return {"type": type(value).__name__}
-
-
 def import_event(card, session, browser):
     url = f"{BASE}/tournaments/{card['id']}"
     html_sources, text_sources, json_sources = [], [], []
-    public_json_responses = []
-    seen_public_json = set()
-
-    def capture_public_json(response):
-        # Observa somente respostas GET JSON servidas pelo próprio domínio público
-        # do Matcherino. Não usa cookies/sessões, não chama endpoints por conta própria
-        # e não persiste o corpo das respostas.
-        try:
-            parsed = urlparse(response.url)
-            host = (parsed.hostname or "").lower()
-            if host != "matcherino.com" and not host.endswith(".matcherino.com"):
-                return
-            if response.request.method.upper() != "GET":
-                return
-            content_type = (response.headers.get("content-type") or "").lower()
-            if "json" not in content_type:
-                return
-            path = parsed.path or "/"
-            key = (path, response.status)
-            if key in seen_public_json or len(public_json_responses) >= 40:
-                return
-            seen_public_json.add(key)
-            payload = response.json()
-            shape = json_shape(payload)
-            public_json_responses.append({
-                "path": path[:220],
-                "status": int(response.status),
-                "shape": shape,
-            })
-            print(
-                "[MATCHERINO PUBLIC JSON] "
-                + str(card["id"]) + " "
-                + str(response.status) + " "
-                + path[:180] + " "
-                + json.dumps(shape, ensure_ascii=False, separators=(",", ":"))[:900]
-            )
-        except Exception:
-            # Resposta binária, vazia ou já descartada: ignora sem interromper o importador.
-            return
     # Método 1: resposta HTTP sem execução de JavaScript.
     try:
         response = session.get(url, headers=HEADERS, timeout=TIMEOUT)
@@ -336,7 +276,6 @@ def import_event(card, session, browser):
 
     # Método 2: navegador executando JavaScript e aguardando conteúdo dinâmico.
     page = browser.new_page(user_agent=HEADERS["User-Agent"], locale="en-US")
-    page.on("response", capture_public_json)
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
         page.wait_for_timeout(2500)
@@ -384,12 +323,6 @@ def import_event(card, session, browser):
     structured = json_field_values(json_sources)
     sections = merge_candidates(*text_sections, *dom_sections, structured)
     title = choose(titles, 300) or card.get("title", "")
-    if public_json_responses:
-        print(
-            f"[MATCHERINO JSON SUMMARY] {card['id']}: "
-            f"{len(public_json_responses)} resposta(s) JSON pública(s) observada(s)."
-        )
-
     # Tier só pode vir da listagem/cartão do próprio torneio. Procurar "Gold"
     # no corpo inteiro gera falsos positivos por nomes de mapas, regras ou outros eventos.
     evidence = " ".join([card.get("tier", ""), card.get("card_text", "")]).lower()
