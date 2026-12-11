@@ -103,21 +103,38 @@ def main():
                 },ensure_ascii=False)[:26000])
             except Exception as error:
                 print("[UNFILTERED SEARCH ERROR] "+str(error)[:500])
-            # Descoberta do catálogo regional, apenas por GET público e sem credenciais.
-            for endpoint in (
-                "/__api/games/122/regions",
-                "/__api/game-regions?gameId=122",
-                "/__api/games/regions?gameId=122",
-                "/__api/regions?gameId=122",
-                "/__api/games/122",
-                "/__api/game-regions/122"
+            # Compara busca ativa global e a listagem Supercell (ambas públicas).
+            for name, query in (
+                ("active_global", "game=122&page=0&pageSize=100&sort=startAt%2Cdesc&type=tournament&status=ready%2Cin-progress"),
+                ("active_supercell", "game=122&orgId=1180&page=0&pageSize=100&sort=startAt%2Cdesc&type=tournament&status=ready%2Cin-progress"),
+                ("live_global", "game=122&page=0&pageSize=100&sort=startAt%2Cdesc&type=tournament&status=in-progress"),
+                ("closed_global", "game=122&page=0&pageSize=100&sort=startAt%2Cdesc&type=tournament&status=closed")
             ):
                 try:
-                    response = page.request.get("https://matcherino.com"+endpoint,timeout=12000)
-                    if response.status==200 and "json" in response.headers.get("content-type",""):
-                        data=response.json()
-                        print("[REGION CATALOG] "+json.dumps({"endpoint":endpoint,"payload":data},ensure_ascii=False)[:10000])
-                except Exception: pass
+                    response = page.request.get("https://matcherino.com/__api/events/search?"+query, timeout=30000)
+                    payload = response.json()
+                    body = payload.get("body",{}) if isinstance(payload,dict) else {}
+                    contents = body.get("contents",[]) if isinstance(body,dict) else []
+                    region_counts = {}
+                    for item in contents:
+                        rid = str(item.get("gameRegionId") or "null")
+                        region_counts[rid] = region_counts.get(rid,0)+1
+                    print("[SEARCH VARIANT] "+json.dumps({
+                        "name":name,"status":response.status,
+                        "itemCount":body.get("itemCount") if isinstance(body,dict) else None,
+                        "pageCount":body.get("pageCount") if isinstance(body,dict) else None,
+                        "count":len(contents),"regionCounts":region_counts,
+                        "samples":[{k:item.get(k) for k in ("id","title","gameRegionId","startAt","status","country","region","totalGoldRewardPayout","totalBalance","bracketIds","heroImg","thumbnailImg","rules","description","meta")} for item in contents[:5]]
+                    },ensure_ascii=False)[:20000])
+                except Exception as error:
+                    print("[SEARCH VARIANT ERROR] "+name+" "+str(error)[:400])
+            # Região Matcherino -> macro-região BSCinfos. Não há CN no catálogo no momento.
+            try:
+                response = page.request.get("https://matcherino.com/__api/games/regions?gameId=122",timeout=12000)
+                data=response.json()
+                print("[REGION CATALOG] "+json.dumps(data,ensure_ascii=False)[:14000])
+            except Exception as error:
+                print("[REGION CATALOG ERROR] "+str(error)[:500])
             print("[LISTING DONE] title="+page.title()+" responses="+str(len(seen)))
             # Detalhe de torneio público também carrega o catálogo global de regiões.
             try:
