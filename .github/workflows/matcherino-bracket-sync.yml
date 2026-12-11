@@ -1,7 +1,15 @@
-name: Sincronizador de brackets Matcherino
+name: Sincronizador regional de torneios Matcherino
 
 on:
+  schedule:
+    - cron: '*/15 * * * *'
+      timezone: 'America/Sao_Paulo'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/matcherino-bracket-sync.yml'
+      - 'scripts/sync_matcherino_brackets.py'
 
 permissions:
   contents: write
@@ -13,7 +21,9 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      TZ: 'America/Sao_Paulo'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,17 +36,31 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Instalar Playwright
-        run: |
-          python -m pip install playwright
-          python -m playwright install --with-deps chromium
+      - name: Instalar dependências
+        run: python -m pip install --upgrade pip requests
 
-      - name: Capturar brackets públicos do Matcherino
+      - name: Validar e sincronizar eventos, brackets e bans
         run: |
-          python scripts/sync_matcherino_brackets.py
-          cp api/matcherino_brackets.json /tmp/matcherino_brackets_generated.json
+          set -euo pipefail
+          python -m py_compile scripts/sync_matcherino_brackets.py
+          python -u scripts/sync_matcherino_brackets.py
 
-      - name: Mesclar e publicar API
+      - name: Guardar arquivos gerados para publicação
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/matcherino-generated
+          cp api/matcherino_brackets.json /tmp/matcherino-generated/
+          cp api/matcherino_public.json /tmp/matcherino-generated/
+          cp api/matcherino_bracket_bans.json /tmp/matcherino-generated/
+          cp api/matcherino_region_counts.json /tmp/matcherino-generated/
+          cp api/matcherino_catalogs.json /tmp/matcherino-generated/
+          mkdir -p /tmp/matcherino-generated/matcherino_bracket_details
+          if [ -d api/matcherino_bracket_details ]; then
+            cp -a api/matcherino_bracket_details/. /tmp/matcherino-generated/matcherino_bracket_details/
+          fi
+
+      - name: Mesclar e publicar catálogo, detalhes e bans sem sobrescrever atualizações
         shell: bash
         run: |
           set -euo pipefail
@@ -44,64 +68,131 @@ jobs:
           git config user.email 'github-actions[bot]@users.noreply.github.com'
 
           for attempt in 1 2 3 4 5; do
+            echo "Tentativa de publicação $attempt/5"
             git fetch origin main
             git reset --hard origin/main
+
+            cp /tmp/matcherino-generated/matcherino_catalogs.json api/matcherino_catalogs.json
+            cp /tmp/matcherino-generated/matcherino_region_counts.json api/matcherino_region_counts.json
+            mkdir -p api/matcherino_bracket_details
+            cp -a /tmp/matcherino-generated/matcherino_bracket_details/. api/matcherino_bracket_details/
 
             python - <<'PY'
           import json
           from pathlib import Path
 
-          target = Path("api/matcherino_brackets.json")
-          generated = json.loads(Path("/tmp/matcherino_brackets_generated.json").read_text(encoding="utf-8"))
-          current = {"version": 1, "tournaments": []}
-          if target.exists():
-              try:
-                  current = json.loads(target.read_text(encoding="utf-8"))
-              except Exception:
-                  pass
+          root = Path("api")
+          generated = Path("/tmp/matcherino-generated")
 
-          merged = {}
-          for item in current.get("tournaments", []):
+          def read(path, fallback):
+              try:
+                  return json.loads(path.read_text(encoding="utf-8"))
+              except Exception:
+                  return fallback
+
+          def write(path, value):
+              path.parent.mkdir(parents=True, exist_ok=True)
+              tmp = path.with_suffix(path.suffix + ".tmp")
+              tmp.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+              tmp.replace(path)
+
+          # Catálogo de eventos: junta IDs antigos e recém-descobertos.
+          current_events = read(root / "matcherino_public.json", {"events": []})
+          new_events = read(generated / "matcherino_public.json", {"events": []})
+          event_map = {}
+          for item in current_events.get("events", []):
               if item.get("id") is not None:
-                  merged[str(item["id"])] = item
-          for item in generated.get("tournaments", []):
+                  event_map[str(item["id"])] = item
+          for item in new_events.get("events", []):
               if item.get("id") is None:
                   continue
               key = str(item["id"])
-              previous = merged.get(key, {})
-              updated = {**previous, **item}
-              for name, value in previous.items():
-                  if updated.get(name) in (None, "", [], {}):
-                      updated[name] = value
-              merged[key] = updated
-
-          output = {
-              "version": max(int(current.get("version", 1)), int(generated.get("version", 1))),
-              "updated_at": generated.get("updated_at") or current.get("updated_at"),
-              "source": generated.get("source") or current.get("source"),
-              "schema": generated.get("schema") or current.get("schema"),
-              "coverage_note": generated.get("coverage_note") or current.get("coverage_note"),
-              "total_tournaments": len(merged),
-              "tournaments": sorted(
-                  merged.values(),
-                  key=lambda x: (x.get("start_at") or "", x.get("title") or ""),
-                  reverse=True
-              ),
+              event_map[key] = {**event_map.get(key, {}), **item}
+          public = {
+              **current_events,
+              **new_events,
+              "total_events": len(event_map),
+              "events": sorted(event_map.values(), key=lambda x: (x.get("start_at") or "", x.get("title") or ""), reverse=True),
           }
-          target.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-          print("API Matcherino: " + str(len(merged)) + " torneios estruturados.")
+          write(root / "matcherino_public.json", public)
+
+          # Índice: preserva torneios de execuções concorrentes e combina os matches únicos.
+          current = read(root / "matcherino_brackets.json", {"tournaments": [], "match_index": [], "bans": []})
+          fresh = read(generated / "matcherino_brackets.json", {"tournaments": [], "match_index": [], "bans": []})
+          tournaments = {}
+          for item in current.get("tournaments", []):
+              if item.get("id") is not None:
+                  tournaments[str(item["id"])] = item
+          for item in fresh.get("tournaments", []):
+              if item.get("id") is None:
+                  continue
+              key = str(item["id"])
+              previous = tournaments.get(key, {})
+              merged = {**previous, **item}
+              for field, value in previous.items():
+                  if merged.get(field) in (None, "", [], {}):
+                      merged[field] = value
+              tournaments[key] = merged
+
+          def unique_rows(*groups, key_fields):
+              result = {}
+              for group in groups:
+                  for row in group or []:
+                      key = "|".join(str(row.get(field) or "") for field in key_fields)
+                      result[key] = row
+              return list(result.values())
+
+          match_index = unique_rows(current.get("match_index"), fresh.get("match_index"),
+                                    key_fields=("id_partida",))
+          bans = unique_rows(current.get("bans"), fresh.get("bans"),
+                             key_fields=("id_partida", "brawler_banido", "id_time"))
+          region_codes = ("SA", "EMEA", "NA", "EA", "CN")
+          region_counts = {
+              region: sum(1 for item in tournaments.values() if str(item.get("region_code") or "ALL").upper() == region)
+              for region in region_codes
+          }
+          region_counts["ALL"] = sum(1 for item in tournaments.values() if str(item.get("region_code") or "ALL").upper() == "ALL")
+
+          index = {
+              **current,
+              **fresh,
+              "total_tournaments": len(tournaments),
+              "region_counts": region_counts,
+              "tournaments": sorted(tournaments.values(), key=lambda x: (x.get("start_at") or "", x.get("title") or ""), reverse=True),
+              "match_index": match_index,
+              "total_matches": len(match_index),
+              "bans": bans,
+              "total_bans": len(bans),
+          }
+          write(root / "matcherino_brackets.json", index)
+
+          # Arquivo de bans independente, consumido pela META.
+          old_bans = read(root / "matcherino_bracket_bans.json", {"bans": []})
+          new_bans = read(generated / "matcherino_bracket_bans.json", {"bans": []})
+          merged_bans = unique_rows(old_bans.get("bans"), new_bans.get("bans"),
+                                    key_fields=("id_partida", "brawler_banido", "id_time"))
+          write(root / "matcherino_bracket_bans.json", {
+              **old_bans, **new_bans,
+              "total_bans": len(merged_bans),
+              "bans": merged_bans,
+          })
+          print("API Matcherino: " + str(len(tournaments)) + " torneios | " +
+                str(len(match_index)) + " partidas concluídas | " + str(len(merged_bans)) + " bans.")
           PY
 
-            git add api/matcherino_brackets.json
+            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_bracket_details
             if git diff --cached --quiet; then
-              echo "API já está atualizada."
+              echo "As APIs Matcherino já estão atualizadas."
               exit 0
             fi
-            git commit -m "🤖 Atualiza brackets e placares Matcherino"
+
+            git commit -m "🤖 Atualiza torneios, brackets e bans Matcherino"
             if git push origin HEAD:main; then
-              echo "API Matcherino publicada."
+              echo "APIs Matcherino e arquivos de detalhe publicados."
               exit 0
             fi
-            echo "Branch atualizada por outro workflow; tentando novamente."
+            echo "A main avançou durante o push; mesclando novamente."
           done
+
+          echo "Não foi possível publicar após cinco tentativas."
           exit 1
