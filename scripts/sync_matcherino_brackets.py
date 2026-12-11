@@ -21,7 +21,8 @@ API = BASE + "/__api"
 EVENTS_FILE = Path("api/matcherino_public.json")
 CATALOG_FILE = Path("api/matcherino_catalogs.json")
 OUT = Path("api/matcherino_brackets.json")
-MAX_EVENTS = 180
+DETAIL_DIR = Path("api/matcherino_bracket_details")
+MAX_EVENTS = 250
 TIMEOUT = 22
 REGIONS = ("SA", "EMEA", "NA", "EA", "CN")
 HEADERS = {
@@ -409,10 +410,10 @@ def normalize_bracket(payload, event, bracket_id, catalog):
             "rounds": len(rounds),
             "entrants": len(normalized_entrants),
             "matches": len(matches),
-            "played_matches": sum(1 for x in matches if not x.get("is_bye")),
+            "played_matches": sum(1 for x in matches if x.get("is_completed")),
             "completed_matches": sum(1 for x in matches if x.get("is_completed")),
             "bye_matches": sum(1 for x in matches if x.get("is_bye")),
-            "scheduled_matches": sum(1 for x in matches if str(x.get("status") or "").lower() in {"waiting","pending","ready"}),
+            "scheduled_matches": sum(1 for x in matches if not x.get("is_bye") and not x.get("is_completed")),
             "reported_games": sum(len(x.get("games") or []) for x in matches if not x.get("is_bye")),
             "bans": sum(len(x.get("bans", {}).get(side, [])) for x in matches for side in ("team_a", "team_b")),
         },
@@ -424,13 +425,40 @@ def normalize_bracket(payload, event, bracket_id, catalog):
 def main():
     metadata_payload = read_json(EVENTS_FILE, {"events": []})
     metadata = {str(x.get("id")): x for x in metadata_payload.get("events", []) if x.get("id")}
-    existing_payload = read_json(OUT, {"tournaments": []})
-    existing = {str(x.get("id")): x for x in existing_payload.get("tournaments", []) if x.get("id")}
+    index_payload = read_json(OUT, {"tournaments": []})
+    existing = {}
+    for summary in index_payload.get("tournaments", []):
+        event_id = str(summary.get("id") or "")
+        if not event_id:
+            continue
+        detail_path = DETAIL_DIR / (event_id + ".json")
+        if detail_path.exists():
+            existing[event_id] = read_json(detail_path, summary)
+        else:
+            existing[event_id] = summary
     catalog = catalogs()
 
     active = [event for event in metadata.values() if event.get("bracket_ids")]
-    active.sort(key=lambda event: (event.get("status") != "in-progress", event.get("start_at") or ""))
+    active.sort(key=lambda event: (
+        0 if str(event.get("status") or "").lower() == "in-progress" else
+        1 if str(event.get("status") or "").lower() == "ready" else 2,
+        str(event.get("start_at") or "")
+    ))
     tasks = [(event, str(bracket_id)) for event in active[:MAX_EVENTS] for bracket_id in (event.get("bracket_ids") or [])]
+
+    # Inclui todos os eventos mesmo quando ainda não há bracket publicado.
+    result = dict(existing)
+    for event_id, event in metadata.items():
+        previous = result.get(event_id, {})
+        result[event_id] = {
+            **previous,
+            **event,
+            "brackets": previous.get("brackets") or [],
+            "rounds": previous.get("rounds") or [],
+            "matches": previous.get("matches") or [],
+            "entrants": previous.get("entrants") or [],
+            "standings": previous.get("standings") or [],
+        }
 
     active_event_ids = {str(event.get("id")) for event, _ in tasks}
     for event_id, previous in existing.items():
@@ -458,7 +486,6 @@ def main():
         except Exception as error:
             return event, bracket_id, None, str(error)
 
-    result = dict(existing)
     updated = set()
     errors = 0
     with ThreadPoolExecutor(max_workers=5) as executor:
@@ -480,14 +507,14 @@ def main():
             brackets.append(replacement)
             brackets.sort(key=lambda x: str(x.get("bracket_id")))
             primary = brackets[0]
-
             counts = {
                 "brackets": len(brackets),
                 "rounds": sum((x.get("counts") or {}).get("rounds", 0) for x in brackets),
                 "entrants": max([(x.get("counts") or {}).get("entrants", 0) for x in brackets] or [0]),
                 "matches": sum((x.get("counts") or {}).get("matches", 0) for x in brackets),
-                "played_matches": sum((x.get("counts") or {}).get("played_matches", 0) for x in brackets),
+                "played_matches": sum((x.get("counts") or {}).get("completed_matches", 0) for x in brackets),
                 "completed_matches": sum((x.get("counts") or {}).get("completed_matches", 0) for x in brackets),
+                "scheduled_matches": sum((x.get("counts") or {}).get("scheduled_matches", 0) for x in brackets),
                 "bye_matches": sum((x.get("counts") or {}).get("bye_matches", 0) for x in brackets),
                 "reported_games": sum((x.get("counts") or {}).get("reported_games", 0) for x in brackets),
                 "bans": sum((x.get("counts") or {}).get("bans", 0) for x in brackets),
@@ -505,7 +532,7 @@ def main():
                 "updated_at": now_iso(),
             }
             updated.add(event_id)
-            print(f"[MATCHERINO_BRACKET] {event_id} | {region_code(event)} | R={counts['rounds']} | M={counts['played_matches']} | Games={counts['reported_games']} | B={counts['bans']}")
+            print(f"[MATCHERINO_BRACKET] {event_id} | {region_code(event)} | R={counts['rounds']} | M={counts['played_matches']} | Scheduled={counts['scheduled_matches']} | Games={counts['reported_games']} | B={counts['bans']}")
 
     bans = []
     match_index = []
@@ -513,7 +540,7 @@ def main():
         code = region_code(tournament)
         for bracket in tournament.get("brackets") or []:
             for match in bracket.get("matches") or []:
-                if match.get("is_bye"):
+                if match.get("is_bye") or not match.get("is_completed"):
                     continue
                 match_key = "mtcr_" + str(event_id) + "_" + str(bracket.get("bracket_id")) + "_" + str(match.get("id"))
                 date_value = match.get("created_at") or tournament.get("start_at") or ""
@@ -527,6 +554,9 @@ def main():
                     "modo": match.get("mode") or "",
                     "data_adicao": date_value,
                     "tipo": "matcherino",
+                    "status": match.get("status") or "",
+                    "is_completed": True,
+                    "brawl_stars_match_id": match.get("brawl_stars_match_id") or "",
                 })
                 for side_key in ("team_a", "team_b"):
                     side = match.get(side_key) or {}
@@ -552,17 +582,35 @@ def main():
         region: sum(1 for tournament in result.values() if region_code(tournament) == region)
         for region in REGIONS
     }
+    region_counts["ALL"] = sum(1 for tournament in result.values() if region_code(tournament) == "ALL")
+
+    DETAIL_DIR.mkdir(parents=True, exist_ok=True)
+    index_tournaments = []
+    for event_id, tournament in result.items():
+        detail = dict(tournament)
+        detail["detail_url"] = "api/matcherino_bracket_details/" + str(event_id) + ".json"
+        detail_path = DETAIL_DIR / (str(event_id) + ".json")
+        temporary = detail_path.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(detail, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        temporary.replace(detail_path)
+
+        summary = {key: value for key, value in tournament.items()
+                   if key not in {"brackets", "rounds", "matches", "entrants", "standings", "rules_html", "description_html"}}
+        summary["detail_url"] = detail["detail_url"]
+        summary["has_bracket"] = bool(tournament.get("brackets"))
+        index_tournaments.append(summary)
+
     output = {
-        "version": 2,
+        "version": 3,
         "updated_at": now_iso(),
         "source": "Matcherino public tournament API",
-        "schema": "tournament -> brackets -> rounds -> matches -> games",
-        "coverage_note": "Somente campos públicos devolvidos pelo Matcherino. Identificadores de autenticação e conta são removidos.",
+        "schema": "index + lazy tournament details",
+        "coverage_note": "Somente campos públicos devolvidos pelo Matcherino. Identificadores de autenticação e conta são removidos; detalhes de cada torneio são carregados sob demanda.",
         "total_tournaments": len(result),
         "current_cycle_updated": len(updated),
         "region_counts": region_counts,
         "errors": errors,
-        "tournaments": sorted(result.values(), key=lambda x: (x.get("start_at") or "", x.get("title") or ""), reverse=True),
+        "tournaments": sorted(index_tournaments, key=lambda x: (x.get("start_at") or "", x.get("title") or ""), reverse=True),
         "match_index": match_index,
         "total_matches": len(match_index),
         "bans": bans,
@@ -572,7 +620,7 @@ def main():
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     tmp.replace(OUT)
-    print("[MATCHERINO BRACKETS] " + " | ".join(f"{region}={region_counts[region]}" for region in REGIONS))
+    print("[MATCHERINO BRACKETS] " + " | ".join(f"{region}={region_counts[region]}" for region in (*REGIONS, "ALL")))
     print(f"[MATCHERINO BRACKETS] updated={len(updated)} matches={len(match_index)} bans={len(bans)} errors={errors}")
 
 
