@@ -1206,7 +1206,15 @@ function processarDadosGlobaisAgora() {
             if(mes !== 'todos') mM = p[1] === mes;
             if(dia !== 'todos') mD = p[0] === dia;
         }
-        if(tipo !== 'todos') mT = (row.tipo === tipo);
+        if (tipo === 'matcherino') {
+            const matchId = String(row.id_partida || '').toLowerCase();
+            mT = row.tipo === 'matcherino' || matchId.startsWith('mtcr_');
+        } else if (tipo === 'tournament') {
+            const matchId = String(row.id_partida || '').toLowerCase();
+            mT = row.tipo === 'tournament' && !matchId.startsWith('mtcr_');
+        } else if (tipo !== 'todos') {
+            mT = (row.tipo === tipo);
+        }
         return mA && mM && mD && mT;
     };
 
@@ -1234,7 +1242,37 @@ function processarDadosGlobaisAgora() {
     });
     window.dadosRawFiltradosAvancados = dadosRaw;
     const idsPermitidos = new Set(dadosRaw.map(row => row.id_partida));
-    dadosBansFiltrados = dadosBans.filter(row => idsPermitidos.has(row.id_partida) && filterFn(row));
+    const bansHistoricos = dadosBans.filter(row => idsPermitidos.has(row.id_partida) && filterFn(row));
+
+    // As bans do bracket Matcherino chegam de uma fonte pública separada do CSV
+    // de battlelogs. Normaliza a data para o mesmo formato DD/MM/AAAA usado nos filtros.
+    const bansMatcherino = (Array.isArray(window.BSC_MATCHERINO_BANS) ? window.BSC_MATCHERINO_BANS : [])
+        .map(function (row) {
+            const copy = Object.assign({}, row);
+            const rawDate = String(copy.data_adicao || '');
+            if (rawDate && !/^\d{1,2}\/\d{1,2}\/\d{4}/.test(rawDate)) {
+                const date = new Date(rawDate);
+                if (!Number.isNaN(date.getTime())) {
+                    const pad = value => String(value).padStart(2, '0');
+                    copy.data_adicao = pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' +
+                        date.getFullYear() + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+                }
+            }
+            copy.tipo = 'matcherino';
+            return copy;
+        })
+        .filter(function (row) {
+            const rowRegion = String(row.regiao || '').toUpperCase();
+            if (regiaoObrigatoria && regiaoObrigatoria !== 'ALL' && rowRegion !== regiaoObrigatoria) return false;
+            return filterFn(row);
+        });
+
+    const keysBansHistoricas = new Set(bansHistoricos.map(row =>
+        String(row.id_partida || '') + '|' + String(row.brawler_banido || '').toUpperCase()
+    ));
+    dadosBansFiltrados = bansHistoricos.concat(bansMatcherino.filter(row =>
+        !keysBansHistoricas.has(String(row.id_partida || '') + '|' + String(row.brawler_banido || '').toUpperCase())
+    ));
 
     atualizarContadorFiltros();
     let estruturado = estruturarMD3(dadosRaw);
@@ -1339,6 +1377,7 @@ function renderizarMeta() {
         ? classApi.classIconMarkup(selectedClass)
         : '';
     let sMap = {}, sAll = {}, bMap = {}, bAll = {}, mSet = new Set(), pMap = {}, tPU = 0, jBMap = {}, jBT = new Set();
+    let jBByBrawlerMap = {}, jBByBrawlerAll = {}, matcherinoMapSets = {};
     let iS = document.getElementById('sample-picks-meta'), samplePicks = iS ? parseInt(iS.value) || 1 : 1;
     const _am = anoMesDosFiltros();
     const ano = _am.ano || (document.getElementById('select-ano') ? document.getElementById('select-ano').value : 'todos');
@@ -1375,15 +1414,53 @@ function renderizarMeta() {
         bMap[mode][map][b] = (bMap[mode][map][b] || 0) + 1;
         if (!jBMap[mode]) jBMap[mode] = {}; if (!jBMap[mode][map]) jBMap[mode][map] = new Set();
         jBMap[mode][map].add(row.id_partida);
-        bAll[b] = (bAll[b] || 0) + 1; jBT.add(row.id_partida);
+        if (!jBByBrawlerMap[mode]) jBByBrawlerMap[mode] = {};
+        if (!jBByBrawlerMap[mode][map]) jBByBrawlerMap[mode][map] = {};
+        if (!jBByBrawlerMap[mode][map][b]) jBByBrawlerMap[mode][map][b] = new Set();
+        jBByBrawlerMap[mode][map][b].add(row.id_partida);
+        if (!jBByBrawlerAll[b]) jBByBrawlerAll[b] = new Set();
+        jBByBrawlerAll[b].add(row.id_partida);
+        bAll[b] = (bAll[b] || 0) + 1;
+        jBT.add(row.id_partida);
+
+        // Confrontos com bans, mesmo sem picks Brawl Stars associados no histórico,
+        // contam como partidas do mapa para os denominadores e para a navegação de META.
+        if (!mSet.has(row.id_partida)) {
+            mSet.add(row.id_partida);
+            tPU++;
+        }
+        if (!pMap[mode]) pMap[mode] = {};
+        if (!pMap[mode][map]) pMap[mode][map] = 0;
+        if (!matcherinoMapSets[mode]) matcherinoMapSets[mode] = {};
+        if (!matcherinoMapSets[mode][map]) matcherinoMapSets[mode][map] = new Set();
+        if (row.tipo === 'matcherino') matcherinoMapSets[mode][map].add(row.id_partida);
+    });
+
+    Object.keys(matcherinoMapSets).forEach(mode => {
+        Object.keys(matcherinoMapSets[mode]).forEach(map => {
+            const uniqueMatches = matcherinoMapSets[mode][map].size;
+            pMap[mode][map] = Math.max(pMap[mode][map] || 0, uniqueMatches);
+            if (!tiposMapa[mode]) tiposMapa[mode] = {};
+            if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
+            tiposMapa[mode][map].matcherino = uniqueMatches;
+        });
     });
 
     const montarCardMapa = (modeKeyReal, mapaConfig, infoPartidas) => {
-        let mapaKeyReal = modeKeyReal && sMap[modeKeyReal] ? Object.keys(sMap[modeKeyReal]).find(m => normalizarChave(m) === normalizarChave(mapaConfig)) : null;
-        let brawlers = mapaKeyReal ? sMap[modeKeyReal][mapaKeyReal] : null;
-        let valid = brawlers ? Object.entries(brawlers).filter(x => x[1].picks >= samplePicks).sort((a,b) => b[1].picks - a[1].picks).slice(0, 20) : [];
+        let mapaKeyReal = modeKeyReal
+            ? (Object.keys(sMap[modeKeyReal] || {}).concat(Object.keys(bMap[modeKeyReal] || {}))
+                .find(m => normalizarChave(m) === normalizarChave(mapaConfig)) || null)
+            : null;
+        let brawlers = mapaKeyReal && sMap[modeKeyReal] ? sMap[modeKeyReal][mapaKeyReal] : null;
         let bNMap = (modeKeyReal && mapaKeyReal && bMap[modeKeyReal] && bMap[modeKeyReal][mapaKeyReal]) ? bMap[modeKeyReal][mapaKeyReal] : {};
-        let tJM = (modeKeyReal && mapaKeyReal && jBMap[modeKeyReal] && jBMap[modeKeyReal][mapaKeyReal]) ? jBMap[modeKeyReal][mapaKeyReal].size : 0, tBM = tJM > 0;
+        let validMap = Object.entries(brawlers || {});
+        Object.keys(bNMap).forEach(brawler => {
+            if (!validMap.some(item => item[0] === brawler)) validMap.push([brawler, {picks:0,wins:0}]);
+        });
+        let valid = validMap.filter(x => x[1].picks >= samplePicks || (bNMap[x[0]] || 0) > 0)
+            .sort((a,b) => b[1].picks - a[1].picks || (bNMap[b[0]] || 0) - (bNMap[a[0]] || 0)).slice(0, 20);
+        let tJM = pMap[modeKeyReal] && pMap[modeKeyReal][mapaKeyReal] ? pMap[modeKeyReal][mapaKeyReal] : 0;
+        let tBM = tJM > 0;
         // PR% = picks do brawler / soma dos picks de TODOS os brawlers desta mesma tabela (mesmo modo+mapa, respeitando os filtros ativos)
         let totalPicksTabela = brawlers ? Object.values(brawlers).reduce((acc, x) => acc + x.picks, 0) : 0;
 
@@ -1406,7 +1483,10 @@ function renderizarMeta() {
                     </tr></thead>
                     <tbody>
                         ${valid.map(([b, s]) => {
-                            let bc = bNMap[b] || 0, brPct = tBM ? ((bc / tJM) * 100).toFixed(1) : '0.0';
+                            let bc = bNMap[b] || 0;
+                            let banGames = jBByBrawlerMap[modeKeyReal] && jBByBrawlerMap[modeKeyReal][mapaKeyReal] && jBByBrawlerMap[modeKeyReal][mapaKeyReal][b]
+                                ? jBByBrawlerMap[modeKeyReal][mapaKeyReal][b].size : 0;
+                            let brPct = tBM ? ((banGames / tJM) * 100).toFixed(1) : '0.0';
                             return `<tr>
                                 <td style="text-align:left; font-weight:bold; color:var(#898989); white-space:nowrap; padding:5px 8px;"><img src="brawlers/${formatImg(b)}.png" style="width:24px; vertical-align:middle; margin-right:5px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')">${b}</td>
                                 <td style="padding:5px 8px;">${s.picks}</td><td style="color: #00ffff; padding:5px 8px;">${(totalPicksTabela > 0 ? ((s.picks/totalPicksTabela)*100) : 0).toFixed(1)}%</td><td style="padding:5px 8px;">${s.wins}</td><td style="color: #00ff00; padding:5px 8px;">${((s.wins/s.picks)*100).toFixed(1)}%</td>
@@ -1481,7 +1561,11 @@ function renderizarMeta() {
         html += `<div class="modo-card" onclick="toggleModoMeta('${cleanMode}')"><img src="element/modes/${cleanMode}.png" style="width:40px; margin-right:15px;" onerror="fallbackImagem(this,'element/modes/default.png')">${nome}</div><div id="modo-content-${cleanMode}" class="modo-section" style="display:none; padding:15px;"><div class="mapa-content" style="display:grid; grid-template-columns:repeat(3, minmax(300px, 1fr)); gap:15px; align-items:start;">${conteudoMapa}</div>${resumoModoHtml}</div>`;
     });
 
-    let bAllVal = Object.entries(sAll).filter(x => x[1].picks >= samplePicks).sort((a,b) => b[1].picks - a[1].picks);
+    let bAllVal = Object.entries(sAll).filter(x => x[1].picks >= samplePicks);
+    Object.keys(bAll).forEach(brawler => {
+        if (!bAllVal.some(item => item[0] === brawler)) bAllVal.push([brawler, {picks:0,wins:0}]);
+    });
+    bAllVal.sort((a,b) => b[1].picks - a[1].picks || (bAll[b[0]] || 0) - (bAll[a[0]] || 0));
     // PR% = picks do brawler / soma dos picks de TODOS os brawlers desta mesma tabela (ALL MAPS), respeitando os filtros ativos
     let totalPicksAllMaps = Object.values(sAll).reduce((acc, x) => acc + x.picks, 0);
     if (bAllVal.length > 0) {
@@ -1490,7 +1574,9 @@ function renderizarMeta() {
                 <thead><tr><th style="text-align:left;">BRAWLER</th><th>P</th><th>PR%</th><th>W</th><th>WR%</th><th style="color:#b06aff;">B</th><th style="color:#b06aff;">BR%</th></tr></thead>
                 <tbody>
                     ${bAllVal.map(([b, s]) => {
-                        let bc = bAll[b] || 0, brPct = jBT.size > 0 ? ((bc / jBT.size) * 100).toFixed(1) : '0.0';
+                        let bc = bAll[b] || 0;
+                        let banGames = jBByBrawlerAll[b] ? jBByBrawlerAll[b].size : 0;
+                        let brPct = tPU > 0 ? ((banGames / tPU) * 100).toFixed(1) : '0.0';
                         let prPct = totalPicksAllMaps > 0 ? ((s.picks/totalPicksAllMaps)*100).toFixed(1) : '0.0';
                         return `<tr>
                             <td style="text-align:left; font-weight:bold; color:var(--winrate-color)"><img src="brawlers/${formatImg(b)}.png" style="width:28px; vertical-align:middle; margin-right:10px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')">${b}</td>
