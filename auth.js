@@ -13,6 +13,14 @@
     // restaura/abre uma página em outro contexto. localStorage mantém a sessão
     // entre páginas e abas do mesmo site; sessionStorage continua como cópia rápida.
     function readStored(key) {
+        // A sessão é compartilhada entre abas: prioriza localStorage para que
+        // uma aba antiga nunca sobrescreva uma sessão renovada em outra.
+        if (key === SESSION_KEY) {
+            try {
+                var persistent = localStorage.getItem(key);
+                if (persistent !== null && persistent !== '') return persistent;
+            } catch (e) {}
+        }
         try {
             var value = sessionStorage.getItem(key);
             if (value !== null && value !== '') return value;
@@ -35,6 +43,11 @@
             if (!raw) return null;
             var obj = JSON.parse(raw);
             if (!obj || !obj.username || !obj.exp) return null;
+            if (!obj.isTrial && !obj.lastActivityAt) {
+                // Migração segura: a expiração antiga já representava login + 6h.
+                obj.lastActivityAt = Math.max(0, Number(obj.exp) - SESSION_HOURS * 3600000);
+                saveSession(obj);
+            }
             if (Date.now() >= Number(obj.exp)) {
                 removeStored(SESSION_KEY);
                 removeStored('bsc_dk');
@@ -195,6 +208,7 @@
                 } catch (e) { return false; }
                 return saveSession({
                     username: nome,
+                    lastActivityAt: Date.now(),
                     exp: Date.now() + SESSION_HOURS * 3600000,
                     isTrial: false,
                     serverManaged: !!serverManaged,
@@ -279,6 +293,31 @@
         var s = getSessao(); return s ? s.username : null;
     };
 
+    // Sessão persistente de 6 horas desde a última atividade real.
+    // Fechar o navegador não apaga a sessão; ao reabrir, ela só expira se
+    // já tiverem passado 6 horas sem interação.
+    var lastActivityWriteAt = 0;
+    function refreshSessionActivity() {
+        var session = getSessao();
+        if (!session || session.isTrial) return;
+        var now = Date.now();
+        if (now - lastActivityWriteAt < 15000) return;
+        lastActivityWriteAt = now;
+        session.lastActivityAt = now;
+        session.exp = now + SESSION_HOURS * 3600000;
+        saveSession(session);
+    }
+    ['pointerdown', 'keydown', 'touchstart', 'wheel', 'click'].forEach(function (eventName) {
+        window.addEventListener(eventName, refreshSessionActivity, { passive: true });
+    });
+    window.addEventListener('storage', function (event) {
+        if (event.key !== SESSION_KEY) return;
+        try {
+            if (event.newValue) sessionStorage.setItem(SESSION_KEY, event.newValue);
+            else sessionStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+    });
+
     var pagina = window.location.pathname.split('/').pop().toLowerCase();
     if (pagina !== 'login.html' && pagina !== 'regioes.html' && !getSessao()) {
         try { sessionStorage.setItem('bsc_redirect', window.location.href); } catch (e) {}
@@ -292,6 +331,14 @@
             if (!window.BSC_PRIVATE_API_REQUEST || sessionCheckInFlight || Date.now() < nextSessionCheckAt) return;
             var atual = getSessao();
             if (!atual || !atual.serverManaged) return;
+            var lastActivity = Number(atual.lastActivityAt || 0);
+            if (!lastActivity || Date.now() - lastActivity >= SESSION_HOURS * 3600000) {
+                removeStored(SESSION_KEY);
+                removeStored(DK_KEY);
+                removeStored('bsc_private_session_token');
+                if (pagina !== 'login.html') window.location.replace('login.html');
+                return;
+            }
             var verificadoEm = Number(atual.serverCheckedAt || 0);
             // O servidor já validou a sessão no login ou nos últimos 5 minutos.
             if (verificadoEm && Date.now() - verificadoEm < 5 * 60 * 1000) return;
@@ -303,7 +350,9 @@
                     // Sessão deslizante: enquanto a conta estiver ativa e o servidor
                     // confirmar o token, renova o prazo local por mais 6 horas.
                     sessaoAtual.serverCheckedAt = Date.now();
-                    sessaoAtual.exp = Date.now() + SESSION_HOURS * 60 * 60 * 1000;
+                    // A validação remota não renova a sessão por si só:
+                    // somente atividade real do usuário estende as 6 horas.
+                    sessaoAtual.exp = Number(sessaoAtual.lastActivityAt || 0) + SESSION_HOURS * 3600000;
                     saveSession(sessaoAtual);
                 }
                 nextSessionCheckAt = Date.now() + 5 * 60 * 1000;
