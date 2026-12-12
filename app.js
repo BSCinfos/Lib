@@ -2821,7 +2821,19 @@ function renderizarDetalheScrim(scrim) {
     if (!lista || !detalhe || !scrim) return;
     scrim.sets = Array.isArray(scrim.sets) ? scrim.sets : [];
     scrim.roundsMD3 = Array.isArray(scrim.roundsMD3) ? scrim.roundsMD3 : [];
-    lista.style.display = 'none'; detalhe.style.display = 'block';
+    const matchSource = scrim.temMatcherino ? 'MATCHERINO' :
+        (scrim.sets.some(function (item) { return String(item.tipo || '').toLowerCase() === 'tournament'; }) ? 'TORNEIO' : 'SCRIM');
+    const pageTitle = (scrim.tANome || 'Equipe A') + ' × ' + (scrim.tBNome || 'Equipe B');
+    const matchPage = window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.open === 'function'
+        ? window.BSC_MATCH_PAGE.open({
+            title: pageTitle,
+            subtitle: matchSource + ' · PLACAR ' + String(scrim.scoreA == null ? '—' : scrim.scoreA) + ' × ' +
+                String(scrim.scoreB == null ? '—' : scrim.scoreB),
+            onClose: function () { window.scrimAtual = null; }
+        })
+        : null;
+    const target = matchPage ? matchPage.content : detalhe;
+    if (!matchPage) { lista.style.display = 'none'; detalhe.style.display = 'block'; }
 
     let playersA = [...new Set(scrim.sets.flatMap(r => (Array.isArray(r.t0Full) ? r.t0Full : []).map(p => p && p.player_name).filter(Boolean)))].slice(0,3);
     let playersB = [...new Set(scrim.sets.flatMap(r => (Array.isArray(r.t1Full) ? r.t1Full : []).map(p => p && p.player_name).filter(Boolean)))].slice(0,3);
@@ -2830,8 +2842,7 @@ function renderizarDetalheScrim(scrim) {
     let corA = aGanhou ? 'var(--winrate-color, #2ecc71)' : '#fff';
     let corB = bGanhou ? 'var(--winrate-color, #2ecc71)' : '#fff';
 
-    detalhe.innerHTML = `
-        <button onclick="document.getElementById('scrims-lista').style.display='grid'; document.getElementById('scrims-detalhe').style.display='none';" style="background:transparent; border:2px solid var(--accent-purple); color:var(--accent-purple); padding:8px 20px; font-weight:bold; border-radius:6px; cursor:pointer; margin-bottom:30px;">← VOLTAR</button>
+    target.innerHTML = `
         <div class="scrim-detail-header">
             <div style="display:flex; justify-content:center; align-items:flex-start; gap:40px;">
                 <div style="text-align:center;">
@@ -2878,8 +2889,8 @@ function renderizarDetalheScrim(scrim) {
         <div id="round-view-container" style="margin-top: 25px;"></div>
     `;
     window.scrimAtual = scrim; 
-    if (scrim.roundsMD3.length) window.selecionarRoundMD3(0, detalhe.querySelector('.scrim-round-btn'));
-    else detalhe.querySelector('#round-view-container').innerHTML = '<div class="bsc-analysis-empty">Não há rounds completos disponíveis para esta série.</div>';
+    if (scrim.roundsMD3.length) window.selecionarRoundMD3(0, target.querySelector('.scrim-round-btn'));
+    else target.querySelector('#round-view-container').innerHTML = '<div class="bsc-analysis-empty">Não há rounds completos disponíveis para esta série.</div>';
 }
 
 window.selecionarRoundMD3 = function(index, btnElement) {
@@ -3004,63 +3015,71 @@ window.selecionarRoundMD3 = function(index, btnElement) {
       :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
     const roundSpotlight='<div class="bsc-round-spotlight">'+roundFeatured+'</div>';
 
-    let playersA = firstSet.t0Full.map(p => p.player_name), playersB = firstSet.t1Full.map(p => p.player_name);
-    const buildIcones = (player, lado) => {
-        const icones = [
-            player && player.gadget_image ? {src: player.gadget_image, title: player.gadget || 'Acessório'} : null,
-            player && player.star_power_image ? {src: player.star_power_image, title: player.star_power || 'Poder de estrela'} : null
-        ].filter(Boolean);
-        if (!icones.length) return '';
-        const pos = lado === 'A' ? 'right:2px' : 'left:2px';
-        return `<span style="position:absolute;top:2px;${pos};display:flex;flex-direction:column;gap:3px;z-index:3;">${icones.map(x => `<img src="${x.src}" title="${x.title}" alt="${x.title}" style="width:23px;height:23px;object-fit:contain;filter:drop-shadow(0 1px 2px #000);background:rgba(0,0,0,.45);border-radius:5px;padding:2px;" onerror="this.style.display='none'">`).join('')}</span>`;
+    const statsSourceGames = Array.isArray(roundMD3.sets) && roundMD3.sets.length
+        ? roundMD3.sets : [firstSet];
+    const statsGames = statsSourceGames.map(function (game, gameIndex) {
+        const gameRowsA = Array.isArray(game.t0Full) ? game.t0Full : (gameIndex === 0 ? rowsA : []);
+        const gameRowsB = Array.isArray(game.t1Full) ? game.t1Full : (gameIndex === 0 ? rowsB : []);
+        function statsPlayer(row, index, sidePicks) {
+            row = row || {};
+            const brawler = String(row.pick || row.brawler || sidePicks[index] || '').trim();
+            return {
+                name: row.player_name || row.playerName || row.name || 'Jogador',
+                tag: row.player_tag || row.playerTag || row.tag || '',
+                brawler: { name: brawler },
+                stats: row.statistics || row.stats || row.playerStats || row
+            };
+        }
+        return {
+            gameNumber: game.game_number || game.gameNumber || gameIndex + 1,
+            setNumber: game.set_number || game.setNumber || '',
+            map: game.mapa || game.map || roundMD3.mapa || '',
+            mode: game.modo || game.mode || roundMD3.modo || '',
+            duration: game.duration || game.durationMs || game.duration_ms || 0,
+            teams: [
+                { name: window.scrimAtual.tANome, logo: teamLogoUrl(window.scrimAtual.tAId),
+                  score: game.scoreA == null ? '—' : game.scoreA,
+                  players: gameRowsA.map(function (row, index) { return statsPlayer(row, index, game.picksA || firstSet.picksA || []); }) },
+                { name: window.scrimAtual.tBNome, logo: teamLogoUrl(window.scrimAtual.tBId),
+                  score: game.scoreB == null ? '—' : game.scoreB,
+                  players: gameRowsB.map(function (row, index) { return statsPlayer(row, index, game.picksB || firstSet.picksB || []); }) }
+            ]
+        };
+    });
+    const matchStatsHtml = window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.statsButtonMarkup === 'function'
+        ? window.BSC_MATCH_PAGE.statsButtonMarkup(statsGames) : '';
+    const roundScoreHtml = '<div class="scrim-round-score"><span>' + safeRoundText(roundMD3.tANome || window.scrimAtual.tANome) +
+        '</span><b>' + safeRoundText(roundMD3.scoreA == null ? '—' : roundMD3.scoreA) + ' × ' +
+        safeRoundText(roundMD3.scoreB == null ? '—' : roundMD3.scoreB) + '</b><span>' +
+        safeRoundText(roundMD3.tBNome || window.scrimAtual.tBNome) + '</span></div>';
+    const picksHtml = function (rows, picks, starIndex) {
+        return rows.map(function (player, index) {
+            const name = player && (player.player_name || player.playerName || player.name) || 'Jogador';
+            const brawler = String(player && (player.pick || player.brawler) || picks[index] || '').trim();
+            const image = 'brawlers/' + formatImg(brawler) + '.png';
+            return '<div class="scrim-pick-player ' + (index === starIndex ? 'is-starr-player' : '') + '">' +
+                '<img class="bsc-round-pick-brawler" src="' + safeRoundText(image) + '" alt="' + safeRoundText(brawler) +
+                '" title="' + safeRoundText(brawler) + '" loading="lazy" onerror="fallbackImagem(this,\\'brawlers/default.png\\')">' +
+                '<span>' + safeRoundText(name) + '</span></div>';
+        }).join('');
     };
-    let bansDoRound = dadosBans.filter(r => r.id_partida === firstSet.id);
-    let bansTimeA   = bansDoRound.filter(r => r.id_time === window.scrimAtual.tAId), bansTimeB   = bansDoRound.filter(r => r.id_time === window.scrimAtual.tBId);
-    let temBans     = bansTimeA.length > 0 || bansTimeB.length > 0;
-
 container.innerHTML = `
-    <div class="round-details-view" style="background: var(--bg-cards); padding: 25px; border-radius: 12px; border: 1px solid var(--borda-destaque);">
-        
+    <div class="round-details-view">
         ${roundSpotlight}
-        <div class="picks-container" style="display:flex; justify-content:center; align-items:center; gap: 40px; margin-top: 15px;">
-            
-            <div style="display:flex; flex-direction:column; gap:15px; color:${corSetA};">
-                ${playersA.map((p, index) => {
-                    let pickBrawler = firstSet.picksA ? firstSet.picksA[index] : '';
-                    return `<div style="display:flex; flex-direction:column; align-items:center; gap:5px; position:relative;">
-                        <span style="position:absolute; top:-8px; left:-8px; background:var(--accent-purple); color:#fff; font-size:10px; font-weight:900; padding:2px 6px; border-radius:10px; z-index:1;">PICK ${index+1}</span>
-                        <img class="bsc-round-pick-brawler ${index === starIndexA ? 'is-starr-player' : ''}" src="brawlers/${formatImg(pickBrawler)}.png" style="width: 75px; height: 75px; border-radius: 8px; object-fit: cover; border: 2px solid ${index === starIndexA ? '#f4c542' : 'var(--borda-suave, #555)'};" onerror="fallbackImagem(this,'brawlers/default.png')">
-                        ${buildIcones(firstSet.t0Full[index], 'A')}
-                        <span class="bsc-round-pick-player ${index === starIndexA ? 'is-starr-player' : ''}" style="font-size:12px; font-weight:900;">${p}</span>
-                    </div>`;
-                }).join('')}
-            </div>
-            
-            <div class="scrim-map-wrap" style="text-align:center; position:relative;">
+        <div class="picks-container">
+            <div class="scrim-pick-side scrim-pick-side-a">${picksHtml(rowsA, firstSet.picksA || [], starIndexA)}</div>
+            <div class="scrim-map-wrap">
+                ${roundScoreHtml}
                 <div class="scrim-map-image-box">
-                    <img src="element/maps/${formatImg(roundMD3.mapa)}.png" class="scrim-map-image" onerror="fallbackImagem(this,'element/maps/default.png')">
+                    <img src="element/maps/${formatImg(roundMD3.mapa)}.png" class="scrim-map-image" alt="${safeRoundText(roundMD3.mapa)}" onerror="fallbackImagem(this,'element/maps/default.png')">
                     <div class="scrim-map-overlay">
-                        <img src="element/modes/${formatImg(roundMD3.modo)}.png" class="scrim-mode-icon" onerror="this.style.display='none'">
-                        <div class="scrim-pick-order" title="Ordem de escolha: ${roundMD3.tANome}">1</div>
+                        <img src="element/modes/${formatImg(roundMD3.modo)}.png" class="scrim-mode-icon" alt="" onerror="this.style.display='none'">
                     </div>
                 </div>
-                <p style="margin-top:10px; font-size:14px; color:var(--texto-secundario); font-weight:bold;">
-                    ${roundMD3.mapa.toUpperCase()}
-                </p>
+                <p class="scrim-map-title">${safeRoundText(String(roundMD3.mapa || 'MAPA NÃO INFORMADO').toUpperCase())}<small>${safeRoundText(roundMD3.modo || '')}</small></p>
+                ${matchStatsHtml}
             </div>
-
-            <div style="display:flex; flex-direction:column; gap:15px; color:${corSetB};">
-                ${playersB.map((p, index) => {
-                    let pickBrawler = firstSet.picksB ? firstSet.picksB[index] : '';
-                    return `<div style="display:flex; flex-direction:column; align-items:center; gap:5px; position:relative;">
-                        <span style="position:absolute; top:-8px; left:-8px; background:var(--accent-purple); color:#fff; font-size:10px; font-weight:900; padding:2px 6px; border-radius:10px; z-index:1;">PICK ${index+1}</span>
-                        <img class="bsc-round-pick-brawler ${index === starIndexB ? 'is-starr-player' : ''}" src="brawlers/${formatImg(pickBrawler)}.png" style="width: 75px; height: 75px; border-radius: 8px; object-fit: cover; border: 2px solid ${index === starIndexB ? '#f4c542' : 'var(--borda-suave, #555)'};" onerror="fallbackImagem(this,'brawlers/default.png')">
-                        ${buildIcones(firstSet.t1Full[index], 'B')}
-                        <span class="bsc-round-pick-player ${index === starIndexB ? 'is-starr-player' : ''}" style="font-size:12px; font-weight:900;">${p}</span>
-                    </div>`;
-                }).join('')}
-            </div>
-
+            <div class="scrim-pick-side scrim-pick-side-b">${picksHtml(rowsB, firstSet.picksB || [], starIndexB)}</div>
         </div>
     </div>
 `;
