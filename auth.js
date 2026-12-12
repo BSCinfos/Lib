@@ -308,8 +308,14 @@
         session.exp = now + SESSION_HOURS * 3600000;
         saveSession(session);
     }
-    ['pointerdown', 'keydown', 'touchstart', 'wheel', 'click'].forEach(function (eventName) {
+    ['pointerdown', 'keydown', 'touchstart', 'wheel', 'click', 'focus'].forEach(function (eventName) {
         window.addEventListener(eventName, refreshSessionActivity, { passive: true });
+    });
+    // Navegação entre páginas e restauração pelo navegador também contam como
+    // continuidade da sessão. Atualiza antes de qualquer validação de página.
+    window.addEventListener('pageshow', refreshSessionActivity);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') refreshSessionActivity();
     });
     window.addEventListener('storage', function (event) {
         if (event.key !== SESSION_KEY) return;
