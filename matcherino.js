@@ -83,11 +83,11 @@
       .matcherino-stage-ban{width:34px;height:34px;position:relative;overflow:hidden;border:1px solid #536174;border-radius:7px;background:#111b29;filter:grayscale(1);opacity:.72}
       .matcherino-stage-ban img{width:100%;height:100%;object-fit:cover}
       .matcherino-stage-ban span{display:grid;place-items:center;width:100%;height:100%;font-size:8px;font-weight:900;color:#aebdce}
-      .matcherino-stage-picks{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
-      .matcherino-stage-pick{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;row-gap:2px;justify-items:start;text-align:left;align-items:center;min-width:0;min-height:50px;padding:3px 5px;border:1px solid #354b64;border-radius:8px;background:linear-gradient(120deg,rgba(27,49,73,.96),rgba(14,27,43,.96))}
-      .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{grid-row:1/3;width:42px;height:42px;object-fit:contain;border-radius:6px;background:#0b1624}
-      .matcherino-stage-pick>span{font-size:8px;font-weight:900;color:#f2f6ff;overflow-wrap:anywhere}
-      .matcherino-stage-pick>small{font-size:7px;color:#9db4cd}
+      .matcherino-stage-picks{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+      .matcherino-stage-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:88px;padding:6px 4px;border:1px solid #354b64;border-radius:8px;background:linear-gradient(120deg,rgba(27,49,73,.96),rgba(14,27,43,.96))}
+      .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:66px;height:66px;object-fit:contain;border-radius:7px;background:#0b1624}
+      .matcherino-stage-pick>span{max-width:100%;font-size:9px;font-weight:900;color:#f2f6ff;overflow-wrap:anywhere;text-align:center}
+      .matcherino-stage-pick>small{display:none}
       .matcherino-stage-pick-placeholder{display:grid;place-items:center;color:#8295aa;font-weight:900}
       .matcherino-stage-empty{padding:18px 7px;text-align:center;border:1px dashed #41556c;border-radius:8px;color:#93a9c1;font-size:9px}
       .matcherino-stage-map{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0;min-height:290px;padding:8px 8px 12px;overflow:hidden;border:1px solid #52657d;border-radius:13px;background:#0c1828;box-shadow:0 8px 26px rgba(0,0,0,.3)}
@@ -113,14 +113,26 @@
       .matcherino-team-line>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .matcherino-team-line.winner{color:#8be0ae}
       .matcherino-match small{font-size:8px}
+
+      .matcherino-stage-map{padding-top:62px}
+      .matcherino-stage-map-score{position:absolute;z-index:3;top:8px;left:8px;right:8px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:7px 8px;border:1px solid rgba(173,203,232,.4);border-radius:7px;background:rgba(7,17,29,.9);box-shadow:0 3px 12px rgba(0,0,0,.28)}
+      .matcherino-stage-map-score span{min-width:0;font-size:8px;font-weight:900;color:#eaf3ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .matcherino-stage-map-score span:last-child{text-align:right}
+      .matcherino-stage-map-score b{font-size:17px;font-weight:1000;color:#fff;white-space:nowrap}
+      .matcherino-stage-status{margin-top:3px;color:#98aec7!important}
+      .matcherino-match-extra{grid-template-columns:minmax(0,1fr)}
+      .matcherino-match-extra .matcherino-game-reports{padding:0;border:0;background:transparent}
+      .matcherino-stage-map:after{inset:40% 0 0}
+      .matcherino-match-result-line{display:none}
+
       @media(max-width:760px){
         .matcherino-stage{grid-template-columns:minmax(0,1fr);gap:10px}
         .matcherino-stage-map{grid-row:1;min-height:230px;width:min(100%,260px);justify-self:center}
         .matcherino-stage-side-content{grid-template-columns:34px minmax(0,1fr)}
         .matcherino-stage-side.team-b .matcherino-stage-side-content{grid-template-columns:minmax(0,1fr) 34px}
         .matcherino-stage-picks{grid-template-columns:repeat(3,minmax(0,1fr))}
-        .matcherino-stage-pick{grid-template-columns:1fr;grid-template-rows:42px auto auto;row-gap:2px;padding:5px 3px;text-align:center;justify-items:center}
-        .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{grid-row:auto;width:42px;height:42px}
+        .matcherino-stage-pick{min-height:82px;padding:5px 3px}
+        .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:58px;height:58px}
         .matcherino-stage-pick>span{font-size:8px}
         .matcherino-match-extra{grid-template-columns:1fr}
       }
@@ -463,10 +475,10 @@ function renderDetail(event) {
           return tag && itemTag === tag.replace(/[^A-Z0-9]/gi, '').toUpperCase();
         });
         const playerName = player && (player.name || player.playerName || player.displayName) || (roster && roster.name) || tag || ('Jogador ' + (index + 1));
-        return '<div class="matcherino-stage-pick">' +
+        return '<div class="matcherino-stage-pick" title="' + esc(brawlerName || 'Brawler') + '">' +
           (image ? '<img src="' + esc(image) + '" alt="' + esc(brawlerName || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
             '<div class="matcherino-stage-pick-placeholder">?</div>') +
-          '<span>' + esc(playerName) + '</span><small>' + esc(brawlerName || 'Pick não publicado') + '</small></div>';
+          '<span>' + esc(playerName) + '</span></div>';
       }
       function renderBanStack(values) {
         const list = Array.isArray(values) ? values : [];
@@ -520,24 +532,91 @@ function renderDetail(event) {
       const modeAsset = window.BSC_ASSETS && window.BSC_ASSETS.modo(modeName);
       const mapImage = mapAsset && mapAsset.img ? mapAsset.img : '';
       const modeImage = modeAsset && modeAsset.img ? modeAsset.img : '';
-      const mapCard = '<div class="matcherino-stage-map">' +
+      function statsGame(game, index) {
+        const properties = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
+        const sides = Array.isArray(properties.teams) ? properties.teams : [];
+        const rosterNames = new Map();
+        function cleanTag(value) { return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+        (Array.isArray(match.players) ? match.players : []).forEach(function (player) {
+          const tag = cleanTag(player.player_tag || player.tag);
+          if (tag) rosterNames.set(tag, player.name || tag);
+        });
+        [match.team_a, match.team_b].forEach(function (team) {
+          (team && Array.isArray(team.players) ? team.players : []).forEach(function (player) {
+            const tag = cleanTag(player.player_tag || player.tag);
+            if (tag && !rosterNames.has(tag)) rosterNames.set(tag, player.name || tag);
+          });
+        });
+        const teams = sides.map(function (side, sideIndex) {
+          const source = [a, b][sideIndex] || {};
+          const players = (Array.isArray(side.players) ? side.players : []).map(function (player) {
+            const tag = player.tag || player.player_tag || player.playerTag || '';
+            const brawler = player.brawler || player.character || {};
+            return {
+              name: rosterNames.get(cleanTag(tag)) || player.name || tag || 'Jogador',
+              tag: tag,
+              brawler: brawler,
+              statistics: player.statistics || player.stats || player.playerStats || {},
+            };
+          });
+          return {
+            name: source.name || (sideIndex === 0 ? 'Equipe A' : 'Equipe B'),
+            logo: source.team && (source.team.avatar || source.team.logo) || source.avatar || source.logo || '',
+            score: side.score,
+            players: players
+          };
+        });
+        const location = properties.location || {};
+        return {
+          gameNumber: game.game_number || index + 1,
+          setNumber: game.set_number || '',
+          map: location.name || game.map || match.map || mapName,
+          mode: location.gameMode || location.mode || match.mode || modeName,
+          duration: properties.duration || properties.durationMs || properties.gameDuration || game.duration || game.duration_ms || 0,
+          createdAt: game.created_at || '',
+          teams: teams
+        };
+      }
+      const mapScore = '<div class="matcherino-stage-map-score">' +
+        '<span>' + esc(a.name || 'Equipe A') + '</span><b>' +
+        esc(a.score == null ? '—' : a.score) + ' × ' + esc(b.score == null ? '—' : b.score) +
+        '</b><span>' + esc(b.name || 'Equipe B') + '</span></div>';
+      const mapCard = '<div class="matcherino-stage-map">' + mapScore +
         (modeImage ? '<img class="matcherino-stage-mode" src="' + esc(modeImage) + '" alt="" loading="lazy">' : '') +
         (mapImage ? '<img class="matcherino-stage-map-image" src="' + esc(mapImage) + '" alt="' + esc(mapName) + '" loading="lazy">' :
           '<div class="matcherino-stage-map-fallback">' + esc(mapName) + '</div>') +
-        '<b>' + esc(mapName) + '</b><small>' + esc(modeName || 'Modo não informado') + '</small></div>';
+        '<b>' + esc(mapName) + '</b><small>' + esc(modeName || 'Modo não informado') + '</small>' +
+        '<small class="matcherino-stage-status">' + esc(match.status || 'Status não informado') + '</small></div>';
       const reports = games.length
-        ? games.map(function (game, index) { return renderGameReport(game, match, index); }).join('')
+        ? (window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.statsButtonMarkup === 'function'
+          ? window.BSC_MATCH_PAGE.statsButtonMarkup(games.map(statsGame))
+          : games.map(function (game, index) { return renderGameReport(game, match, index); }).join(''))
         : '<span class="matcherino-muted">Sem relatórios individuais publicados</span>';
-      const result = '<div class="matcherino-match-result-line"><span>' + esc(a.name || 'Equipe A') +
-        '</span><b>' + esc(a.score == null ? '—' : a.score) + ' × ' + esc(b.score == null ? '—' : b.score) +
-        '</b><span>' + esc(b.name || 'Equipe B') + '</span><small>' + esc(match.status || 'Status não informado') + '</small></div>';
-      return '<div class="matcherino-match-visual">' + result +
+      return '<div class="matcherino-match-visual">' +
         '<div class="matcherino-stage">' +
         renderSide(a, 0, bans.team_a, 'team-a') + mapCard + renderSide(b, 1, bans.team_b, 'team-b') +
         '</div>' +
         '<div class="matcherino-match-extra">' +
-        '<section class="matcherino-match-section matcherino-game-reports"><h5>PARTIDAS INDIVIDUAIS · ESTATÍSTICAS POR GAME</h5>' + reports + '</section>' +
+        '<section class="matcherino-match-section matcherino-game-reports">' + reports + '</section>' +
         '</div></div>';
+    }
+
+    const matcherinoEntrantsById = new Map();
+    brackets.forEach(function (bracket) {
+      (Array.isArray(bracket.entrants) ? bracket.entrants : []).forEach(function (entrant) {
+        if (entrant && entrant.id != null) matcherinoEntrantsById.set(String(entrant.id), entrant);
+      });
+    });
+    function matcherinoTeamLogo(team) {
+      team = team || {};
+      const entrant = matcherinoEntrantsById.get(String(team.entrant_id || team.entrantId || '')) || {};
+      const info = team.team || entrant.team || {};
+      const candidate = info.avatar || info.logo || info.image || info.logo_url || info.logoUrl ||
+        team.avatar || team.logo || team.image || team.logo_url || team.logoUrl ||
+        entrant.avatar || entrant.logo || entrant.image || '';
+      if (candidate) return candidate;
+      const teamId = team.team_id || team.teamId || info.id || entrant.team_id || '';
+      return teamId ? 'element/teams/' + String(teamId).replace(/[^a-z0-9_-]/gi, '') + '.png' : 'element/teams/unknow.png';
     }
 
     const roundBlocks = brackets.map(function (bracket, bracketIndex) {
@@ -556,10 +635,10 @@ function renderDetail(event) {
           const a=match.team_a||{}, b=match.team_b||{}, winner=String(match.winner||'');
           const winA=winner && winner===String(a.entrant_id||''), winB=winner && winner===String(b.entrant_id||'');
           function teamLine(team, isWinner) {
-            const avatar = team.team && team.team.avatar || team.avatar || '';
+            const avatar = matcherinoTeamLogo(team);
             return '<span class="matcherino-team-line ' + (isWinner?'winner':'') + '">' +
               '<span class="matcherino-team-name-wrap">' +
-              (avatar ? '<img class="matcherino-team-avatar" src="' + esc(avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+              '<img class="matcherino-team-avatar" src="' + esc(avatar) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">' +
               '<span>' + esc(team.name || 'A definir') + '</span></span><b>' +
               esc(team.score==null?'—':team.score) + '</b></span>';
           }
@@ -604,10 +683,19 @@ function renderDetail(event) {
         const bracket = brackets[Number(button.dataset.bracketIndex)] || {};
         const match = (bracket.matches || []).find(function (item) { return String(item.id) === String(button.dataset.matchId); });
         const host = $('matcherino-selected-match');
-        if (!match || !host) return;
+        if (!match) return;
         detail.querySelectorAll('.matcherino-match').forEach(function (item) { item.classList.toggle('active', item === button); });
-        host.innerHTML = detailForMatch(match);
-        host.classList.add('active');
+        const teamA = match.team_a || {}, teamB = match.team_b || {};
+        if (window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.open === 'function') {
+          const page = window.BSC_MATCH_PAGE.open({
+            title: (teamA.name || 'Equipe A') + ' × ' + (teamB.name || 'Equipe B'),
+            subtitle: (event.title || 'MATCHERINO') + ' · RODADA ' + String(match.round_number == null ? '—' : match.round_number)
+          });
+          page.content.innerHTML = detailForMatch(match);
+        } else if (host) {
+          host.innerHTML = detailForMatch(match);
+          host.classList.add('active');
+        }
       });
     });
     $('matcherino-detail-back').addEventListener('click', function () {
