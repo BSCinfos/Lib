@@ -160,7 +160,12 @@ function hasPrizeOrPin(event) {
   function hasPublishedBracket(event) {
     if (!event || event.has_bracket !== true) return false;
     if (event.published === false || event.bracket_published === false) return false;
+    // O endpoint público de eventos frequentemente omite bracketStatus mesmo
+    // quando a bracket foi retornada pelo endpoint /brackets. Nesse caso,
+    // has_bracket=true já confirma que o sincronizador encontrou e armazenou
+    // a bracket; não devemos ocultar o torneio por status ausente.
     const status = String(event.bracket_status || '').toLowerCase().replace(/[_ ]/g, '-');
+    if (!status) return true;
     return ['ready', 'in-progress', 'completed', 'published', 'live', 'finished'].includes(status);
   }
 
