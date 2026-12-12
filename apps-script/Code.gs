@@ -161,7 +161,13 @@ function doPost(e) {
 
       const token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
       const sessionKey = "private_team_session_" + sha256Hex_(token);
-      CacheService.getScriptCache().put(sessionKey, account, 21600);
+      // Não usar CacheService como fonte de verdade para autenticação:
+      // o Google pode remover entradas do cache antes do TTL. ScriptProperties
+      // mantém o registro da sessão até a expiração/revogação explícita.
+      PropertiesService.getScriptProperties().setProperty(sessionKey, JSON.stringify({
+        account: account,
+        lastActivityAt: Date.now()
+      }));
       // O hash da senha nunca sai do servidor. O cliente só recebe o pacote
       // AES-GCM embrulhado, e apenas depois de a senha ser validada.
       return outputFrameMessage_({
@@ -703,18 +709,50 @@ function requirePrivateSession_(providedToken) {
   const token = String(providedToken || "");
   if (!token) throw new Error("Sessão privada ausente. Entre novamente.");
   const sessionKey = "private_team_session_" + sha256Hex_(token);
-  const cache = CacheService.getScriptCache();
-  const accountName = cache.get(sessionKey);
+  const props = PropertiesService.getScriptProperties();
+  let session = null;
+  const stored = props.getProperty(sessionKey);
+  if (stored) {
+    try {
+      const parsed = JSON.parse(stored);
+      if (parsed && parsed.account && Number(parsed.lastActivityAt)) session = parsed;
+    } catch (e) {
+      // Migração de sessões antigas: valores antigos eram apenas o nome da conta.
+      session = { account: stored, lastActivityAt: Date.now() };
+    }
+  }
+  // Compatibilidade temporária com tokens emitidos antes da migração.
+  // Ao primeiro uso válido, a sessão passa para armazenamento persistente.
+  if (!session) {
+    const legacyAccount = CacheService.getScriptCache().get(sessionKey);
+    if (legacyAccount) session = { account: legacyAccount, lastActivityAt: Date.now() };
+  }
+  if (!session) throw new Error("Sessão privada expirada ou revogada. Entre novamente.");
+  const now = Date.now();
+  const lastActivityAt = Number(session.lastActivityAt || 0);
+  if (!lastActivityAt || now - lastActivityAt >= 6 * 60 * 60 * 1000) {
+    props.deleteProperty(sessionKey);
+    CacheService.getScriptCache().remove(sessionKey);
+    throw new Error("Sessão privada expirada ou revogada. Entre novamente.");
+  }
+  const accountName = String(session.account || "").trim();
   if (!accountName) throw new Error("Sessão privada expirada ou revogada. Entre novamente.");
-  // Expiração deslizante: cada validação bem-sucedida renova a sessão por 6 horas.
-  cache.put(sessionKey, accountName, 21600);
-  const record = getAccountRecordByUsername_(String(accountName));
-  if (!record) throw new Error("Esta conta foi removida. A sessão foi encerrada.");
+  const record = getAccountRecordByUsername_(accountName);
+  if (!record) {
+    props.deleteProperty(sessionKey);
+    CacheService.getScriptCache().remove(sessionKey);
+    throw new Error("Esta conta foi removida. A sessão foi encerrada.");
+  }
   const blockedUntil = parseAccountBlock_(record.blockedUntil);
-  if (blockedUntil && blockedUntil.getTime() > Date.now()) {
+  if (blockedUntil && blockedUntil.getTime() > now) {
+    props.deleteProperty(sessionKey);
+    CacheService.getScriptCache().remove(sessionKey);
     throw new Error("Esta conta está temporariamente bloqueada. A sessão foi encerrada.");
   }
-  return String(accountName).trim().toLowerCase();
+  // Renova por atividade real: a sessão permanece válida por até 6h
+  // desde a última requisição autenticada, sem depender do cache volátil.
+  props.setProperty(sessionKey, JSON.stringify({ account: accountName, lastActivityAt: now }));
+  return accountName.toLowerCase();
 }
 
 function requireAdminSession_(providedToken) {
