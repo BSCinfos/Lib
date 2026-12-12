@@ -141,7 +141,7 @@ function doPost(e) {
     const raw = e && e.parameter && e.parameter.payload
       ? String(e.parameter.payload)
       : String(e && e.postData && e.postData.contents || "");
-    if (!raw || raw.length > 650000) throw new Error("Solicitação vazia ou muito grande.");
+    if (!raw || raw.length > 4500000) throw new Error("Solicitação vazia ou muito grande.");
     data = JSON.parse(raw);
     const action = String(data.action || "");
 
@@ -362,7 +362,7 @@ function doPost(e) {
       const sessionOwner = requirePrivateSession_(token);
       const teamId = clean_(data.id, 100);
       const logoData = String(data.logo || "");
-      if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(logoData) || logoData.length > 550000) {
+      if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(logoData) || logoData.length > 4200000) {
         throw new Error("A imagem da logo é inválida ou muito grande.");
       }
       const lock = LockService.getScriptLock();
@@ -419,7 +419,7 @@ function doPost(e) {
       }
       return outputFrameMessage_({ ok: true, items: items }, data.nonce);
     }
-    if (action === "register" && raw.length > 600000) {
+    if (action === "register" && raw.length > 4500000) {
       throw new Error("Cadastro muito grande.");
     }
 
@@ -987,7 +987,7 @@ function saveTeamLogo_(dataUrl, teamId) {
   if (!match) throw new Error("Formato de logo não aceito.");
   const mime = "image/" + match[1];
   const bytes = Utilities.base64Decode(match[2]);
-  if (bytes.length > 400 * 1024) throw new Error("A logo deve ter no máximo 400 KB.");
+  if (bytes.length > 3 * 1024 * 1024) throw new Error("A logo deve ter no máximo 3 MB.");
   const extension = match[1] === "jpeg" ? "jpg" : match[1];
   const blob = Utilities.newBlob(bytes, mime, "bsc-team-" + String(teamId).replace(/[^A-Za-z0-9_-]/g, "_") + "." + extension);
   const file = DriveApp.createFile(blob);
