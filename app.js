@@ -3479,7 +3479,10 @@ function renderizarDetalhesMapa(modo, mapa) {
 
     // 1. Filtrar dados exclusivos deste mapa e modo
     let dadosMapa = dadosFiltrados.filter(r => r.modo === modo && r.mapa === mapa);
-    if(dadosMapa.length === 0) {
+    const bansDoMapa = (Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : [])
+        .filter(r => normalizarChave(r.modo) === normalizarChave(modo) &&
+                     normalizarChave(r.mapa) === normalizarChave(mapa));
+    if(dadosMapa.length === 0 && bansDoMapa.length === 0) {
         painel.innerHTML = `<p>Sem dados para este mapa nos filtros atuais.</p>`;
         return;
     }
@@ -3698,9 +3701,7 @@ function renderizarDetalhesMapa(modo, mapa) {
     `;
     
     const mapBanCounts = {};
-    (Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : []).forEach(row => {
-        if (normalizarChave(row.modo) !== normalizarChave(modo) ||
-            normalizarChave(row.mapa) !== normalizarChave(mapa)) return;
+    bansDoMapa.forEach(row => {
         const name = String(row.brawler_banido || '').trim();
         if (!name) return;
         const key = name.toUpperCase();
