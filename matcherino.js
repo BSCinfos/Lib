@@ -537,15 +537,22 @@ function renderDetail(event) {
         const matchCards = items.map(function (match) {
           const a=match.team_a||{}, b=match.team_b||{}, winner=String(match.winner||'');
           const winA=winner && winner===String(a.entrant_id||''), winB=winner && winner===String(b.entrant_id||'');
+          function teamLine(team, isWinner) {
+            const avatar = team.team && team.team.avatar || team.avatar || '';
+            return '<span class="matcherino-team-line ' + (isWinner?'winner':'') + '">' +
+              '<span class="matcherino-team-name-wrap">' +
+              (avatar ? '<img class="matcherino-team-avatar" src="' + esc(avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+              '<span>' + esc(team.name || 'A definir') + '</span></span><b>' +
+              esc(team.score==null?'—':team.score) + '</b></span>';
+          }
           return '<button type="button" class="matcherino-match" data-match-id="' + esc(match.id) +
-            '" data-bracket-index="' + bracketIndex + '"><span class="matcherino-team-line ' +
-            (winA?'winner':'') + '">' + esc(a.name||'A definir') + '<b>' + esc(a.score==null?'—':a.score) +
-            '</b></span><span class="matcherino-team-line ' + (winB?'winner':'') + '">' +
-            esc(b.name||'A definir') + '<b>' + esc(b.score==null?'—':b.score) +
-            '</b></span><small>' + esc(match.status||'') + (match.is_bye?' · bye':'') + '</small></button>';
+            '" data-bracket-index="' + bracketIndex + '">' + teamLine(a,winA) + teamLine(b,winB) +
+            '<small>' + esc(match.status||'Aguardando') + (match.is_bye?' · BYE':'') +
+            (match.games && match.games.length ? ' · ' + match.games.length + ' games' : '') + '</small></button>';
         }).join('');
-        return '<section class="matcherino-round"><h5>Rodada ' + esc(roundNumber) +
-          '</h5>' + (matchCards || '<span class="matcherino-muted">Sem confrontos nesta rodada.</span>') + '</section>';
+        return '<section class="matcherino-round"><h5>RODADA ' + esc(roundNumber) +
+          ' <span style="float:right;opacity:.7">' + items.length + ' confrontos</span></h5>' +
+          (matchCards || '<span class="matcherino-muted">Sem confrontos nesta rodada.</span>') + '</section>';
       }).join('');
       return '<div class="matcherino-bracket-heading"><b>' + esc(bracket.title || event.title || 'Bracket') +
         '</b><small>' + esc(bracket.bracket_kind || event.bracket_kind || '') + '</small></div>' +
