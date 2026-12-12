@@ -83,9 +83,9 @@
       .matcherino-stage-ban{width:34px;height:34px;position:relative;overflow:hidden;border:1px solid #536174;border-radius:7px;background:#111b29;filter:grayscale(1);opacity:.72}
       .matcherino-stage-ban img{width:100%;height:100%;object-fit:cover}
       .matcherino-stage-ban span{display:grid;place-items:center;width:100%;height:100%;font-size:8px;font-weight:900;color:#aebdce}
-      .matcherino-stage-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
-      .matcherino-stage-pick{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:42px auto auto;row-gap:2px;justify-items:center;text-align:center;align-items:center;min-width:0;min-height:76px;padding:5px 3px;border:1px solid #354b64;border-radius:8px;background:linear-gradient(120deg,rgba(27,49,73,.96),rgba(14,27,43,.96))}
-      .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{grid-row:auto;width:42px;height:42px;object-fit:contain;border-radius:6px;background:#0b1624}
+      .matcherino-stage-picks{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+      .matcherino-stage-pick{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;row-gap:2px;justify-items:start;text-align:left;align-items:center;min-width:0;min-height:50px;padding:3px 5px;border:1px solid #354b64;border-radius:8px;background:linear-gradient(120deg,rgba(27,49,73,.96),rgba(14,27,43,.96))}
+      .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{grid-row:1/3;width:42px;height:42px;object-fit:contain;border-radius:6px;background:#0b1624}
       .matcherino-stage-pick>span{font-size:8px;font-weight:900;color:#f2f6ff;overflow-wrap:anywhere}
       .matcherino-stage-pick>small{font-size:7px;color:#9db4cd}
       .matcherino-stage-pick-placeholder{display:grid;place-items:center;color:#8295aa;font-weight:900}
@@ -138,7 +138,7 @@
 
   async function fetchMatcherinoJson(path) {
     const url = new URL(matcherinoAssetUrl(path));
-    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261212-v8');
+    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261212-v9');
     const response = await fetch(url.href, {
       method: 'GET',
       cache: 'no-store',
