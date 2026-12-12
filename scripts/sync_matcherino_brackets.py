@@ -416,9 +416,18 @@ def normalize_entrant(entrant):
         return None
     team = entrant.get("team") if isinstance(entrant.get("team"), dict) else {}
     nested = team.get("team") if isinstance(team.get("team"), dict) else {}
+
+    # Matcherino usa nomes diferentes para o logo dependendo da versão da
+    # resposta pública. Preservamos os campos de imagem conhecidos para que a
+    # interface consiga mostrar o emblema do time em cada confronto.
+    image_keys = ("avatar", "avatarUrl", "avatar_url", "logo", "logoUrl",
+                  "logo_url", "image", "imageUrl", "image_url", "picture")
+    team_image = next((source.get(key) for source in (team, nested, entrant)
+                       for key in image_keys if source.get(key)), "")
+    team_id = entrant.get("teamId") or team.get("id") or nested.get("id")
     return {
         "id": entrant.get("id"),
-        "team_id": entrant.get("teamId") or team.get("id") or nested.get("id"),
+        "team_id": team_id,
         "name": entrant_name(entrant),
         "seed": entrant.get("seed"),
         "status": entrant.get("status"),
@@ -427,8 +436,13 @@ def normalize_entrant(entrant):
         "team": {
             "id": team.get("id") or nested.get("id"),
             "name": team.get("name") or nested.get("name") or entrant_name(entrant),
-            "avatar": team.get("avatar") or nested.get("avatar") or "",
+            "avatar": team_image,
+            "logo": next((source.get(key) for source in (team, nested, entrant)
+                          for key in ("logo", "logoUrl", "logo_url") if source.get(key)), ""),
+            "image": next((source.get(key) for source in (team, nested, entrant)
+                           for key in ("image", "imageUrl", "image_url") if source.get(key)), ""),
         },
+        "avatar": team_image,
         "players": public_players(entrant),
     }
 
