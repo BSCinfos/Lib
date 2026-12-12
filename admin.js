@@ -628,6 +628,33 @@
     });
   }
 
+  function carregarFluxoAcesso() {
+    var body = $('adm-access-list'), status = $('adm-access-status');
+    if (!body) return Promise.resolve();
+    body.innerHTML = '<tr><td colspan="5">Consultando eventos…</td></tr>';
+    return accountRequest({ action: 'adminAccessLog' }).then(function(result) {
+      var events = Array.isArray(result.events) ? result.events : [];
+      body.replaceChildren();
+      if (!events.length) {
+        var empty = d.createElement('tr'), cell = d.createElement('td');
+        cell.colSpan = 5; cell.textContent = 'Nenhum acesso registrado ainda.';
+        empty.appendChild(cell); body.appendChild(empty);
+      }
+      events.forEach(function(ev) {
+        var tr = d.createElement('tr');
+        [ev.at ? new Date(ev.at).toLocaleString('pt-BR') : '—', ev.user || 'Convidado',
+         ev.page || '—', ev.kind || 'pageview', ev.sessionId ? ev.sessionId.slice(0, 12) : '—'].forEach(function(value) {
+          var td = d.createElement('td'); td.textContent = value; tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      if (status) status.textContent = events.length + ' evento(s) carregado(s).';
+    }).catch(function(error) {
+      body.innerHTML = '<tr><td colspan="5">Não foi possível carregar o fluxo de acesso.</td></tr>';
+      if (status) status.textContent = error.message || 'Falha ao consultar eventos.';
+    });
+  }
+
   function iniciar() {
     var admin = w.BSC_USER && String(w.BSC_USER() || '').trim().toLowerCase() === 'admin' && !(w.BSC_IS_TRIAL && w.BSC_IS_TRIAL());
     if (!admin) {
@@ -639,6 +666,8 @@
     $('adm-repo').value = rep || '';
     $('adm-app').hidden = false;
     $('adm-senha').addEventListener('input', pintarForca);
+    if ($('adm-access-refresh')) $('adm-access-refresh').addEventListener('click', carregarFluxoAcesso);
+    carregarFluxoAcesso();
     $('adm-gerar').addEventListener('click', gerar);
     if ($('adm-account-refresh')) $('adm-account-refresh').addEventListener('click', function () {
       $('adm-account-refresh').disabled = true;
