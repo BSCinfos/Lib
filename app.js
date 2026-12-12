@@ -2409,6 +2409,7 @@ function renderizarDetalhesTime(time) {
         teamBanRows.map(item => '<div class="team-pick-stat-row"><span class="team-pick-stat-name"><img src="brawlers/' + formatImg(item.name) + '.png" onerror="fallbackImagem(this,\'brawlers/default.png\')"><strong>' + item.name + '</strong></span><b>' + item.bans + '</b><small>' + item.maps.size + ' mapas</small></div>').join('')
         : '<p class="team-empty">Nenhum ban registrado para este time nos filtros atuais.</p>'}
     </section>`;
+    html += teamBansHtml;
     if(painel) {
         painel.innerHTML = html + `</div>`;
         painel.querySelectorAll('.team-mode-detail').forEach(detail => {
