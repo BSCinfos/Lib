@@ -115,10 +115,17 @@
       .matcherino-match small{font-size:8px}
 
       .matcherino-stage-map{padding-top:62px}
+      .matcherino-stage-map-image{top:62px;height:calc(100% - 62px)}
+      .matcherino-stage-map:after{inset:60% 0 0}
+      .matcherino-stage-mode{top:70px}
+      .matcherino-stage-map-fallback{top:62px}
       .matcherino-stage-map-score{position:absolute;z-index:3;top:8px;left:8px;right:8px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:7px 8px;border:1px solid rgba(173,203,232,.4);border-radius:7px;background:rgba(7,17,29,.9);box-shadow:0 3px 12px rgba(0,0,0,.28)}
       .matcherino-stage-map-score span{min-width:0;font-size:8px;font-weight:900;color:#eaf3ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .matcherino-stage-map-score span:last-child{text-align:right}
       .matcherino-stage-map-score b{font-size:17px;font-weight:1000;color:#fff;white-space:nowrap}
+      .matcherino-stage-team-logo{width:24px;height:24px;flex:0 0 24px;object-fit:contain;border-radius:5px;background:#0a1725}
+      .matcherino-stage-team-name{justify-content:flex-start}
+      .matcherino-stage-team-name b{flex:1;min-width:0}
       .matcherino-stage-status{margin-top:3px;color:#98aec7!important}
       .matcherino-match-extra{grid-template-columns:minmax(0,1fr)}
       .matcherino-match-extra .matcherino-game-reports{padding:0;border:0;background:transparent}
@@ -520,8 +527,10 @@ function renderDetail(event) {
         const team = side || {};
         const winner = String(match.winner || '') === String(team.entrant_id || '') ||
           (match.winner_name && String(match.winner_name) === String(team.name || ''));
+        const teamLogo = matcherinoTeamLogo(team);
         return '<section class="matcherino-stage-side ' + sideClass + '">' +
           '<div class="matcherino-stage-team-name ' + (winner ? 'winner' : '') + '">' +
+          '<img class="matcherino-stage-team-logo" src="' + esc(teamLogo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">' +
           '<b>' + esc(team.name || 'Equipe') + '</b><strong>' + esc(team.score == null ? '—' : team.score) + '</strong></div>' +
           '<div class="matcherino-stage-side-content"><div class="matcherino-stage-ban-stack">' + renderBanStack(sideBans) + '</div>' +
           '<div class="matcherino-stage-picks">' + sidePicks(selectedIndex) + '</div></div></section>';
@@ -561,7 +570,7 @@ function renderDetail(event) {
           });
           return {
             name: source.name || (sideIndex === 0 ? 'Equipe A' : 'Equipe B'),
-            logo: source.team && (source.team.avatar || source.team.logo) || source.avatar || source.logo || '',
+            logo: matcherinoTeamLogo(source),
             score: side.score,
             players: players
           };
