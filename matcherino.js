@@ -470,7 +470,6 @@ function renderDetail(event) {
     const fields = [
       ['Região', (event.region_code || 'ALL') + ' · ' + (event.region || '')],
       ['Data', formatDateValue(event.start_at || event.date)],
-      ['Prize pool', formatPrizeValue(event.prize_pool, event.prize_pool_label)],
       ['Status', event.status || 'Não informado'],
       ['Formato', event.format || event.bracket_kind || 'Não informado'],
       ['Participantes', event.bracket_entrants || (event.counts || {}).entrants || '—']
