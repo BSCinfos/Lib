@@ -1058,7 +1058,11 @@
         });
         close.addEventListener("click", closeMenu);
         backdrop.addEventListener("click", closeMenu);
-        aside.querySelectorAll("a:not(.side-screen-link)").forEach(a => a.addEventListener("click", closeMenu));
+        // No PC, manter a navegação lateral fixa ao trocar de página.
+        // Em telas compactas, recolher o menu continua liberando a área útil.
+        aside.querySelectorAll("a:not(.side-screen-link)").forEach(a => a.addEventListener("click", function () {
+            if (document.documentElement.getAttribute("data-platform") !== "pc") closeMenu();
+        }));
 
         // Estado inicial.
         updateState(getNavOpenDefault(), false);
