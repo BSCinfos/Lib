@@ -377,67 +377,85 @@ function renderDetail(event) {
       const a = match.team_a || {}, b = match.team_b || {};
       const games = Array.isArray(match.games) ? match.games : [];
       const picks = match.picks || {};
-      function renderPicks(value, label) {
-        if (typeof value === 'string') {
-          const raw = value.trim();
-          if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
-            try { value = JSON.parse(raw); } catch (_) {}
-          }
-        }
-        if (!value || (typeof value === 'object' && !Object.keys(value).length)) {
-          return '<span class="matcherino-muted">Sem picks publicados</span>';
-        }
-        function node(item, key, depth) {
-          if (item == null || depth > 6) return '';
-          if (Array.isArray(item)) return item.map(function (child, i) { return node(child, key || ('Pick ' + (i + 1)), depth + 1); }).join('');
-          if (typeof item !== 'object') {
-            const found = matcherinoCatalogs.brawlers.find(function (brawler) { return String(brawler.id) === String(item); });
-            const name = found ? found.name : String(item);
-            const image = found && found.image ? '<img src="' + esc(found.image) + '" alt="" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\'">' : '';
-            return '<div class="matcherino-pick-card">' + image + '<span><small>' + esc(key || label) + '</small><b>' + esc(name) + '</b></span></div>';
-          }
-          const nested = item.brawler && typeof item.brawler === 'object' ? item.brawler : item;
-          const brawlerNameValue = nested.name || nested.brawlerName || nested.brawler_name;
-          const brawlerId = nested.id || nested.brawlerId || nested.brawler_id;
-          if (brawlerNameValue || brawlerId) {
-            const found = matcherinoCatalogs.brawlers.find(function (brawler) {
-              return (brawlerId != null && String(brawler.id) === String(brawlerId)) ||
-                (brawlerNameValue && String(brawler.name).toLowerCase() === String(brawlerNameValue).toLowerCase());
-            });
-            const name = brawlerNameValue || (found && found.name) || brawlerName(brawlerId);
-            const imageUrl = nested.image || nested.imageUrl || (found && found.image) || '';
-            const player = item.playerName || item.player_name || item.displayName || item.playerTag || item.player_tag || key || label;
-            const image = imageUrl ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\'">' : '';
-            return '<div class="matcherino-pick-card">' + image + '<span><small>' + esc(player) + '</small><b>' + esc(name) + '</b></span></div>';
-          }
-          return Object.keys(item).filter(function (childKey) {
-            return !['createdAt','updatedAt','phase','status','complete'].includes(childKey);
-          }).map(function (childKey) { return node(item[childKey], childKey, depth + 1); }).join('');
-        }
-        const output = node(value, label, 0);
-        return output || '<pre class="matcherino-pick-json">' + esc(JSON.stringify(value, null, 2)) + '</pre>';
+      const selected = Array.isArray(picks.selected) ? picks.selected : [];
+      const bans = match.bans || {};
+
+      function assetBrawler(player) {
+        const brawler = player && player.brawler || {};
+        const name = brawler.name || brawler.id || '';
+        const fromCatalog = window.BSC_ASSETS && name ? window.BSC_ASSETS.brawler(name) : null;
+        return brawler.image || (fromCatalog && fromCatalog.img) || '';
       }
+      function renderPortrait(player, index, sideName) {
+        const brawler = player && player.brawler || {};
+        const image = assetBrawler(player);
+        const tag = String(player && (player.tag || player.player_tag) || '').trim();
+        const roster = (Array.isArray(match.players) ? match.players : []).find(function (item) {
+          const itemTag = String(item.player_tag || item.tag || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+          return tag && itemTag === tag.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+        });
+        const playerName = player && (player.name || player.playerName) || (roster && roster.name) || tag || ('Jogador ' + (index + 1));
+        return '<div class="matcherino-stage-pick">' +
+          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawler.name || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
+            '<div class="matcherino-stage-pick-placeholder">?</div>') +
+          '<span>' + esc(playerName) + '</span><small>' + esc(brawler.name || 'Pick não publicado') + '</small></div>';
+      }
+      function renderBanStack(values) {
+        const list = Array.isArray(values) ? values : [];
+        if (!list.length) return '<span class="matcherino-stage-no-bans">Sem bans</span>';
+        return list.map(function (item) {
+          const name = brawlerName(item);
+          const image = item && typeof item === 'object' ? (item.image || '') : '';
+          const catalog = window.BSC_ASSETS && name ? window.BSC_ASSETS.brawler(name) : null;
+          const src = image || (catalog && catalog.img) || '';
+          return '<div class="matcherino-stage-ban" title="' + esc(name) + '">' +
+            (src ? '<img src="' + esc(src) + '" alt="' + esc(name) + '" loading="lazy">' : '<span>' + esc(name.slice(0, 3)) + '</span>') +
+            '</div>';
+        }).join('');
+      }
+      function sidePicks(index) {
+        const side = selected[index] || {};
+        const players = Array.isArray(side.players) ? side.players : [];
+        return players.length ? players.slice(0, 3).map(function (player, i) {
+          return renderPortrait(player, i, index === 0 ? a.name : b.name);
+        }).join('') : '<div class="matcherino-stage-empty">Picks não publicados</div>';
+      }
+      function renderSide(side, selectedIndex, sideBans, sideClass) {
+        const team = side || {};
+        const winner = String(match.winner || '') === String(team.entrant_id || '') ||
+          (match.winner_name && String(match.winner_name) === String(team.name || ''));
+        return '<section class="matcherino-stage-side ' + sideClass + '">' +
+          '<div class="matcherino-stage-team-name ' + (winner ? 'winner' : '') + '">' +
+          '<b>' + esc(team.name || 'Equipe') + '</b><strong>' + esc(team.score == null ? '—' : team.score) + '</strong></div>' +
+          '<div class="matcherino-stage-side-content"><div class="matcherino-stage-ban-stack">' + renderBanStack(sideBans) + '</div>' +
+          '<div class="matcherino-stage-picks">' + sidePicks(selectedIndex) + '</div></div></section>';
+      }
+      const mapName = match.map || (games[0] && games[0].properties && games[0].properties.location && games[0].properties.location.name) || 'Mapa não informado';
+      const modeName = match.mode || (games[0] && games[0].properties && games[0].properties.location && games[0].properties.location.gameMode) || '';
+      const mapAsset = window.BSC_ASSETS && window.BSC_ASSETS.mapa(mapName);
+      const modeAsset = window.BSC_ASSETS && window.BSC_ASSETS.modo(modeName);
+      const mapImage = mapAsset && mapAsset.img ? mapAsset.img : '';
+      const modeImage = modeAsset && modeAsset.img ? modeAsset.img : '';
+      const mapCard = '<div class="matcherino-stage-map">' +
+        (modeImage ? '<img class="matcherino-stage-mode" src="' + esc(modeImage) + '" alt="" loading="lazy">' : '') +
+        (mapImage ? '<img class="matcherino-stage-map-image" src="' + esc(mapImage) + '" alt="' + esc(mapName) + '" loading="lazy">' :
+          '<div class="matcherino-stage-map-fallback">' + esc(mapName) + '</div>') +
+        '<b>' + esc(mapName) + '</b><small>' + esc(modeName || 'Modo não informado') + '</small></div>';
       const reports = games.length
         ? games.map(function (game, index) { return renderGameReport(game, match, index); }).join('')
         : '<span class="matcherino-muted">Sem relatórios individuais publicados</span>';
-      return '<div class="matcherino-match-detail-grid">' +
-        '<section class="matcherino-match-section"><h5>Resultado</h5><p><b>' + esc(a.name || 'Equipe A') +
-        '</b> ' + esc(a.score == null ? '—' : a.score) + ' × ' + esc(b.score == null ? '—' : b.score) +
-        ' <b>' + esc(b.name || 'Equipe B') + '</b></p><p>Vencedor: ' + esc(match.winner_name || 'Não definido') +
-        '</p><p>Status: ' + esc(match.status || 'Não informado') + '</p><p>Modo/mapa: ' +
-        esc(match.mode || 'Não informado') + ' / ' + esc(match.map || 'Não informado') + '</p></section>' +
-        '<section class="matcherino-match-section"><h5>Bans · ' + esc(a.name || 'Equipe A') + '</h5>' +
-        listBans((match.bans || {}).team_a) + '<h5>Bans · ' + esc(b.name || 'Equipe B') + '</h5>' +
-        listBans((match.bans || {}).team_b) + '</section>' +
-        '<section class="matcherino-match-section matcherino-draft-section"><h5>DRAFT · PICKS</h5>' +
-        renderPicks(picks.selected, 'Draft') +
-        (picks.realtime && JSON.stringify(picks.realtime) !== JSON.stringify(picks.selected)
-          ? '<h5>Histórico de picks</h5>' + renderPicks(picks.realtime, 'Pick') : '') + '</section>' +
-        '<section class="matcherino-match-section"><h5>Jogadores · ' + esc(a.name || 'Equipe A') + '</h5>' +
-        listPlayers(a.players, match) + '<h5>Jogadores · ' + esc(b.name || 'Equipe B') + '</h5>' +
-        listPlayers(b.players, match) + '</section>' +
-        '<section class="matcherino-match-section matcherino-game-reports"><h5>PARTIDAS INDIVIDUAIS · ESTATÍSTICAS POR GAME</h5>' +
-        reports + '</section></div>';
+      const result = '<div class="matcherino-match-result-line"><span>' + esc(a.name || 'Equipe A') +
+        '</span><b>' + esc(a.score == null ? '—' : a.score) + ' × ' + esc(b.score == null ? '—' : b.score) +
+        '</b><span>' + esc(b.name || 'Equipe B') + '</span><small>' + esc(match.status || 'Status não informado') + '</small></div>';
+      return '<div class="matcherino-match-visual">' + result +
+        '<div class="matcherino-stage">' +
+        renderSide(a, 0, bans.team_a, 'team-a') + mapCard + renderSide(b, 1, bans.team_b, 'team-b') +
+        '</div>' +
+        '<div class="matcherino-match-extra">' +
+        '<section class="matcherino-match-section"><h5>BANS · ' + esc(a.name || 'Equipe A') + '</h5>' + listBans(bans.team_a) +
+        '<h5>BANS · ' + esc(b.name || 'Equipe B') + '</h5>' + listBans(bans.team_b) + '</section>' +
+        '<section class="matcherino-match-section matcherino-game-reports"><h5>PARTIDAS INDIVIDUAIS · ESTATÍSTICAS POR GAME</h5>' + reports + '</section>' +
+        '</div></div>';
     }
 
     const roundBlocks = brackets.map(function (bracket, bracketIndex) {
