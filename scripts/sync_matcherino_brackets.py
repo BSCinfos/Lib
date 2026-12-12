@@ -61,7 +61,10 @@ def read_json(path, fallback):
 
 
 def safe_value(value, depth=0):
-    if depth > 9:
+    # Brackets -> partidas -> games -> teams -> jogadores -> estatísticas
+    # ultrapassam 9 níveis. O limite maior evita truncar os dados públicos
+    # mantendo a proteção contra estruturas recursivas ou anormalmente profundas.
+    if depth > 24:
         return None
     if isinstance(value, dict):
         result = {}
