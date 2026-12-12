@@ -194,7 +194,12 @@ function doPost(e) {
 
     if (action === "accessEvent") {
       const sheet = getAccessLogSheet_();
-      const user = String(data.user || "Convidado").trim().slice(0, 60) || "Convidado";
+      let user = "Convidado";
+      if (String(data.token || "")) {
+        user = requirePrivateSession_(data.token);
+      } else if (String(data.user || "").toLowerCase() === "teste grátis") {
+        user = "Teste grátis";
+      }
       const page = String(data.page || "desconhecida").replace(/[^a-zA-Z0-9_./?=&-]/g, "").slice(0, 180);
       const kind = String(data.kind || "pageview").slice(0, 20);
       const sessionId = String(data.sessionId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
