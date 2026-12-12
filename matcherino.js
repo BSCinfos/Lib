@@ -83,11 +83,11 @@
       .matcherino-stage-ban{width:34px;height:34px;position:relative;overflow:hidden;border:1px solid #536174;border-radius:7px;background:#111b29;filter:grayscale(1);opacity:.72}
       .matcherino-stage-ban img{width:100%;height:100%;object-fit:cover}
       .matcherino-stage-ban span{display:grid;place-items:center;width:100%;height:100%;font-size:8px;font-weight:900;color:#aebdce}
-      .matcherino-stage-picks{display:grid;gap:8px;min-width:0}
-      .matcherino-stage-pick{display:grid;grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center;min-width:0;padding:5px;border:1px solid #354b64;border-radius:8px;background:linear-gradient(120deg,rgba(27,49,73,.96),rgba(14,27,43,.96))}
-      .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{grid-row:1/3;width:66px;height:66px;object-fit:contain;border-radius:6px;background:#0b1624}
-      .matcherino-stage-pick>span{font-size:9px;font-weight:900;color:#f2f6ff;overflow-wrap:anywhere}
-      .matcherino-stage-pick>small{font-size:8px;color:#9db4cd}
+      .matcherino-stage-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+      .matcherino-stage-pick{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:42px auto auto;row-gap:2px;justify-items:center;text-align:center;align-items:center;min-width:0;min-height:76px;padding:5px 3px;border:1px solid #354b64;border-radius:8px;background:linear-gradient(120deg,rgba(27,49,73,.96),rgba(14,27,43,.96))}
+      .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{grid-row:auto;width:42px;height:42px;object-fit:contain;border-radius:6px;background:#0b1624}
+      .matcherino-stage-pick>span{font-size:8px;font-weight:900;color:#f2f6ff;overflow-wrap:anywhere}
+      .matcherino-stage-pick>small{font-size:7px;color:#9db4cd}
       .matcherino-stage-pick-placeholder{display:grid;place-items:center;color:#8295aa;font-weight:900}
       .matcherino-stage-empty{padding:18px 7px;text-align:center;border:1px dashed #41556c;border-radius:8px;color:#93a9c1;font-size:9px}
       .matcherino-stage-map{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0;min-height:290px;padding:8px 8px 12px;overflow:hidden;border:1px solid #52657d;border-radius:13px;background:#0c1828;box-shadow:0 8px 26px rgba(0,0,0,.3)}
@@ -98,8 +98,8 @@
       .matcherino-stage-map>small{font-size:8px;color:#d4e2f2;text-shadow:0 1px 3px #000}
       .matcherino-stage-mode{position:absolute;top:9px;left:9px;width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 3px #000)}
       .matcherino-stage-map-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:12px;color:#d8e6f5;text-align:center;font-weight:900;background:linear-gradient(145deg,#244563,#101d2e)}
-      .matcherino-match-extra{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.8fr);gap:10px}
-      .matcherino-match-extra .matcherino-game-reports{grid-column:auto}
+      .matcherino-match-extra{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+      .matcherino-match-extra .matcherino-game-reports{grid-column:1/-1}
       .matcherino-match-extra .matcherino-match-section{padding:11px}
       .matcherino-round-grid{grid-auto-columns:minmax(230px,260px);gap:18px;padding:8px 8px 16px;align-items:stretch;scroll-snap-type:x proximity}
       .matcherino-round{position:relative;justify-content:space-around;gap:12px;min-height:280px;padding:10px 9px;border:1px solid #344b64;background:linear-gradient(180deg,rgba(19,38,59,.82),rgba(8,18,31,.7));scroll-snap-align:start}
@@ -119,8 +119,8 @@
         .matcherino-stage-side-content{grid-template-columns:34px minmax(0,1fr)}
         .matcherino-stage-side.team-b .matcherino-stage-side-content{grid-template-columns:minmax(0,1fr) 34px}
         .matcherino-stage-picks{grid-template-columns:repeat(3,minmax(0,1fr))}
-        .matcherino-stage-pick{grid-template-columns:1fr;grid-template-rows:auto auto auto;text-align:center;justify-items:center}
-        .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{grid-row:auto;width:58px;height:58px}
+        .matcherino-stage-pick{grid-template-columns:1fr;grid-template-rows:42px auto auto;row-gap:2px;padding:5px 3px;text-align:center;justify-items:center}
+        .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{grid-row:auto;width:42px;height:42px}
         .matcherino-stage-pick>span{font-size:8px}
         .matcherino-match-extra{grid-template-columns:1fr}
       }
@@ -138,7 +138,7 @@
 
   async function fetchMatcherinoJson(path) {
     const url = new URL(matcherinoAssetUrl(path));
-    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261211-v7');
+    url.searchParams.set('v', window.__BSC_MATCHERINO_CACHE_VERSION || '20261212-v8');
     const response = await fetch(url.href, {
       method: 'GET',
       cache: 'no-store',
@@ -389,13 +389,15 @@ function renderDetail(event) {
       const teamBlocks = sides.map(function (side, sideIndex) {
         const players = Array.isArray(side.players) ? side.players : [];
         const playerRows = players.map(function (player) {
-          const tag = String(player.tag || '').trim().toUpperCase();
+          const tag = String(player.tag || player.player_tag || player.playerTag || '').trim().toUpperCase();
           const name = rosterNames.get(cleanTag(tag)) || player.name || tag || 'Jogador';
-          const brawler = player.brawler || {};
+          const brawler = player.brawler || player.character || player.pickedBrawler || {};
           const brawlerImage = brawler.image
             ? '<img class="matcherino-game-brawler" src="' + esc(brawler.image) + '" alt="" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\'">'
             : '';
-          const stats = player.statistics && typeof player.statistics === 'object' ? player.statistics : {};
+          const stats = player.statistics && typeof player.statistics === 'object' ? player.statistics :
+            player.stats && typeof player.stats === 'object' ? player.stats :
+            player.playerStats && typeof player.playerStats === 'object' ? player.playerStats : {};
           const dps = stats.dps != null ? stats.dps : stats.damagePerSecond != null ? stats.damagePerSecond :
             (stats.damageDealt != null && durationSeconds > 0 ? Number(stats.damageDealt) / durationSeconds : null);
           const statValues = Object.assign({}, stats);
@@ -441,28 +443,30 @@ function renderDetail(event) {
       const a = match.team_a || {}, b = match.team_b || {};
       const games = Array.isArray(match.games) ? match.games : [];
       const picks = match.picks || {};
-      const selected = Array.isArray(picks.selected) ? picks.selected : [];
+      const selected = picks.selected || [];
+      const realtime = picks.realtime || [];
       const bans = match.bans || {};
 
       function assetBrawler(player) {
-        const brawler = player && player.brawler || {};
-        const name = brawler.name || brawler.id || '';
+        const brawler = player && (player.brawler || player.character || player.pickedBrawler) || {};
+        const name = brawler.name || brawler.id || player && (player.brawlerName || player.characterName || player.brawlerId) || '';
         const fromCatalog = window.BSC_ASSETS && name ? window.BSC_ASSETS.brawler(name) : null;
-        return brawler.image || (fromCatalog && fromCatalog.img) || '';
+        return brawler.image || brawler.icon || (fromCatalog && fromCatalog.img) || '';
       }
       function renderPortrait(player, index, sideName) {
-        const brawler = player && player.brawler || {};
+        const brawler = player && (player.brawler || player.character || player.pickedBrawler) || {};
+        const brawlerName = brawler.name || brawler.id || player && (player.brawlerName || player.characterName || player.brawlerId) || '';
         const image = assetBrawler(player);
-        const tag = String(player && (player.tag || player.player_tag) || '').trim();
+        const tag = String(player && (player.tag || player.player_tag || player.playerTag) || '').trim();
         const roster = (Array.isArray(match.players) ? match.players : []).find(function (item) {
-          const itemTag = String(item.player_tag || item.tag || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+          const itemTag = String(item.player_tag || item.playerTag || item.tag || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
           return tag && itemTag === tag.replace(/[^A-Z0-9]/gi, '').toUpperCase();
         });
-        const playerName = player && (player.name || player.playerName) || (roster && roster.name) || tag || ('Jogador ' + (index + 1));
+        const playerName = player && (player.name || player.playerName || player.displayName) || (roster && roster.name) || tag || ('Jogador ' + (index + 1));
         return '<div class="matcherino-stage-pick">' +
-          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawler.name || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
+          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawlerName || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
             '<div class="matcherino-stage-pick-placeholder">?</div>') +
-          '<span>' + esc(playerName) + '</span><small>' + esc(brawler.name || 'Pick não publicado') + '</small></div>';
+          '<span>' + esc(playerName) + '</span><small>' + esc(brawlerName || 'Pick não publicado') + '</small></div>';
       }
       function renderBanStack(values) {
         const list = Array.isArray(values) ? values : [];
@@ -478,8 +482,24 @@ function renderDetail(event) {
         }).join('');
       }
       function sidePicks(index) {
-        const side = selected[index] || {};
-        const players = Array.isArray(side.players) ? side.players : [];
+        const keys = index === 0 ? ['team_a', 'teamA', 'blue', 'a', '0'] : ['team_b', 'teamB', 'red', 'b', '1'];
+        function getSide(source) {
+          if (Array.isArray(source)) return source[index] || {};
+          if (source && typeof source === 'object') {
+            for (const key of keys) if (source[key] != null) return source[key];
+          }
+          return {};
+        }
+        function getPlayers(side) {
+          if (Array.isArray(side)) return side;
+          if (!side || typeof side !== 'object') return [];
+          return Array.isArray(side.players) ? side.players :
+            Array.isArray(side.brawlers) ? side.brawlers :
+            Array.isArray(side.pickedBrawlers) ? side.pickedBrawlers : [];
+        }
+        const selectedPlayers = getPlayers(getSide(selected));
+        const realtimePlayers = getPlayers(getSide(realtime));
+        const players = selectedPlayers.length ? selectedPlayers : realtimePlayers;
         return players.length ? players.slice(0, 3).map(function (player, i) {
           return renderPortrait(player, i, index === 0 ? a.name : b.name);
         }).join('') : '<div class="matcherino-stage-empty">Picks não publicados</div>';
@@ -516,8 +536,6 @@ function renderDetail(event) {
         renderSide(a, 0, bans.team_a, 'team-a') + mapCard + renderSide(b, 1, bans.team_b, 'team-b') +
         '</div>' +
         '<div class="matcherino-match-extra">' +
-        '<section class="matcherino-match-section"><h5>BANS · ' + esc(a.name || 'Equipe A') + '</h5>' + listBans(bans.team_a) +
-        '<h5>BANS · ' + esc(b.name || 'Equipe B') + '</h5>' + listBans(bans.team_b) + '</section>' +
         '<section class="matcherino-match-section matcherino-game-reports"><h5>PARTIDAS INDIVIDUAIS · ESTATÍSTICAS POR GAME</h5>' + reports + '</section>' +
         '</div></div>';
     }
