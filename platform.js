@@ -916,8 +916,8 @@
                         error.textContent = "O ID do player deve começar com # (ex.: #ABC123).";
                         return;
                     }
-                    if (file.size > 400 * 1024) {
-                        error.textContent = "A logo deve ter no máximo 400 KB para manter o armazenamento leve.";
+                    if (file.size > 3 * 1024 * 1024) {
+                        error.textContent = "A logo deve ter no máximo 3 MB.";
                         return;
                     }
                     try {
