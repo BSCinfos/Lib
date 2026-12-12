@@ -171,8 +171,13 @@ function hasPrizeOrPin(event) {
 
   function hasIndividualPlayerStats(event) {
     const counts = event && event.counts || {};
-    return event && event.has_player_stats === true ||
-      Number(counts.player_stats || counts.player_stats_games || 0) > 0;
+    if (event && event.has_player_stats === true) return true;
+    if (counts.player_stats != null || counts.player_stats_games != null) {
+      return Number(counts.player_stats || counts.player_stats_games || 0) > 0;
+    }
+    // Compatibilidade com índices publicados antes da métrica individual:
+    // games reportados indicam que há relatório para validar até a próxima sincronização.
+    return Number(counts.reported_games || 0) > 0;
   }
 
   function regionMatches(event) {
