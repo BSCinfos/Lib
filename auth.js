@@ -52,7 +52,8 @@
                 removeStored(SESSION_KEY);
                 removeStored('bsc_dk');
                 removeStored('bsc_private_session_token');
-                if (obj.isTrial && window.location.pathname.split('/').pop().toLowerCase() !== 'login.html') {
+                var expiredPage = window.location.pathname.split('/').pop().toLowerCase();
+                if (expiredPage !== 'login.html' && expiredPage !== 'regioes.html') {
                     window.location.replace('login.html');
                 }
                 return null;
