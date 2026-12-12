@@ -54,6 +54,19 @@
       <div class="adm-tabela-wrap"><table class="adm-tabela"><thead><tr><th>Usuário</th><th>Situação</th><th class="adm-acoes-col">Ações</th></tr></thead><tbody id="adm-lista"><tr><td colspan="3">Carregando cadastro de contas…</td></tr></tbody></table></div>
     </div>
 
+    <div class="adm-card" id="adm-access-card">
+      <div class="adm-linha" style="align-items:center;justify-content:space-between">
+        <h2>FLUXO DE ACESSO — TODAS AS CONTAS</h2>
+        <button type="button" id="adm-access-refresh" class="adm-btn">Atualizar fluxo</button>
+      </div>
+      <p class="adm-dica">Histórico de páginas abertas e saídas de sessão, incluindo ADMIN, contas comuns e convidados. Exibe até os 500 eventos mais recentes.</p>
+      <div class="adm-tabela-wrap"><table class="adm-tabela adm-private-table">
+        <thead><tr><th>Data / hora</th><th>Conta</th><th>Página</th><th>Evento</th><th>Sessão</th></tr></thead>
+        <tbody id="adm-access-list"><tr><td colspan="5">Carregando fluxo de acesso…</td></tr></tbody>
+      </table></div>
+      <p id="adm-access-status" class="adm-status" role="status" aria-live="polite"></p>
+    </div>
+
     <div class="adm-card adm-private-card">
       <h2>TIMES PRIVADOS E LEITOR RESERVADO</h2>
       <p class="adm-dica">Lista os times cadastrados por todos os logins no registro central, com roster e partidas privadas. Ao sincronizar, o leitor passa a consultar os IDs privados junto dos públicos, mas grava as partidas em <code>historico_bruto_privados.enc</code>.</p>
@@ -123,6 +136,6 @@
     </div>
   </div>
 </section></main>
-<script src="admin.js?v=20261210-admin-accounts-recover2"></script>
+<script src="admin.js?v=20261212-access-flow1"></script>
 </body>
 </html>
