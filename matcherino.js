@@ -201,11 +201,13 @@ function renderDetail(event) {
             : (rawBrackets.length === 1 ? allMatches : allMatches.filter(function (match) {
                 return String(match.bracket_id || match.bracketId || match.bracket_number || '') === bracketId;
               }));
+          if (!matches.length && index === 0 && allMatches.length) matches = allMatches;
           let rounds = Array.isArray(bracket.rounds) && bracket.rounds.length
             ? bracket.rounds
             : (rawBrackets.length === 1 ? allRounds : allRounds.filter(function (round) {
                 return String(round.bracket_id || round.bracketId || '') === bracketId;
               }));
+          if (!rounds.length && index === 0 && allRounds.length) rounds = allRounds;
           return Object.assign({}, bracket, { matches: matches, rounds: rounds });
         })
       : [{ bracket_id: 'principal', rounds: allRounds, matches: allMatches }];
