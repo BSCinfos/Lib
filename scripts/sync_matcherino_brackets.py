@@ -460,6 +460,28 @@ def normalize_game(report):
         "created_at": report.get("createdAt"),
     }
 
+def game_has_player_stats(game):
+    """True quando o relatório público inclui métricas individuais úteis (K/D/DPS)."""
+    properties = game.get("properties") if isinstance(game, dict) else {}
+    properties = properties if isinstance(properties, dict) else {}
+    for team in properties.get("teams") or []:
+        if not isinstance(team, dict):
+            continue
+        for player in team.get("players") or []:
+            if not isinstance(player, dict):
+                continue
+            stats = player.get("statistics") or player.get("stats") or {}
+            if isinstance(stats, dict) and any(
+                stats.get(key) is not None
+                for key in ("kills", "deaths", "dps", "damagePerSecond", "damageDealt")
+            ):
+                return True
+    return False
+
+
+def match_has_player_stats(match):
+    return any(game_has_player_stats(game) for game in (match.get("games") or []))
+
 
 def normalize_match(match, entrants, catalog):
     if not isinstance(match, dict):
@@ -638,6 +660,14 @@ def normalize_bracket(payload, event, bracket_id, catalog):
             "bye_matches": sum(1 for x in matches if x.get("is_bye")),
             "scheduled_matches": sum(1 for x in matches if not x.get("is_bye") and not x.get("is_completed")),
             "reported_games": sum(len(x.get("games") or []) for x in matches if not x.get("is_bye")),
+            "player_stats": sum(
+                1 for match in matches if not match.get("is_bye") and match_has_player_stats(match)
+            ),
+            "player_stats_games": sum(
+                1 for match in matches if not match.get("is_bye")
+                for game in (match.get("games") or []) if game_has_player_stats(game)
+            ),
+            "has_player_stats": any(match_has_player_stats(match) for match in matches),
             "bans": sum(len(x.get("bans", {}).get(side, [])) for x in matches for side in ("team_a", "team_b")),
         },
         "source": "matcherino_public_bracket_api",
@@ -785,6 +815,9 @@ def main():
                 "scheduled_matches": sum((item.get("counts") or {}).get("scheduled_matches", 0) for item in brackets),
                 "bye_matches": sum((item.get("counts") or {}).get("bye_matches", 0) for item in brackets),
                 "reported_games": sum((item.get("counts") or {}).get("reported_games", 0) for item in brackets),
+                "player_stats": sum((item.get("counts") or {}).get("player_stats", 0) for item in brackets),
+                "player_stats_games": sum((item.get("counts") or {}).get("player_stats_games", 0) for item in brackets),
+                "has_player_stats": any((item.get("counts") or {}).get("has_player_stats", False) for item in brackets),
                 "bans": sum((item.get("counts") or {}).get("bans", 0) for item in brackets),
             }
             result[event_id] = {
