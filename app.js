@@ -3059,7 +3059,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
             const image = 'brawlers/' + formatImg(brawler) + '.png';
             return '<div class="scrim-pick-player ' + (index === starIndex ? 'is-starr-player' : '') + '">' +
                 '<img class="bsc-round-pick-brawler" src="' + safeRoundText(image) + '" alt="' + safeRoundText(brawler) +
-                '" title="' + safeRoundText(brawler) + '" loading="lazy" onerror="fallbackImagem(this,\\'brawlers/default.png\\')">' +
+                '" title="' + safeRoundText(brawler) + '" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
                 '<span>' + safeRoundText(name) + '</span></div>';
         }).join('');
     };
