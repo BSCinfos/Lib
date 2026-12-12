@@ -251,6 +251,35 @@
         });
     };
 
+    // Registro de navegação: inclui contas normais, ADMIN e sessão de convidado.
+    var ACCESS_SESSION_KEY = 'bsc_access_session_id';
+    function accessSessionId() {
+        try {
+            var id = localStorage.getItem(ACCESS_SESSION_KEY);
+            if (!id) {
+                id = 's_' + Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function(v){return ('0'+v.toString(16)).slice(-2);}).join('');
+                localStorage.setItem(ACCESS_SESSION_KEY, id);
+            }
+            return id;
+        } catch (e) { return 's_' + Date.now().toString(36); }
+    }
+    function logAccess(kind) {
+        if (typeof window.BSC_PRIVATE_API_REQUEST !== 'function') return;
+        var session = null;
+        try { session = JSON.parse(readStored(SESSION_KEY) || 'null'); } catch (e) {}
+        if (!session) return;
+        var page = (window.location.pathname.split('/').pop() || 'index.html') + window.location.search;
+        window.BSC_PRIVATE_API_REQUEST({
+            action: 'accessEvent',
+            user: session.username || 'Convidado',
+            page: page,
+            kind: kind || 'pageview',
+            sessionId: accessSessionId()
+        }, 12000).catch(function(){});
+    }
+    window.addEventListener('pageshow', function(){ logAccess('pageview'); });
+    window.addEventListener('pagehide', function(){ logAccess('page-exit'); });
+
     window.BSC_DATA_KEY = function () { return readStored(DK_KEY); };
 
     window.BSC_TRIAL_AVAILABLE = function () {
