@@ -131,6 +131,20 @@ function rotacionarTokenFeedPrivado() {
   return "Token rotacionado. Atualize o segredo PRIVATE_TEAMS_FEED_TOKEN no GitHub.";
 }
 
+function getAccessLogSheet_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty("SPREADSHEET_ID");
+  if (!id) throw new Error("Sistema ainda não configurado.");
+  const ss = SpreadsheetApp.openById(id);
+  let sheet = ss.getSheetByName("acessos");
+  if (!sheet) {
+    sheet = ss.insertSheet("acessos");
+    sheet.appendRow(["timestamp", "account", "page", "event", "session_id"]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
 function doGet() {
   return outputJson({ ok: true, service: "BSCinfos private teams" });
 }
@@ -176,6 +190,36 @@ function doPost(e) {
         iter: ACCOUNT_ITERATIONS,
         accountKey: { sw: record.sw, iv: record.iv, wk: record.wk }
       }, data.nonce);
+    }
+
+    if (action === "accessEvent") {
+      const sheet = getAccessLogSheet_();
+      const user = String(data.user || "Convidado").trim().slice(0, 60) || "Convidado";
+      const page = String(data.page || "desconhecida").replace(/[^a-zA-Z0-9_./?=&-]/g, "").slice(0, 180);
+      const kind = String(data.kind || "pageview").slice(0, 20);
+      const sessionId = String(data.sessionId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+      const now = new Date();
+      const cache = CacheService.getScriptCache();
+      const throttleKey = "access_" + sha256Hex_(sessionId + "|" + page + "|" + kind);
+      if (!cache.get(throttleKey)) {
+        sheet.appendRow([now.toISOString(), user, page, kind, sessionId]);
+        cache.put(throttleKey, "1", 20);
+      }
+      return outputFrameMessage_({ ok: true }, data.nonce);
+    }
+
+    if (action === "adminAccessLog") {
+      requireAdminSession_(data.token);
+      const sheet = getAccessLogSheet_();
+      const last = sheet.getLastRow();
+      const count = Math.min(500, Math.max(0, last - 1));
+      const values = count ? sheet.getRange(last - count + 1, 1, count, 5).getValues() : [];
+      const events = values.reverse().map(function(row) {
+        return { at: row[0] instanceof Date ? row[0].toISOString() : String(row[0] || ""),
+          user: String(row[1] || "Convidado"), page: String(row[2] || ""),
+          kind: String(row[3] || ""), sessionId: String(row[4] || "") };
+      });
+      return outputFrameMessage_({ ok: true, events: events }, data.nonce);
     }
 
     if (action === "sessionCheck") {
