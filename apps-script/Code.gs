@@ -490,7 +490,7 @@ function doPost(e) {
       createdAt: clean_(data.createdAt, 40),
       logoData: String(data.logo || "")
     };
-    if (team.logoData && (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(team.logoData) || team.logoData.length > 550000)) {
+    if (team.logoData && (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(team.logoData) || team.logoData.length > 4200000)) {
       throw new Error("A imagem da logo é inválida ou muito grande.");
     }
     if (!team.id || !team.nome || !team.sigla || !team.anchor) {
