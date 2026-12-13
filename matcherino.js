@@ -146,6 +146,34 @@
         .matcherino-match-extra{grid-template-columns:1fr}
       }
     `;
+    style.textContent += `
+      .matcherino-stage{grid-template-columns:minmax(0,1fr) minmax(280px, min(38vw,440px)) minmax(0,1fr);gap:8px}
+      .matcherino-stage-map{min-height:390px;max-width:440px;width:100%;justify-self:center;padding-top:74px}
+      .matcherino-stage-map-image{top:74px;height:calc(100% - 74px)}
+      .matcherino-stage-map-fallback{top:74px}
+      .matcherino-stage-mode{top:82px}
+      .matcherino-stage-pick{width:100px;min-height:100px}
+      .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:92px;height:92px}
+      .matcherino-stage-pick>span{display:block;font-size:9px;color:#dce8f6;text-align:center}
+      .matcherino-stage-ban-stack{gap:5px}
+      .matcherino-stage-ban{width:44px;height:44px;border-radius:7px}
+      .matcherino-stage-side-content{grid-template-columns:48px minmax(0,1fr);gap:5px}
+      .matcherino-stage-side.team-b .matcherino-stage-side-content{grid-template-columns:minmax(0,1fr) 48px}
+      .matcherino-map-navigation{position:absolute;z-index:5;top:42px;left:9px;right:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e4f0ff}
+      .matcherino-map-navigation button{width:38px;height:44px;border:1px solid rgba(164,201,235,.7);border-radius:8px;background:rgba(5,16,29,.9);color:#fff;font-size:29px;line-height:1;font-weight:900;cursor:pointer}
+      .matcherino-map-navigation button:disabled{opacity:.3;cursor:default}
+      .matcherino-map-navigation b,.matcherino-map-navigation>span{padding:5px 8px;border-radius:5px;background:rgba(5,16,29,.78);font-size:9px;letter-spacing:.08em}
+      .matcherino-stage-map-score{top:7px;left:7px;right:7px}
+      @media(max-width:760px){
+        .matcherino-stage{grid-template-columns:minmax(0,1fr);gap:10px}
+        .matcherino-stage-map{grid-row:1;width:min(100%,390px);max-width:390px;min-height:320px}
+        .matcherino-stage-map-image{top:74px;height:calc(100% - 74px)}
+        .matcherino-stage-picks{display:flex;flex-flow:row wrap;justify-content:center;gap:7px}
+        .matcherino-stage-pick{width:78px}
+        .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:66px;height:66px}
+        .matcherino-stage-ban{width:36px;height:36px}
+      }
+    `;
     document.head.appendChild(style);
   }
 
@@ -460,13 +488,21 @@ function renderDetail(event) {
         '</div></details>';
     }
 
-    function detailForMatch(match) {
+    function detailForMatch(match, selectedGameIndex) {
       const a = match.team_a || {}, b = match.team_b || {};
       const games = Array.isArray(match.games) ? match.games : [];
       const picks = match.picks || {};
       const selected = picks.selected || [];
-      const realtime = picks.realtime || [];
-      const bans = match.bans || {};
+      const realtime = picks.realtime || {};
+      const matchBans = match.bans || {};
+      const safeIndex = games.length ? Math.max(0, Math.min(games.length - 1, Number(selectedGameIndex) || 0)) : 0;
+      const currentGame = games[safeIndex] || null;
+      const properties = currentGame && currentGame.properties && typeof currentGame.properties === 'object' ? currentGame.properties : {};
+      const reportTeams = Array.isArray(properties.teams) ? properties.teams : [];
+      const location = properties.location || {};
+      const mapName = location.name || (currentGame && currentGame.map) || match.map || 'Mapa não informado';
+      const modeName = location.gameMode || location.mode || (currentGame && currentGame.mode) || match.mode || '';
+      const gameStatus = currentGame ? (currentGame.status || match.status || 'Relatório publicado') : (match.status || 'Status não informado');
 
       function brawlerNameForPlayer(player) {
         if (typeof player === 'string') return player.trim();
@@ -482,104 +518,87 @@ function renderDetail(event) {
           player && (player.brawlerImage || player.brawler_image) || (fromCatalog && fromCatalog.img) ||
           (window.BSC_ASSETS && name && typeof window.BSC_ASSETS.pin === 'function' ? window.BSC_ASSETS.pin(name) : '');
       }
-      function renderPortrait(player, index) {
-        const brawlerName = brawlerNameForPlayer(player);
+      function renderPortrait(player) {
+        const name = brawlerNameForPlayer(player);
         const image = assetBrawler(player);
-        return '<div class="matcherino-stage-pick" title="' + esc(brawlerName || 'Brawler') + '">' +
-          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawlerName || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
+        return '<div class="matcherino-stage-pick" title="' + esc(name || 'Brawler') + '">' +
+          (image ? '<img src="' + esc(image) + '" alt="' + esc(name || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\\'hidden\\'">' :
             '<div class="matcherino-stage-pick-placeholder">?</div>') +
-          '</div>';
+          (name ? '<span>' + esc(name) + '</span>' : '') + '</div>';
+      }
+      function sideSource(source, index) {
+        const keys = index === 0 ? ['team_a', 'teamA', 'blue', 'a', '0'] : ['team_b', 'teamB', 'red', 'b', '1'];
+        if (Array.isArray(source)) return source[index] || {};
+        if (source && typeof source === 'object') {
+          for (const key of keys) if (source[key] != null) return source[key];
+        }
+        return {};
+      }
+      function sidePicks(index) {
+        const reportSide = reportTeams[index] || {};
+        let players = Array.isArray(reportSide.players) ? reportSide.players : [];
+        if (!players.length) {
+          const selectedSide = sideSource(selected, index);
+          const realtimeSide = sideSource(realtime, index);
+          const pickSide = selectedSide.players || selectedSide.brawlers || realtimeSide.players || realtimeSide.brawlers || [];
+          players = Array.isArray(pickSide) ? pickSide : [];
+        }
+        return players.length
+          ? players.slice(0, 3).map(renderPortrait).join('')
+          : '<div class="matcherino-stage-empty">Picks não publicados neste mapa</div>';
+      }
+      function sideBans(index) {
+        const reportSide = reportTeams[index] || {};
+        if (Array.isArray(reportSide.bans) && reportSide.bans.length) return reportSide.bans;
+        const selectedSide = sideSource(selected, index);
+        if (Array.isArray(selectedSide.bans) && selectedSide.bans.length) return selectedSide.bans;
+        const key = index === 0 ? 'team_a' : 'team_b';
+        return Array.isArray(matchBans[key]) ? matchBans[key] : [];
       }
       function renderBanStack(values) {
         const list = Array.isArray(values) ? values : [];
         if (!list.length) return '<span class="matcherino-stage-no-bans">Sem bans</span>';
         return list.map(function (item) {
-          const name = brawlerName(item);
+          const name = brawlerNameForPlayer(item);
           const image = item && typeof item === 'object' ? (item.image || '') : '';
           const catalog = window.BSC_ASSETS && name ? window.BSC_ASSETS.brawler(name) : null;
-          const src = image || (catalog && catalog.img) || '';
+          const src = image || (catalog && catalog.img) || (window.BSC_ASSETS && name && window.BSC_ASSETS.pin ? window.BSC_ASSETS.pin(name) : '');
           return '<div class="matcherino-stage-ban" title="' + esc(name) + '">' +
             (src ? '<img src="' + esc(src) + '" alt="' + esc(name) + '" loading="lazy">' : '<span>' + esc(name.slice(0, 3)) + '</span>') +
             '</div>';
         }).join('');
       }
-      function sidePicks(index) {
-        const keys = index === 0 ? ['team_a', 'teamA', 'blue', 'a', '0'] : ['team_b', 'teamB', 'red', 'b', '1'];
-        function getSide(source) {
-          if (Array.isArray(source)) return source[index] || {};
-          if (source && typeof source === 'object') {
-            for (const key of keys) if (source[key] != null) return source[key];
-          }
-          return {};
-        }
-        function getPlayers(side) {
-          if (Array.isArray(side)) return side;
-          if (!side || typeof side !== 'object') return [];
-          return Array.isArray(side.players) ? side.players :
-            Array.isArray(side.brawlers) ? side.brawlers :
-            Array.isArray(side.pickedBrawlers) ? side.pickedBrawlers : [];
-        }
-        function reportPlayers() {
-          const collected = [];
-          for (const game of games) {
-            const properties = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
-            const reportTeams = Array.isArray(properties.teams) ? properties.teams : [];
-            const reportSide = reportTeams[index] || {};
-            const reportList = Array.isArray(reportSide.players) ? reportSide.players : [];
-            reportList.forEach(function (player, playerIndex) {
-              if (player && collected[playerIndex] == null) collected[playerIndex] = player;
-            });
-            if (collected.filter(Boolean).length >= 3) break;
-          }
-          return collected;
-        }
-        const candidates = [
-          getPlayers(getSide(selected)),
-          getPlayers(getSide(realtime)),
-          reportPlayers()
-        ];
-        const players = [];
-        function isPublishedPick(item) {
-          if (typeof item === 'string') return !!item.trim();
-          return !!(item && (brawlerNameForPlayer(item) ||
-            (typeof item === 'object' && (item.image || item.icon))));
-        }
-        for (let i = 0; i < 3; i++) {
-          const pick = candidates.map(function (list) { return list[i]; }).find(isPublishedPick);
-          if (pick !== undefined) players.push(pick);
-        }
-        return players.length ? players.map(function (player, i) {
-          return renderPortrait(player, i);
-        }).join('') : '<div class="matcherino-stage-empty">Picks não publicados</div>';
-      }
-      function renderSide(side, selectedIndex, sideBans, sideClass) {
+      function renderSide(side, selectedIndex, sideClass) {
         const team = side || {};
-        const winner = String(match.winner || '') === String(team.entrant_id || '') ||
-          (match.winner_name && String(match.winner_name) === String(team.name || ''));
+        const reportSide = reportTeams[selectedIndex] || {};
+        const winnerId = currentGame && currentGame.winner != null ? String(currentGame.winner) : String(match.winner || '');
+        const winner = !!reportSide.isWinner || winnerId === String(team.entrant_id || '') ||
+          (!currentGame && match.winner_name && String(match.winner_name) === String(team.name || ''));
         const teamLogo = matcherinoTeamLogo(team);
+        const score = currentGame
+          ? (selectedIndex === 0 ? currentGame.score_a : currentGame.score_b)
+          : team.score;
         return '<section class="matcherino-stage-side ' + sideClass + '">' +
           '<div class="matcherino-stage-team-name ' + (winner ? 'winner' : '') + '">' +
-          '<img class="matcherino-stage-team-logo" src="' + esc(teamLogo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">' +
-          '<b>' + esc(team.name || 'Equipe') + '</b><strong>' + esc(team.score == null ? '—' : team.score) + '</strong></div>' +
-          '<div class="matcherino-stage-side-content"><div class="matcherino-stage-ban-stack">' + renderBanStack(sideBans) + '</div>' +
+          '<img class="matcherino-stage-team-logo" src="' + esc(teamLogo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\\'element/teams/unknow.png\\'">' +
+          '<b>' + esc(team.name || 'Equipe') + '</b><strong>' + esc(score == null ? '—' : score) + '</strong></div>' +
+          '<div class="matcherino-stage-side-content"><div class="matcherino-stage-ban-stack">' + renderBanStack(sideBans(selectedIndex)) + '</div>' +
           '<div class="matcherino-stage-picks">' + sidePicks(selectedIndex) + '</div></div></section>';
       }
-      const mapName = match.map || (games[0] && games[0].properties && games[0].properties.location && games[0].properties.location.name) || 'Mapa não informado';
-      const modeName = match.mode || (games[0] && games[0].properties && games[0].properties.location && games[0].properties.location.gameMode) || '';
       const mapAsset = window.BSC_ASSETS && window.BSC_ASSETS.mapa(mapName);
       const modeAsset = window.BSC_ASSETS && window.BSC_ASSETS.modo(modeName);
       const mapImage = mapAsset && mapAsset.img ? mapAsset.img : '';
       const modeImage = modeAsset && modeAsset.img ? modeAsset.img : '';
       function statsGame(game, index) {
-        const properties = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
-        const sides = Array.isArray(properties.teams) ? properties.teams : [];
+        const props = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
+        const sides = Array.isArray(props.teams) ? props.teams : [];
         const rosterNames = new Map();
         function cleanTag(value) { return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); }
         (Array.isArray(match.players) ? match.players : []).forEach(function (player) {
           const tag = cleanTag(player.player_tag || player.tag);
           if (tag) rosterNames.set(tag, player.name || tag);
         });
-        [match.team_a, match.team_b].forEach(function (team) {
+        [a, b].forEach(function (team) {
           (team && Array.isArray(team.players) ? team.players : []).forEach(function (player) {
             const tag = cleanTag(player.player_tag || player.tag);
             if (tag && !rosterNames.has(tag)) rosterNames.set(tag, player.name || tag);
@@ -592,8 +611,7 @@ function renderDetail(event) {
             const brawler = player.brawler || player.character || {};
             return {
               name: rosterNames.get(cleanTag(tag)) || player.name || tag || 'Jogador',
-              tag: tag,
-              brawler: brawler,
+              tag: tag, brawler: brawler,
               statistics: player.statistics || player.stats || player.playerStats || {},
             };
           });
@@ -604,39 +622,62 @@ function renderDetail(event) {
             players: players
           };
         });
-        const location = properties.location || {};
+        const gameLocation = props.location || {};
         return {
           gameNumber: game.game_number || index + 1,
           setNumber: game.set_number || '',
-          map: location.name || game.map || match.map || mapName,
-          mode: location.gameMode || location.mode || match.mode || modeName,
-          duration: properties.duration || properties.durationMs || properties.gameDuration || game.duration || game.duration_ms || 0,
+          map: gameLocation.name || mapName,
+          mode: gameLocation.gameMode || gameLocation.mode || modeName,
+          duration: props.duration || props.durationMs || props.gameDuration || game.duration || game.duration_ms || 0,
           createdAt: game.created_at || '',
           teams: teams
         };
       }
-      const mapScore = '<div class="matcherino-stage-map-score">' +
-        '<span>' + esc(a.name || 'Equipe A') + '</span><b>' +
-        esc(a.score == null ? '—' : a.score) + ' × ' + esc(b.score == null ? '—' : b.score) +
+      const scoreA = currentGame && currentGame.score_a != null ? currentGame.score_a : a.score;
+      const scoreB = currentGame && currentGame.score_b != null ? currentGame.score_b : b.score;
+      const mapScore = '<div class="matcherino-stage-map-score"><span>' + esc(a.name || 'Equipe A') + '</span><b>' +
+        esc(scoreA == null ? '—' : scoreA) + ' × ' + esc(scoreB == null ? '—' : scoreB) +
         '</b><span>' + esc(b.name || 'Equipe B') + '</span></div>';
-      const mapCard = '<div class="matcherino-stage-map">' + mapScore +
+      const mapNavigation = games.length > 1
+        ? '<div class="matcherino-map-navigation"><button type="button" data-matcherino-map-step="-1" ' + (safeIndex <= 0 ? 'disabled' : '') + ' aria-label="Mapa anterior">‹</button><b>MAPA ' + (safeIndex + 1) + ' / ' + games.length + '</b><button type="button" data-matcherino-map-step="1" ' + (safeIndex >= games.length - 1 ? 'disabled' : '') + ' aria-label="Próximo mapa">›</button></div>'
+        : '<div class="matcherino-map-navigation"><span>MAPA 1 / 1</span></div>';
+      const mapCard = '<div class="matcherino-stage-map" data-selected-game-index="' + safeIndex + '">' + mapScore + mapNavigation +
         (modeImage ? '<img class="matcherino-stage-mode" src="' + esc(modeImage) + '" alt="" loading="lazy">' : '') +
         (mapImage ? '<img class="matcherino-stage-map-image" src="' + esc(mapImage) + '" alt="' + esc(mapName) + '" loading="lazy">' :
           '<div class="matcherino-stage-map-fallback">' + esc(mapName) + '</div>') +
         '<b>' + esc(mapName) + '</b><small>' + esc(modeName || 'Modo não informado') + '</small>' +
-        '<small class="matcherino-stage-status">' + esc(match.status || 'Status não informado') + '</small></div>';
-      const reports = games.length
+        '<small class="matcherino-stage-status">' + esc(gameStatus) + '</small></div>';
+      const reports = currentGame
         ? (window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.statsButtonMarkup === 'function'
-          ? window.BSC_MATCH_PAGE.statsButtonMarkup(games.map(statsGame))
-          : games.map(function (game, index) { return renderGameReport(game, match, index); }).join(''))
-        : '<span class="matcherino-muted">Sem relatórios individuais publicados</span>';
+          ? window.BSC_MATCH_PAGE.statsButtonMarkup([statsGame(currentGame, safeIndex)])
+          : renderGameReport(currentGame, match, safeIndex))
+        : '<span class="matcherino-muted">Sem relatório individual publicado para esta partida.</span>';
       return '<div class="matcherino-match-visual">' +
         '<div class="matcherino-stage">' +
-        renderSide(a, 0, bans.team_a, 'team-a') + mapCard + renderSide(b, 1, bans.team_b, 'team-b') +
+        renderSide(a, 0, 'team-a') + mapCard + renderSide(b, 1, 'team-b') +
         '</div>' +
         '<div class="matcherino-match-extra">' +
         '<section class="matcherino-match-section matcherino-game-reports">' + reports + '</section>' +
         '</div></div>';
+    }
+
+    function renderMatchDetailHost(host, match, gameIndex) {
+      if (!host) return;
+      host.__matcherinoCurrentMatch = match;
+      host.innerHTML = detailForMatch(match, gameIndex);
+      if (host.dataset.matcherinoMapNavBound === '1') return;
+      host.dataset.matcherinoMapNavBound = '1';
+      host.addEventListener('click', function (event) {
+        const button = event.target && event.target.closest ? event.target.closest('[data-matcherino-map-step]') : null;
+        if (!button || button.disabled) return;
+        const currentMatch = host.__matcherinoCurrentMatch;
+        const mapCard = host.querySelector('[data-selected-game-index]');
+        const currentIndex = Number(mapCard && mapCard.getAttribute('data-selected-game-index') || 0);
+        const nextIndex = currentIndex + Number(button.getAttribute('data-matcherino-map-step') || 0);
+        const total = currentMatch && Array.isArray(currentMatch.games) ? currentMatch.games.length : 0;
+        if (nextIndex < 0 || nextIndex >= total) return;
+        renderMatchDetailHost(host, currentMatch, nextIndex);
+      });
     }
 
     const matcherinoEntrantsById = new Map();
@@ -729,9 +770,9 @@ function renderDetail(event) {
             title: (teamA.name || 'Equipe A') + ' × ' + (teamB.name || 'Equipe B'),
             subtitle: (event.title || 'MATCHERINO') + ' · RODADA ' + String(match.round_number == null ? '—' : match.round_number)
           });
-          page.content.innerHTML = detailForMatch(match);
+          renderMatchDetailHost(page.content, match, 0);
         } else if (host) {
-          host.innerHTML = detailForMatch(match);
+          renderMatchDetailHost(host, match, 0);
           host.classList.add('active');
         }
       });
