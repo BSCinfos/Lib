@@ -88,7 +88,7 @@
       .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:66px;height:66px;object-fit:contain;border-radius:7px;background:#0b1624}
       .matcherino-stage-pick>span{max-width:100%;font-size:9px;font-weight:900;color:#f2f6ff;overflow-wrap:anywhere;text-align:center}
       .matcherino-stage-pick>small{display:none}
-      .matcherino-stage-pick-placeholder{display:grid;place-items:center;color:#8295aa;font-weight:900}
+      .matcherino-stage-pick-placeholder{display:grid;place-items:center;color:#8295aa;font-weight:900}\n      .matcherino-stage-picks{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}.matcherino-stage-pick{display:flex;align-items:center;justify-content:center;width:82px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:72px;height:72px;border:0;border-radius:0;background:transparent}.matcherino-stage-pick>span{display:none}
       .matcherino-stage-empty{padding:18px 7px;text-align:center;border:1px dashed #41556c;border-radius:8px;color:#93a9c1;font-size:9px}
       .matcherino-stage-map{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0;min-height:290px;padding:8px 8px 12px;overflow:hidden;border:1px solid #52657d;border-radius:13px;background:#0c1828;box-shadow:0 8px 26px rgba(0,0,0,.3)}
       .matcherino-stage-map-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.96}
@@ -466,26 +466,26 @@ function renderDetail(event) {
       const realtime = picks.realtime || [];
       const bans = match.bans || {};
 
+      function brawlerNameForPlayer(player) {
+        const brawler = player && (player.brawler || player.character || player.pickedBrawler);
+        return (typeof brawler === 'string' ? brawler : brawler && (brawler.name || brawler.id)) ||
+          player && (player.brawlerName || player.characterName || player.brawlerId || player.pick) || '';
+      }
       function assetBrawler(player) {
         const brawler = player && (player.brawler || player.character || player.pickedBrawler) || {};
-        const name = brawler.name || brawler.id || player && (player.brawlerName || player.characterName || player.brawlerId) || '';
+        const name = brawlerNameForPlayer(player);
         const fromCatalog = window.BSC_ASSETS && name ? window.BSC_ASSETS.brawler(name) : null;
-        return brawler.image || brawler.icon || (fromCatalog && fromCatalog.img) || '';
+        return (typeof brawler === 'object' && (brawler.image || brawler.icon)) ||
+          player && (player.brawlerImage || player.brawler_image) || (fromCatalog && fromCatalog.img) ||
+          (window.BSC_ASSETS && name && typeof window.BSC_ASSETS.pin === 'function' ? window.BSC_ASSETS.pin(name) : '');
       }
-      function renderPortrait(player, index, sideName) {
-        const brawler = player && (player.brawler || player.character || player.pickedBrawler) || {};
-        const brawlerName = brawler.name || brawler.id || player && (player.brawlerName || player.characterName || player.brawlerId) || '';
+      function renderPortrait(player, index) {
+        const brawlerName = brawlerNameForPlayer(player);
         const image = assetBrawler(player);
-        const tag = String(player && (player.tag || player.player_tag || player.playerTag) || '').trim();
-        const roster = (Array.isArray(match.players) ? match.players : []).find(function (item) {
-          const itemTag = String(item.player_tag || item.playerTag || item.tag || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
-          return tag && itemTag === tag.replace(/[^A-Z0-9]/gi, '').toUpperCase();
-        });
-        const playerName = player && (player.name || player.playerName || player.displayName) || (roster && roster.name) || tag || ('Jogador ' + (index + 1));
         return '<div class="matcherino-stage-pick" title="' + esc(brawlerName || 'Brawler') + '">' +
-          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawlerName || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
+          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawlerName || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\\'hidden\\'">' :
             '<div class="matcherino-stage-pick-placeholder">?</div>') +
-          '<span>' + esc(playerName) + '</span></div>';
+          '</div>';
       }
       function renderBanStack(values) {
         const list = Array.isArray(values) ? values : [];
@@ -516,11 +516,30 @@ function renderDetail(event) {
             Array.isArray(side.brawlers) ? side.brawlers :
             Array.isArray(side.pickedBrawlers) ? side.pickedBrawlers : [];
         }
-        const selectedPlayers = getPlayers(getSide(selected));
-        const realtimePlayers = getPlayers(getSide(realtime));
-        const players = selectedPlayers.length ? selectedPlayers : realtimePlayers;
-        return players.length ? players.slice(0, 3).map(function (player, i) {
-          return renderPortrait(player, i, index === 0 ? a.name : b.name);
+        function reportPlayers() {
+          for (const game of games) {
+            const properties = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
+            const reportTeams = Array.isArray(properties.teams) ? properties.teams : [];
+            const reportSide = reportTeams[index] || {};
+            const reportList = Array.isArray(reportSide.players) ? reportSide.players : [];
+            if (reportList.length) return reportList;
+          }
+          return [];
+        }
+        const candidates = [
+          getPlayers(getSide(selected)),
+          getPlayers(getSide(realtime)),
+          reportPlayers()
+        ];
+        const players = [];
+        for (let i = 0; i < 3; i++) {
+          const pick = candidates.map(function (list) { return list[i]; }).find(function (item) {
+            return item !== null && item !== undefined && item !== '';
+          });
+          if (pick !== undefined) players.push(pick);
+        }
+        return players.length ? players.map(function (player, i) {
+          return renderPortrait(player, i);
         }).join('') : '<div class="matcherino-stage-empty">Picks não publicados</div>';
       }
       function renderSide(side, selectedIndex, sideBans, sideClass) {
