@@ -2946,7 +2946,8 @@ function renderizarDetalheScrim(scrim) {
 window.selecionarRoundMD3 = function(index, btnElement) {
     window.__BSC_SELECTED_ROUND_INDEX = Number(index) || 0;
     const matchPageRoot = document.getElementById('bsc-match-page-root');
-    (matchPageRoot || document).querySelectorAll('.scrim-round-btn').forEach(b => b.classList.remove('active'));
+    const roundScope = matchPageRoot && !matchPageRoot.hidden ? matchPageRoot : document;
+    roundScope.querySelectorAll('.scrim-round-btn').forEach(b => b.classList.remove('active'));
     if(btnElement) btnElement.classList.add('active');
     if (!window.scrimAtual || !Array.isArray(window.scrimAtual.roundsMD3)) return;
     let roundMD3 = window.scrimAtual.roundsMD3[index];
@@ -3178,7 +3179,9 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     container.querySelectorAll('[data-round-step]').forEach(function (button) {
         button.addEventListener('click', function () {
             const nextIndex = Number(window.__BSC_SELECTED_ROUND_INDEX || 0) + Number(button.getAttribute('data-round-step') || 0);
-            const roundButtons = Array.from((document.getElementById('bsc-match-page-root') || document).querySelectorAll('.scrim-round-btn'));
+            const matchRoot = document.getElementById('bsc-match-page-root');
+            const roundScope = matchRoot && !matchRoot.hidden ? matchRoot : document;
+            const roundButtons = Array.from(roundScope.querySelectorAll('.scrim-round-btn'));
             if (nextIndex < 0 || nextIndex >= window.scrimAtual.roundsMD3.length) return;
             const nextButton = roundButtons[nextIndex] || null;
             window.selecionarRoundMD3(nextIndex, nextButton);
