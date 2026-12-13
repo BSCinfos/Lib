@@ -391,7 +391,7 @@ def publicar_bans_publicos():
                 "total_bans": len(registros),
                 "bans": registros,
             }, arquivo, ensure_ascii=False, separators=(",", ":"))
-            arquivo.write("\\n")
+            arquivo.write("\n")
         os.replace(temporario, destino)
         print(f"[BANS PUBLICOS] {len(registros)} bans publicados em {destino}.")
     except Exception as erro:
