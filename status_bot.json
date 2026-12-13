@@ -1,9 +1,9 @@
 {
-  "ultima_leitura": "2026-12-13T21:02:41Z",
-  "inicio_ultima_leitura": "2026-12-13T21:01:52Z",
-  "proxima_leitura": "2026-12-13T21:21:52Z",
+  "ultima_leitura": "2026-12-13T21:54:54Z",
+  "inicio_ultima_leitura": "2026-12-13T21:53:36Z",
+  "proxima_leitura": "2026-12-13T22:13:36Z",
   "intervalo_minutos": 20,
-  "chave": 2,
+  "chave": 1,
   "chaves_configuradas": 2,
-  "novas_partidas": 192
+  "novas_partidas": 7
 }
