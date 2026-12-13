@@ -661,13 +661,13 @@
       const topMaps = Object.keys(counts[mode.name] || {}).map((mapa) => ({ mapa, games: counts[mode.name][mapa] }))
         .sort((a, b) => b.games - a.games || a.mapa.localeCompare(b.mapa)).slice(0, 3);
       mapaPorModo[mode.name] = topMaps.map((item) => item.mapa);
-      html += '<div class="mapas-modo-title"><img src="element/modes/' + escapeHtml(formatImgSafe(mode.name)) + '.png" alt="" loading="lazy" onerror="this.style.display=\\'none\\'"><span>' + escapeHtml(mode.name) + '</span></div>';
+      html += '<div class="mapas-modo-title"><img src="element/modes/' + escapeHtml(formatImgSafe(mode.name)) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span>' + escapeHtml(mode.name) + '</span></div>';
       if (!topMaps.length) {
         html += '<div class="mapas-empty mapas-mode-empty">Sem mapas no filtro atual.</div>';
       }
       topMaps.forEach((entry, mapIndex) => {
         const id = "mapa-" + modeIndex + "-" + mapIndex;
-        html += '<button type="button" id="' + id + '" class="mapas-sidebar-item" data-modo="' + escapeHtml(mode.name) + '" data-mapa="' + escapeHtml(entry.mapa) + '"><img src="element/maps/' + escapeHtml(formatImgSafe(entry.mapa)) + '.png" alt="" loading="lazy" onerror="this.style.display=\\'none\\'"><span>' + escapeHtml(entry.mapa) + '</span><small>' + entry.games + '</small></button>';
+        html += '<button type="button" id="' + id + '" class="mapas-sidebar-item" data-modo="' + escapeHtml(mode.name) + '" data-mapa="' + escapeHtml(entry.mapa) + '"><img src="element/maps/' + escapeHtml(formatImgSafe(entry.mapa)) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span>' + escapeHtml(entry.mapa) + '</span><small>' + entry.games + '</small></button>';
       });
     });
 
@@ -675,7 +675,7 @@
       .sort((a, b) => b.games - a.games || a.mapa.localeCompare(b.mapa)).slice(0, 3);
     html += '<div class="mapas-modo-title mapas-all-maps-title"><span>ALL MAPS (GERAL)</span></div>';
     generalMaps.forEach((entry, index) => {
-      html += '<button type="button" id="mapa-all-' + index + '" class="mapas-sidebar-item" data-modo="ALL" data-mapa="' + escapeHtml(entry.mapa) + '"><img src="element/maps/' + escapeHtml(formatImgSafe(entry.mapa)) + '.png" alt="" loading="lazy" onerror="this.style.display=\\'none\\'"><span>' + escapeHtml(entry.mapa) + '</span><small>' + entry.games + '</small></button>';
+      html += '<button type="button" id="mapa-all-' + index + '" class="mapas-sidebar-item" data-modo="ALL" data-mapa="' + escapeHtml(entry.mapa) + '"><img src="element/maps/' + escapeHtml(formatImgSafe(entry.mapa)) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span>' + escapeHtml(entry.mapa) + '</span><small>' + entry.games + '</small></button>';
     });
 
     sidebar.innerHTML = html;
