@@ -1890,6 +1890,7 @@ function renderizarDetalhesBrawler(brawler) {
             '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
             (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
             '</p></div></header>' +
+            performanceHtml +
             playerLeaders +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
@@ -3091,10 +3092,10 @@ container.innerHTML = `
                     </div>
                 </div>
                 <p class="scrim-map-title">${safeRoundText(String(roundMD3.mapa || 'MAPA NÃO INFORMADO').toUpperCase())}<small>${safeRoundText(roundMD3.modo || '')}</small></p>
-                ${matchStatsHtml}
             </div>
             <div class="scrim-pick-side scrim-pick-side-b">${picksHtml(rowsB, firstSet.picksB || [], starIndexB)}</div>
         </div>
+        ${matchStatsHtml}
     </div>
 `;
 };
