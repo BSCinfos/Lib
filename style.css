@@ -1264,6 +1264,7 @@ body.side-nav-closed .side-nav-backdrop { display: none !important; }
 .bsc-brawler-performance-grid>article span{font-size:8px;color:#839bb6}
 .bsc-brawler-performance-section{margin-top:14px;padding-top:10px;border-top:1px solid rgba(133,165,198,.14)}
 .bsc-brawler-performance-section h3{margin:0;font-size:11px;letter-spacing:.06em;color:#a9c8e6}
+.bsc-brawler-performance-note{margin:8px 2px 0;color:#8098b3;font-size:8px;line-height:1.45;text-align:center}
 
 /* Estruturas principais sem molduras pesadas */
 .sidebar,.info-panel,.modo-section,.modo-card,.scrim-card,.scrim-round-btn{
