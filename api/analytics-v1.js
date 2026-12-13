@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.1.0';
+  var VERSION='1.2.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var text=function(v){return String(v==null?'':v).trim();};
   var n=function(v){var x=Number(v);return Number.isFinite(x)?x:0;};
@@ -330,6 +330,30 @@
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
       var totalPicks=0,wins=0,mapStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null),seriesBySetId=new Map();
+      var performance={killsTotal:0,killsSamples:0,dpsTotal:0,dpsSamples:0,derivedDamage:0,derivedSeconds:0};
+      function numericMetric(object,keys){
+        for(var ki=0;ki<keys.length;ki++){
+          var value=object&&object[keys[ki]];
+          if(value===null||value===undefined||value==='')continue;
+          var parsed=Number(value);
+          if(Number.isFinite(parsed))return parsed;
+        }
+        return null;
+      }
+      function accumulatePerformance(row){
+        var stats=row&&(row.statistics||row.stats||row.playerStats)||row||{};
+        var kills=numericMetric(stats,['kills','killCount']);
+        var directDps=numericMetric(stats,['dps','damagePerSecond']);
+        var damage=numericMetric(stats,['damageDealt','damage','totalDamage','totalDamageDealt']);
+        var duration=numericMetric(stats,['durationSeconds','duration_seconds','duration','durationMs','duration_ms','gameDuration']);
+        if(duration!==null&&duration>1000)duration=duration/1000;
+        if(kills!==null){performance.killsTotal+=kills;performance.killsSamples++;}
+        if(directDps!==null){performance.dpsTotal+=directDps;performance.dpsSamples++;}
+        else if(damage!==null&&duration!==null&&duration>0){
+          performance.derivedDamage+=damage;
+          performance.derivedSeconds+=duration;
+        }
+      }
       // Map evita colisões com IDs de times e partidas vindos do histórico.
       var seriesByPair=new Map();
       sets.forEach(function(set){
@@ -417,6 +441,7 @@
           var pickedRows=own.rows.filter(function(r){return text(r.pick).toUpperCase()===target;});
           pickedRows.forEach(function(r){
             totalPicks++;if(n(r.win)===1)wins++;
+            accumulatePerformance(r);
             var map=text(r.mapa)||set.map||'Unknown',mode=text(r.modo)||set.mode||'Unknown',mapKey=norm(mode)+'||'+norm(map),m=mapStats[mapKey]||(mapStats[mapKey]={map:map,mode:mode,picks:0,wins:0});
             m.picks++;if(n(r.win)===1)m.wins++;
             var tag=text(r.player_tag||r.tag).toUpperCase();
@@ -493,6 +518,13 @@
       var totalBanSets=buildSetsCachedForBanCount(source);
       return {
         brawler:name,totalPicks:totalPicks,wins:wins,winRate:pct(wins,totalPicks),
+        performance:{
+          avgKills:performance.killsSamples?+(performance.killsTotal/performance.killsSamples).toFixed(2):null,
+          avgDps:performance.dpsSamples?+(performance.dpsTotal/performance.dpsSamples).toFixed(2):
+            (performance.derivedSeconds?+(performance.derivedDamage/performance.derivedSeconds).toFixed(2):null),
+          killsSamples:performance.killsSamples,
+          dpsSamples:performance.dpsSamples|| (performance.derivedSeconds?1:0)
+        },
         bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,
         bans:banCount,banSets:banSets.size,banRate:pct(banSets.size,totalBanSets),
         maps:Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,mode:m.mode,picks:m.picks,wins:m.wins,winRate:pct(m.wins,m.picks),pickRate:pct(m.picks,totalPicks)};}).sort(function(a,b){return b.picks-a.picks;}).slice(0,3),
