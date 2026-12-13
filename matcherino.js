@@ -469,6 +469,7 @@ function renderDetail(event) {
       const bans = match.bans || {};
 
       function brawlerNameForPlayer(player) {
+        if (typeof player === 'string') return player.trim();
         const brawler = player && (player.brawler || player.character || player.pickedBrawler);
         return (typeof brawler === 'string' ? brawler : brawler && (brawler.name || brawler.id)) ||
           player && (player.brawlerName || player.characterName || player.brawlerId || player.pick) || '';
