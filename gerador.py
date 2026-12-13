@@ -369,6 +369,35 @@ COLUNAS_PICKS_PRIVADOS = COLUNAS_PICKS + ["owner_time"]
 COLUNAS_REMOVIDAS = ["gadget", "star_power", "gadget_image", "star_power_image"]  # removidas do gerador
 COLUNAS_BANS = ["id_partida", "regiao", "mapa", "modo", "id_time", "nome_time", "brawler_banido", "data_adicao", "tipo"]
 
+def publicar_bans_publicos():
+    """Publica somente bans públicos, sem campos/linhas de times privados."""
+    try:
+        if os.path.exists(ARQUIVO_BANS):
+            df_bans = pd.read_csv(ARQUIVO_BANS, dtype=str).fillna("")
+            for coluna in COLUNAS_BANS:
+                if coluna not in df_bans.columns:
+                    df_bans[coluna] = ""
+            registros = df_bans[COLUNAS_BANS].to_dict(orient="records")
+        else:
+            registros = []
+        os.makedirs("api", exist_ok=True)
+        destino = "api/bans_battlelog.json"
+        temporario = destino + ".tmp"
+        with open(temporario, "w", encoding="utf-8") as arquivo:
+            json.dump({
+                "version": 1,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "source": "Brawl Stars public battlelog ban records",
+                "total_bans": len(registros),
+                "bans": registros,
+            }, arquivo, ensure_ascii=False, separators=(",", ":"))
+            arquivo.write("\\n")
+        os.replace(temporario, destino)
+        print(f"[BANS PUBLICOS] {len(registros)} bans publicados em {destino}.")
+    except Exception as erro:
+        raise RuntimeError(f"Falha ao publicar bans públicos: {erro}") from erro
+
+
 # Mapeamento de Tags para identificação automática de Região, Time e Nick
 #
 # OBS: quando um time "Unknow" é registrado pelo site (aba TIMES -> Registrar Equipe Desconhecida),
@@ -1563,6 +1592,8 @@ def minerar_dados(forcar=False):
         df_b = pd.DataFrame(novos_bans, columns=COLUNAS_BANS)
         df_b.to_csv(ARQUIVO_BANS, mode='a', header=not os.path.exists(ARQUIVO_BANS), index=False)
         print(f"Salvo: {len(novos_bans)} bans no {ARQUIVO_BANS}")
+
+    publicar_bans_publicos()
 
     if not novas_picks and not novos_bans:
         print("Nenhum dado novo.")
