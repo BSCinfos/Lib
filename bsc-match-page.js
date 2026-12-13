@@ -231,7 +231,7 @@
     if (!player) return '<div class="bsc-match-stats-player is-empty">—</div>';
     var portraits = (player.brawlers || []).map(function (brawler) {
       return brawler.src
-        ? '<img src="' + esc(brawler.src) + '" alt="' + esc(brawler.name) + '" title="' + esc(brawler.name) + '" loading="lazy" onerror="this.onerror=null;this.style.display=\\'none\\'">'
+        ? '<img src="' + esc(brawler.src) + '" alt="' + esc(brawler.name) + '" title="' + esc(brawler.name) + '" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\'">'
         : '<span title="' + esc(brawler.name) + '">' + esc(String(brawler.name).slice(0, 2).toUpperCase()) + '</span>';
     }).join('');
     return '<div class="bsc-match-stats-player">' +
@@ -284,7 +284,7 @@
     var id = 'bsc-match-stats-' + (++statsSequence);
     var teamHeader = function (team, side) {
       var logo = team.logo
-        ? '<img src="' + esc(team.logo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.style.display=\\'none\\'">'
+        ? '<img src="' + esc(team.logo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\'">'
         : '';
       return '<div class="bsc-match-stats-team-head ' + side + '">' + logo +
         '<b>' + esc(team.name) + '</b></div>';
