@@ -88,7 +88,8 @@
       .matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:66px;height:66px;object-fit:contain;border-radius:7px;background:#0b1624}
       .matcherino-stage-pick>span{max-width:100%;font-size:9px;font-weight:900;color:#f2f6ff;overflow-wrap:anywhere;text-align:center}
       .matcherino-stage-pick>small{display:none}
-      .matcherino-stage-pick-placeholder{display:grid;place-items:center;color:#8295aa;font-weight:900}\n      .matcherino-stage-picks{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}.matcherino-stage-pick{display:flex;align-items:center;justify-content:center;width:82px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:72px;height:72px;border:0;border-radius:0;background:transparent}.matcherino-stage-pick>span{display:none}
+      .matcherino-stage-pick-placeholder{display:grid;place-items:center;color:#8295aa;font-weight:900}
+      .matcherino-stage-picks{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}.matcherino-stage-pick{display:flex;align-items:center;justify-content:center;width:82px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.matcherino-stage-pick>img,.matcherino-stage-pick-placeholder{width:72px;height:72px;border:0;border-radius:0;background:transparent}.matcherino-stage-pick>span{display:none}
       .matcherino-stage-empty{padding:18px 7px;text-align:center;border:1px dashed #41556c;border-radius:8px;color:#93a9c1;font-size:9px}
       .matcherino-stage-map{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0;min-height:290px;padding:8px 8px 12px;overflow:hidden;border:1px solid #52657d;border-radius:13px;background:#0c1828;box-shadow:0 8px 26px rgba(0,0,0,.3)}
       .matcherino-stage-map-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.96}
@@ -483,7 +484,7 @@ function renderDetail(event) {
         const brawlerName = brawlerNameForPlayer(player);
         const image = assetBrawler(player);
         return '<div class="matcherino-stage-pick" title="' + esc(brawlerName || 'Brawler') + '">' +
-          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawlerName || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\\'hidden\\'">' :
+          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawlerName || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
             '<div class="matcherino-stage-pick-placeholder">?</div>') +
           '</div>';
       }
@@ -517,14 +518,18 @@ function renderDetail(event) {
             Array.isArray(side.pickedBrawlers) ? side.pickedBrawlers : [];
         }
         function reportPlayers() {
+          const collected = [];
           for (const game of games) {
             const properties = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
             const reportTeams = Array.isArray(properties.teams) ? properties.teams : [];
             const reportSide = reportTeams[index] || {};
             const reportList = Array.isArray(reportSide.players) ? reportSide.players : [];
-            if (reportList.length) return reportList;
+            reportList.forEach(function (player, playerIndex) {
+              if (player && collected[playerIndex] == null) collected[playerIndex] = player;
+            });
+            if (collected.filter(Boolean).length >= 3) break;
           }
-          return [];
+          return collected;
         }
         const candidates = [
           getPlayers(getSide(selected)),
