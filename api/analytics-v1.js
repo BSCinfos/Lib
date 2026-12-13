@@ -3,12 +3,33 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.2.0';
+  var VERSION='1.3.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var text=function(v){return String(v==null?'':v).trim();};
   var n=function(v){var x=Number(v);return Number.isFinite(x)?x:0;};
   var pct=function(a,b){return b?+(a/b*100).toFixed(2):0;};
   var unique=function(a){return Array.from(new Set(a));};
+  var matcherinoStatsPromise=null;
+  function loadMatcherinoPlayerStats(){
+    if(Array.isArray(w.BSC_MATCHERINO_PLAYER_STATS))return Promise.resolve(w.BSC_MATCHERINO_PLAYER_STATS);
+    if(!matcherinoStatsPromise){
+      matcherinoStatsPromise=typeof w.fetch==='function'
+        ? w.fetch('api/matcherino_player_stats.json',{cache:'no-store'}).then(function(response){
+            if(!response.ok)throw new Error('HTTP '+response.status);
+            return response.json();
+          }).then(function(payload){
+            var records=payload&&Array.isArray(payload.records)?payload.records:[];
+            w.BSC_MATCHERINO_PLAYER_STATS=records;
+            return records;
+          }).catch(function(error){
+            if(w.console&&console.warn)console.warn('[BRAWLERS] Estatísticas públicas de torneio indisponíveis:',error);
+            w.BSC_MATCHERINO_PLAYER_STATS=[];
+            return [];
+          })
+        : Promise.resolve([]);
+    }
+    return matcherinoStatsPromise;
+  }
   var setsCache=new WeakMap(),playersCache=new WeakMap(),teamsCache=new WeakMap();
   var yieldUI=function(){return new Promise(function(resolve){setTimeout(resolve,0);});};
   function isTrackedTeam(team){
@@ -330,7 +351,7 @@
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
       var totalPicks=0,wins=0,mapStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null),seriesBySetId=new Map();
-      var performance={killsTotal:0,killsSamples:0,dpsTotal:0,dpsSamples:0,derivedDamage:0,derivedSeconds:0};
+      var performance={killsTotal:0,killsSamples:0,dpsTotal:0,dpsSamples:0,derivedDpsTotal:0,derivedDpsSamples:0};
       function numericMetric(object,keys){
         for(var ki=0;ki<keys.length;ki++){
           var value=object&&object[keys[ki]];
@@ -345,13 +366,14 @@
         var kills=numericMetric(stats,['kills','killCount']);
         var directDps=numericMetric(stats,['dps','damagePerSecond']);
         var damage=numericMetric(stats,['damageDealt','damage','totalDamage','totalDamageDealt']);
-        var duration=numericMetric(stats,['durationSeconds','duration_seconds','duration','durationMs','duration_ms','gameDuration']);
+        var duration=numericMetric(stats,['duration','durationSeconds','duration_seconds','durationMs','duration_ms','gameDuration']);
+        if(duration===null)duration=numericMetric(row,['duration','durationSeconds','duration_seconds','durationMs','duration_ms','gameDuration']);
         if(duration!==null&&duration>1000)duration=duration/1000;
         if(kills!==null){performance.killsTotal+=kills;performance.killsSamples++;}
         if(directDps!==null){performance.dpsTotal+=directDps;performance.dpsSamples++;}
         else if(damage!==null&&duration!==null&&duration>0){
-          performance.derivedDamage+=damage;
-          performance.derivedSeconds+=duration;
+          performance.derivedDpsTotal+=damage/duration;
+          performance.derivedDpsSamples++;
         }
       }
       // Map evita colisões com IDs de times e partidas vindos do histórico.
@@ -488,6 +510,32 @@
         }
         if(si>0&&si%260===0)await yieldUI();
       }
+      // Os relatórios públicos Matcherino publicam K/D, dano e cura por jogador.
+      // O DPS é derivado como dano/duração quando a fonte não envia um campo direto.
+      var matcherinoRecords=await loadMatcherinoPlayerStats();
+      var currentRegion=String(options&&options.region||region()).toUpperCase();
+      var filteredMatchRows=options&&options.filtered===false?null:
+        (Array.isArray(w.BSC_MATCHERINO_MATCHES_FILTERED)?w.BSC_MATCHERINO_MATCHES_FILTERED:null);
+      var allowedMatcherinoMatches=filteredMatchRows?new Set(filteredMatchRows.map(function(row){return text(row.id_partida);})):null;
+      var performanceSeen=new Set();
+      matcherinoRecords.forEach(function(record){
+        if(!record||norm(record.brawler)!==norm(name))return;
+        if(currentRegion!=='ALL'&&!rowBelongsToRegion(record,currentRegion))return;
+        if(allowedMatcherinoMatches&&!allowedMatcherinoMatches.has(text(record.id_partida)))return;
+        if(options&&options.map&&norm(record.mapa)!==norm(options.map))return;
+        if(options&&options.mode&&norm(record.modo)!==norm(options.mode))return;
+        var recordKey=[record.id_partida,record.game_number,record.set_number,record.tag,record.brawler].join('|');
+        if(performanceSeen.has(recordKey))return;
+        performanceSeen.add(recordKey);
+        accumulatePerformance({
+          kills:record.kills,
+          deaths:record.deaths,
+          dps:record.dps,
+          damageDealt:record.damage,
+          duration:record.duration
+        });
+      });
+
       var banSource=banRows(options),banCount=0,banSets=new Set();
       for(var bi=0;bi<banSource.length;bi++){
         var br=banSource[bi];
@@ -520,10 +568,11 @@
         brawler:name,totalPicks:totalPicks,wins:wins,winRate:pct(wins,totalPicks),
         performance:{
           avgKills:performance.killsSamples?+(performance.killsTotal/performance.killsSamples).toFixed(2):null,
-          avgDps:performance.dpsSamples?+(performance.dpsTotal/performance.dpsSamples).toFixed(2):
-            (performance.derivedSeconds?+(performance.derivedDamage/performance.derivedSeconds).toFixed(2):null),
+          avgDps:(performance.dpsSamples+performance.derivedDpsSamples)>0
+            ?+((performance.dpsTotal+performance.derivedDpsTotal)/(performance.dpsSamples+performance.derivedDpsSamples)).toFixed(2):null,
           killsSamples:performance.killsSamples,
-          dpsSamples:performance.dpsSamples|| (performance.derivedSeconds?1:0)
+          dpsSamples:performance.dpsSamples+performance.derivedDpsSamples,
+          source:'relatórios públicos de torneios Matcherino'
         },
         bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,
         bans:banCount,banSets:banSets.size,banRate:pct(banSets.size,totalBanSets),
