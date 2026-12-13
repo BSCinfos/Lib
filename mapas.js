@@ -19,6 +19,21 @@
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "");
 
+  const MODOS_PRINCIPAIS = [
+    { key: "brawlball", name: "Brawl Ball" },
+    { key: "gemgrab", name: "Gem Grab" },
+    { key: "hotzone", name: "Hot Zone" },
+    { key: "heist", name: "Heist" },
+    { key: "bounty", name: "Bounty" },
+    { key: "knockout", name: "Knockout" },
+  ];
+  function modoCanonico(value) {
+    const key = chaveNormalizada(value);
+    if (key === "brawlball" || key === "brawlballv2") return "Brawl Ball";
+    const found = MODOS_PRINCIPAIS.find((item) => item.key === key);
+    return found ? found.name : "";
+  }
+
   const numero = (valor) => {
     const n = Number(valor);
     return Number.isFinite(n) ? n : 0;
@@ -203,7 +218,7 @@
 
       games.push({
         id: String(ladoA[0].id_partida),
-        modo: String(ladoA[0].modo || "Desconhecido"),
+        modo: modoCanonico(ladoA[0].modo),
         mapa: String(ladoA[0].mapa || "Desconhecido"),
         teamA,
         teamB,
@@ -326,10 +341,9 @@
 
   function obterSetsParaMapa(modo, mapa) {
     const linhas = obterLinhasAtivasMapas();
-    return condensarHistoricoEmSets(linhas).filter(
-      (set) =>
-        chaveNormalizada(set.modo) === chaveNormalizada(modo) &&
-        chaveNormalizada(set.mapa) === chaveNormalizada(mapa)
+    return condensarHistoricoEmSets(linhas).filter((set) =>
+      (String(modo).toUpperCase() === "ALL" || modoCanonico(set.modo) === modoCanonico(modo)) &&
+      chaveNormalizada(set.mapa) === chaveNormalizada(mapa)
     );
   }
 
@@ -625,9 +639,11 @@
 
     const rows = obterLinhasAtivasMapas();
     const counts = {};
+    const allMapCounts = {};
     const seen = new Set();
     rows.forEach((row) => {
-      const modo = String(row.modo || "").trim(), mapa = String(row.mapa || "").trim();
+      const modo = modoCanonico(row.modo);
+      const mapa = String(row.mapa || "").trim();
       const id = String(row.id_partida || "").trim();
       if (!modo || !mapa || !id) return;
       const key = chaveNormalizada(modo) + "|||" + chaveNormalizada(mapa);
@@ -636,45 +652,49 @@
       seen.add(unique);
       if (!counts[modo]) counts[modo] = {};
       counts[modo][mapa] = (counts[modo][mapa] || 0) + 1;
+      allMapCounts[mapa] = (allMapCounts[mapa] || 0) + 1;
     });
-
-    const rotacao = obterRotacaoCompleta();
-    const modosDisponiveis = Object.keys(counts).filter((modo) => Object.keys(counts[modo]).length);
-    const modos = modosDisponiveis.sort((a, b) => {
-      const ia = Object.keys(rotacao).findIndex((x) => chaveNormalizada(x) === chaveNormalizada(a));
-      const ib = Object.keys(rotacao).findIndex((x) => chaveNormalizada(x) === chaveNormalizada(b));
-      if (ia >= 0 || ib >= 0) return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
-      return a.localeCompare(b);
-    });
-
-    if (!modos.length) {
-      sidebar.innerHTML = '<div class="mapas-empty">Sem partidas nos filtros atuais.</div>';
-      mapaSelecionado = null;
-      const panel = document.getElementById("painel-info-mapa");
-      if (panel) panel.innerHTML = '<div class="mapas-empty">Ajuste os filtros para ver mapas com partidas.</div>';
-      return;
-    }
 
     const mapaPorModo = {};
     let html = "";
-    modos.forEach((modo, modoIndex) => {
-      const topMaps = Object.keys(counts[modo]).map((mapa) => ({mapa, games: counts[modo][mapa]}))
-        .sort((a, b) => b.games - a.games || a.mapa.localeCompare(b.mapa))
-        .slice(0, 3);
-      mapaPorModo[modo] = topMaps.map((x) => x.mapa);
-      html += '<div class="mapas-modo-title"><img src="element/modes/' + escapeHtml(formatImgSafe(modo)) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span>' + escapeHtml(modo) + '</span></div>';
-      topMaps.forEach((entry, mapaIndex) => {
-        const mapa = entry.mapa, id = 'mapa-' + modoIndex + '-' + mapaIndex;
-        html += '<button type="button" id="' + id + '" class="mapas-sidebar-item" data-modo="' + escapeHtml(modo) + '" data-mapa="' + escapeHtml(mapa) + '"><img src="element/maps/' + escapeHtml(formatImgSafe(mapa)) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span>' + escapeHtml(mapa) + '</span><small>' + entry.games + '</small></button>';
+    MODOS_PRINCIPAIS.forEach((mode, modeIndex) => {
+      const topMaps = Object.keys(counts[mode.name] || {}).map((mapa) => ({ mapa, games: counts[mode.name][mapa] }))
+        .sort((a, b) => b.games - a.games || a.mapa.localeCompare(b.mapa)).slice(0, 3);
+      mapaPorModo[mode.name] = topMaps.map((item) => item.mapa);
+      html += '<div class="mapas-modo-title"><img src="element/modes/' + escapeHtml(formatImgSafe(mode.name)) + '.png" alt="" loading="lazy" onerror="this.style.display=\\'none\\'"><span>' + escapeHtml(mode.name) + '</span></div>';
+      if (!topMaps.length) {
+        html += '<div class="mapas-empty mapas-mode-empty">Sem mapas no filtro atual.</div>';
+      }
+      topMaps.forEach((entry, mapIndex) => {
+        const id = "mapa-" + modeIndex + "-" + mapIndex;
+        html += '<button type="button" id="' + id + '" class="mapas-sidebar-item" data-modo="' + escapeHtml(mode.name) + '" data-mapa="' + escapeHtml(entry.mapa) + '"><img src="element/maps/' + escapeHtml(formatImgSafe(entry.mapa)) + '.png" alt="" loading="lazy" onerror="this.style.display=\\'none\\'"><span>' + escapeHtml(entry.mapa) + '</span><small>' + entry.games + '</small></button>';
       });
     });
 
+    const generalMaps = Object.keys(allMapCounts).map((mapa) => ({ mapa, games: allMapCounts[mapa] }))
+      .sort((a, b) => b.games - a.games || a.mapa.localeCompare(b.mapa)).slice(0, 3);
+    html += '<div class="mapas-modo-title mapas-all-maps-title"><span>ALL MAPS (GERAL)</span></div>';
+    generalMaps.forEach((entry, index) => {
+      html += '<button type="button" id="mapa-all-' + index + '" class="mapas-sidebar-item" data-modo="ALL" data-mapa="' + escapeHtml(entry.mapa) + '"><img src="element/maps/' + escapeHtml(formatImgSafe(entry.mapa)) + '.png" alt="" loading="lazy" onerror="this.style.display=\\'none\\'"><span>' + escapeHtml(entry.mapa) + '</span><small>' + entry.games + '</small></button>';
+    });
+
     sidebar.innerHTML = html;
-    const selectedMode = mapaSelecionado && modos.find((modo) => chaveNormalizada(modo) === chaveNormalizada(mapaSelecionado.modo));
-    const selectedMap = selectedMode && mapaPorModo[selectedMode].find((mapa) => chaveNormalizada(mapa) === chaveNormalizada(mapaSelecionado.mapa));
-    const firstMode = modos[0], firstMap = mapaPorModo[firstMode] && mapaPorModo[firstMode][0];
+    const selectedMode = mapaSelecionado && (String(mapaSelecionado.modo).toUpperCase() === "ALL"
+      ? "ALL"
+      : (modoCanonico(mapaSelecionado.modo) || ""));
+    const selectedMaps = selectedMode === "ALL"
+      ? generalMaps.map((item) => item.mapa)
+      : (mapaPorModo[selectedMode] || []);
+    const selectedMap = selectedMaps.find((item) => chaveNormalizada(item) === chaveNormalizada(mapaSelecionado && mapaSelecionado.mapa));
+    const firstModeWithMap = MODOS_PRINCIPAIS.find((mode) => (mapaPorModo[mode.name] || []).length);
     if (selectedMode && selectedMap) window.selecionarMapaAnalise(selectedMode, selectedMap);
-    else if (firstMap) window.selecionarMapaAnalise(firstMode, firstMap);
+    else if (generalMaps[0]) window.selecionarMapaAnalise("ALL", generalMaps[0].mapa);
+    else if (firstModeWithMap) window.selecionarMapaAnalise(firstModeWithMap.name, mapaPorModo[firstModeWithMap.name][0]);
+    else {
+      mapaSelecionado = null;
+      const panel = document.getElementById("painel-info-mapa");
+      if (panel) panel.innerHTML = '<div class="mapas-empty">Sem partidas nos seis modos principais.</div>';
+    }
   }
 
   window.selecionarMapaAnalise = function (modo, mapa) {
@@ -749,11 +769,95 @@
     return '<section class="mapas-section mapas-pick-order-card"><div class="mapas-section-title"><span>' + titulo + '</span></div><div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>BRAWLER</th><th>CLASSE</th><th>PR%</th><th>PICKS</th><th>WR%</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
   }
 
+  let matcherinoMapStatsPromise = null;
+  let matcherinoMapStats = null;
+  function carregarMatcherinoMapStats() {
+    if (Array.isArray(matcherinoMapStats)) return Promise.resolve(matcherinoMapStats);
+    if (!matcherinoMapStatsPromise) {
+      matcherinoMapStatsPromise = fetch("api/matcherino_map_brawler_stats.json?v=20261213", { cache: "no-store" })
+        .then((response) => {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then((payload) => {
+          matcherinoMapStats = Array.isArray(payload && payload.records) ? payload.records : [];
+          return matcherinoMapStats;
+        })
+        .catch((error) => {
+          matcherinoMapStatsPromise = null;
+          console.warn("[MAPAS] Picks/bans Matcherino por mapa indisponíveis:", error);
+          return [];
+        });
+    }
+    return matcherinoMapStatsPromise;
+  }
+
+  function criarTabelaPicksBansUnificada(dados, modo, mapa) {
+    const historical = new Map();
+    const seen = new Set();
+    (dados.sets || []).forEach((set) => (set.games || []).forEach((game) => {
+      (game.linhas || []).forEach((row) => {
+        const name = String(row && row.pick || "").trim();
+        const matchId = String(row && row.id_partida || game.id || "");
+        const tag = String(row && (row.player_tag || row.tag) || "");
+        const teamId = String(row && row.id_time || "");
+        if (!name || !matchId || chaveNormalizada(name) === "buzzlightyear") return;
+        if (String(row.tipo || "").toLowerCase() === "matcherino" || matchId.toLowerCase().startsWith("mtcr_")) return;
+        const unique = [matchId, teamId, tag || name, chaveNormalizada(name)].join("|");
+        if (seen.has(unique)) return;
+        seen.add(unique);
+        const key = chaveNormalizada(name);
+        const item = historical.get(key) || { brawler: name, scrim: 0, tournament: 0 };
+        const type = String(row.tipo || "").toLowerCase();
+        if (type.indexOf("tournament") >= 0 || type.indexOf("torneio") >= 0) item.tournament++;
+        else item.scrim++;
+        historical.set(key, item);
+      });
+    }));
+
+    const region = obterRegiaoAtualMapas();
+    const matcherino = new Map();
+    (matcherinoMapStats || []).filter((record) =>
+      String(record.regiao || "ALL").toUpperCase() === region &&
+      chaveNormalizada(record.mapa) === chaveNormalizada(mapa) &&
+      (String(modo).toUpperCase() === "ALL" || modoCanonico(record.modo) === modoCanonico(modo))
+    ).forEach((record) => (record.brawlers || []).forEach((item) => {
+      const key = chaveNormalizada(item.brawler);
+      if (!key) return;
+      const bucket = matcherino.get(key) || { brawler: item.brawler, picks: 0, bans: 0, pickRate: 0, banRate: 0 };
+      bucket.picks += Number(item.picks) || 0;
+      bucket.bans += Number(item.bans) || 0;
+      bucket.pickRate = Math.max(bucket.pickRate, Number(item.pick_rate) || 0);
+      bucket.banRate = Math.max(bucket.banRate, Number(item.ban_rate) || 0);
+      matcherino.set(key, bucket);
+    }));
+
+    const keys = new Set([...historical.keys(), ...matcherino.keys()]);
+    const rows = Array.from(keys).map((key) => {
+      const old = historical.get(key) || { brawler: "", scrim: 0, tournament: 0 };
+      const current = matcherino.get(key) || { brawler: "", picks: 0, bans: 0, pickRate: 0, banRate: 0 };
+      const name = old.brawler || current.brawler;
+      return {
+        name, scrim: old.scrim, tournament: old.tournament,
+        picks: current.picks, bans: current.bans,
+        pickRate: current.pickRate, banRate: current.banRate,
+      };
+    }).sort((a, b) => (b.scrim + b.tournament + b.picks + b.bans) - (a.scrim + a.tournament + a.picks + a.bans) || a.name.localeCompare(b.name));
+
+    return '<section class="mapas-section mapas-unified-picks-bans"><div class="mapas-section-title"><span>PICKS E BANS POR BRAWLER</span><small>Scrims · Torneios · Matcherino · ' + escapeHtml(region) + '</small></div>' +
+      (rows.length
+        ? '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>BRAWLER</th><th>SCRIM PICKS</th><th>TOURNAMENT PICKS</th><th>MATCHERINO PICKS</th><th>MATCHERINO BANS</th><th>PICK RATE</th><th>BAN RATE</th></tr></thead><tbody>' +
+          rows.map((item) => '<tr><td class="mapas-pick-order-brawler"><img src="' + escapeHtml(brawlerIconUrlSafe(item.name)) + '" alt="" title="' + escapeHtml(item.name) + '" loading="lazy"><strong>' + escapeHtml(item.name) + '</strong></td><td>' + item.scrim + '</td><td>' + item.tournament + '</td><td>' + item.picks + '</td><td>' + item.bans + '</td><td>' + item.pickRate.toFixed(1) + '%</td><td>' + item.banRate.toFixed(1) + '%</td></tr>').join("") +
+          '</tbody></table></div>'
+        : '<div class="mapas-empty">Ainda não há picks ou bans publicados para este mapa.</div>') + '</section>';
+  }
+
   function renderizarDetalhesMapa(modo, mapa) {
     const painel = document.getElementById("painel-info-mapa");
     if (!painel) return;
 
     const chave = `${chaveNormalizada(modo)}|||${chaveNormalizada(mapa)}`;
+    const selectedTableKey = chaveNormalizada(chave);
 
     if (!mapaDadosCache[chave]) {
       mapaDadosCache[chave] = construirEstatisticas(modo, mapa);
@@ -786,6 +890,17 @@
       .slice(0, 5);
 
     painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> ${criarRadarClassesMapas(dados)} <section class="mapas-section mapas-pick-order-grid">${criarTabelaPickOrder(dados.firstPicks,dados.totalFirstPicks,"MELHORES FIRST PICKS")}${criarTabelaPickOrder(dados.lastPicks,dados.totalLastPicks,"MELHORES LAST PICKS")}</section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🏆 MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>📉 PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🤝 MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🔥 MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
+    const tableHost = document.createElement("div");
+    tableHost.setAttribute("data-map-pick-ban-table", selectedTableKey);
+    tableHost.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
+    const mapHeader = painel.querySelector(".mapas-header");
+    if (mapHeader) mapHeader.insertAdjacentElement("afterend", tableHost);
+    carregarMatcherinoMapStats().then(() => {
+      const host = painel.querySelector("[data-map-pick-ban-table]");
+      if (!host || chaveNormalizada(host.getAttribute("data-map-pick-ban-table")) !== selectedTableKey) return;
+      host.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
+    });
+
   }
 
   function limparCacheEAtualizarMapas() {
