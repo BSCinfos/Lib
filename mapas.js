@@ -817,33 +817,36 @@
 
     const region = obterRegiaoAtualMapas();
     const matcherino = new Map();
-    (matcherinoMapStats || []).filter((record) =>
+    const matcherinoRecords = (matcherinoMapStats || []).filter((record) =>
       String(record.regiao || "ALL").toUpperCase() === region &&
       chaveNormalizada(record.mapa) === chaveNormalizada(mapa) &&
       (String(modo).toUpperCase() === "ALL" || modoCanonico(record.modo) === modoCanonico(modo))
-    ).forEach((record) => (record.brawlers || []).forEach((item) => {
+    );
+    const matcherinoTotals = matcherinoRecords.reduce((total, record) => ({
+      picks: total.picks + (Number(record.total_picks) || 0),
+      games: total.games + (Number(record.games) || 0),
+    }), { picks: 0, games: 0 });
+    matcherinoRecords.forEach((record) => (record.brawlers || []).forEach((item) => {
       const key = chaveNormalizada(item.brawler);
       if (!key) return;
-      const bucket = matcherino.get(key) || { brawler: item.brawler, picks: 0, bans: 0, pickGames: 0, banGames: 0, totalPicks: 0, totalGames: 0 };
+      const bucket = matcherino.get(key) || { brawler: item.brawler, picks: 0, bans: 0, pickGames: 0, banGames: 0 };
       bucket.picks += Number(item.picks) || 0;
       bucket.bans += Number(item.bans) || 0;
       bucket.pickGames += Number(item.pick_games) || 0;
       bucket.banGames += Number(item.ban_games) || 0;
-      bucket.totalPicks += Number(record.total_picks) || 0;
-      bucket.totalGames += Number(record.games) || 0;
       matcherino.set(key, bucket);
     }));
 
     const keys = new Set([...historical.keys(), ...matcherino.keys()]);
     const rows = Array.from(keys).map((key) => {
       const old = historical.get(key) || { brawler: "", scrim: 0, tournament: 0 };
-      const current = matcherino.get(key) || { brawler: "", picks: 0, bans: 0, pickGames: 0, banGames: 0, totalPicks: 0, totalGames: 0 };
+      const current = matcherino.get(key) || { brawler: "", picks: 0, bans: 0, pickGames: 0, banGames: 0 };
       const name = old.brawler || current.brawler;
       return {
         name, scrim: old.scrim, tournament: old.tournament,
         picks: current.picks, bans: current.bans,
-        pickRate: current.totalPicks ? current.picks / current.totalPicks * 100 : 0,
-        banRate: current.totalGames ? current.banGames / current.totalGames * 100 : 0,
+        pickRate: matcherinoTotals.picks ? current.picks / matcherinoTotals.picks * 100 : 0,
+        banRate: matcherinoTotals.games ? current.banGames / matcherinoTotals.games * 100 : 0,
       };
     }).sort((a, b) => (b.scrim + b.tournament + b.picks + b.bans) - (a.scrim + a.tournament + a.picks + a.bans) || a.name.localeCompare(b.name));
 
