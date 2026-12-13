@@ -3162,8 +3162,8 @@ window.selecionarRoundMD3 = function(index, btnElement) {
                 ${roundScoreHtml}
                 <div class="scrim-map-image-box" data-round-index="${Number(index)}">
                     <img src="element/maps/${formatImg(roundMD3.mapa)}.png" class="scrim-map-image" alt="${safeRoundText(roundMD3.mapa)}" onerror="fallbackImagem(this,'element/maps/default.png')">
-                    <button type="button" class="scrim-map-nav scrim-map-nav-prev" data-round-step="-1" aria-label="Mapa anterior" title="Mapa anterior">‹</button>
-                    <button type="button" class="scrim-map-nav scrim-map-nav-next" data-round-step="1" aria-label="Próximo mapa" title="Próximo mapa">›</button>
+                    <button type="button" class="scrim-map-nav scrim-map-nav-prev" data-round-step="-1" aria-label="Mapa anterior" title="Mapa anterior" ${Number(index) <= 0 ? 'disabled' : ''}>‹</button>
+                    <button type="button" class="scrim-map-nav scrim-map-nav-next" data-round-step="1" aria-label="Próximo mapa" title="Próximo mapa" ${Number(index) >= window.scrimAtual.roundsMD3.length - 1 ? 'disabled' : ''}>›</button>
                     <div class="scrim-map-overlay">
                         <img src="element/modes/${formatImg(roundMD3.modo)}.png" class="scrim-mode-icon" alt="" onerror="this.style.display='none'">
                     </div>
@@ -3592,8 +3592,8 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     style.textContent += `
       /* Rounds em uma única faixa horizontal, sem quebrar em várias linhas. */
       #scrims-detalhe { grid-template-columns: minmax(0,1fr) !important; gap: 12px !important; }
-      #scrims-detalhe > .scrim-matches-sidebar { grid-column: 1 / -1 !important; grid-row: 3 !important; position: relative !important; top: auto !important; overflow: visible !important; padding: 8px 10px !important; }
-      #scrims-detalhe > #round-view-container { grid-column: 1 / -1 !important; grid-row: 4 !important; width: 100% !important; }
+      #scrims-detalhe > .scrim-matches-sidebar { grid-column: 1 / -1 !important; grid-row: 2 !important; position: relative !important; top: auto !important; overflow: visible !important; padding: 8px 10px !important; }
+      #scrims-detalhe > #round-view-container { grid-column: 1 / -1 !important; grid-row: 3 !important; width: 100% !important; }
       #scrims-detalhe .scrim-rounds-container, .bsc-match-page-content .scrim-rounds-container { display: flex !important; flex-flow: row nowrap !important; justify-content: flex-start !important; align-items: stretch !important; gap: 9px !important; overflow-x: auto !important; overflow-y: hidden !important; max-height: none !important; padding: 4px 2px 12px !important; scroll-snap-type: x proximity; }
       #scrims-detalhe .scrim-round-btn, .bsc-match-page-content .scrim-round-btn { flex: 0 0 112px !important; width: 112px !important; max-width: 112px !important; min-width: 112px !important; min-height: 128px !important; aspect-ratio: 1 / 1.12 !important; scroll-snap-align: start; }
       .bsc-match-page-content .round-details-view { width: 100% !important; }
@@ -3611,6 +3611,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
       .scrim-map-image-box { position: relative; }
       .scrim-map-nav { position: absolute; z-index: 7; top: 50%; transform: translateY(-50%); width: 38px; height: 56px; border: 1px solid rgba(168,205,238,.65); border-radius: 9px; background: rgba(5,16,29,.83); color: #e9f4ff; font-size: 34px; line-height: 1; font-weight: 900; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
       .scrim-map-nav:hover { background: rgba(28,83,127,.95); }
+      .scrim-map-nav:disabled { opacity: .28; cursor: not-allowed; }
       .scrim-map-nav-prev { left: 8px; }
       .scrim-map-nav-next { right: 8px; }
       .scrim-map-title small { display: block; margin-top: 4px; color: #9bb5cf; font-size: 9px; }
