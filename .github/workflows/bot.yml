@@ -269,7 +269,7 @@ jobs:
           # Preserve os catálogos públicos Matcherino gerados antes do merge.
           # O git reset abaixo parte da main remota e apagaria esses JSONs e
           # os detalhes dos brackets se não forem guardados neste snapshot.
-          for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json; do
+          for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json matcherino_bracket_bans.json matcherino_player_stats.json matcherino_tournament_tags.json matcherino_region_counts.json bans_battlelog.json; do
             if [ -s "api/$arquivo" ]; then
               cp "api/$arquivo" "/tmp/bscinfos-bot/$arquivo"
             fi
@@ -301,7 +301,7 @@ jobs:
 
             # Reaplica os arquivos Matcherino deste ciclo sobre a main recém-baixada.
             mkdir -p api
-            for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json; do
+            for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json matcherino_bracket_bans.json matcherino_player_stats.json matcherino_tournament_tags.json matcherino_region_counts.json bans_battlelog.json; do
               if [ -s "/tmp/bscinfos-bot/$arquivo" ]; then
                 cp "/tmp/bscinfos-bot/$arquivo" "api/$arquivo"
               fi
@@ -542,7 +542,7 @@ jobs:
           PY
 
             # Não use git add api/: outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json api/map_rankings.json map_rankings.json api/matcherino_public.json api/matcherino_catalogs.json api/matcherino_brackets.json api/matcherino_bracket_details/ times_privados.enc
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json api/map_rankings.json map_rankings.json api/matcherino_public.json api/matcherino_catalogs.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_tournament_tags.json api/matcherino_region_counts.json api/bans_battlelog.json api/matcherino_bracket_details/ times_privados.enc
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
