@@ -969,15 +969,7 @@ def main():
                             if not tag or not brawler_name:
                                 continue
 
-                        for banned in dict_records(game_team.get("bans")):
-                            banned_name = str(banned.get("name") or "").strip()
-                            if banned_name:
-                                map_bans.append({
-                                    "id_partida": match_key, "game_number": game_number, "set_number": set_number,
-                                    "regiao": code, "mapa": game_map, "modo": game_mode,
-                                    "id_time": side_id, "nome_time": side_name, "brawler": banned_name,
-                                })
-                            stats = as_dict(player.get("statistics") or player.get("stats") or player.get("playerStats"))
+                        stats = as_dict(player.get("statistics") or player.get("stats") or player.get("playerStats"))
                             if not stats:
                                 continue
 
@@ -1030,7 +1022,15 @@ def main():
                                 "dps": dps_value,
                                 "duration": game_duration,
                             })
-
+                        for banned in dict_records(game_team.get("bans")):
+                            banned_name = str(banned.get("name") or "").strip()
+                            if banned_name:
+                                map_bans.append({
+                                    "id_partida": match_key, "game_number": game_number, "set_number": set_number,
+                                    "regiao": code, "mapa": game_map, "modo": game_mode,
+                                    "id_time": side_id, "nome_time": side_name, "brawler": banned_name,
+                                })
+    
                 match_bans = as_dict(match.get("bans"))
                 # Fallback para brackets que guardam bans apenas no nível do confronto.
                 # Quando há vários mapas, associa os bans a cada game somente se nenhum
