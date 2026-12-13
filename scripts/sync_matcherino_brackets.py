@@ -24,6 +24,7 @@ EVENTS_FILE = Path("api/matcherino_public.json")
 CATALOG_FILE = Path("api/matcherino_catalogs.json")
 OUT = Path("api/matcherino_brackets.json")
 BANS_OUT = Path("api/matcherino_bracket_bans.json")
+PLAYER_STATS_OUT = Path("api/matcherino_player_stats.json")
 DETAIL_DIR = Path("api/matcherino_bracket_details")
 MAX_EVENTS = 220
 ACTIVE_STATUSES = "ready,in-progress"
@@ -563,8 +564,22 @@ def normalize_match(match, entrants, catalog):
 
     location_id = match.get("brawlStarsMatchLocationId")
     location = catalog["locations"].get(str(location_id), {}) if location_id not in (None, 0, "0") else {}
+    report_location = {}
+    for report in reports:
+        properties = as_dict(report.get("properties"))
+        candidate = as_dict(properties.get("location"))
+        if candidate.get("name") or candidate.get("gameMode") or candidate.get("mode"):
+            report_location = candidate
+            break
     mode_id = location.get("mode_id")
-    mode_name = location.get("mode_name") or (catalog["modes"].get(str(mode_id), {}) or {}).get("name", "") or str(location.get("mode_id") or "")
+    mode_name = (
+        location.get("mode_name")
+        or (catalog["modes"].get(str(mode_id), {}) or {}).get("name", "")
+        or report_location.get("gameMode")
+        or report_location.get("mode")
+        or str(location.get("mode_id") or "")
+    )
+    map_name = location.get("name") or report_location.get("name") or ""
 
     return {
         "id": match.get("id"),
@@ -602,7 +617,7 @@ def normalize_match(match, entrants, catalog):
         "brawl_stars_match_id": match.get("brawlStarsMatchId"),
         "brawl_stars_battle_region_id": match.get("brawlStarsBattleRegionId"),
         "brawl_stars_match_location_id": location_id,
-        "map": location.get("name") or "",
+        "map": map_name,
         "mode": mode_name,
         "rounds_total": match.get("totalRounds"),
     }
@@ -872,6 +887,7 @@ def main():
 
     bans = []
     match_index = []
+    player_stats = []
     for event_id, tournament in result.items():
         if not isinstance(tournament, dict):
             continue
@@ -897,6 +913,100 @@ def main():
                         "is_completed": True,
                         "brawl_stars_match_id": match.get("brawl_stars_match_id") or "",
                     })
+
+                # Relatórios públicos incluem estatísticas individuais reais.
+                # O battlelog padrão não fornece K/D/DPS; estas métricas vêm
+                # somente dos reports Matcherino, nunca de valores estimados fictícios.
+                player_names = {}
+                for roster_player in dict_records(match.get("players")):
+                    tag = str(roster_player.get("player_tag") or roster_player.get("tag") or "").strip().upper()
+                    if tag:
+                        player_names[tag] = str(roster_player.get("name") or roster_player.get("player_name") or "")
+                for side_key in ("team_a", "team_b"):
+                    side = as_dict(match.get(side_key))
+                    for roster_player in dict_records(side.get("players")):
+                        tag = str(roster_player.get("player_tag") or roster_player.get("tag") or "").strip().upper()
+                        if tag:
+                            player_names[tag] = str(roster_player.get("name") or roster_player.get("player_name") or player_names.get(tag) or "")
+
+                seen_stats = set()
+                for game in dict_records(match.get("games")):
+                    properties = as_dict(game.get("properties"))
+                    game_location = as_dict(properties.get("location"))
+                    game_map = str(game_location.get("name") or match.get("map") or "")
+                    game_mode = str(game_location.get("gameMode") or game_location.get("mode") or match.get("mode") or "")
+                    duration_value = properties.get("duration") or properties.get("durationSeconds") or properties.get("duration_seconds")
+                    try:
+                        game_duration = float(duration_value) if duration_value not in (None, "") else None
+                    except (TypeError, ValueError):
+                        game_duration = None
+                    if game_duration is not None and game_duration > 1000:
+                        game_duration /= 1000.0
+
+                    game_number = game.get("game_number") or game.get("gameNumber") or ""
+                    set_number = game.get("set_number") or game.get("setNumber") or ""
+                    for game_team in dict_records(properties.get("teams")):
+                        for player in dict_records(game_team.get("players")):
+                            tag = str(player.get("tag") or player.get("player_tag") or player.get("playerTag") or "").strip().upper()
+                            raw_brawler = player.get("brawler") or player.get("character") or player.get("pickedBrawler") or player.get("brawlerName") or player.get("pick")
+                            resolved_brawler = brawler(raw_brawler, catalog)
+                            brawler_name = str(resolved_brawler.get("name") or "") if isinstance(resolved_brawler, dict) else str(resolved_brawler or "")
+                            if not tag or not brawler_name:
+                                continue
+                            stats = as_dict(player.get("statistics") or player.get("stats") or player.get("playerStats"))
+                            if not stats:
+                                continue
+
+                            def numeric_stat(*keys):
+                                for key in keys:
+                                    value = stats.get(key)
+                                    if value in (None, ""):
+                                        continue
+                                    try:
+                                        number = float(value)
+                                        if number == number and abs(number) != float("inf"):
+                                            return number
+                                    except (TypeError, ValueError):
+                                        pass
+                                return None
+
+                            kills = numeric_stat("kills", "killCount")
+                            deaths = numeric_stat("deaths", "deathCount")
+                            damage = numeric_stat("damageDealt", "damage", "totalDamage")
+                            healing = numeric_stat("healingDone", "healing", "heals")
+                            direct_dps = numeric_stat("dps", "damagePerSecond")
+                            dps_value = direct_dps
+                            if dps_value is None and damage is not None and game_duration and game_duration > 0:
+                                dps_value = damage / game_duration
+
+                            if all(value is None for value in (kills, deaths, damage, healing, dps_value)):
+                                continue
+                            record_key = (match_key, str(game_number), str(set_number), tag, brawler_name.upper())
+                            if record_key in seen_stats:
+                                continue
+                            seen_stats.add(record_key)
+                            player_stats.append({
+                                "id_partida": match_key,
+                                "event_id": str(event_id),
+                                "bracket_id": str(bracket.get("bracket_id")),
+                                "match_id": str(match.get("id")),
+                                "game_number": game_number,
+                                "set_number": set_number,
+                                "regiao": code,
+                                "mapa": game_map,
+                                "modo": game_mode,
+                                "data_adicao": game.get("created_at") or date_value,
+                                "tag": tag,
+                                "name": player_names.get(tag) or str(player.get("name") or player.get("playerName") or tag),
+                                "brawler": brawler_name,
+                                "kills": kills,
+                                "deaths": deaths,
+                                "damage": damage,
+                                "healing": healing,
+                                "dps": dps_value,
+                                "duration": game_duration,
+                            })
+
                 match_bans = as_dict(match.get("bans"))
                 for side_key in ("team_a", "team_b"):
                     side = as_dict(match.get(side_key))
@@ -1012,11 +1122,22 @@ def main():
 
     BANS_OUT.parent.mkdir(parents=True, exist_ok=True)
     BANS_OUT.write_text(json.dumps({
-        "version": 1,
+        "version": 2,
         "updated_at": now_iso(),
         "source": "Matcherino public bracket API",
         "total_bans": len(bans),
         "bans": bans,
+        "total_matches": len(match_index),
+        "match_index": match_index,
+    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+    PLAYER_STATS_OUT.parent.mkdir(parents=True, exist_ok=True)
+    PLAYER_STATS_OUT.write_text(json.dumps({
+        "version": 1,
+        "updated_at": now_iso(),
+        "source": "Matcherino public game reports · player statistics",
+        "total_records": len(player_stats),
+        "records": player_stats,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     # Tags públicas dos participantes. Os registros completos de jogador também
