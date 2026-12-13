@@ -93,6 +93,21 @@ def parse_json_value(value):
                 return value
     return safe_value(value)
 
+def as_dict(value):
+    """Converte estruturas JSON em objeto sem deixar strings quebrarem o leitor."""
+    parsed = parse_json_value(value)
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def dict_records(value):
+    """Itera somente registros-objeto; também aceita JSON serializado e objeto único."""
+    parsed = parse_json_value(value)
+    if isinstance(parsed, dict):
+        return [parsed]
+    if isinstance(parsed, list):
+        return [item for item in parsed if isinstance(item, dict)]
+    return []
+
 
 def region_code(event, catalog=None):
     """Mapeia os IDs oficiais de servidor Matcherino para as cinco regiões BSCinfos."""
@@ -858,9 +873,11 @@ def main():
     bans = []
     match_index = []
     for event_id, tournament in result.items():
+        if not isinstance(tournament, dict):
+            continue
         code = region_code(tournament, catalog)
-        for bracket in tournament.get("brackets") or []:
-            for match in bracket.get("matches") or []:
+        for bracket in dict_records(tournament.get("brackets")):
+            for match in dict_records(bracket.get("matches")):
                 if match.get("is_bye"):
                     continue
                 match_key = "mtcr_" + str(event_id) + "_" + str(bracket.get("bracket_id")) + "_" + str(match.get("id"))
@@ -880,11 +897,12 @@ def main():
                         "is_completed": True,
                         "brawl_stars_match_id": match.get("brawl_stars_match_id") or "",
                     })
+                match_bans = as_dict(match.get("bans"))
                 for side_key in ("team_a", "team_b"):
-                    side = match.get(side_key) or {}
-                    team = side.get("team") or {}
-                    for banned in (match.get("bans") or {}).get(side_key, []):
-                        if not isinstance(banned, dict) or not banned.get("name"):
+                    side = as_dict(match.get(side_key))
+                    team = as_dict(side.get("team"))
+                    for banned in dict_records(match_bans.get(side_key)):
+                        if not banned.get("name"):
                             continue
                         bans.append({
                             "id_partida": match_key,
@@ -1031,50 +1049,57 @@ def main():
             entries.append(entry)
 
     for tournament_id, tournament in result.items():
+        if not isinstance(tournament, dict):
+            continue
+
         # Tags da lista de participantes/entrants.
-        for entrant in tournament.get("entrants") or []:
-            team = entrant.get("team") or {}
+        for entrant in dict_records(tournament.get("entrants")):
+            team = as_dict(entrant.get("team"))
             side = {
                 "team_id": entrant.get("team_id") or team.get("id"),
                 "name": entrant.get("name") or team.get("name"),
                 "team": team,
             }
-            for player in entrant.get("players") or []:
+            for player in dict_records(entrant.get("players")):
                 register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), side)
 
         # Tags extraídas do roster individual de cada confronto.
-        for bracket in tournament.get("brackets") or []:
-            for match in bracket.get("matches") or []:
+        for bracket in dict_records(tournament.get("brackets")):
+            for match in dict_records(bracket.get("matches")):
                 for side_key in ("team_a", "team_b"):
-                    side = match.get(side_key) or {}
-                    for player in side.get("players") or []:
+                    side = as_dict(match.get(side_key))
+                    for player in dict_records(side.get("players")):
                         register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), side)
 
                 # Os relatórios de cada jogo guardam as tags reais do Battle Stars.
-                for game in match.get("games") or []:
-                    properties = game.get("properties") if isinstance(game.get("properties"), dict) else {}
-                    for game_team in properties.get("teams") or []:
-                        for player in game_team.get("players") or []:
+                for game in dict_records(match.get("games")):
+                    properties = as_dict(game.get("properties"))
+                    for game_team in dict_records(properties.get("teams")):
+                        for player in dict_records(game_team.get("players")):
                             register_tournament_tag(tournament_id, tournament, player.get("tag"), None)
 
                 # Último fallback: nomes públicos de jogador anexados ao confronto.
-                for player in match.get("players") or []:
+                for player in dict_records(match.get("players")):
                     register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), None)
 
     # Fallback direto do array de confrontos do detalhe consolidado. Algumas versões
     # antigas guardam matches no nível do torneio em vez de dentro de brackets[].
+    # Alguns snapshots antigos também trazem IDs/valores textuais neste campo;
+    # somente objetos de partida (ou JSON válido serializado) são processados.
     for tournament_id, tournament in result.items():
-        for match in tournament.get("matches") or []:
+        if not isinstance(tournament, dict):
+            continue
+        for match in dict_records(tournament.get("matches")):
             for side_key in ("team_a", "team_b"):
-                side = match.get(side_key) or {}
-                for player in side.get("players") or []:
+                side = as_dict(match.get(side_key))
+                for player in dict_records(side.get("players")):
                     register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), side)
-            for player in match.get("players") or []:
+            for player in dict_records(match.get("players")):
                 register_tournament_tag(tournament_id, tournament, player.get("player_tag") or player.get("tag"), None)
-            for game in match.get("games") or []:
-                properties = game.get("properties") if isinstance(game.get("properties"), dict) else {}
-                for game_team in properties.get("teams") or []:
-                    for player in game_team.get("players") or []:
+            for game in dict_records(match.get("games")):
+                properties = as_dict(game.get("properties"))
+                for game_team in dict_records(properties.get("teams")):
+                    for player in dict_records(game_team.get("players")):
                         register_tournament_tag(tournament_id, tournament, player.get("tag"), None)
 
     tournament_tags = sorted(tournament_tag_entries)
