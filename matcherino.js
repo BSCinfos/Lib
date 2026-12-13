@@ -522,7 +522,7 @@ function renderDetail(event) {
         const name = brawlerNameForPlayer(player);
         const image = assetBrawler(player);
         return '<div class="matcherino-stage-pick" title="' + esc(name || 'Brawler') + '">' +
-          (image ? '<img src="' + esc(image) + '" alt="' + esc(name || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\\'hidden\\'">' :
+          (image ? '<img src="' + esc(image) + '" alt="' + esc(name || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
             '<div class="matcherino-stage-pick-placeholder">?</div>') +
           (name ? '<span>' + esc(name) + '</span>' : '') + '</div>';
       }
@@ -580,7 +580,7 @@ function renderDetail(event) {
           : team.score;
         return '<section class="matcherino-stage-side ' + sideClass + '">' +
           '<div class="matcherino-stage-team-name ' + (winner ? 'winner' : '') + '">' +
-          '<img class="matcherino-stage-team-logo" src="' + esc(teamLogo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\\'element/teams/unknow.png\\'">' +
+          '<img class="matcherino-stage-team-logo" src="' + esc(teamLogo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">' +
           '<b>' + esc(team.name || 'Equipe') + '</b><strong>' + esc(score == null ? '—' : score) + '</strong></div>' +
           '<div class="matcherino-stage-side-content"><div class="matcherino-stage-ban-stack">' + renderBanStack(sideBans(selectedIndex)) + '</div>' +
           '<div class="matcherino-stage-picks">' + sidePicks(selectedIndex) + '</div></div></section>';
