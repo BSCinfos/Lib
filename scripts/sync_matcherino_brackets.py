@@ -25,6 +25,7 @@ CATALOG_FILE = Path("api/matcherino_catalogs.json")
 OUT = Path("api/matcherino_brackets.json")
 BANS_OUT = Path("api/matcherino_bracket_bans.json")
 PLAYER_STATS_OUT = Path("api/matcherino_player_stats.json")
+MAP_BRAWLER_STATS_OUT = Path("api/matcherino_map_brawler_stats.json")
 DETAIL_DIR = Path("api/matcherino_bracket_details")
 MAX_EVENTS = 220
 ACTIVE_STATUSES = "ready,in-progress"
@@ -888,6 +889,8 @@ def main():
     bans = []
     match_index = []
     player_stats = []
+    map_picks = []
+    map_bans = []
     for event_id, tournament in result.items():
         if not isinstance(tournament, dict):
             continue
@@ -945,14 +948,35 @@ def main():
 
                     game_number = game.get("game_number") or game.get("gameNumber") or ""
                     set_number = game.get("set_number") or game.get("setNumber") or ""
-                    for game_team in dict_records(properties.get("teams")):
+                    for game_team_index, game_team in enumerate(dict_records(properties.get("teams"))):
+                        side_key = "team_a" if game_team_index == 0 else "team_b"
+                        side_source = as_dict(match.get(side_key))
+                        side_team = as_dict(side_source.get("team"))
+                        side_id = str(game_team.get("team_id") or side_source.get("team_id") or side_source.get("entrant_id") or side_team.get("id") or "")
+                        side_name = str(game_team.get("name") or side_source.get("name") or side_team.get("name") or "")
+                        game_key = (match_key, str(game_number), str(set_number))
                         for player in dict_records(game_team.get("players")):
                             tag = str(player.get("tag") or player.get("player_tag") or player.get("playerTag") or "").strip().upper()
                             raw_brawler = player.get("brawler") or player.get("character") or player.get("pickedBrawler") or player.get("brawlerName") or player.get("pick")
                             resolved_brawler = brawler(raw_brawler, catalog)
                             brawler_name = str(resolved_brawler.get("name") or "") if isinstance(resolved_brawler, dict) else str(resolved_brawler or "")
+                            if brawler_name:
+                                map_picks.append({
+                                    "id_partida": match_key, "game_number": game_number, "set_number": set_number,
+                                    "regiao": code, "mapa": game_map, "modo": game_mode,
+                                    "id_time": side_id, "nome_time": side_name, "brawler": brawler_name,
+                                })
                             if not tag or not brawler_name:
                                 continue
+
+                        for banned in dict_records(game_team.get("bans")):
+                            banned_name = str(banned.get("name") or "").strip()
+                            if banned_name:
+                                map_bans.append({
+                                    "id_partida": match_key, "game_number": game_number, "set_number": set_number,
+                                    "regiao": code, "mapa": game_map, "modo": game_mode,
+                                    "id_time": side_id, "nome_time": side_name, "brawler": banned_name,
+                                })
                             stats = as_dict(player.get("statistics") or player.get("stats") or player.get("playerStats"))
                             if not stats:
                                 continue
@@ -1008,6 +1032,36 @@ def main():
                             })
 
                 match_bans = as_dict(match.get("bans"))
+                # Fallback para brackets que guardam bans apenas no nível do confronto.
+                # Quando há vários mapas, associa os bans a cada game somente se nenhum
+                # report já publicou bans específicos por game.
+                if not any(item.get("id_partida") == match_key for item in map_bans):
+                    seen_game_contexts = set()
+                    for game_index, game in enumerate(dict_records(match.get("games"))):
+                        properties = as_dict(game.get("properties"))
+                        location = as_dict(properties.get("location"))
+                        fallback_map = str(location.get("name") or match.get("map") or "")
+                        fallback_mode = str(location.get("gameMode") or location.get("mode") or match.get("mode") or "")
+                        fallback_game = str(game.get("game_number") or game.get("gameNumber") or game_index + 1)
+                        fallback_set = str(game.get("set_number") or game.get("setNumber") or "")
+                        context_key = (fallback_map, fallback_mode, fallback_game, fallback_set)
+                        if context_key in seen_game_contexts:
+                            continue
+                        seen_game_contexts.add(context_key)
+                        for fallback_side_key in ("team_a", "team_b"):
+                            fallback_side = as_dict(match.get(fallback_side_key))
+                            fallback_team = as_dict(fallback_side.get("team"))
+                            fallback_side_bans = dict_records(match_bans.get(fallback_side_key))
+                            for banned in fallback_side_bans:
+                                banned_name = str(banned.get("name") or "").strip()
+                                if banned_name:
+                                    map_bans.append({
+                                        "id_partida": match_key, "game_number": fallback_game, "set_number": fallback_set,
+                                        "regiao": code, "mapa": fallback_map, "modo": fallback_mode,
+                                        "id_time": str(fallback_side.get("team_id") or fallback_side.get("entrant_id") or fallback_team.get("id") or ""),
+                                        "nome_time": str(fallback_side.get("name") or fallback_team.get("name") or ""),
+                                        "brawler": banned_name,
+                                    })
                 for side_key in ("team_a", "team_b"):
                     side = as_dict(match.get(side_key))
                     team = as_dict(side.get("team"))
@@ -1138,6 +1192,93 @@ def main():
         "source": "Matcherino public game reports · player statistics",
         "total_records": len(player_stats),
         "records": player_stats,
+    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+    # Resumo compacto de picks/bans por mapa, sem exigir que o navegador
+    # carregue os relatórios individuais de dezenas de milhares de jogadores.
+    map_groups = {}
+    def map_key(region_value, mode_value, map_value):
+        clean = lambda value: re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
+        return (str(region_value or "ALL").upper(), clean(mode_value), clean(map_value))
+    def ensure_map_group(region_value, mode_value, map_value):
+        key = map_key(region_value, mode_value, map_value)
+        if not key[1] or not key[2]:
+            return None
+        group = map_groups.get(key)
+        if group is None:
+            group = {"regiao": key[0], "modo": str(mode_value), "mapa": str(map_value), "games_seen": set(), "total_picks": 0, "total_bans": 0, "brawlers": {}}
+            map_groups[key] = group
+        return group
+    def ensure_map_brawler(group, name):
+        key = re.sub(r"[^a-z0-9]+", "", str(name or "").lower())
+        if not key:
+            return None
+        if key not in group["brawlers"]:
+            group["brawlers"][key] = {"brawler": str(name), "picks": 0, "pick_games": set(), "bans": 0, "ban_games": set()}
+        return group["brawlers"][key]
+    for item in map_picks:
+        group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"))
+        if not group:
+            continue
+        game_id = "|".join((str(item.get("id_partida") or ""), str(item.get("game_number") or ""), str(item.get("set_number") or "")))
+        if game_id:
+            group["games_seen"].add(game_id)
+        brawler_row = ensure_map_brawler(group, item.get("brawler"))
+        if brawler_row:
+            brawler_row["picks"] += 1
+            if game_id:
+                brawler_row["pick_games"].add(game_id)
+        group["total_picks"] += 1
+    for item in map_bans:
+        group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"))
+        if not group:
+            continue
+        game_id = "|".join((str(item.get("id_partida") or ""), str(item.get("game_number") or ""), str(item.get("set_number") or "")))
+        if game_id:
+            group["games_seen"].add(game_id)
+        brawler_row = ensure_map_brawler(group, item.get("brawler"))
+        if brawler_row:
+            brawler_row["bans"] += 1
+            if game_id:
+                brawler_row["ban_games"].add(game_id)
+        group["total_bans"] += 1
+    all_groups = {}
+    for group in list(map_groups.values()):
+        aggregate = ensure_map_group("ALL", group["modo"], group["mapa"])
+        if aggregate is group:
+            continue
+        aggregate["games_seen"].update(group["games_seen"])
+        aggregate["total_picks"] += group["total_picks"]
+        aggregate["total_bans"] += group["total_bans"]
+        for brawler_key, item in group["brawlers"].items():
+            target = ensure_map_brawler(aggregate, item["brawler"])
+            target["picks"] += item["picks"]
+            target["pick_games"].update(item["pick_games"])
+            target["bans"] += item["bans"]
+            target["ban_games"].update(item["ban_games"])
+    map_records = []
+    for group in map_groups.values():
+        games_count = len(group["games_seen"])
+        brawlers = []
+        for item in group["brawlers"].values():
+            pick_games = len(item["pick_games"])
+            ban_games = len(item["ban_games"])
+            brawlers.append({
+                "brawler": item["brawler"], "picks": item["picks"], "pick_games": pick_games,
+                "pick_rate": round(item["picks"] / group["total_picks"] * 100, 2) if group["total_picks"] else 0,
+                "bans": item["bans"], "ban_games": ban_games,
+                "ban_rate": round(ban_games / games_count * 100, 2) if games_count else 0,
+            })
+        map_records.append({
+            "regiao": group["regiao"], "modo": group["modo"], "mapa": group["mapa"],
+            "games": games_count, "total_picks": group["total_picks"], "total_bans": group["total_bans"],
+            "brawlers": sorted(brawlers, key=lambda item: (-(item["picks"] + item["bans"]), item["brawler"])),
+        })
+    MAP_BRAWLER_STATS_OUT.parent.mkdir(parents=True, exist_ok=True)
+    MAP_BRAWLER_STATS_OUT.write_text(json.dumps({
+        "version": 1, "updated_at": now_iso(),
+        "source": "Matcherino public game reports · map picks and bans",
+        "total_maps": len(map_records), "records": map_records,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     # Tags públicas dos participantes. Os registros completos de jogador também
