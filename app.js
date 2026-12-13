@@ -1534,7 +1534,7 @@ function renderizarMeta() {
 
     // TOP 3 mapas mais jogados de cada modo (contagem de id_partida) — amistosas + torneio + matcherino.
     const ORDEM_MODOS = ['Brawl Ball', 'Gem Grab', 'Hot Zone', 'Heist', 'Bounty', 'Knockout'];
-    const modosDados = Object.keys(sMap);
+    const modosDados = Array.from(new Set(Object.keys(sMap).concat(Object.keys(bMap), Object.keys(pMap))));
     let listaModos = [];
 
     if (_REGIAO === 'ALL') {
@@ -1875,6 +1875,16 @@ function renderizarDetalhesBrawler(brawler) {
             '<div class="bsc-brawler-player-leaders-grid"><div><h4>MELHOR DESEMPENHO (mín. 5 picks)</h4>' +
             playerLeaderCards(data.bestPlayers, 'wr') + '</div><div><h4>MAIS UTILIZARAM</h4>' +
             playerLeaderCards(data.mostUsedPlayers, 'picks') + '</div></div></section>';
+        const performance = data.performance || {};
+        const performanceValue = value => value === null || value === undefined || !Number.isFinite(Number(value))
+            ? '—' : Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+        const performanceHtml = '<section class="bsc-brawler-detail-section bsc-brawler-performance-section"><h3>MÉDIAS DE DESEMPENHO</h3>' +
+            '<div class="bsc-brawler-performance-grid">' +
+            '<article><small>MÉDIA DE KILLS</small><strong>' + performanceValue(performance.avgKills) + '</strong><span>' +
+            (performance.killsSamples ? performance.killsSamples + ' games com dado' : 'Sem dados de kills publicados') + '</span></article>' +
+            '<article><small>MÉDIA DE DPS</small><strong>' + performanceValue(performance.avgDps) + '</strong><span>' +
+            (performance.dpsSamples ? performance.dpsSamples + ' games com dado' : 'Sem dados de DPS publicados') + '</span></article>' +
+            '</div></section>';
         painel.innerHTML =
             '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">Brawler analytics</span><h2>' + esc(brawler) + '</h2><p>' +
             '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
@@ -3046,7 +3056,11 @@ window.selecionarRoundMD3 = function(index, btnElement) {
             ]
         };
     });
-    const matchStatsHtml = window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.statsButtonMarkup === 'function'
+    const showMatchStats = !!window.scrimAtual.temMatcherino ||
+        (Array.isArray(window.scrimAtual.sets) && window.scrimAtual.sets.some(function (item) {
+            return String(item && item.tipo || '').toLowerCase() === 'tournament';
+        }));
+    const matchStatsHtml = showMatchStats && window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.statsButtonMarkup === 'function'
         ? window.BSC_MATCH_PAGE.statsButtonMarkup(statsGames) : '';
     const roundScoreHtml = '<div class="scrim-round-score"><span>' + safeRoundText(roundMD3.tANome || window.scrimAtual.tANome) +
         '</span><b>' + safeRoundText(roundMD3.scoreA == null ? '—' : roundMD3.scoreA) + ' × ' +
@@ -3060,7 +3074,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
             return '<div class="scrim-pick-player ' + (index === starIndex ? 'is-starr-player' : '') + '">' +
                 '<img class="bsc-round-pick-brawler" src="' + safeRoundText(image) + '" alt="' + safeRoundText(brawler) +
                 '" title="' + safeRoundText(brawler) + '" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
-                '<span>' + safeRoundText(name) + '</span></div>';
+                '</div>';
         }).join('');
     };
 container.innerHTML = `
