@@ -3114,7 +3114,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
             const isMvp = index === starIndex && hasStarrPlayer;
             return '<div class="scrim-pick-player ' + (isMvp ? 'is-starr-player is-mvp' : '') + '">' +
                 '<img class="bsc-round-pick-brawler" src="' + safeRoundText(image) + '" alt="' + safeRoundText(brawler) +
-                '" title="' + safeRoundText(brawler) + '" loading="lazy" onerror="fallbackImagem(this,\\'brawlers/default.png\\')">' +
+                '" title="' + safeRoundText(brawler) + '" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
                 '<span class="scrim-pick-player-name">' + safeRoundText(name) + '</span>' +
                 (isMvp ? '<small class="scrim-pick-player-mvp-label">MVP</small>' : '') +
                 '</div>';
@@ -3632,8 +3632,8 @@ function renderizarSidebarMapas() {
         if (!maps.length) return;
         html += '<div style="margin-bottom:15px"><div style="display:flex;align-items:center;gap:10px;font-weight:bold;font-size:14px;background:rgba(255,255,255,.05);padding:8px;border-radius:4px"><img src="element/modes/' + formatImg(modo) + '.png" style="width:20px" onerror="fallbackImagem(this,\'element/modes/default.png\')">' + String(modo).toUpperCase() + '</div><div style="padding-left:10px;margin-top:5px">';
         maps.forEach(item => {
-            const safeMode = String(modo).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-            const safeMap = String(item.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+            const safeMode = String(modo).replace(/\\/g,'\\\').replace(/'/g,"\'");
+            const safeMap = String(item.name).replace(/\\/g,'\\\').replace(/'/g,"\'");
             html += '<div class="sidebar-item" onclick="selecionarMapa(\'' + safeMode + '\',\'' + safeMap + '\')" style="display:flex;align-items:center;gap:8px;padding:6px;cursor:pointer;font-size:13px"><img src="element/maps/' + formatImg(item.name) + '.png" style="width:30px;height:30px;object-fit:cover;border-radius:4px" onerror="fallbackImagem(this,\'element/maps/default.png\')"><span>' + item.name + '</span><small style="margin-left:auto">' + item.count + ' partidas</small></div>';
         });
         html += '</div></div>';
@@ -3837,7 +3837,7 @@ function renderizarDetalhesMapa(modo, mapa) {
                         <thead><tr><th style="text-align:left;">Time (Clique)</th><th>Partidas</th><th>W</th><th>WR%</th></tr></thead>
                         <tbody>
                             ${arrTimes.map(t => `
-                                <tr style="cursor:pointer;" onclick="mostrarHistoricoTimeMapa('${String(t.id).replace(/'/g, "\\'")}', '${String(t.nome).replace(/'/g, "\\'")}', '${String(modo).replace(/'/g, "\\'")}')" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
+                                <tr style="cursor:pointer;" onclick="mostrarHistoricoTimeMapa('${String(t.id).replace(/'/g, "\'")}', '${String(t.nome).replace(/'/g, "\'")}', '${String(modo).replace(/'/g, "\'")}')" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
                                     <td style="text-align:left; font-weight:bold; display:flex; align-items:center; gap:8px;">
                                         <img src="${teamLogoUrl(t.id)}" style="width:20px; border-radius:4px;" onerror="this.onerror=null; this.src='${teamLogoFallback(t.id)}';">
                                         ${t.nome}
