@@ -1920,10 +1920,10 @@ function renderizarDetalhesBrawler(brawler) {
         const performanceHtml = '<section class="bsc-brawler-detail-section bsc-brawler-performance-section"><h3>MÉDIAS DE DESEMPENHO</h3>' +
             '<div class="bsc-brawler-performance-grid">' +
             '<article><small>MÉDIA DE KILLS</small><strong>' + performanceValue(performance.avgKills) + '</strong><span>' +
-            (performance.killsSamples ? performance.killsSamples + ' games com dado' : 'Sem dados de kills publicados') + '</span></article>' +
+            (performance.killsSamples ? performance.killsSamples + ' games com relatório' : 'Sem dados de kills publicados') + '</span></article>' +
             '<article><small>MÉDIA DE DPS</small><strong>' + performanceValue(performance.avgDps) + '</strong><span>' +
-            (performance.dpsSamples ? performance.dpsSamples + ' games com dado' : 'Sem dados de DPS publicados') + '</span></article>' +
-            '</div></section>';
+            (performance.dpsSamples ? performance.dpsSamples + ' games · dano ÷ duração' : 'Sem dados de DPS publicados') + '</span></article>' +
+            '</div><p class="bsc-brawler-performance-note">Médias baseadas nos relatórios públicos de torneios que publicam estatísticas individuais; quando não há DPS direto, usa-se dano dividido pela duração.</p></section>';
         painel.innerHTML =
             '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">Brawler analytics</span><h2>' + esc(brawler) + '</h2><p>' +
             '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
