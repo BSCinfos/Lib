@@ -872,7 +872,7 @@
                     <section class="side-create-team-dialog" role="dialog" aria-modal="true" aria-labelledby="sideCreateTeamTitle">
                         <button type="button" class="side-create-team-close" aria-label="Fechar">×</button>
                         <h2 id="sideCreateTeamTitle">Criar time</h2>
-                        <p>Cadastre até 3 times neste login. O cadastro será enviado ao leitor privado para o administrador acompanhar.</p>
+                        <p>Qualquer conta cadastrada pode criar até 3 times privados neste login; não é necessário ser ADMIN. O time fica vinculado ao proprietário autenticado e é enviado ao leitor privado para acompanhar partidas em todos os dispositivos.</p>
                         <form class="side-create-team-form">
                             <label>Nome do time<input name="teamName" maxlength="50" required placeholder="Ex.: Titans01"></label>
                             <label>Logo do time<input name="teamLogo" type="file" accept="image/*" required></label>
@@ -921,6 +921,10 @@
                         return;
                     }
                     try {
+                        if (window.BSC_IS_TRIAL && window.BSC_IS_TRIAL()) {
+                            error.textContent = "O teste grátis não possui um proprietário autenticado no servidor. Entre com qualquer conta cadastrada para criar seu time privado; não precisa ser ADMIN.";
+                            return;
+                        }
                         const logo = await new Promise(function (resolve, reject) {
                             const reader = new FileReader();
                             reader.onload = function () { resolve(String(reader.result)); };
