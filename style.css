@@ -1254,3 +1254,59 @@ body.side-nav-closed .side-nav-backdrop { display: none !important; }
   .bsc-example-brawler-pin.is-teammate{width:14px;height:14px}
   .bsc-brawler-icon-cluster{gap:2px}.bsc-brawler-example-versus-icons{gap:4px}
 }
+
+
+/* BSCinfos · apresentação mais limpa: menos caixas e mais foco nos dados */
+.bsc-brawler-performance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.bsc-brawler-performance-grid>article{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:12px 8px;background:rgba(19,43,68,.48);border:0;border-left:2px solid rgba(71,145,202,.55);border-radius:4px;text-align:center}
+.bsc-brawler-performance-grid>article small{font-size:9px;font-weight:900;color:#9bb7d4;letter-spacing:.06em}
+.bsc-brawler-performance-grid>article strong{font-size:clamp(20px,2vw,27px);font-weight:1000;color:#f4f8ff;font-variant-numeric:tabular-nums}
+.bsc-brawler-performance-grid>article span{font-size:8px;color:#839bb6}
+.bsc-brawler-performance-section{margin-top:14px;padding-top:10px;border-top:1px solid rgba(133,165,198,.14)}
+.bsc-brawler-performance-section h3{margin:0;font-size:11px;letter-spacing:.06em;color:#a9c8e6}
+
+/* Estruturas principais sem molduras pesadas */
+.sidebar,.info-panel,.modo-section,.modo-card,.scrim-card,.scrim-round-btn{
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.modo-card{border-width:0!important;border-bottom:1px solid rgba(128,158,190,.14)!important;border-radius:4px!important}
+.modo-section{background:transparent!important;border-radius:0!important}
+.sidebar,.info-panel{border-radius:7px!important}
+.scrim-card{background:linear-gradient(120deg,rgba(18,39,62,.72),rgba(11,22,36,.78))!important;border-radius:7px!important}
+.scrim-round-btn{background:rgba(19,39,61,.5)!important;border-bottom:1px solid rgba(130,165,200,.12)!important;border-radius:4px!important}
+.scrim-round-btn.active{border-color:rgba(90,160,215,.42)!important;background:rgba(36,76,113,.42)!important}
+
+/* As tabelas META mantêm as linhas de leitura, mas removem a caixa de cada mapa. */
+#conteudo-meta .mapa-content>div[style*="border"]{
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;padding:10px 6px!important;
+}
+#conteudo-meta .mapa-content{gap:12px!important}
+#conteudo-meta .mapa-content .map-banner{border:0!important;border-radius:0!important;box-shadow:none!important}
+#conteudo-meta .modo-card img{border:0!important;background:transparent!important;box-shadow:none!important}
+
+/* Imagens de brawlers e picks não precisam de moldura própria. */
+.scrim-pick-player img,.matcherino-stage-pick img,.bsc-match-stats-player-brawlers img,
+.bsc-match-stat-brawler,.bsc-pin-image,.ins-pin,.brawler-large-avatar{
+  border:0!important;outline:0!important;background:transparent!important;
+  box-shadow:none!important;border-radius:0!important;
+}
+.brawler-large-avatar{object-fit:contain!important}
+.scrim-pick-player,.matcherino-stage-pick,.bsc-match-stats-player{
+  border:0!important;background:transparent!important;box-shadow:none!important;
+}
+
+/* Reduz molduras internas nas telas de torneio, sem esconder separações úteis. */
+.matcherino-match-visual .matcherino-match-section,
+.matcherino-match-visual .matcherino-game-team,
+.matcherino-match-visual .matcherino-game-report,
+.matcherino-match-visual .matcherino-event-overview>div{
+  border-color:rgba(132,164,196,.12)!important;box-shadow:none!important;
+  border-radius:4px!important;
+}
+.matcherino-match-visual .matcherino-game-player{border-top-color:rgba(132,164,196,.08)!important}
+.bsc-brawler-player-leaders-grid>div{border:0!important;border-left:2px solid rgba(82,148,199,.22)!important;border-radius:3px!important;background:rgba(15,30,47,.45)!important}
+.bsc-brawler-player-leader{border-bottom-color:rgba(125,153,184,.1)!important}
+.bsc-brawler-synergy-card{border-color:rgba(132,164,196,.12)!important;box-shadow:none!important}
+@media(max-width:700px){.bsc-brawler-performance-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.bsc-brawler-performance-grid>article{padding:9px 5px}}
