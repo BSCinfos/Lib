@@ -2944,7 +2944,9 @@ function renderizarDetalheScrim(scrim) {
 }
 
 window.selecionarRoundMD3 = function(index, btnElement) {
-    document.querySelectorAll('.scrim-round-btn').forEach(b => b.classList.remove('active'));
+    window.__BSC_SELECTED_ROUND_INDEX = Number(index) || 0;
+    const matchPageRoot = document.getElementById('bsc-match-page-root');
+    (matchPageRoot || document).querySelectorAll('.scrim-round-btn').forEach(b => b.classList.remove('active'));
     if(btnElement) btnElement.classList.add('active');
     if (!window.scrimAtual || !Array.isArray(window.scrimAtual.roundsMD3)) return;
     let roundMD3 = window.scrimAtual.roundsMD3[index];
@@ -3065,8 +3067,14 @@ window.selecionarRoundMD3 = function(index, btnElement) {
       :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
     const roundSpotlight='<div class="bsc-round-spotlight">'+roundFeatured+'</div>';
 
-    const statsSourceGames = Array.isArray(roundMD3.sets) && roundMD3.sets.length
-        ? roundMD3.sets : [firstSet];
+    const roundModeKey = String(roundMD3.modo || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const roundMapKey = String(roundMD3.mapa || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const statsSourceGames = (Array.isArray(roundMD3.sets) && roundMD3.sets.length ? roundMD3.sets : [firstSet])
+        .filter(function (game) {
+            const gameModeKey = String(game.modo || game.mode || roundMD3.modo || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const gameMapKey = String(game.mapa || game.map || roundMD3.mapa || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            return gameModeKey === roundModeKey && gameMapKey === roundMapKey;
+        });
     const statsGames = statsSourceGames.map(function (game, gameIndex) {
         const gameRowsA = Array.isArray(game.t0Full) ? game.t0Full : (gameIndex === 0 ? rowsA : []);
         const gameRowsB = Array.isArray(game.t1Full) ? game.t1Full : (gameIndex === 0 ? rowsB : []);
@@ -3083,8 +3091,8 @@ window.selecionarRoundMD3 = function(index, btnElement) {
         return {
             gameNumber: game.game_number || game.gameNumber || gameIndex + 1,
             setNumber: game.set_number || game.setNumber || '',
-            map: game.mapa || game.map || roundMD3.mapa || '',
-            mode: game.modo || game.mode || roundMD3.modo || '',
+            map: roundMD3.mapa || game.mapa || game.map || '',
+            mode: roundMD3.modo || game.modo || game.mode || '',
             duration: game.duration || game.durationMs || game.duration_ms || 0,
             teams: [
                 { name: window.scrimAtual.tANome, logo: teamLogoUrl(window.scrimAtual.tAId),
@@ -3102,10 +3110,36 @@ window.selecionarRoundMD3 = function(index, btnElement) {
         }));
     const matchStatsHtml = showMatchStats && window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.statsButtonMarkup === 'function'
         ? window.BSC_MATCH_PAGE.statsButtonMarkup(statsGames) : '';
+    const roundStatus = String(roundMD3.status || (roundMD3.empate ? 'EMPATE' : (roundMD3.vencedor ? 'FINALIZADO' : 'EM ANDAMENTO'))).toUpperCase();
+    const roundPositionLabel = 'MAPA ' + (Number(index) + 1) + ' / ' + window.scrimAtual.roundsMD3.length;
     const roundScoreHtml = '<div class="scrim-round-score"><span>' + safeRoundText(roundMD3.tANome || window.scrimAtual.tANome) +
         '</span><b>' + safeRoundText(roundMD3.scoreA == null ? '—' : roundMD3.scoreA) + ' × ' +
         safeRoundText(roundMD3.scoreB == null ? '—' : roundMD3.scoreB) + '</b><span>' +
         safeRoundText(roundMD3.tBNome || window.scrimAtual.tBNome) + '</span></div>';
+    const roundSetIds = new Set((roundMD3.sets || [firstSet]).map(function (set) { return String(set.id_partida || set.id || ''); }).filter(Boolean));
+    const banRowsSource = Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados :
+        (Array.isArray(window.dadosBansFiltrados) ? window.dadosBansFiltrados : []);
+    const roundBanRows = banRowsSource.filter(function (row) { return roundSetIds.has(String(row.id_partida || '')); });
+    const renderRoundBans = function (teamId) {
+        const seen = new Set();
+        return roundBanRows.filter(function (row) {
+            const rowTeam = String(row.id_time || '').toUpperCase();
+            return (!rowTeam || rowTeam === String(teamId || '').toUpperCase());
+        }).filter(function (row) {
+            const name = String(row.brawler_banido || '').trim();
+            const key = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (!name || seen.has(key)) return false;
+            seen.add(key); return true;
+        }).map(function (row) {
+            const name = String(row.brawler_banido || '').trim();
+            let image = '';
+            try { image = window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function' ? window.BSC_ASSETS.pin(name) : ''; } catch (_) {}
+            if (!image) image = 'brawlers/' + formatImg(name) + '.png';
+            return '<span class="scrim-pick-ban" title="BAN: ' + safeRoundText(name) + '"><img src="' + safeRoundText(image) + '" alt="' + safeRoundText(name) + '" loading="lazy" onerror="this.style.display=\\'none\\'"><small>' + safeRoundText(name) + '</small></span>';
+        }).join('');
+    };
+    const bansAHtml = renderRoundBans(window.scrimAtual.tAId);
+    const bansBHtml = renderRoundBans(window.scrimAtual.tBId);
     const picksHtml = function (rows, picks, starIndex) {
         return rows.map(function (player, index) {
             const name = player && (player.player_name || player.playerName || player.name) || 'Jogador';
@@ -3123,22 +3157,34 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     <div class="round-details-view">
         ${roundSpotlight}
         <div class="picks-container">
-            <div class="scrim-pick-side scrim-pick-side-a">${picksHtml(rowsA, firstSet.picksA || [], starIndexA)}</div>
+            <div class="scrim-pick-side scrim-pick-side-a"><div class="scrim-pick-bans"><b>BANS</b>${bansAHtml || '<small>Sem bans</small>'}</div>${picksHtml(rowsA, firstSet.picksA || [], starIndexA)}</div>
             <div class="scrim-map-wrap">
                 ${roundScoreHtml}
-                <div class="scrim-map-image-box">
+                <div class="scrim-map-image-box" data-round-index="${Number(index)}">
                     <img src="element/maps/${formatImg(roundMD3.mapa)}.png" class="scrim-map-image" alt="${safeRoundText(roundMD3.mapa)}" onerror="fallbackImagem(this,'element/maps/default.png')">
+                    <button type="button" class="scrim-map-nav scrim-map-nav-prev" data-round-step="-1" aria-label="Mapa anterior" title="Mapa anterior">‹</button>
+                    <button type="button" class="scrim-map-nav scrim-map-nav-next" data-round-step="1" aria-label="Próximo mapa" title="Próximo mapa">›</button>
                     <div class="scrim-map-overlay">
                         <img src="element/modes/${formatImg(roundMD3.modo)}.png" class="scrim-mode-icon" alt="" onerror="this.style.display='none'">
                     </div>
                 </div>
-                <p class="scrim-map-title">${safeRoundText(String(roundMD3.mapa || 'MAPA NÃO INFORMADO').toUpperCase())}<small>${safeRoundText(roundMD3.modo || '')}</small></p>
+                <p class="scrim-map-title">${safeRoundText(String(roundMD3.mapa || 'MAPA NÃO INFORMADO').toUpperCase())}<small>${safeRoundText(roundMD3.modo || '')} · ${safeRoundText(roundPositionLabel)} · ${safeRoundText(roundStatus)}</small></p>
             </div>
-            <div class="scrim-pick-side scrim-pick-side-b">${picksHtml(rowsB, firstSet.picksB || [], starIndexB)}</div>
+            <div class="scrim-pick-side scrim-pick-side-b"><div class="scrim-pick-bans"><b>BANS</b>${bansBHtml || '<small>Sem bans</small>'}</div>${picksHtml(rowsB, firstSet.picksB || [], starIndexB)}</div>
         </div>
         ${matchStatsHtml}
     </div>
 `;
+    container.querySelectorAll('[data-round-step]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const nextIndex = Number(window.__BSC_SELECTED_ROUND_INDEX || 0) + Number(button.getAttribute('data-round-step') || 0);
+            const roundButtons = Array.from((document.getElementById('bsc-match-page-root') || document).querySelectorAll('.scrim-round-btn'));
+            if (nextIndex < 0 || nextIndex >= window.scrimAtual.roundsMD3.length) return;
+            const nextButton = roundButtons[nextIndex] || null;
+            window.selecionarRoundMD3(nextIndex, nextButton);
+            if (nextButton && typeof nextButton.scrollIntoView === 'function') nextButton.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        });
+    });
 };
 
 
@@ -3542,6 +3588,46 @@ window.selecionarRoundMD3 = function(index, btnElement) {
             .picks-container > div:first-child img,
             .picks-container > div:last-child img { width: 32px !important; height: 32px !important; }
         }
+    `;
+    style.textContent += `
+      /* Rounds em uma única faixa horizontal, sem quebrar em várias linhas. */
+      #scrims-detalhe { grid-template-columns: minmax(0,1fr) !important; gap: 12px !important; }
+      #scrims-detalhe > .scrim-matches-sidebar { grid-column: 1 / -1 !important; grid-row: 3 !important; position: relative !important; top: auto !important; overflow: visible !important; padding: 8px 10px !important; }
+      #scrims-detalhe > #round-view-container { grid-column: 1 / -1 !important; grid-row: 4 !important; width: 100% !important; }
+      #scrims-detalhe .scrim-rounds-container, .bsc-match-page-content .scrim-rounds-container { display: flex !important; flex-flow: row nowrap !important; justify-content: flex-start !important; align-items: stretch !important; gap: 9px !important; overflow-x: auto !important; overflow-y: hidden !important; max-height: none !important; padding: 4px 2px 12px !important; scroll-snap-type: x proximity; }
+      #scrims-detalhe .scrim-round-btn, .bsc-match-page-content .scrim-round-btn { flex: 0 0 112px !important; width: 112px !important; max-width: 112px !important; min-width: 112px !important; min-height: 128px !important; aspect-ratio: 1 / 1.12 !important; scroll-snap-align: start; }
+      .bsc-match-page-content .round-details-view { width: 100% !important; }
+      .bsc-match-page-content .picks-container, #round-view-container .picks-container { grid-template-columns: minmax(0,1fr) minmax(300px, min(42vw, 460px)) minmax(0,1fr) !important; gap: clamp(8px,1.5vw,18px) !important; align-items: center !important; }
+      .bsc-match-page-content .scrim-map-image-box, #round-view-container .scrim-map-image-box { width: min(460px,100%) !important; max-width: 460px !important; }
+      .bsc-match-page-content .scrim-map-image, #round-view-container .scrim-map-image { width: 100% !important; max-width: 460px !important; max-height: 600px !important; }
+      .bsc-match-page-content .scrim-pick-side, #round-view-container .scrim-pick-side { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 8px !important; }
+      .bsc-match-page-content .scrim-pick-player img, #round-view-container .scrim-pick-player img { width: clamp(82px,8vw,112px) !important; height: clamp(82px,8vw,112px) !important; }
+      .scrim-pick-bans { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 0 0 4px; max-width: 100%; }
+      .scrim-pick-bans>b { flex-basis: 100%; color: #8eb9e1; font-size: 8px; letter-spacing: .08em; text-align: center; }
+      .scrim-pick-bans>small { color: #8297ae; font-size: 8px; }
+      .scrim-pick-ban { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border: 1px solid #6b5360; border-radius: 5px; background: rgba(75,35,48,.3); }
+      .scrim-pick-ban img { width: 30px !important; height: 30px !important; object-fit: contain; filter: grayscale(1); opacity: .85; }
+      .scrim-pick-ban small { max-width: 55px; color: #c0aab5; font-size: 7px; overflow: hidden; text-overflow: ellipsis; }
+      .scrim-map-image-box { position: relative; }
+      .scrim-map-nav { position: absolute; z-index: 7; top: 50%; transform: translateY(-50%); width: 38px; height: 56px; border: 1px solid rgba(168,205,238,.65); border-radius: 9px; background: rgba(5,16,29,.83); color: #e9f4ff; font-size: 34px; line-height: 1; font-weight: 900; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+      .scrim-map-nav:hover { background: rgba(28,83,127,.95); }
+      .scrim-map-nav-prev { left: 8px; }
+      .scrim-map-nav-next { right: 8px; }
+      .scrim-map-title small { display: block; margin-top: 4px; color: #9bb5cf; font-size: 9px; }
+      @media(max-width:900px){
+        .bsc-match-page-content .picks-container, #round-view-container .picks-container { grid-template-columns: minmax(0,1fr) minmax(240px,38vw) minmax(0,1fr) !important; gap: 6px !important; }
+        .bsc-match-page-content .scrim-pick-player img, #round-view-container .scrim-pick-player img { width: 68px !important; height: 68px !important; }
+        .scrim-pick-ban img { width: 24px !important; height: 24px !important; }
+      }
+      @media(max-width:620px){
+        #scrims-detalhe .scrim-round-btn, .bsc-match-page-content .scrim-round-btn { flex-basis: 98px !important; width: 98px !important; min-width: 98px !important; max-width: 98px !important; min-height: 118px !important; }
+        .bsc-match-page-content .picks-container, #round-view-container .picks-container { grid-template-columns: minmax(0,1fr) minmax(165px,34vw) minmax(0,1fr) !important; gap: 3px !important; }
+        .bsc-match-page-content .scrim-map-image-box, #round-view-container .scrim-map-image-box { width: min(100%,260px) !important; }
+        .bsc-match-page-content .scrim-map-image, #round-view-container .scrim-map-image { max-width: 260px !important; max-height: 350px !important; }
+        .bsc-match-page-content .scrim-pick-player img, #round-view-container .scrim-pick-player img { width: clamp(42px,10vw,60px) !important; height: clamp(42px,10vw,60px) !important; }
+        .scrim-map-nav { width: 28px; height: 42px; font-size: 26px; }
+        .scrim-pick-ban img { width: 19px !important; height: 19px !important; }
+      }
     `;
     document.head.appendChild(style);
 })();
