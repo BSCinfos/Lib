@@ -3135,7 +3135,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
             let image = '';
             try { image = window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function' ? window.BSC_ASSETS.pin(name) : ''; } catch (_) {}
             if (!image) image = 'brawlers/' + formatImg(name) + '.png';
-            return '<span class="scrim-pick-ban" title="BAN: ' + safeRoundText(name) + '"><img src="' + safeRoundText(image) + '" alt="' + safeRoundText(name) + '" loading="lazy" onerror="this.style.display=\\'none\\'"><small>' + safeRoundText(name) + '</small></span>';
+            return '<span class="scrim-pick-ban" title="BAN: ' + safeRoundText(name) + '"><img src="' + safeRoundText(image) + '" alt="' + safeRoundText(name) + '" loading="lazy" onerror="this.style.display=\'none\'"><small>' + safeRoundText(name) + '</small></span>';
         }).join('');
     };
     const bansAHtml = renderRoundBans(window.scrimAtual.tAId);
