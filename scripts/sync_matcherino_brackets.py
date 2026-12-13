@@ -969,7 +969,7 @@ def main():
                             if not tag or not brawler_name:
                                 continue
 
-                        stats = as_dict(player.get("statistics") or player.get("stats") or player.get("playerStats"))
+                            stats = as_dict(player.get("statistics") or player.get("stats") or player.get("playerStats"))
                             if not stats:
                                 continue
 
