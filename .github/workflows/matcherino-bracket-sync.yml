@@ -61,6 +61,7 @@ jobs:
           cp api/matcherino_brackets.json /tmp/matcherino-generated/
           cp api/matcherino_public.json /tmp/matcherino-generated/
           cp api/matcherino_bracket_bans.json /tmp/matcherino-generated/
+          cp api/matcherino_player_stats.json /tmp/matcherino-generated/
           cp api/matcherino_region_counts.json /tmp/matcherino-generated/
           cp api/matcherino_catalogs.json /tmp/matcherino-generated/
           cp api/matcherino_tournament_tags.json /tmp/matcherino-generated/
@@ -195,17 +196,37 @@ jobs:
           old_bans = read(root / "matcherino_bracket_bans.json", {"bans": []})
           new_bans = read(generated / "matcherino_bracket_bans.json", {"bans": []})
           merged_bans = unique_rows(old_bans.get("bans"), new_bans.get("bans"),
-                                    key_fields=("id_partida", "brawler_banido", "id_time"))
+                                     key_fields=("id_partida", "brawler_banido", "id_time"))
+          old_ban_matches = old_bans.get("match_index") or []
+          new_ban_matches = new_bans.get("match_index") or match_index
+          merged_ban_matches = unique_rows(old_ban_matches, new_ban_matches,
+                                           key_fields=("id_partida",))
           write(root / "matcherino_bracket_bans.json", {
               **old_bans, **new_bans,
               "total_bans": len(merged_bans),
               "bans": merged_bans,
+              "total_matches": len(merged_ban_matches),
+              "match_index": merged_ban_matches,
+          })
+
+          # Estatísticas individuais são independentes dos detalhes completos.
+          old_stats = read(root / "matcherino_player_stats.json", {"records": []})
+          new_stats = read(generated / "matcherino_player_stats.json", {"records": []})
+          merged_stats = unique_rows(
+              old_stats.get("records"), new_stats.get("records"),
+              key_fields=("id_partida", "game_number", "set_number", "tag", "brawler")
+          )
+          write(root / "matcherino_player_stats.json", {
+              **old_stats, **new_stats,
+              "total_records": len(merged_stats),
+              "records": merged_stats,
           })
           print("API Matcherino: " + str(len(tournaments)) + " torneios | " +
-                str(len(match_index)) + " partidas concluídas | " + str(len(merged_bans)) + " bans.")
+                str(len(match_index)) + " partidas concluídas | " + str(len(merged_bans)) + " bans | " +
+                str(len(merged_stats)) + " registros K/D/DPS.")
           PY
 
-            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
+            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
               exit 0
