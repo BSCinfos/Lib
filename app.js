@@ -3111,13 +3111,15 @@ window.selecionarRoundMD3 = function(index, btnElement) {
             const name = player && (player.player_name || player.playerName || player.name) || 'Jogador';
             const brawler = String(player && (player.pick || player.brawler) || picks[index] || '').trim();
             const image = 'brawlers/' + formatImg(brawler) + '.png';
-            return '<div class="scrim-pick-player ' + (index === starIndex ? 'is-starr-player' : '') + '">' +
+            const isMvp = index === starIndex && hasStarrPlayer;
+            return '<div class="scrim-pick-player ' + (isMvp ? 'is-starr-player is-mvp' : '') + '">' +
                 '<img class="bsc-round-pick-brawler" src="' + safeRoundText(image) + '" alt="' + safeRoundText(brawler) +
-                '" title="' + safeRoundText(brawler) + '" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">' +
+                '" title="' + safeRoundText(brawler) + '" loading="lazy" onerror="fallbackImagem(this,\\'brawlers/default.png\\')">' +
+                '<span class="scrim-pick-player-name">' + safeRoundText(name) + '</span>' +
+                (isMvp ? '<small class="scrim-pick-player-mvp-label">MVP</small>' : '') +
                 '</div>';
         }).join('');
-    };
-container.innerHTML = `
+    };container.innerHTML = `
     <div class="round-details-view">
         ${roundSpotlight}
         <div class="picks-container">
@@ -3262,6 +3264,103 @@ container.innerHTML = `
 
         .scrim-round-btn > div { min-width: 0; flex-wrap: wrap; }
         .scrim-round-btn span { overflow: hidden; text-overflow: ellipsis; }
+
+        /* Cards de round compactos, sem ocupar toda a largura disponível. */
+        #scrims-detalhe .scrim-rounds-container,
+        .bsc-match-page-content .scrim-rounds-container {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(118px, 150px)) !important;
+            grid-auto-rows: minmax(140px, auto) !important;
+            justify-content: start !important;
+            align-content: start !important;
+            gap: 8px !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            max-height: 430px !important;
+        }
+        #scrims-detalhe .scrim-round-btn,
+        .bsc-match-page-content .scrim-round-btn {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            width: 100% !important;
+            max-width: 150px !important;
+            min-width: 0 !important;
+            min-height: 140px !important;
+            aspect-ratio: 1 / 1.08 !important;
+            padding: 9px 7px !important;
+            gap: 7px !important;
+        }
+        #scrims-detalhe .scrim-round-btn > div:first-child,
+        .bsc-match-page-content .scrim-round-btn > div:first-child {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 3px !important;
+            margin: 0 !important;
+        }
+        #scrims-detalhe .scrim-round-team-logo-wrap,
+        .bsc-match-page-content .scrim-round-team-logo-wrap {
+            width: 54px !important;
+            height: 54px !important;
+            flex: 0 0 54px !important;
+        }
+        #scrims-detalhe .scrim-round-team-logo,
+        .bsc-match-page-content .scrim-round-team-logo {
+            width: 48px !important;
+            height: 48px !important;
+        }
+
+        /* Nome abaixo do brawler e destaque dourado para o MVP/Starr Player. */
+        #scrims-detalhe .scrim-pick-player,
+        .bsc-match-page-content .scrim-pick-player {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 5px !important;
+            min-width: 0 !important;
+            padding: 0 3px 5px !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        #scrims-detalhe .scrim-pick-player-name,
+        .bsc-match-page-content .scrim-pick-player-name {
+            display: block !important;
+            max-width: 100%;
+            color: #dce8f7 !important;
+            font-size: 10px !important;
+            line-height: 1.25 !important;
+            font-weight: 850 !important;
+            text-align: center !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        #scrims-detalhe .scrim-pick-player.is-mvp .bsc-round-pick-brawler,
+        .bsc-match-page-content .scrim-pick-player.is-mvp .bsc-round-pick-brawler {
+            outline: 3px solid #edc45b !important;
+            outline-offset: 2px !important;
+            filter: drop-shadow(0 0 5px rgba(237,196,91,.42));
+        }
+        #scrims-detalhe .scrim-pick-player.is-mvp .scrim-pick-player-name,
+        .bsc-match-page-content .scrim-pick-player.is-mvp .scrim-pick-player-name {
+            color: #f5cc63 !important;
+            font-weight: 1000 !important;
+            text-shadow: 0 0 8px rgba(237,196,91,.25);
+        }
+        .scrim-pick-player-mvp-label {
+            display: inline-block;
+            margin-top: -2px;
+            color: #f5cc63;
+            font-size: 8px;
+            font-weight: 1000;
+            letter-spacing: .1em;
+        }
 
         .scrim-detail-header > div:first-child {
             width: 100%;
