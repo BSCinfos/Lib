@@ -377,12 +377,38 @@ def publicar_bans_publicos():
             for coluna in COLUNAS_BANS:
                 if coluna not in df_bans.columns:
                     df_bans[coluna] = ""
-            registros = df_bans[COLUNAS_BANS].to_dict(orient="records")
+            registros_novos = df_bans[COLUNAS_BANS].to_dict(orient="records")
         else:
-            registros = []
+            registros_novos = []
+
         os.makedirs("api", exist_ok=True)
         destino = "api/bans_battlelog.json"
         temporario = destino + ".tmp"
+
+        # O CSV de bans é produzido no runner e não fica versionado.
+        # Por isso, o JSON público mantém o histórico entre leituras do bot.
+        registros_anteriores = []
+        if os.path.exists(destino):
+            try:
+                with open(destino, "r", encoding="utf-8") as anterior:
+                    payload_anterior = json.load(anterior)
+                if isinstance(payload_anterior, dict) and isinstance(payload_anterior.get("bans"), list):
+                    registros_anteriores = payload_anterior["bans"]
+            except (OSError, ValueError, TypeError):
+                print("[BANS PUBLICOS] Feed anterior ilegível; será reconstruído com os registros atuais.")
+
+        unicos = {}
+        for registro in registros_anteriores + registros_novos:
+            if not isinstance(registro, dict):
+                continue
+            chave = (
+                str(registro.get("id_partida") or ""),
+                str(registro.get("id_time") or registro.get("nome_time") or "").strip().upper(),
+                str(registro.get("brawler_banido") or "").strip().upper(),
+            )
+            if chave[0] and chave[2]:
+                unicos[chave] = {coluna: str(registro.get(coluna) or "") for coluna in COLUNAS_BANS}
+        registros = list(unicos.values())
         with open(temporario, "w", encoding="utf-8") as arquivo:
             json.dump({
                 "version": 1,
