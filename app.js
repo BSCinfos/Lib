@@ -12,6 +12,13 @@ let _timesDesconhecidosProcessados = false;
 let _historicoPartidasFonte = null;
 let _historicoPartidasIndex = null;
 
+window.__BSC_CSV_READY = false;
+window.addEventListener('bscinfos:matcherino-brackets-ready', function () {
+    if (!window.__BSC_CSV_READY || typeof processarDadosGlobais !== 'function') return;
+    try { processarDadosGlobais(); }
+    catch (error) { console.warn('[BSC META] Não foi possível atualizar os dados após carregar o Matcherino:', error); }
+});
+
 const _REGIAO = window.REGIAO_ATUAL ? window.REGIAO_ATUAL.toUpperCase() : "SA";
 // ========================================================
 // 1. CONFIGURAÇÃO DE ROTAÇÃO DE MAPAS MENSAL
@@ -765,9 +772,30 @@ function carregarCSV() {
                 _timesDesconhecidosProcessados = false;
             }
             
-            const finalizarLeituraBans = function (banRes) {
-                const linhas = banRes && Array.isArray(banRes.data) ? banRes.data : [];
-                dadosBans = linhas.length > 0 && linhas[0].brawler_banido !== undefined ? linhas : [];
+            const lerJsonPublico = function (url) {
+                return fetch(url, { cache: 'no-store' }).then(function (response) {
+                    if (!response.ok) throw new Error('HTTP ' + response.status + ' em ' + url);
+                    return response.json();
+                }).catch(function (error) {
+                    console.warn('[BSC] Feed público indisponível:', url, error);
+                    return null;
+                });
+            };
+            const finalizarLeituraBans = function (battlelogData, matcherinoData) {
+                const battlelogRows = battlelogData && Array.isArray(battlelogData.bans)
+                    ? battlelogData.bans
+                    : (battlelogData && Array.isArray(battlelogData.data) ? battlelogData.data : []);
+                dadosBans = battlelogRows.filter(row => row && row.brawler_banido);
+
+                // Feed independente e compacto: evita depender da tela MATCHERINO
+                // para carregar bans e confrontos usados pelo cálculo da META.
+                if (matcherinoData && Array.isArray(matcherinoData.bans)) {
+                    window.BSC_MATCHERINO_BANS = matcherinoData.bans;
+                    if (Array.isArray(matcherinoData.match_index)) {
+                        window.BSC_MATCHERINO_MATCHES = matcherinoData.match_index;
+                    }
+                }
+                window.__BSC_CSV_READY = true;
                 popularFiltrosGlobais();
                 atualizarOpcoesFiltrosAvancados();
                 Promise.resolve(window.__BSC_ROSTERS_READY).then(function () {
@@ -775,23 +803,32 @@ function carregarCSV() {
                 });
             };
 
-            // O histórico possui parser próprio de contingência. Não deixe a
-            // ausência do CDN do PapaParse interromper as estatísticas regionais.
-            if (window.Papa && typeof window.Papa.parse === 'function') {
-                try {
-                    window.Papa.parse("bans_matcherino.csv", {
-                        download: true, header: true, skipEmptyLines: true,
-                        complete: finalizarLeituraBans,
-                        error: function () { finalizarLeituraBans({ data: [] }); }
-                    });
-                } catch (erroBans) {
-                    console.warn('[BSC] Não foi possível carregar os bans; mantendo as estatísticas principais.', erroBans);
-                    finalizarLeituraBans({ data: [] });
+            Promise.all([
+                lerJsonPublico('api/bans_battlelog.json'),
+                lerJsonPublico('api/matcherino_bracket_bans.json')
+            ]).then(function (feeds) {
+                const battlelogFeed = feeds[0];
+                const matcherinoFeed = feeds[1];
+                if (battlelogFeed || matcherinoFeed) {
+                    finalizarLeituraBans(battlelogFeed, matcherinoFeed);
+                    return;
                 }
-            } else {
-                console.warn('[BSC] PapaParse indisponível. Estatísticas principais serão carregadas sem o CSV de bans.');
-                finalizarLeituraBans({ data: [] });
-            }
+
+                // Compatibilidade com versões antigas do gerador que ainda publicam CSV.
+                if (window.Papa && typeof window.Papa.parse === 'function') {
+                    try {
+                        window.Papa.parse('bans_matcherino.csv', {
+                            download: true, header: true, skipEmptyLines: true,
+                            complete: function (result) { finalizarLeituraBans({ data: result.data || [] }, null); },
+                            error: function () { finalizarLeituraBans(null, null); }
+                        });
+                    } catch (error) {
+                        finalizarLeituraBans(null, null);
+                    }
+                } else {
+                    finalizarLeituraBans(null, null);
+                }
+            });
         }
     });
 }
@@ -1267,11 +1304,13 @@ function processarDadosGlobaisAgora() {
             return filterFn(row);
         });
 
-    const keysBansHistoricas = new Set(bansHistoricos.map(row =>
-        String(row.id_partida || '') + '|' + String(row.brawler_banido || '').toUpperCase()
-    ));
+    const chaveBanPorTime = row =>
+        String(row.id_partida || '') + '|' +
+        String(row.id_time || row.nome_time || '').toUpperCase() + '|' +
+        String(row.brawler_banido || '').toUpperCase();
+    const keysBansHistoricas = new Set(bansHistoricos.map(chaveBanPorTime));
     dadosBansFiltrados = bansHistoricos.concat(bansMatcherino.filter(row =>
-        !keysBansHistoricas.has(String(row.id_partida || '') + '|' + String(row.brawler_banido || '').toUpperCase())
+        !keysBansHistoricas.has(chaveBanPorTime(row))
     ));
 
     // Índice de TODOS os confrontos Matcherino, inclusive os que não reportaram bans.
@@ -1509,8 +1548,8 @@ function renderizarMeta() {
                         <th style="white-space:nowrap; padding:5px 8px; color:#00ffff;">PR%</th>
                         <th style="white-space:nowrap; padding:5px 8px; color:#898989;">W</th>
                         <th style="white-space:nowrap; padding:5px 8px; color:#00ff00;">WR%</th>
-                        <th style="white-space:nowrap; padding:5px 8px; color:#898989;">B</th>
-                        <th style="white-space:nowrap; padding:5px 8px; color:#ff0000;">BR%</th>
+                        <th style="white-space:nowrap; padding:5px 8px; color:#898989;" title="Quantidade de bans deste brawler neste mapa">BANS</th>
+                        <th style="white-space:nowrap; padding:5px 8px; color:#ff0000;" title="Ban Rate deste brawler neste mapa">BAN RATE</th>
                     </tr></thead>
                     <tbody>
                         ${valid.map(([b, s]) => {
