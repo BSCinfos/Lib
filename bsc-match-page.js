@@ -73,8 +73,10 @@
 
   function brawlerSource(player) {
     var brawler = player && (player.brawler || player.character || player.pickedBrawler) || {};
-    var name = brawler.name || brawler.id || player && (player.brawlerName || player.characterName || player.brawlerId) || player && player.pick || '';
-    var src = imageUrl(brawler.image || brawler.icon || player && (player.brawlerImage || player.brawler_image) || '');
+    var name = (typeof brawler === 'string' ? brawler : brawler.name || brawler.id) ||
+      player && (player.brawlerName || player.characterName || player.brawlerId || player.pick) || '';
+    var src = imageUrl((typeof brawler === 'object' && (brawler.image || brawler.icon)) ||
+      player && (player.brawlerImage || player.brawler_image) || '');
     if (!src && name) {
       try {
         if (w.BSC_ASSETS && typeof w.BSC_ASSETS.pin === 'function') src = imageUrl(w.BSC_ASSETS.pin(name));
@@ -88,98 +90,234 @@
     return { name: name, src: src };
   }
 
-  function playerStatsMarkup(player, mode, duration) {
-    var brawler = brawlerSource(player);
-    var stats = player && (player.statistics || player.stats || player.playerStats) || player || {};
-    var damage = metricValue(stats, ['damageDealt', 'damage', 'totalDamage']);
-    var seconds = Number(duration || 0);
-    if (seconds > 1000) seconds = seconds / 1000;
-    var dps = metricValue(stats, ['dps', 'damagePerSecond']);
-    if (dps == null && damage != null && seconds > 0) dps = Number(damage) / seconds;
-
-    var common = [
-      ['K', metricValue(stats, ['kills', 'killCount'])],
-      ['D', metricValue(stats, ['deaths', 'deathCount'])],
-      ['DPS', dps],
-      ['CURA', metricValue(stats, ['healingDone', 'healing', 'heals'])],
-      ['DANO', damage]
-    ];
-    var extras = modeMetrics(mode).map(function (item) {
-      return [item[0], metricValue(stats, item[1])];
-    }).filter(function (item) { return item[1] !== null; });
-    var commonHtml = common.map(function (item) {
-      return '<span class="bsc-match-stat-metric"><small>' + esc(item[0]) +
-        '</small><b>' + esc(fmt(item[1])) + '</b></span>';
-    }).join('');
-    var extraHtml = extras.map(function (item) {
-      return '<span class="bsc-match-stat-mode-metric"><small>' + esc(item[0]) +
-        '</small><b>' + esc(fmt(item[1])) + '</b></span>';
-    }).join('');
-    var hasMetric = common.some(function (item) { return item[1] !== null; }) || extras.length > 0;
-    var name = player && (player.name || player.playerName || player.displayName || player.player_name) || player && (player.tag || player.player_tag) || 'Jogador';
-    var tag = player && (player.tag || player.player_tag || player.playerTag) || '';
-    var portrait = brawler.src
-      ? '<img class="bsc-match-stat-brawler" src="' + esc(brawler.src) + '" alt="' + esc(brawler.name) + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">'
-      : '<span class="bsc-match-stat-brawler-fallback">?</span>';
-
-    return '<article class="bsc-match-stat-player">' + portrait +
-      '<div class="bsc-match-stat-player-info"><b>' + esc(name) + '</b>' +
-      '<small>' + esc(tag) + (brawler.name ? (tag ? ' · ' : '') + esc(brawler.name) : '') + '</small>' +
-      '<div class="bsc-match-stat-metrics">' + commonHtml + '</div>' +
-      (extraHtml ? '<div class="bsc-match-stat-mode-metrics">' + extraHtml + '</div>' : '') +
-      (!hasMetric ? '<small class="bsc-match-stat-not-published">Métricas individuais não publicadas nesta fonte.</small>' : '') +
-      '</div></article>';
+  function numberMetric(stats, keys) {
+    var value = metricValue(stats, keys);
+    if (value === null) return null;
+    var parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
   }
 
-  function teamStatsMarkup(team, mode, duration, index) {
-    var players = Array.isArray(team && team.players) ? team.players : [];
-    var logo = imageUrl(team && (team.logo || team.avatar || team.teamLogo || team.team_logo) || '');
-    var teamHead = (logo ? '<img src="' + esc(logo) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
-      '<b>' + esc(team && (team.name || team.teamName) || (index === 0 ? 'Equipe A' : 'Equipe B')) + '</b>' +
-      '<strong>' + esc(fmt(team && team.score)) + '</strong>';
-    return '<section class="bsc-match-stat-team bsc-match-stat-team-' + (index === 0 ? 'blue' : 'red') + '">' +
-      '<header>' + teamHead + '</header>' +
-      '<div class="bsc-match-stat-players">' +
-      (players.length ? players.map(function (player) { return playerStatsMarkup(player, mode, duration); }).join('') :
-        '<p class="bsc-match-stats-empty">Jogadores não publicados para esta equipe.</p>') +
-      '</div></section>';
+  function playerKey(player, index) {
+    var tag = String(player && (player.tag || player.player_tag || player.playerTag) || '')
+      .trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (tag) return 'tag:' + tag;
+    var name = String(player && (player.name || player.playerName || player.displayName || player.player_name) || '')
+      .trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    return name ? 'name:' + name : 'index:' + index;
   }
 
-  function statsGameMarkup(game, index) {
-    game = game || {};
-    var mode = game.mode || game.gameMode || '';
-    var map = game.map || game.mapName || '';
-    var number = game.gameNumber || game.game_number || (index + 1);
-    var setNumber = game.setNumber || game.set_number;
-    var duration = game.duration || game.durationMs || game.duration_ms || 0;
-    var teams = Array.isArray(game.teams) ? game.teams : [];
-    var populated = teams.some(function (team) {
-      return (team.players || []).some(function (player) {
-        var stats = player.statistics || player.stats || player.playerStats || player;
-        return metricValue(stats, ['kills', 'deaths', 'dps', 'damagePerSecond', 'damageDealt', 'healingDone']) !== null;
-      });
+  function gameDurationSeconds(game) {
+    var value = Number(game && (game.duration || game.durationMs || game.duration_ms ||
+      game.gameDuration || game.game_duration) || 0);
+    if (!Number.isFinite(value) || value <= 0) return 0;
+    return value > 1000 ? value / 1000 : value;
+  }
+
+  function aggregateMatchStats(games) {
+    var teams = [0, 1].map(function (index) {
+      return { name: index === 0 ? 'Equipe A' : 'Equipe B', logo: '', players: [], byKey: Object.create(null) };
     });
-    return '<article class="bsc-match-stats-game">' +
-      '<header class="bsc-match-stats-game-head"><span>GAME ' + esc(number) +
-      (setNumber ? ' · SÉRIE ' + esc(setNumber) : '') + '</span><b>' + esc(map || 'MAPA NÃO INFORMADO') +
-      '</b><small>' + esc(mode || 'MODO NÃO INFORMADO') + '</small></header>' +
-      '<div class="bsc-match-stats-teams">' + teams.slice(0, 2).map(function (team, teamIndex) {
-        return teamStatsMarkup(team, mode, duration, teamIndex);
-      }).join('') + '</div>' +
-      (!populated ? '<p class="bsc-match-stats-source-note">Esta fonte não publicou K/D, DPS ou cura para este game. Os dados disponíveis do modo aparecem quando registrados.</p>' : '') +
-      (game.createdAt || game.created_at ? '<small class="bsc-match-stats-date">Registrado: ' + esc(game.createdAt || game.created_at) + '</small>' : '') +
-      '</article>';
+    var modes = Object.create(null), maps = [], gamesWithStats = 0;
+
+    (games || []).forEach(function (game) {
+      game = game || {};
+      var mode = String(game.mode || game.gameMode || '').trim();
+      var map = String(game.map || game.mapName || '').trim();
+      if (map && maps.indexOf(map) < 0) maps.push(map);
+      var duration = gameDurationSeconds(game);
+      var gameHasStats = false;
+      var sourceTeams = Array.isArray(game.teams) ? game.teams : [];
+
+      sourceTeams.slice(0, 2).forEach(function (team, teamIndex) {
+        team = team || {};
+        var target = teams[teamIndex];
+        if (team.name) target.name = team.name;
+        if (team.logo || team.avatar || team.teamLogo || team.team_logo) {
+          target.logo = imageUrl(team.logo || team.avatar || team.teamLogo || team.team_logo);
+        }
+        (Array.isArray(team.players) ? team.players : []).forEach(function (player, playerIndex) {
+          player = player || {};
+          var key = playerKey(player, playerIndex);
+          var entry = target.byKey[key];
+          if (!entry) {
+            entry = target.byKey[key] = {
+              key: key,
+              name: player.name || player.playerName || player.displayName || player.player_name ||
+                player.tag || player.player_tag || 'Jogador ' + (playerIndex + 1),
+              tag: player.tag || player.player_tag || player.playerTag || '',
+              brawlers: [],
+              kills: 0, killsSamples: 0,
+              deaths: 0, deathsSamples: 0,
+              healing: 0, healingSamples: 0,
+              damage: 0, damageSamples: 0,
+              directDps: 0, directDpsSamples: 0,
+              derivedDpsDamage: 0, derivedDpsSeconds: 0,
+              modeStats: Object.create(null)
+            };
+            target.players.push(entry);
+          } else if (player.name || player.playerName || player.displayName || player.player_name) {
+            entry.name = player.name || player.playerName || player.displayName || player.player_name;
+          }
+
+          var brawler = brawlerSource(player);
+          if (brawler.name && !entry.brawlers.some(function (item) { return slug(item.name) === slug(brawler.name); })) {
+            entry.brawlers.push(brawler);
+          }
+
+          var stats = player.statistics || player.stats || player.playerStats || player;
+          var kills = numberMetric(stats, ['kills', 'killCount']);
+          var deaths = numberMetric(stats, ['deaths', 'deathCount']);
+          var damage = numberMetric(stats, ['damageDealt', 'damage', 'totalDamage']);
+          var healing = numberMetric(stats, ['healingDone', 'healing', 'heals', 'healingDoneToTeamMates']);
+          var dps = numberMetric(stats, ['dps', 'damagePerSecond']);
+
+          if (kills !== null) { entry.kills += kills; entry.killsSamples++; gameHasStats = true; }
+          if (deaths !== null) { entry.deaths += deaths; entry.deathsSamples++; gameHasStats = true; }
+          if (healing !== null) { entry.healing += healing; entry.healingSamples++; gameHasStats = true; }
+          if (damage !== null) { entry.damage += damage; entry.damageSamples++; gameHasStats = true; }
+          if (dps !== null) {
+            entry.directDps += dps;
+            entry.directDpsSamples++;
+            gameHasStats = true;
+          } else if (damage !== null && duration > 0) {
+            entry.derivedDpsDamage += damage;
+            entry.derivedDpsSeconds += duration;
+            gameHasStats = true;
+          }
+
+          if (mode) {
+            var modeKey = slug(mode);
+            var modeBucket = entry.modeStats[modeKey] ||
+              (entry.modeStats[modeKey] = { name: mode, metrics: Object.create(null) });
+            modeMetrics(mode).forEach(function (metric) {
+              var value = numberMetric(stats, metric[1]);
+              if (value === null) return;
+              var metricBucket = modeBucket.metrics[metric[0]] ||
+                (modeBucket.metrics[metric[0]] = { sum: 0, count: 0, average: /PERCENT|RATE/i.test(metric[1].join(' ')) || /%|PERCENT/i.test(metric[0]) });
+              metricBucket.sum += value;
+              metricBucket.count++;
+              gameHasStats = true;
+            });
+          }
+        });
+      });
+
+      if (gameHasStats) gamesWithStats++;
+      if (mode && !modes[slug(mode)]) modes[slug(mode)] = mode;
+    });
+
+    return {
+      teams: teams,
+      games: (games || []).length,
+      gamesWithStats: gamesWithStats,
+      modes: Object.keys(modes).map(function (key) { return modes[key]; }),
+      maps: maps
+    };
+  }
+
+  function displayTotal(player, key) {
+    if (!player) return '—';
+    if (key === 'dps') {
+      if (player.directDpsSamples) return fmt(player.directDps / player.directDpsSamples);
+      if (player.derivedDpsSeconds > 0) return fmt(player.derivedDpsDamage / player.derivedDpsSeconds);
+      return '—';
+    }
+    var value = player[key];
+    var samples = player[key + 'Samples'];
+    return samples ? fmt(value) : '—';
+  }
+
+  function playerCardMarkup(player, index) {
+    if (!player) return '<div class="bsc-match-stats-player is-empty">—</div>';
+    var portraits = (player.brawlers || []).map(function (brawler) {
+      return brawler.src
+        ? '<img src="' + esc(brawler.src) + '" alt="' + esc(brawler.name) + '" title="' + esc(brawler.name) + '" loading="lazy" onerror="this.onerror=null;this.style.display=\\'none\\'">'
+        : '<span title="' + esc(brawler.name) + '">' + esc(String(brawler.name).slice(0, 2).toUpperCase()) + '</span>';
+    }).join('');
+    return '<div class="bsc-match-stats-player">' +
+      '<div class="bsc-match-stats-player-brawlers">' + (portraits || '<span>?</span>') + '</div>' +
+      '<b>' + esc(player.name || 'Jogador ' + (index + 1)) + '</b>' +
+      (player.tag ? '<small>' + esc(player.tag) + '</small>' : '') +
+      '</div>';
+  }
+
+  function metricRowMarkup(label, key, teams) {
+    var left = teams[0].players.slice(0, 3);
+    var right = teams[1].players.slice(0, 3);
+    var cells = [0, 1, 2].map(function (index) { return '<span>' + esc(displayTotal(left[index], key)) + '</span>'; }).join('');
+    var rightCells = [0, 1, 2].map(function (index) { return '<span>' + esc(displayTotal(right[index], key)) + '</span>'; }).join('');
+    return '<div class="bsc-match-stats-metric-row">' + cells +
+      '<b class="bsc-match-stats-metric-label">' + esc(label) + '</b>' + rightCells + '</div>';
+  }
+
+  function modeRowsMarkup(mode, teams) {
+    var modeKey = slug(mode);
+    var definitions = modeMetrics(mode);
+    var rows = definitions.map(function (definition) {
+      var key = definition[0];
+      function value(player) {
+        var bucket = player && player.modeStats[modeKey] && player.modeStats[modeKey].metrics[key];
+        if (!bucket || !bucket.count) return '—';
+        return fmt(bucket.average ? bucket.sum / bucket.count : bucket.sum);
+      }
+      var cellsA = [0, 1, 2].map(function (index) { return '<span>' + esc(value(teams[0].players[index])) + '</span>'; }).join('');
+      var cellsB = [0, 1, 2].map(function (index) { return '<span>' + esc(value(teams[1].players[index])) + '</span>'; }).join('');
+      var hasData = teams.some(function (team) {
+        return team.players.some(function (player) {
+          return !!(player.modeStats[modeKey] && player.modeStats[modeKey].metrics[key] &&
+            player.modeStats[modeKey].metrics[key].count);
+        });
+      });
+      if (!hasData) return '';
+      return '<div class="bsc-match-stats-metric-row is-mode">' + cellsA +
+        '<b class="bsc-match-stats-metric-label">' + esc(key) + '</b>' + cellsB + '</div>';
+    }).join('');
+    return rows ? '<section class="bsc-match-stats-mode-block"><h3>' + esc(mode) +
+      '</h3>' + rows + '</section>' : '';
   }
 
   function statsButtonMarkup(games) {
     var list = Array.isArray(games) ? games : [];
-    if (!list.length) return '<p class="bsc-match-stats-empty">Não há games individuais publicados para esta partida.</p>';
+    if (!list.length) return '';
+    var summary = aggregateMatchStats(list);
+    var teams = summary.teams;
     var id = 'bsc-match-stats-' + (++statsSequence);
+    var teamHeader = function (team, side) {
+      var logo = team.logo
+        ? '<img src="' + esc(team.logo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.style.display=\\'none\\'">'
+        : '';
+      return '<div class="bsc-match-stats-team-head ' + side + '">' + logo +
+        '<b>' + esc(team.name) + '</b></div>';
+    };
+    var playerCellsA = [0, 1, 2].map(function (index) { return playerCardMarkup(teams[0].players[index], index); }).join('');
+    var playerCellsB = [0, 1, 2].map(function (index) { return playerCardMarkup(teams[1].players[index], index); }).join('');
+    var commonRows = [
+      ['KILLS', 'kills'],
+      ['DEATHS', 'deaths'],
+      ['CURA', 'healing'],
+      ['DPS', 'dps'],
+      ['DANO', 'damage']
+    ].map(function (row) { return metricRowMarkup(row[0], row[1], teams); }).join('');
+    var modeRows = summary.modes.map(function (mode) { return modeRowsMarkup(mode, teams); }).join('');
+    var modesLabel = summary.modes.length ? summary.modes.join(' · ') : 'MODO NÃO INFORMADO';
+    var mapsLabel = summary.maps.length ? summary.maps.join(' · ') : 'MAPA NÃO INFORMADO';
+    var hasStats = summary.gamesWithStats > 0;
     return '<div class="bsc-match-stats-wrap">' +
-      '<button type="button" class="bsc-match-stats-toggle" data-bsc-match-stats="' + id + '" aria-controls="' + id + '" aria-expanded="false">' +
-      '<span>☷</span> MATCH STATS</button>' +
+      '<button type="button" class="bsc-match-stats-toggle" data-bsc-match-stats="' + id +
+      '" aria-controls="' + id + '" aria-expanded="false"><span>☷</span> MATCH STATS</button>' +
       '<section class="bsc-match-stats-panel" id="' + id + '" hidden>' +
-      '<h2>MATCH STATS</h2>' + list.map(statsGameMarkup).join('') +
+      '<h2>MATCH STATS</h2>' +
+      '<p class="bsc-match-stats-subtitle">TOTAL CONSOLIDADO · ' + esc(summary.games) + ' GAMES · ' +
+      esc(mapsLabel) + ' · ' + esc(modesLabel) + '</p>' +
+      '<div class="bsc-match-stats-board-scroll"><div class="bsc-match-stats-board">' +
+      teamHeader(teams[0], 'is-blue') + '<div class="bsc-match-stats-vs">TOTAL · ' + esc(summary.games) + ' GAMES</div>' +
+      teamHeader(teams[1], 'is-red') +
+      '<div class="bsc-match-stats-players-row">' + playerCellsA +
+      '<span class="bsc-match-stats-player-separator"> </span>' + playerCellsB + '</div>' +
+      commonRows +
+      '</div></div>' +
+      (modeRows ? '<div class="bsc-match-stats-mode-list">' + modeRows + '</div>' : '') +
+      (!hasStats ? '<p class="bsc-match-stats-source-note">A fonte publicou os jogadores e picks, mas não forneceu K/D, DPS ou cura para estes games.</p>' : '') +
       '</section></div>';
   }
 
@@ -253,6 +391,45 @@
       '.bsc-match-stats-empty{padding:15px;border:1px dashed #3b5877;border-radius:8px;color:#a8bad0;font-size:10px}',
       '@media(max-width:760px){.bsc-match-stats-teams{grid-template-columns:1fr}.bsc-match-stat-players{grid-template-columns:repeat(3,minmax(0,1fr))}.bsc-match-page-content .picks-container{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}.bsc-match-page-content .scrim-map-wrap{grid-row:1;max-width:340px;justify-self:center}.bsc-match-page-content .scrim-pick-side{grid-template-columns:repeat(3,minmax(0,1fr))}.bsc-match-page-content .scrim-pick-player img{width:58px!important;height:58px!important}}',
       '@media(max-width:420px){#bsc-match-page-root{padding:10px}.bsc-match-page-header{align-items:flex-start;gap:8px}.bsc-match-page-back{padding:8px 10px}.bsc-match-stat-players{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+    ].join('\n') + '\n' + [
+      '.bsc-match-page-content .picks-container{grid-template-columns:minmax(0,1fr) minmax(185px,260px) minmax(0,1fr)!important;gap:clamp(8px,1.5vw,20px)!important}',
+      '.bsc-match-page-content .scrim-pick-side{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;align-items:center!important}',
+      '.bsc-match-page-content .scrim-pick-player{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}',
+      '.bsc-match-page-content .scrim-pick-player img{width:clamp(66px,6vw,88px)!important;height:clamp(66px,6vw,88px)!important;border:0!important;border-radius:0!important;background:transparent!important}',
+      '.bsc-match-page-content .scrim-pick-player>span{display:none!important}',
+      '.bsc-match-stats-panel{padding:clamp(12px,2vw,22px);border:0;border-radius:12px;background:linear-gradient(145deg,rgba(21,47,76,.84),rgba(8,20,34,.96))}',
+      '.bsc-match-stats-panel>h2{text-align:center;margin:0;font-size:clamp(23px,3vw,38px);letter-spacing:.08em}',
+      '.bsc-match-stats-subtitle{text-align:center;margin:5px 0 18px;color:#9db8d4;font-size:9px;font-weight:850;letter-spacing:.06em}',
+      '.bsc-match-stats-board-scroll{width:100%;overflow-x:auto}',
+      '.bsc-match-stats-board{min-width:820px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 92px repeat(3,minmax(0,1fr));column-gap:7px;row-gap:5px;align-items:stretch}',
+      '.bsc-match-stats-team-head{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 4px;border-bottom:2px solid #387cb7;color:#eef6ff;font-size:11px}',
+      '.bsc-match-stats-team-head.is-blue{grid-column:1/4}',
+      '.bsc-match-stats-team-head.is-red{grid-column:5/8;justify-content:flex-end;text-align:right;border-bottom-color:#a34b60}',
+      '.bsc-match-stats-team-head img{width:34px;height:34px;object-fit:contain;border:0;background:transparent;flex:0 0 34px}',
+      '.bsc-match-stats-team-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.bsc-match-stats-vs{grid-column:4;grid-row:1;align-self:center;text-align:center;color:#c7d8ea;font-size:8px;font-weight:950}',
+      '.bsc-match-stats-players-row{grid-column:1/8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 92px repeat(3,minmax(0,1fr));gap:7px;align-items:start}',
+      '.bsc-match-stats-player{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0;padding:5px 2px;text-align:center;background:transparent;border:0}',
+      '.bsc-match-stats-player-brawlers{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;min-height:56px}',
+      '.bsc-match-stats-player-brawlers img,.bsc-match-stats-player-brawlers span{width:48px;height:48px;object-fit:contain;border:0;border-radius:0;background:transparent}',
+      '.bsc-match-stats-player-brawlers span{display:grid;place-items:center;color:#a9c0d8;font-size:12px;font-weight:950}',
+      '.bsc-match-stats-player>b{font-size:10px;color:#f3f7fc;overflow-wrap:anywhere}',
+      '.bsc-match-stats-player>small{font-size:7px;color:#91a8c2}',
+      '.bsc-match-stats-player.is-empty{opacity:.35;justify-content:center}',
+      '.bsc-match-stats-player-separator{grid-column:4;grid-row:1}',
+      '.bsc-match-stats-metric-row{grid-column:1/8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 92px repeat(3,minmax(0,1fr));gap:7px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(145,180,213,.12);text-align:center}',
+      '.bsc-match-stats-metric-row>span{padding:5px 2px;color:#f4f8ff;font-size:13px;font-weight:950;font-variant-numeric:tabular-nums}',
+      '.bsc-match-stats-metric-label{grid-column:4;grid-row:1;align-self:center;color:#8fbbe5;font-size:8px;font-weight:1000;letter-spacing:.05em}',
+      '.bsc-match-stats-metric-row.is-mode{border-bottom-color:rgba(145,180,213,.07)}',
+      '.bsc-match-stats-metric-row.is-mode>span{font-size:11px;color:#c7d8e9}',
+      '.bsc-match-stats-mode-list{margin-top:16px}',
+      '.bsc-match-stats-mode-block{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 92px repeat(3,minmax(0,1fr));margin-top:12px;padding-top:10px;border-top:1px solid rgba(145,180,213,.16)}',
+      '.bsc-match-stats-mode-block h3{grid-column:1/8;text-align:center;margin:0 0 7px;color:#b6d9f8;font-size:10px;font-weight:950;letter-spacing:.08em}',
+      '.bsc-match-stats-source-note{text-align:center;margin:12px 0 0;color:#a5b8ce;font-size:9px}',
+      '.bsc-match-stats-wrap{margin-top:14px}',
+      '.bsc-match-page-content .scrim-map-wrap .bsc-match-stats-toggle{min-height:42px;padding:9px 12px;font-size:11px}',
+      '.bsc-match-stats-toggle{min-height:46px;border:1px solid rgba(83,151,208,.55);border-radius:8px;box-shadow:none}',
+      '@media(max-width:760px){.bsc-match-page-content .picks-container{grid-template-columns:minmax(0,1fr)!important}.bsc-match-page-content .scrim-pick-side{grid-template-columns:repeat(3,minmax(0,1fr))!important}.bsc-match-page-content .scrim-map-wrap{grid-row:1;max-width:300px;justify-self:center}}'
     ].join('\n');
     d.head.appendChild(style);
   }
