@@ -40,12 +40,32 @@
 
   var RAW_BASE = 'https://raw.githubusercontent.com/BSCinfos/Lib/main/';
 
+  function fetchLimitado(url, options, limiteMs) {
+    var controller = typeof w.AbortController === 'function' ? new w.AbortController() : null;
+    var config = Object.assign({}, options || {});
+    if (controller) config.signal = controller.signal;
+    var timer;
+    var timeout = new Promise(function (_, reject) {
+      timer = w.setTimeout(function () {
+        if (controller) controller.abort();
+        reject(new Error('tempo limite ao buscar ' + url));
+      }, limiteMs || 45000);
+    });
+    return Promise.race([fetch(url, config), timeout]).then(function (response) {
+      w.clearTimeout(timer);
+      return response;
+    }).catch(function (error) {
+      w.clearTimeout(timer);
+      throw error;
+    });
+  }
+
   function fetchJsonWithFallback(path) {
-    return fetch(path, { cache: 'no-cache' }).then(function (response) {
+    return fetchLimitado(path, { cache: 'no-cache' }, 12000).then(function (response) {
       if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
       return response.json();
     }).catch(function (pageError) {
-      return fetch(RAW_BASE + path, { cache: 'no-cache' }).then(function (response) {
+      return fetchLimitado(RAW_BASE + path, { cache: 'no-cache' }, 18000).then(function (response) {
         if (!response.ok) throw pageError;
         return response.json();
       });
@@ -54,11 +74,11 @@
 
   function fetchBufferWithFallback(path, version) {
     var url = path + '?v=' + version;
-    return fetch(url, { cache: 'force-cache' }).then(function (response) {
+    return fetchLimitado(url, { cache: 'force-cache' }, 45000).then(function (response) {
       if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
       return response.arrayBuffer();
     }).catch(function (pageError) {
-      return fetch(RAW_BASE + url, { cache: 'force-cache' }).then(function (response) {
+      return fetchLimitado(RAW_BASE + url, { cache: 'force-cache' }, 45000).then(function (response) {
         if (!response.ok) throw pageError;
         return response.arrayBuffer();
       });
@@ -168,29 +188,38 @@
 
   function parseHistoricoAsync(texto, opts) {
     opts = opts || {};
-    // PapaParse worker evita converter centenas de milhares de células na thread
-    // principal. O callback é obrigatório porque a leitura em worker é assíncrona.
+    // O Worker evita travar a interface, mas agora tem limite de espera.
+    // Se o navegador bloquear o Worker, o parser local assume em vez de deixar
+    // a tela presa indefinidamente.
     if (w.Papa && typeof w.Papa.parse === 'function' &&
         typeof w.Worker !== 'undefined' && w.Papa.WORKERS_SUPPORTED !== false) {
       return new Promise(function (resolve) {
         var finished = false;
+        var timer = w.setTimeout(function () {
+          fallback(new Error('Worker PapaParse excedeu o tempo limite'));
+        }, 30000);
+        function finish(result) {
+          if (finished) return;
+          finished = true;
+          w.clearTimeout(timer);
+          resolve(result || { data: [], errors: [], meta: { fields: [] } });
+        }
         function fallback(error) {
           if (finished) return;
           finished = true;
+          w.clearTimeout(timer);
           if (error && w.console) console.warn('[BSC_DADOS] Worker indisponível; usando parser local.', error);
-          try { resolve(parseHistorico(texto, opts)); }
-          catch (parseError) { resolve({ data: [], errors: [{ message: parseError.message }], meta: { fields: [] } }); }
+          w.setTimeout(function () {
+            try { resolve(parseHistorico(texto, opts)); }
+            catch (parseError) { resolve({ data: [], errors: [{ message: parseError.message }], meta: { fields: [] } }); }
+          }, 0);
         }
         try {
           w.Papa.parse(texto, {
             header: opts.header !== false,
             skipEmptyLines: opts.skipEmptyLines !== false,
             worker: true,
-            complete: function (result) {
-              if (finished) return;
-              finished = true;
-              resolve(result || { data: [], errors: [], meta: { fields: [] } });
-            },
+            complete: finish,
             error: fallback
           });
         } catch (error) { fallback(error); }
