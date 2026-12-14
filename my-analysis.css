@@ -346,7 +346,7 @@
   border:0!important;
 }
 .my-analysis-composition:not(:first-child){
-  border-left:1px solid #26394e;
+  border-left:1px solid #26394e!important;
   padding-left:13px!important;
 }
 .my-analysis-priorities{
@@ -372,7 +372,7 @@
 }
 @media(max-width:1050px){
   .my-analysis-workspace{grid-template-columns:minmax(250px,.7fr) minmax(0,1.3fr)}
-  .my-analysis-composition:not(:first-child){padding-left:0!important;border-left:0}
+  .my-analysis-composition:not(:first-child){padding-left:0!important;border-left:0!important}
 }
 @media(max-width:720px){
   .my-analysis-workspace{grid-template-columns:1fr}
