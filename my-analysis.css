@@ -281,3 +281,102 @@
  .my-analysis-brawler-grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
  .my-analysis-brawler-option img{width:48px;height:48px}
 }
+
+
+/* MY ANALISYS — layout simplificado, menos caixas internas e mapa em destaque. */
+.my-analysis-workspace{
+  grid-template-columns:minmax(290px,.78fr) minmax(0,1.62fr);
+  gap:22px;
+}
+.my-analysis-map-panel,
+.my-analysis-builder{
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.my-analysis-map-art-wrap{
+  min-height:0;
+  margin-top:10px;
+  padding:0;
+  overflow:hidden;
+  border:0!important;
+  border-radius:9px;
+  background:#07111c;
+}
+.my-analysis-map-art{
+  display:block;
+  width:100%;
+  max-width:100%;
+  max-height:560px;
+  height:auto;
+  aspect-ratio:auto;
+  object-fit:contain;
+}
+.my-analysis-map-tip{
+  margin-top:12px;
+  padding:9px 0 0;
+  border:0!important;
+  border-top:1px solid #27384b!important;
+  background:transparent!important;
+}
+.my-analysis-tabs{
+  gap:8px;
+  padding:0 0 7px;
+  border:0!important;
+  border-bottom:1px solid #27394e!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.my-analysis-tab{padding:9px 12px;border-radius:6px!important}
+.my-analysis-tab.active{background:#10253c!important}
+.my-analysis-editor{padding:13px 0}
+.my-analysis-compositions{gap:18px}
+.my-analysis-composition{
+  padding:5px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.my-analysis-composition-head{
+  padding:0 0 8px;
+  margin:0 0 8px;
+  border:0!important;
+}
+.my-analysis-composition:not(:first-child){
+  border-left:1px solid #26394e;
+  padding-left:13px!important;
+}
+.my-analysis-priorities{
+  margin-top:15px;
+  padding:13px 0 0;
+  border:0!important;
+  border-top:1px solid #27394e!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.my-analysis-priority-grid{gap:16px}
+.my-analysis-priority{
+  padding:4px 8px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.my-analysis-bottom-actions{
+  padding:10px 0 0;
+  border:0!important;
+  border-top:1px solid #27394e!important;
+  background:transparent!important;
+}
+@media(max-width:1050px){
+  .my-analysis-workspace{grid-template-columns:minmax(250px,.7fr) minmax(0,1.3fr)}
+  .my-analysis-composition:not(:first-child){padding-left:0!important;border-left:0}
+}
+@media(max-width:720px){
+  .my-analysis-workspace{grid-template-columns:1fr}
+  .my-analysis-map-art{width:100%;max-height:min(68vh,520px);height:auto;aspect-ratio:auto;object-fit:contain}
+  .my-analysis-map-art-wrap{min-height:0}
+  .my-analysis-priority-grid{grid-template-columns:1fr}
+}
