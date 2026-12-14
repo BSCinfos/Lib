@@ -12,7 +12,7 @@
 
   function ingestBrawlers(list) {
     (list || []).forEach(function (b) {
-      if (!b || !b.name) return;
+      if (!b || !b.name || norm(b.name) === 'buzzlightyear') return;
       B[norm(b.name)] = {
         name: b.name,
         id: b.id || null,
@@ -190,6 +190,8 @@
     var local = fetch('brawlapi_brawlers.json').then(function (r) { return r.json(); }).then(function (j) { ingestBrawlers(lista(j)); }).catch(function () {});
     local.then(function () {
       if (cache) { Object.assign(B, cache.b || {}); Object.assign(M, cache.m || {}); Object.assign(G, cache.g || {}); }
+      // Remove Buzz Lightyear even when an old localStorage cache still contains it.
+      delete B[norm('Buzz Lightyear')];
       ready = true; agendar(d.body);
       notificarAssetsReady();
       // O catálogo válido de 24h evita repetir as três leituras externas
