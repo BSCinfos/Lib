@@ -348,7 +348,7 @@
       '.bsc-match-page-content .scrim-round-score span:last-child{text-align:right}',
       '.bsc-match-page-content .scrim-round-score b{font-size:19px;font-weight:1000;color:#fff;white-space:nowrap}',
       '.bsc-match-page-content .scrim-map-wrap{min-width:0;width:100%;text-align:center}',
-      '.bsc-match-page-content .scrim-map-image-box{position:relative;width:100%;max-width:330px;margin:0 auto;overflow:hidden;border:1px solid #4c647f;border-radius:12px;background:#0b1725}',
+      '.bsc-match-page-content .scrim-map-image-box{position:relative;width:100%;max-width:480px;margin:0 auto;overflow:hidden;border:1px solid #4c647f;border-radius:12px;background:#0b1725}',
       '.bsc-match-page-content .scrim-map-image-box .scrim-map-image{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}',
       '.bsc-match-page-content .scrim-map-overlay{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:flex-start;pointer-events:none}',
       '.bsc-match-page-content .scrim-map-overlay .scrim-mode-icon{width:31px;height:31px;object-fit:contain;filter:drop-shadow(0 2px 3px #000)}',
