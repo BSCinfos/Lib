@@ -504,8 +504,8 @@ function renderDetail(event) {
         const loc = props.location || {};
         const name = String(loc.name || game.map || match.map || 'Mapa não informado').trim();
         const mode = String(loc.gameMode || loc.mode || game.mode || match.mode || '').trim();
-        const key = (name.normalize ? name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : name).toLowerCase().replace(/[^a-z0-9]+/g, '') + '|' +
-          (mode.normalize ? mode.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : mode).toLowerCase().replace(/[^a-z0-9]+/g, '');
+        const key = (name.normalize ? name.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : name).toLowerCase().replace(/[^a-z0-9]+/g, '') + '|' +
+          (mode.normalize ? mode.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : mode).toLowerCase().replace(/[^a-z0-9]+/g, '');
         if (!mapGroupKeys.has(key)) {
           const group = { map: name, mode: mode, games: [], indices: [] };
           mapGroupKeys.set(key, group);
@@ -714,7 +714,7 @@ function renderDetail(event) {
             const loc = props.location || {};
             const map = String(loc.name || game.map || currentMatch.map || 'Mapa não informado').trim();
             const mode = String(loc.gameMode || loc.mode || game.mode || currentMatch.mode || '').trim();
-            const norm = function (value) { return value.normalize ? value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : value; };
+            const norm = function (value) { return value.normalize ? value.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : value; };
             unique.add(norm(map).toLowerCase().replace(/[^a-z0-9]+/g, '') + '|' + norm(mode).toLowerCase().replace(/[^a-z0-9]+/g, ''));
           });
           return unique.size;
