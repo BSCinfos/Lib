@@ -316,7 +316,9 @@
         });
     }).then(function (payload) {
       var list = Array.isArray(payload) ? payload : (payload && payload.list) || [];
-      state.brawlers = list.filter(function (item) { return item && item.name; }).sort(function (a, b) {
+      state.brawlers = list.filter(function (item) {
+        return item && item.name && norm(item.name) !== 'buzzlightyear';
+      }).sort(function (a, b) {
         return a.name.localeCompare(b.name);
       });
       state.brawlers.forEach(function (b) { state.brawlerByName[norm(b.name)] = b; });
