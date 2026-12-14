@@ -3068,79 +3068,12 @@ window.selecionarRoundMD3 = function(index, btnElement) {
       :'<div class="bsc-round-featured is-empty"><span class="bsc-round-featured-empty">STARR PLAYER não registrado neste game</span></div>';
     const roundSpotlight='<div class="bsc-round-spotlight">'+roundFeatured+'</div>';
 
-    const roundModeKey = String(roundMD3.modo || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const roundMapKey = String(roundMD3.mapa || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const statsSourceGames = (Array.isArray(roundMD3.sets) && roundMD3.sets.length ? roundMD3.sets : [firstSet])
-        .filter(function (game) {
-            const gameModeKey = String(game.modo || game.mode || roundMD3.modo || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const gameMapKey = String(game.mapa || game.map || roundMD3.mapa || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            return gameModeKey === roundModeKey && gameMapKey === roundMapKey;
-        });
-    const statsGames = statsSourceGames.map(function (game, gameIndex) {
-        const gameRowsA = Array.isArray(game.t0Full) ? game.t0Full : (gameIndex === 0 ? rowsA : []);
-        const gameRowsB = Array.isArray(game.t1Full) ? game.t1Full : (gameIndex === 0 ? rowsB : []);
-        function statsPlayer(row, index, sidePicks) {
-            row = row || {};
-            const brawler = String(row.pick || row.brawler || sidePicks[index] || '').trim();
-            return {
-                name: row.player_name || row.playerName || row.name || 'Jogador',
-                tag: row.player_tag || row.playerTag || row.tag || '',
-                brawler: { name: brawler },
-                stats: row.statistics || row.stats || row.playerStats || row
-            };
-        }
-        return {
-            gameNumber: game.game_number || game.gameNumber || gameIndex + 1,
-            setNumber: game.set_number || game.setNumber || '',
-            map: roundMD3.mapa || game.mapa || game.map || '',
-            mode: roundMD3.modo || game.modo || game.mode || '',
-            duration: game.duration || game.durationMs || game.duration_ms || 0,
-            teams: [
-                { name: window.scrimAtual.tANome, logo: teamLogoUrl(window.scrimAtual.tAId),
-                  score: game.scoreA == null ? '—' : game.scoreA,
-                  players: gameRowsA.map(function (row, index) { return statsPlayer(row, index, game.picksA || firstSet.picksA || []); }) },
-                { name: window.scrimAtual.tBNome, logo: teamLogoUrl(window.scrimAtual.tBId),
-                  score: game.scoreB == null ? '—' : game.scoreB,
-                  players: gameRowsB.map(function (row, index) { return statsPlayer(row, index, game.picksB || firstSet.picksB || []); }) }
-            ]
-        };
-    });
-    const showMatchStats = !!window.scrimAtual.temMatcherino ||
-        (Array.isArray(window.scrimAtual.sets) && window.scrimAtual.sets.some(function (item) {
-            return String(item && item.tipo || '').toLowerCase() === 'tournament';
-        }));
-    const matchStatsHtml = showMatchStats && window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.statsButtonMarkup === 'function'
-        ? window.BSC_MATCH_PAGE.statsButtonMarkup(statsGames) : '';
     const roundStatus = String(roundMD3.status || (roundMD3.empate ? 'EMPATE' : (roundMD3.vencedor ? 'FINALIZADO' : 'EM ANDAMENTO'))).toUpperCase();
     const roundPositionLabel = 'MAPA ' + (Number(index) + 1) + ' / ' + window.scrimAtual.roundsMD3.length;
     const roundScoreHtml = '<div class="scrim-round-score"><span>' + safeRoundText(roundMD3.tANome || window.scrimAtual.tANome) +
         '</span><b>' + safeRoundText(roundMD3.scoreA == null ? '—' : roundMD3.scoreA) + ' × ' +
         safeRoundText(roundMD3.scoreB == null ? '—' : roundMD3.scoreB) + '</b><span>' +
         safeRoundText(roundMD3.tBNome || window.scrimAtual.tBNome) + '</span></div>';
-    const roundSetIds = new Set((roundMD3.sets || [firstSet]).map(function (set) { return String(set.id_partida || set.id || ''); }).filter(Boolean));
-    const banRowsSource = Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados :
-        (Array.isArray(window.dadosBansFiltrados) ? window.dadosBansFiltrados : []);
-    const roundBanRows = banRowsSource.filter(function (row) { return roundSetIds.has(String(row.id_partida || '')); });
-    const renderRoundBans = function (teamId) {
-        const seen = new Set();
-        return roundBanRows.filter(function (row) {
-            const rowTeam = String(row.id_time || '').toUpperCase();
-            return (!rowTeam || rowTeam === String(teamId || '').toUpperCase());
-        }).filter(function (row) {
-            const name = String(row.brawler_banido || '').trim();
-            const key = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-            if (!name || seen.has(key)) return false;
-            seen.add(key); return true;
-        }).map(function (row) {
-            const name = String(row.brawler_banido || '').trim();
-            let image = '';
-            try { image = window.BSC_ASSETS && typeof window.BSC_ASSETS.pin === 'function' ? window.BSC_ASSETS.pin(name) : ''; } catch (_) {}
-            if (!image) image = 'brawlers/' + formatImg(name) + '.png';
-            return '<span class="scrim-pick-ban" title="BAN: ' + safeRoundText(name) + '"><img src="' + safeRoundText(image) + '" alt="' + safeRoundText(name) + '" loading="lazy" onerror="this.style.display=\'none\'"><small>' + safeRoundText(name) + '</small></span>';
-        }).join('');
-    };
-    const bansAHtml = renderRoundBans(window.scrimAtual.tAId);
-    const bansBHtml = renderRoundBans(window.scrimAtual.tBId);
     const picksHtml = function (rows, picks, starIndex) {
         return rows.map(function (player, index) {
             const name = player && (player.player_name || player.playerName || player.name) || 'Jogador';
@@ -3158,7 +3091,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
     <div class="round-details-view">
         ${roundSpotlight}
         <div class="picks-container">
-            <div class="scrim-pick-side scrim-pick-side-a"><div class="scrim-pick-bans"><b>BANS</b>${bansAHtml || '<small>Sem bans</small>'}</div>${picksHtml(rowsA, firstSet.picksA || [], starIndexA)}</div>
+            <div class="scrim-pick-side scrim-pick-side-a">${picksHtml(rowsA, firstSet.picksA || [], starIndexA)}</div>
             <div class="scrim-map-wrap">
                 ${roundScoreHtml}
                 <div class="scrim-map-image-box" data-round-index="${Number(index)}">
@@ -3171,9 +3104,8 @@ window.selecionarRoundMD3 = function(index, btnElement) {
                 </div>
                 <p class="scrim-map-title">${safeRoundText(String(roundMD3.mapa || 'MAPA NÃO INFORMADO').toUpperCase())}<small>${safeRoundText(roundMD3.modo || '')} · ${safeRoundText(roundPositionLabel)} · ${safeRoundText(roundStatus)}</small></p>
             </div>
-            <div class="scrim-pick-side scrim-pick-side-b"><div class="scrim-pick-bans"><b>BANS</b>${bansBHtml || '<small>Sem bans</small>'}</div>${picksHtml(rowsB, firstSet.picksB || [], starIndexB)}</div>
+            <div class="scrim-pick-side scrim-pick-side-b">${picksHtml(rowsB, firstSet.picksB || [], starIndexB)}</div>
         </div>
-        ${matchStatsHtml}
     </div>
 `;
     container.querySelectorAll('[data-round-step]').forEach(function (button) {
