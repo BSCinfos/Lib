@@ -81,6 +81,33 @@
     dataReady = true;
     finishWhenReady();
   });
+
+  // Se o histórico falhar, informa o usuário mesmo que o limite do overlay
+  // já tenha sido atingido. A navegação continua acessível.
+  w.addEventListener('bscinfos:data-error', function (event) {
+    var message = event && event.detail && event.detail.message
+      ? event.detail.message
+      : 'Não foi possível carregar os dados. Verifique sua conexão e atualize a página.';
+    var notice = d.getElementById('bsc-data-load-error');
+    if (!notice) {
+      notice = d.createElement('div');
+      notice.id = 'bsc-data-load-error';
+      notice.setAttribute('role', 'alert');
+      notice.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;max-width:680px;margin:auto;padding:14px 16px;border:1px solid #a66b32;border-radius:10px;background:#21190f;color:#ffe2bd;font:13px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px #0008';
+      var textNode = d.createElement('span');
+      textNode.className = 'bsc-data-load-error-message';
+      notice.appendChild(textNode);
+      var retry = d.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Tentar novamente';
+      retry.style.cssText = 'margin-left:12px;padding:7px 10px;border:1px solid #a66b32;border-radius:7px;background:#392719;color:#fff;cursor:pointer';
+      retry.addEventListener('click', function () { w.location.reload(); });
+      notice.appendChild(retry);
+      (d.body || d.documentElement).appendChild(notice);
+    }
+    var target = notice.querySelector('.bsc-data-load-error-message');
+    if (target) target.textContent = message;
+  });
   if (dataReady) finishWhenReady();
 
   // Não deixa um recurso remoto lento manter a página inteira bloqueada.
