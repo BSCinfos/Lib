@@ -119,10 +119,20 @@
   function csvTexto() {
     if (cache) return cache;
     cache = versaoAtualDados('publico').then(function (versao) {
-      return fetchBufferWithFallback(ARQUIVO, versao);
-    }).then(decifrar).catch(function (erroCripto) {
+      return fetchBufferWithFallback(ARQUIVO, versao).then(function (buffer) {
+        return decifrar(buffer).catch(function (erroCache) {
+          // Se o navegador guardou um arquivo parcial/corrompido, tenta uma cópia
+          // nova no RAW antes de desistir do histórico principal.
+          var urlRaw = RAW_BASE + ARQUIVO + '?v=' + versao + '&retry=1';
+          return fetchLimitado(urlRaw, { cache: 'no-store' }, 45000).then(function (response) {
+            if (!response.ok) throw erroCache;
+            return response.arrayBuffer();
+          }).then(decifrar);
+        });
+      });
+    }).catch(function (erroCripto) {
       // Compatibilidade somente com instalações antigas que ainda publicam CSV.
-      return fetch(ARQUIVO_LEGADO + '?v=' + VERSAO_DADOS, { cache: 'force-cache' }).then(function (r) {
+      return fetchLimitado(ARQUIVO_LEGADO + '?v=' + VERSAO_DADOS, { cache: 'no-cache' }, 15000).then(function (r) {
         if (!r.ok) throw erroCripto;
         return r.text();
       }).catch(function () { throw erroCripto; });
