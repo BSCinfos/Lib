@@ -772,6 +772,10 @@ function carregarCSV() {
             _historicoPartidasIndex = null;
             _timesDesconhecidosProcessados = false;
             console.error('[BSC] O histórico foi lido, mas não contém linhas válidas.');
+            window.dispatchEvent(new CustomEvent('bscinfos:data-error', {
+                detail: { message: 'O histórico retornou vazio ou em formato inválido. Atualize a página em instantes.' }
+            }));
+            return;
         }
 
         window.__BSC_CSV_READY = true;
