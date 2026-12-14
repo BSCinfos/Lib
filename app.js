@@ -756,79 +756,91 @@ document.addEventListener("DOMContentLoaded", () => {
 // 3. CARREGAMENTO E PROCESSAMENTO
 // ==========================================
 function carregarCSV() {
-    BSC_DADOS.papaHistorico({
-        header: true, skipEmptyLines: true,
-        complete: function(results) {
-            if (results.data && results.data.length > 0 && results.data[0].pick !== undefined) {
-                dadosBrutos = results.data;
-                _historicoPartidasFonte = null;
-                _historicoPartidasIndex = null;
-                _timesDesconhecidosProcessados = false;
-                dadosBrutos.forEach(r => { if (r.nome_time) r.nome_time = normalizarNomeTime(r.nome_time); });
-            } else {
-                dadosBrutos = [];
-                _historicoPartidasFonte = null;
-                _historicoPartidasIndex = null;
-                _timesDesconhecidosProcessados = false;
-            }
-            
-            const lerJsonPublico = function (url) {
-                return fetch(url, { cache: 'no-store' }).then(function (response) {
-                    if (!response.ok) throw new Error('HTTP ' + response.status + ' em ' + url);
-                    return response.json();
-                }).catch(function (error) {
-                    console.warn('[BSC] Feed público indisponível:', url, error);
-                    return null;
-                });
-            };
-            const finalizarLeituraBans = function (battlelogData, matcherinoData) {
-                const battlelogRows = battlelogData && Array.isArray(battlelogData.bans)
-                    ? battlelogData.bans
-                    : (battlelogData && Array.isArray(battlelogData.data) ? battlelogData.data : []);
-                dadosBans = battlelogRows.filter(row => row && row.brawler_banido);
+    // O histórico principal é a fonte essencial da página. Feeds auxiliares
+    // (Battlelog/Matcherino) nunca podem bloquear sua primeira renderização.
+    const processarHistoricoPrincipal = function (results) {
+        const linhas = results && Array.isArray(results.data) ? results.data : [];
+        if (linhas.length > 0 && linhas[0].pick !== undefined) {
+            dadosBrutos = linhas;
+            _historicoPartidasFonte = null;
+            _historicoPartidasIndex = null;
+            _timesDesconhecidosProcessados = false;
+            dadosBrutos.forEach(r => { if (r.nome_time) r.nome_time = normalizarNomeTime(r.nome_time); });
+        } else {
+            dadosBrutos = [];
+            _historicoPartidasFonte = null;
+            _historicoPartidasIndex = null;
+            _timesDesconhecidosProcessados = false;
+            console.error('[BSC] O histórico foi lido, mas não contém linhas válidas.');
+        }
 
-                // Feed independente e compacto: evita depender da tela MATCHERINO
-                // para carregar bans e confrontos usados pelo cálculo da META.
-                if (matcherinoData && Array.isArray(matcherinoData.bans)) {
-                    window.BSC_MATCHERINO_BANS = matcherinoData.bans;
-                    if (Array.isArray(matcherinoData.match_index)) {
-                        window.BSC_MATCHERINO_MATCHES = matcherinoData.match_index;
-                    }
-                }
-                window.__BSC_CSV_READY = true;
-                popularFiltrosGlobais();
-                atualizarOpcoesFiltrosAvancados();
-                Promise.resolve(window.__BSC_ROSTERS_READY).then(function () {
-                    processarDadosGlobais();
-                });
-            };
+        window.__BSC_CSV_READY = true;
+        popularFiltrosGlobais();
+        atualizarOpcoesFiltrosAvancados();
 
-            Promise.all([
-                lerJsonPublico('api/bans_battlelog.json'),
-                lerJsonPublico('api/matcherino_bracket_bans.json')
-            ]).then(function (feeds) {
-                const battlelogFeed = feeds[0];
-                const matcherinoFeed = feeds[1];
-                if (battlelogFeed || matcherinoFeed) {
-                    finalizarLeituraBans(battlelogFeed, matcherinoFeed);
-                    return;
-                }
+        // Renderiza assim que o histórico e os rosters estiverem prontos.
+        // Uma falha de roster não impede a exibição do histórico.
+        Promise.resolve(window.__BSC_ROSTERS_READY).catch(function (error) {
+            console.warn('[BSC] Roster não ficou disponível; continuando com os dados existentes.', error);
+        }).then(function () {
+            try { processarDadosGlobais(); }
+            catch (error) { console.error('[BSC] Falha ao processar o histórico principal:', error); }
+        });
 
-                // Compatibilidade com versões antigas do gerador que ainda publicam CSV.
-                if (window.Papa && typeof window.Papa.parse === 'function') {
-                    try {
-                        window.Papa.parse('bans_matcherino.csv', {
-                            download: true, header: true, skipEmptyLines: true,
-                            complete: function (result) { finalizarLeituraBans({ data: result.data || [] }, null); },
-                            error: function () { finalizarLeituraBans(null, null); }
-                        });
-                    } catch (error) {
-                        finalizarLeituraBans(null, null);
-                    }
-                } else {
-                    finalizarLeituraBans(null, null);
-                }
+        // Carrega feeds secundários em paralelo, sem segurar o histórico.
+        const lerJsonPublico = function (url, timeoutMs) {
+            const limite = timeoutMs || 12000;
+            const requisicao = fetch(url, { cache: 'no-store' }).then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status + ' em ' + url);
+                return response.json();
             });
+            const timeout = new Promise(function (_, reject) {
+                window.setTimeout(function () { reject(new Error('Tempo limite ao carregar ' + url)); }, limite);
+            });
+            return Promise.race([requisicao, timeout]).catch(function (error) {
+                console.warn('[BSC] Feed secundário indisponível; a página continuará funcionando:', url, error);
+                return null;
+            });
+        };
+
+        // O feed grande do Matcherino é opcional para a primeira pintura.
+        // Quando chega, atualiza as análises que dependem dele sem reiniciar a página.
+        lerJsonPublico('api/matcherino_bracket_bans.json', 18000).then(function (matcherinoData) {
+            if (!matcherinoData) return;
+            if (Array.isArray(matcherinoData.bans)) {
+                window.BSC_MATCHERINO_BANS = matcherinoData.bans;
+            }
+            if (Array.isArray(matcherinoData.match_index)) {
+                window.BSC_MATCHERINO_MATCHES = matcherinoData.match_index;
+            }
+            if (window.__BSC_CSV_READY && dadosBrutos.length) {
+                try { processarDadosGlobais(); }
+                catch (error) { console.warn('[BSC] Não foi possível atualizar análises do Matcherino:', error); }
+            }
+            window.dispatchEvent(new CustomEvent('bscinfos:matcherino-feed-ready'));
+        });
+
+        // Bans do Battlelog também são carregados sem bloquear o conteúdo principal.
+        lerJsonPublico('api/bans_battlelog.json', 9000).then(function (battlelogData) {
+            const rows = battlelogData && Array.isArray(battlelogData.bans)
+                ? battlelogData.bans
+                : (battlelogData && Array.isArray(battlelogData.data) ? battlelogData.data : []);
+            dadosBans = rows.filter(row => row && row.brawler_banido);
+            window.dispatchEvent(new CustomEvent('bscinfos:battlelog-bans-ready'));
+        });
+    };
+
+    BSC_DADOS.papaHistorico({
+        header: true,
+        skipEmptyLines: true,
+        complete: processarHistoricoPrincipal,
+        error: function (error) {
+            console.error('[BSC] Não foi possível carregar o histórico principal:', error);
+            dadosBrutos = [];
+            window.__BSC_CSV_READY = false;
+            window.dispatchEvent(new CustomEvent('bscinfos:data-error', {
+                detail: { message: 'Não foi possível carregar os dados principais. Verifique sua conexão e tente atualizar a página.' }
+            }));
         }
     });
 }
