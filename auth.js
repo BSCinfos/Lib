@@ -48,7 +48,18 @@
                 obj.lastActivityAt = Math.max(0, Number(obj.exp) - SESSION_HOURS * 3600000);
                 saveSession(obj);
             }
-            if (Date.now() >= Number(obj.exp)) {
+            // Para contas normais, a fonte de verdade é a última atividade.
+            // O campo exp pode ficar desatualizado quando duas abas gravam a sessão
+            // quase ao mesmo tempo; não encerre uma sessão que ainda está ativa.
+            var effectiveExpiry = obj.isTrial
+                ? Number(obj.exp)
+                : Number(obj.lastActivityAt || 0) + SESSION_HOURS * 3600000;
+            if (!Number.isFinite(effectiveExpiry) || effectiveExpiry <= 0) effectiveExpiry = Number(obj.exp);
+            if (!obj.isTrial && effectiveExpiry !== Number(obj.exp)) {
+                obj.exp = effectiveExpiry;
+                saveSession(obj);
+            }
+            if (Date.now() >= effectiveExpiry) {
                 removeStored(SESSION_KEY);
                 removeStored('bsc_dk');
                 removeStored('bsc_private_session_token');
