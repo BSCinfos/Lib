@@ -495,14 +495,36 @@ function renderDetail(event) {
       const selected = picks.selected || [];
       const realtime = picks.realtime || {};
       const matchBans = match.bans || {};
-      const safeIndex = games.length ? Math.max(0, Math.min(games.length - 1, Number(selectedGameIndex) || 0)) : 0;
-      const currentGame = games[safeIndex] || null;
+      // Agrupa os games pelo mapa (e modo): a navegação mostra apenas mapas
+      // diferentes, enquanto MATCH STATS soma todos os games daquele mapa.
+      const mapGroups = [];
+      const mapGroupKeys = new Map();
+      games.forEach(function (game, index) {
+        const props = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
+        const loc = props.location || {};
+        const name = String(loc.name || game.map || match.map || 'Mapa não informado').trim();
+        const mode = String(loc.gameMode || loc.mode || game.mode || match.mode || '').trim();
+        const key = (name.normalize ? name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : name).toLowerCase().replace(/[^a-z0-9]+/g, '') + '|' +
+          (mode.normalize ? mode.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : mode).toLowerCase().replace(/[^a-z0-9]+/g, '');
+        if (!mapGroupKeys.has(key)) {
+          const group = { map: name, mode: mode, games: [], indices: [] };
+          mapGroupKeys.set(key, group);
+          mapGroups.push(group);
+        }
+        mapGroupKeys.get(key).games.push(game);
+        mapGroupKeys.get(key).indices.push(index);
+      });
+      const safeIndex = mapGroups.length ? Math.max(0, Math.min(mapGroups.length - 1, Number(selectedGameIndex) || 0)) : 0;
+      const currentGroup = mapGroups[safeIndex] || { map: match.map || 'Mapa não informado', mode: match.mode || '', games: [], indices: [] };
+      const currentGame = currentGroup.games[0] || null;
       const properties = currentGame && currentGame.properties && typeof currentGame.properties === 'object' ? currentGame.properties : {};
       const reportTeams = Array.isArray(properties.teams) ? properties.teams : [];
       const location = properties.location || {};
-      const mapName = location.name || (currentGame && currentGame.map) || match.map || 'Mapa não informado';
-      const modeName = location.gameMode || location.mode || (currentGame && currentGame.mode) || match.mode || '';
-      const gameStatus = currentGame ? (currentGame.status || match.status || 'Relatório publicado') : (match.status || 'Status não informado');
+      const mapName = currentGroup.map || location.name || (currentGame && currentGame.map) || match.map || 'Mapa não informado';
+      const modeName = currentGroup.mode || location.gameMode || location.mode || (currentGame && currentGame.mode) || match.mode || '';
+      const gameStatus = currentGroup.games.length > 1
+        ? currentGroup.games.length + ' games neste mapa'
+        : (currentGame ? (currentGame.status || match.status || 'Relatório publicado') : (match.status || 'Status não informado'));
 
       function brawlerNameForPlayer(player) {
         if (typeof player === 'string') return player.trim();
@@ -626,20 +648,27 @@ function renderDetail(event) {
         return {
           gameNumber: game.game_number || index + 1,
           setNumber: game.set_number || '',
-          map: gameLocation.name || mapName,
-          mode: gameLocation.gameMode || gameLocation.mode || modeName,
+          map: gameLocation.name || game.map || mapName,
+          mode: gameLocation.gameMode || gameLocation.mode || game.mode || modeName,
           duration: props.duration || props.durationMs || props.gameDuration || game.duration || game.duration_ms || 0,
           createdAt: game.created_at || '',
           teams: teams
         };
       }
-      const scoreA = currentGame && currentGame.score_a != null ? currentGame.score_a : a.score;
-      const scoreB = currentGame && currentGame.score_b != null ? currentGame.score_b : b.score;
+      function summedScore(side) {
+        const key = side === 0 ? 'score_a' : 'score_b';
+        const values = currentGroup.games.map(function (game) { return Number(game && game[key]); })
+          .filter(function (value) { return Number.isFinite(value); });
+        return values.length ? values.reduce(function (sum, value) { return sum + value; }, 0) :
+          (side === 0 ? a.score : b.score);
+      }
+      const scoreA = summedScore(0);
+      const scoreB = summedScore(1);
       const mapScore = '<div class="matcherino-stage-map-score"><span>' + esc(a.name || 'Equipe A') + '</span><b>' +
         esc(scoreA == null ? '—' : scoreA) + ' × ' + esc(scoreB == null ? '—' : scoreB) +
         '</b><span>' + esc(b.name || 'Equipe B') + '</span></div>';
-      const mapNavigation = games.length > 1
-        ? '<div class="matcherino-map-navigation"><button type="button" data-matcherino-map-step="-1" ' + (safeIndex <= 0 ? 'disabled' : '') + ' aria-label="Mapa anterior">‹</button><b>MAPA ' + (safeIndex + 1) + ' / ' + games.length + '</b><button type="button" data-matcherino-map-step="1" ' + (safeIndex >= games.length - 1 ? 'disabled' : '') + ' aria-label="Próximo mapa">›</button></div>'
+      const mapNavigation = mapGroups.length > 1
+        ? '<div class="matcherino-map-navigation"><button type="button" data-matcherino-map-step="-1" ' + (safeIndex <= 0 ? 'disabled' : '') + ' aria-label="Mapa anterior">‹</button><b>MAPA ' + (safeIndex + 1) + ' / ' + mapGroups.length + '</b><button type="button" data-matcherino-map-step="1" ' + (safeIndex >= mapGroups.length - 1 ? 'disabled' : '') + ' aria-label="Próximo mapa">›</button></div>'
         : '<div class="matcherino-map-navigation"><span>MAPA 1 / 1</span></div>';
       const mapCard = '<div class="matcherino-stage-map" data-selected-game-index="' + safeIndex + '">' + mapScore + mapNavigation +
         (modeImage ? '<img class="matcherino-stage-mode" src="' + esc(modeImage) + '" alt="" loading="lazy">' : '') +
@@ -647,10 +676,14 @@ function renderDetail(event) {
           '<div class="matcherino-stage-map-fallback">' + esc(mapName) + '</div>') +
         '<b>' + esc(mapName) + '</b><small>' + esc(modeName || 'Modo não informado') + '</small>' +
         '<small class="matcherino-stage-status">' + esc(gameStatus) + '</small></div>';
-      const reports = currentGame
+      const reports = currentGroup.games.length
         ? (window.BSC_MATCH_PAGE && typeof window.BSC_MATCH_PAGE.statsButtonMarkup === 'function'
-          ? window.BSC_MATCH_PAGE.statsButtonMarkup([statsGame(currentGame, safeIndex)])
-          : renderGameReport(currentGame, match, safeIndex))
+          ? window.BSC_MATCH_PAGE.statsButtonMarkup(currentGroup.games.map(function (game, index) {
+              return statsGame(game, currentGroup.indices[index] == null ? index : currentGroup.indices[index]);
+            }))
+          : currentGroup.games.map(function (game, index) {
+              return renderGameReport(game, match, currentGroup.indices[index] == null ? index : currentGroup.indices[index]);
+            }).join(''))
         : '<span class="matcherino-muted">Sem relatório individual publicado para esta partida.</span>';
       return '<div class="matcherino-match-visual">' +
         '<div class="matcherino-stage">' +
@@ -674,7 +707,18 @@ function renderDetail(event) {
         const mapCard = host.querySelector('[data-selected-game-index]');
         const currentIndex = Number(mapCard && mapCard.getAttribute('data-selected-game-index') || 0);
         const nextIndex = currentIndex + Number(button.getAttribute('data-matcherino-map-step') || 0);
-        const total = currentMatch && Array.isArray(currentMatch.games) ? currentMatch.games.length : 0;
+        const total = currentMatch && Array.isArray(currentMatch.games) ? (function () {
+          const unique = new Set();
+          currentMatch.games.forEach(function (game) {
+            const props = game && game.properties && typeof game.properties === 'object' ? game.properties : {};
+            const loc = props.location || {};
+            const map = String(loc.name || game.map || currentMatch.map || 'Mapa não informado').trim();
+            const mode = String(loc.gameMode || loc.mode || game.mode || currentMatch.mode || '').trim();
+            const norm = function (value) { return value.normalize ? value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : value; };
+            unique.add(norm(map).toLowerCase().replace(/[^a-z0-9]+/g, '') + '|' + norm(mode).toLowerCase().replace(/[^a-z0-9]+/g, ''));
+          });
+          return unique.size;
+        })() : 0;
         if (nextIndex < 0 || nextIndex >= total) return;
         renderMatchDetailHost(host, currentMatch, nextIndex);
       });
