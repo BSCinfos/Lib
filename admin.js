@@ -178,9 +178,13 @@
   }
   function pintarForca() {
     var s = $('adm-senha').value, n = forca(s), el = $('adm-forca');
-    if (!s) { el.textContent = ''; return; }
+    if (!s) {
+      el.textContent = 'Digite qualquer senha não vazia. Não há tamanho ou força mínima.';
+      el.className = 'adm-forca';
+      return;
+    }
     var rot = ['muito fraca', 'fraca', 'razoável', 'boa', 'forte', 'forte'][n];
-    el.textContent = 'Força da senha: ' + rot + (s.length < 10 ? ' (mínimo 10 caracteres)' : '');
+    el.textContent = 'Força estimada: ' + rot + ' · apenas informativa; não bloqueia o salvamento.';
     el.className = 'adm-forca f' + n;
   }
   function gerar() {
@@ -196,8 +200,7 @@
     if (!/^[A-Za-z0-9._-]{3,40}$/.test(nome)) {
       return msg('Use de 3 a 40 caracteres: letras, números, ponto, hífen ou sublinhado.', 'erro');
     }
-    if (senha.length < 10) return msg('A senha precisa ter pelo menos 10 caracteres.', 'erro');
-    if (forca(senha) < 2) return msg('Senha fraca demais. Use o botão Gerar ou misture letras, números e símbolos.', 'erro');
+    if (senha.length === 0) return msg('Digite uma senha. Qualquer tamanho e combinação são aceitos; o campo não pode ficar vazio.', 'erro');
     $('adm-salvar').disabled = true;
     msg('Criptografando e salvando a conta no armazenamento privado…');
     novaEntrada(nome, senha).then(function (entry) {
@@ -678,6 +681,7 @@
       $('adm-gerar').disabled = true;
       msg('Lista disponível. Para criar ou redefinir contas, saia e entre novamente para restaurar a chave de dados da sessão ADMIN.', 'erro');
     }
+    $('adm-senha').addEventListener('input', pintarForca);
     $('adm-salvar').addEventListener('click', salvar);
     $('adm-limpar').addEventListener('click', function () {
       $('adm-nome').value = ''; $('adm-senha').value = ''; pintarForca(); msg('');
