@@ -269,7 +269,7 @@ jobs:
           # Preserve os catálogos públicos Matcherino gerados antes do merge.
           # O git reset abaixo parte da main remota e apagaria esses JSONs e
           # os detalhes dos brackets se não forem guardados neste snapshot.
-          for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json matcherino_bracket_bans.json matcherino_player_stats.json matcherino_tournament_tags.json matcherino_region_counts.json bans_battlelog.json; do
+          for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json matcherino_bracket_bans.json matcherino_player_stats.json matcherino_map_bans.json matcherino_team_bans.json matcherino_tournament_tags.json matcherino_region_counts.json bans_battlelog.json; do
             if [ -s "api/$arquivo" ]; then
               cp "api/$arquivo" "/tmp/bscinfos-bot/$arquivo"
             fi
@@ -301,7 +301,7 @@ jobs:
 
             # Reaplica os arquivos Matcherino deste ciclo sobre a main recém-baixada.
             mkdir -p api
-            for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json matcherino_bracket_bans.json matcherino_player_stats.json matcherino_tournament_tags.json matcherino_region_counts.json bans_battlelog.json; do
+            for arquivo in matcherino_public.json matcherino_catalogs.json matcherino_brackets.json matcherino_bracket_bans.json matcherino_player_stats.json matcherino_map_bans.json matcherino_team_bans.json matcherino_tournament_tags.json matcherino_region_counts.json bans_battlelog.json; do
               if [ -s "/tmp/bscinfos-bot/$arquivo" ]; then
                 cp "/tmp/bscinfos-bot/$arquivo" "api/$arquivo"
               fi
