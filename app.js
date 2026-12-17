@@ -1433,6 +1433,16 @@ function anoMesDosFiltros() {
 
 function renderizarMeta() {
     const container = document.getElementById('conteudo-meta');
+    const modoPrincipalMeta = function (value) {
+        const key = normalizarChave(value);
+        if (key === 'brawlball' || key === 'brawlballv2') return 'Brawl Ball';
+        if (key === 'gemgrab') return 'Gem Grab';
+        if (key === 'hotzone') return 'Hot Zone';
+        if (key === 'heist') return 'Heist';
+        if (key === 'bounty') return 'Bounty';
+        if (key === 'knockout') return 'Knockout';
+        return '';
+    };
     const classApi = window.BSC_BRAWLER_CLASS;
     const selectedClass = window.BSC_META_CLASS_FILTER || 'all';
     const metaRows = selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function'
@@ -1470,8 +1480,8 @@ function renderizarMeta() {
     });
 
     metaRows.forEach(row => {
-        let b = (row.pick || '').toUpperCase(), map = row.mapa || "Desconhecido", mode = row.modo || "Desconhecido";
-        if(!b) return;
+        let b = (row.pick || '').toUpperCase(), map = row.mapa || "Desconhecido", mode = modoPrincipalMeta(row.modo);
+        if(!b || !mode) return;
         
         if(!sAll[b]) sAll[b] = { picks: 0, wins: 0 };
         sAll[b].picks++; if(parseInt(row.win) === 1) sAll[b].wins++;
@@ -1491,8 +1501,8 @@ function renderizarMeta() {
     });
 
     (selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function' ? dadosBansFiltrados : dadosBansFiltrados.filter(row => classApi.classOf(row.brawler_banido) === selectedClass)).forEach(row => {
-        let b = (row.brawler_banido || '').toUpperCase(), map = row.mapa || 'Unknown', mode = row.modo || 'Unknown';
-        if (!b) return;
+        let b = (row.brawler_banido || '').toUpperCase(), map = row.mapa || 'Unknown', mode = modoPrincipalMeta(row.modo);
+        if (!b || !mode) return;
         // Inclui partidas que só possuem registro de ban, sem pick associado.
         if (row.id_partida && !mSet.has(row.id_partida)) {
             mSet.add(row.id_partida);
@@ -1578,31 +1588,12 @@ function renderizarMeta() {
 
     // TOP 3 mapas mais jogados de cada modo (contagem de id_partida) — amistosas + torneio + matcherino.
     const ORDEM_MODOS = ['Brawl Ball', 'Gem Grab', 'Hot Zone', 'Heist', 'Bounty', 'Knockout'];
-    const modosDados = Array.from(new Set(Object.keys(sMap).concat(Object.keys(bMap), Object.keys(pMap))));
-    let listaModos = [];
-
-    if (_REGIAO === 'ALL') {
-        // GERAL: somente os 5 modos principais mais utilizados.
-        // Deathmatch e BrawlBallV2 ficam fora desta lista.
-        listaModos = ORDEM_MODOS.map(nome => {
-            const real = modosDados.find(m => normalizarChave(m) === normalizarChave(nome)) || null;
-            const partidas = real && pMap[real]
-                ? Object.values(pMap[real]).reduce((total, quantidade) => total + quantidade, 0)
-                : 0;
-            return { nome, real, partidas };
-        }).filter(item => item.real && item.partidas > 0)
-          .sort((a, b) => b.partidas - a.partidas || ORDEM_MODOS.indexOf(a.nome) - ORDEM_MODOS.indexOf(b.nome))
-          .slice(0, 5);
-    } else {
-        // Nas regiões, preserva todos os modos encontrados, como antes.
-        const modosUsados = new Set();
-        listaModos = ORDEM_MODOS.map(nome => {
-            const real = modosDados.find(m => normalizarChave(m) === normalizarChave(nome)) || null;
-            if (real) modosUsados.add(real);
-            return { nome, real };
-        });
-        modosDados.filter(m => !modosUsados.has(m)).forEach(m => listaModos.push({ nome: m, real: m }));
-    }
+    // Os dados são canonizados acima; aliases, Unknown e modos extras não aparecem.
+    const listaModos = ORDEM_MODOS.map(nome => ({
+        nome: nome,
+        real: nome,
+        partidas: Object.values(pMap[nome] || {}).reduce((total, quantidade) => total + quantidade, 0)
+    })).filter(item => item.partidas > 0);
     if (_REGIAO === 'EMEA') {
         listaModos = listaModos.filter(item => !['deathmatch','showdown'].includes(normalizarChave(item.nome || item.real || '')));
     }
