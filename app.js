@@ -3179,14 +3179,53 @@ window.selecionarRoundMD3 = function(index, btnElement) {
 
     const roundStatus = String(roundMD3.status || (roundMD3.empate ? 'EMPATE' : (roundMD3.vencedor ? 'FINALIZADO' : 'EM ANDAMENTO'))).toUpperCase();
     const roundPositionLabel = 'MAPA ' + (Number(index) + 1) + ' / ' + window.scrimAtual.roundsMD3.length;
-    const roundScoreHtml = '<div class="scrim-round-score"><span>' + safeRoundText(roundMD3.tANome || window.scrimAtual.tANome) +
-        '</span><b>' + safeRoundText(roundMD3.scoreA == null ? '—' : roundMD3.scoreA) + ' × ' +
-        safeRoundText(roundMD3.scoreB == null ? '—' : roundMD3.scoreB) + '</b><span>' +
-        safeRoundText(roundMD3.tBNome || window.scrimAtual.tBNome) + '</span></div>';
+    const scoreTeamAId = String(roundMD3.tAId || firstSet.tAId || window.scrimAtual.tAId || '');
+    const scoreTeamBId = String(roundMD3.tBId || firstSet.tBId || window.scrimAtual.tBId || '');
+    const scoreTeamAName = String(roundMD3.tANome || window.scrimAtual.tANome || '');
+    const scoreTeamBName = String(roundMD3.tBNome || window.scrimAtual.tBNome || '');
+    const scoreLogoA = '<img class="scrim-round-score-logo" src="' + safeRoundText(teamLogoUrl(scoreTeamAId)) +
+        '" alt="" loading="lazy" onerror="' + teamLogoOnError(scoreTeamAId) + '">';
+    const scoreLogoB = '<img class="scrim-round-score-logo" src="' + safeRoundText(teamLogoUrl(scoreTeamBId)) +
+        '" alt="" loading="lazy" onerror="' + teamLogoOnError(scoreTeamBId) + '">';
+    const roundScoreHtml = '<div class="scrim-round-score">' +
+        '<span class="scrim-round-score-team is-a">' + scoreLogoA + '<strong>' + safeRoundText(scoreTeamAName) + '</strong></span>' +
+        '<b>' + safeRoundText(roundMD3.scoreA == null ? '—' : roundMD3.scoreA) + ' × ' +
+        safeRoundText(roundMD3.scoreB == null ? '—' : roundMD3.scoreB) + '</b>' +
+        '<span class="scrim-round-score-team is-b"><strong>' + safeRoundText(scoreTeamBName) + '</strong>' + scoreLogoB + '</span>' +
+        '</div>';
     const picksHtml = function (rows, picks, starIndex) {
+        const findRosterNick = function (tag) {
+            if (!tag) return '';
+            const sources = [CONFIGURACAO_MANUAL_TIMES, ROSTERS_AUTOMATICOS];
+            for (const source of sources) {
+                if (!source || typeof source !== 'object') continue;
+                for (const region of Object.keys(source)) {
+                    const tiers = source[region] || {};
+                    for (const tier of Object.keys(tiers)) {
+                        const teams = Array.isArray(tiers[tier]) ? tiers[tier] : [];
+                        for (const team of teams) {
+                            const players = Array.isArray(team && team.jogadores) ? team.jogadores : [];
+                            const found = players.find(function (item) {
+                                return normalizarTagRoster(item && item.tag) === tag;
+                            });
+                            if (found && (found.nick || found.nome || found.name || found.player_name)) {
+                                return String(found.nick || found.nome || found.name || found.player_name).trim();
+                            }
+                        }
+                    }
+                }
+            }
+            return '';
+        };
         return rows.map(function (player, index) {
-            const name = player && (player.player_name || player.playerName || player.name) || 'Jogador';
             const brawler = String(player && (player.pick || player.brawler) || picks[index] || '').trim();
+            const rawName = String(player && (player.player_name || player.playerName || player.displayName || player.display_name) || '').trim();
+            const tag = normalizarTagRoster(player && (player.player_tag || player.tag || player.playerTag));
+            const rosterName = findRosterNick(tag);
+            const fallbackName = String(player && (player.name || '') || '').trim();
+            const name = rawName && normalizarChave(rawName) !== normalizarChave(brawler)
+                ? rawName
+                : (rosterName || (fallbackName && normalizarChave(fallbackName) !== normalizarChave(brawler) ? fallbackName : 'Jogador ' + (index + 1)));
             const image = 'brawlers/' + formatImg(brawler) + '.png';
             const isMvp = index === starIndex && hasStarrPlayer;
             return '<div class="scrim-pick-player ' + (isMvp ? 'is-starr-player is-mvp' : '') + '">' +
