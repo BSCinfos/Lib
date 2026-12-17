@@ -809,17 +809,25 @@ function carregarCSV() {
 
         // O feed grande do Matcherino é opcional para a primeira pintura.
         // Quando chega, atualiza as análises que dependem dele sem reiniciar a página.
-        lerJsonPublico('api/matcherino_bracket_bans.json', 18000).then(function (matcherinoData) {
-            if (!matcherinoData) return;
-            if (Array.isArray(matcherinoData.bans)) {
-                window.BSC_MATCHERINO_BANS = matcherinoData.bans;
-            }
-            if (Array.isArray(matcherinoData.match_index)) {
-                window.BSC_MATCHERINO_MATCHES = matcherinoData.match_index;
-            }
-            if (window.__BSC_CSV_READY && dadosBrutos.length) {
-                try { processarDadosGlobais(); }
-                catch (error) { console.warn('[BSC] Não foi possível atualizar análises do Matcherino:', error); }
+        Promise.all([
+            lerJsonPublico('api/matcherino_map_bans.json', 12000),
+            lerJsonPublico('api/matcherino_team_bans.json', 12000)
+        ]).then(function (feeds) {
+            const mapFeed = feeds[0], teamFeed = feeds[1];
+            window.BSC_MATCHERINO_MAP_BANS = mapFeed && Array.isArray(mapFeed.records) ? mapFeed.records : [];
+            window.BSC_MATCHERINO_TEAM_BANS = teamFeed && Array.isArray(teamFeed.records) ? teamFeed.records : [];
+            // Apenas atualiza os painéis que usam estes resumos compactos.
+            // Não reprocessa o histórico inteiro de dezenas de milhares de linhas.
+            if (window.__BSC_CSV_READY) {
+                try {
+                    if (document.getElementById('conteudo-meta')) renderizarMeta();
+                    if (typeof timeSelecionado !== 'undefined' && timeSelecionado &&
+                        document.getElementById('painel-info-time')) {
+                        renderizarDetalhesTime(timeSelecionado);
+                    }
+                } catch (error) {
+                    console.warn('[BSC] Não foi possível atualizar os resumos Matcherino:', error);
+                }
             }
             window.dispatchEvent(new CustomEvent('bscinfos:matcherino-feed-ready'));
         });
@@ -1299,35 +1307,16 @@ function processarDadosGlobaisAgora() {
 
     // As bans do bracket Matcherino chegam de uma fonte pública separada do CSV
     // de battlelogs. Normaliza a data para o mesmo formato DD/MM/AAAA usado nos filtros.
-    const bansMatcherino = (Array.isArray(window.BSC_MATCHERINO_BANS) ? window.BSC_MATCHERINO_BANS : [])
-        .map(function (row) {
-            const copy = Object.assign({}, row);
-            const rawDate = String(copy.data_adicao || '');
-            if (rawDate && !/^\d{1,2}\/\d{1,2}\/\d{4}/.test(rawDate)) {
-                const date = new Date(rawDate);
-                if (!Number.isNaN(date.getTime())) {
-                    const pad = value => String(value).padStart(2, '0');
-                    copy.data_adicao = pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' +
-                        date.getFullYear() + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
-                }
-            }
-            copy.tipo = 'matcherino';
-            return copy;
-        })
-        .filter(function (row) {
-            const rowRegion = String(row.regiao || '').toUpperCase();
-            if (regiaoObrigatoria && regiaoObrigatoria !== 'ALL' && rowRegion !== regiaoObrigatoria) return false;
-            return filterFn(row);
-        });
+    // Bans Matcherino são lidos de índices compactos por mapa/equipe.
+    // O feed original de 13 MB não é baixado na abertura das páginas.
+    const bansMatcherino = [];
 
     const chaveBanPorTime = row =>
         String(row.id_partida || '') + '|' +
         String(row.id_time || row.nome_time || '').toUpperCase() + '|' +
         String(row.brawler_banido || '').toUpperCase();
     const keysBansHistoricas = new Set(bansHistoricos.map(chaveBanPorTime));
-    dadosBansFiltrados = bansHistoricos.concat(bansMatcherino.filter(row =>
-        !keysBansHistoricas.has(chaveBanPorTime(row))
-    ));
+    dadosBansFiltrados = bansHistoricos;
 
     // Índice de TODOS os confrontos Matcherino, inclusive os que não reportaram bans.
     // Será usado como denominador de BanRate, evitando superestimar jogos com ban.
