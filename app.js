@@ -2357,13 +2357,25 @@ function renderizarDetalhesTime(time) {
     const imgModo = modo => `<img src="element/modes/${chaveImagem(modo)}.png" alt="${modo}" title="${modo}" style="width:24px;height:24px;object-fit:contain;vertical-align:middle" onerror="this.style.display='none'">`;
     const imgMapa = mapa => `<img src="element/maps/${chaveImagem(mapa)}.png" alt="${mapa}" title="${mapa}" style="width:34px;height:34px;object-fit:cover;border-radius:5px;vertical-align:middle" onerror="this.style.display='none'">`;
     const imgBrawler = b => `<img src="element/brawlers/${chaveImagem(b)}.png" alt="${b}" title="${b}" style="width:29px;height:29px;object-fit:contain;border-radius:5px" onerror="this.onerror=null;this.src='brawlers/${chaveImagem(b)}.png';this.onerror=function(){this.style.display='none'}">`;
+    const modoPrincipalTime = value => {
+        const key = normalizarChave(value);
+        if (key === 'brawlball' || key === 'brawlballv2') return 'Brawl Ball';
+        if (key === 'gemgrab') return 'Gem Grab';
+        if (key === 'hotzone') return 'Hot Zone';
+        if (key === 'heist') return 'Heist';
+        if (key === 'bounty') return 'Bounty';
+        if (key === 'knockout') return 'Knockout';
+        return '';
+    };
     const modosStats = {};
     const mapasStats = {};
     jogos.forEach(j => {
-        if (!modosStats[j.modo]) modosStats[j.modo] = { played: 0, wins: 0, losses: 0 };
-        modosStats[j.modo].played++;
-        modosStats[j.modo][j.win ? 'wins' : 'losses']++;
-        if (!mapasStats[j.mapa]) mapasStats[j.mapa] = { played: 0, wins: 0, modo: j.modo };
+        const modo = modoPrincipalTime(j.modo);
+        if (!modo) return;
+        if (!modosStats[modo]) modosStats[modo] = { played: 0, wins: 0, losses: 0 };
+        modosStats[modo].played++;
+        modosStats[modo][j.win ? 'wins' : 'losses']++;
+        if (!mapasStats[j.mapa]) mapasStats[j.mapa] = { played: 0, wins: 0, modo: modo };
         mapasStats[j.mapa].played++;
         if (j.win) mapasStats[j.mapa].wins++;
     });
@@ -2473,7 +2485,7 @@ function renderizarDetalhesTime(time) {
         return `<div class="team-battles-box"><div class="team-battle-row"><span class="team-battle-date">${dataTxt}</span><span class="team-battle-mode" title="${j.modo}">${imgModo(j.modo)}</span><span class="team-battle-map" title="${j.mapa}">${imgMapa(j.mapa)}<small>${j.mapa}</small></span><span class="team-battle-picks" title="${time.nome_time}"><span>${picks(j.picksTime)}</span></span><img class="team-battle-team-logo" src="${teamLogoUrl(time.id_time)}" alt="${time.nome_time}" title="${time.nome_time}" onerror="${teamLogoOnError(time.id_time)}"><b class="team-battle-vs">VS</b><img class="team-battle-team-logo" src="${teamLogoUrl(j.idAdversario)}" alt="${j.nomeAdversario}" title="${j.nomeAdversario}" onerror="${teamLogoOnError(j.idAdversario)}"><span class="team-battle-picks" title="${j.nomeAdversario}"><span>${picks(j.picksAdversario)}</span></span><b class="team-battle-result ${j.win ? 'is-win' : 'is-loss'}">${j.win ? 'VITÓRIA' : 'DERROTA'}</b></div></div>`;
     };
     const modeDetailPanels = Object.keys(modosStats).map(modo => {
-        const modeGames = jogos.filter(j => j.modo === modo);
+        const modeGames = jogos.filter(j => modoPrincipalTime(j.modo) === modo);
         const modeMaps = {};
         modeGames.forEach(j => { if (!modeMaps[j.mapa]) modeMaps[j.mapa] = {played:0,wins:0}; modeMaps[j.mapa].played++; if(j.win) modeMaps[j.mapa].wins++; });
         const ranks = Object.entries(modeMaps).map(([mapa,st])=>({mapa,...st,pct:st.played?st.wins/st.played*100:0}));
@@ -2505,15 +2517,50 @@ function renderizarDetalhesTime(time) {
     </style><section class="team-analytics"><nav class="team-tabs"><button class="team-tab active" onclick="window.bscTeamTab(this,'team-modes-${chaveImagem(time.id_time)}')">ESTATÍSTICAS POR MODO</button><button class="team-tab" onclick="window.bscTeamTab(this,'team-best-${chaveImagem(time.id_time)}')">MELHORES MAPAS</button><button class="team-tab" onclick="window.bscTeamTab(this,'team-worst-${chaveImagem(time.id_time)}')">PIORES MAPAS</button><button class="team-tab" onclick="window.bscTeamTab(this,'team-picks-${chaveImagem(time.id_time)}')">MELHORES PICKS</button><button class="team-tab" onclick="window.bscTeamTab(this,'team-recent-${chaveImagem(time.id_time)}')">RECENT BATTLES</button></nav><div id="team-modes-${chaveImagem(time.id_time)}" class="team-tab-panel active"><div class="team-mode-grid">${modoCards || '<p class="team-empty">Sem partidas registradas por modo.</p>'}</div>${modeDetailPanels}</div><div id="team-best-${chaveImagem(time.id_time)}" class="team-tab-panel"><div class="team-map-box"><h3>🏆 MELHORES MAPAS</h3><div class="team-map-columns"><span>MAPA / MODO</span><span>GAMES</span><span>GANHOS</span><span>APROVEITAMENTO</span></div>${mapaRows(true)}</div></div><div id="team-worst-${chaveImagem(time.id_time)}" class="team-tab-panel"><div class="team-map-box"><h3>📉 PIORES MAPAS</h3><div class="team-map-columns"><span>MAPA / MODO</span><span>GAMES</span><span>GANHOS</span><span>APROVEITAMENTO</span></div>${mapaRows(false)}</div></div><div id="team-picks-${chaveImagem(time.id_time)}" class="team-tab-panel"><div class="team-mode-detail-picks"><section><h3>🏆 MELHORES FIRST PICKS</h3>${pickStatsRows(jogos,0)}</section><section><h3>🏆 MELHORES LAST PICKS</h3>${pickStatsRows(jogos,2)}</section></div><p class="team-empty">Cálculo baseado no primeiro e no terceiro pick registrados por partida, preservando a ordem dos dados de origem.</p></div><div id="team-recent-${chaveImagem(time.id_time)}" class="team-tab-panel"><div class="team-battles-box"><h3>RECENT BATTLES</h3>${recentRows}</div></div></section>`;
 
     const teamBanCounts = {};
-    (Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : []).forEach(row => {
-        if (String(row.id_time || '').toUpperCase() !== String(time.id_time || '').toUpperCase()) return;
-        const name = String(row.brawler_banido || '').trim();
+    const teamNameKey = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]/g, '');
+    const selectedTeamNameKey = teamNameKey(time.nome_time);
+    const selectedTeamId = String(time.id_time || '').trim().toUpperCase();
+    const addTeamBan = (nameValue, countValue, mapsValue) => {
+        const name = String(nameValue || '').trim();
         if (!name) return;
         const key = name.toUpperCase();
         if (!teamBanCounts[key]) teamBanCounts[key] = { name, bans: 0, maps: new Set() };
-        teamBanCounts[key].bans++;
-        if (row.mapa) teamBanCounts[key].maps.add(String(row.mapa));
+        teamBanCounts[key].bans += Math.max(0, Number(countValue) || 0);
+        (Array.isArray(mapsValue) ? mapsValue : []).forEach(map => { if (map) teamBanCounts[key].maps.add(String(map)); });
+    };
+    (Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : []).forEach(row => {
+        if (String(row.id_time || '').toUpperCase() !== selectedTeamId) return;
+        if (time._regiao && String(row.regiao || '').toUpperCase() !== String(time._regiao).toUpperCase()) return;
+        addTeamBan(row.brawler_banido, 1, row.mapa ? [row.mapa] : []);
     });
+
+    // O ID numérico de entrant do Matcherino não é o ID do time BSCinfos.
+    // Faz o vínculo pelo nome público da equipe e também aceita IDs que coincidam.
+    const teamBanFilters = window.FILTROS_AVANCADOS || {};
+    const teamBanType = document.getElementById('select-tipo') ? document.getElementById('select-tipo').value : 'todos';
+    const teamBanDatePasses = function (value) {
+        const day = String(value || '');
+        if (!day) return !(teamBanFilters.data || teamBanFilters.inicio || teamBanFilters.fim);
+        if (teamBanFilters.data && day !== String(teamBanFilters.data)) return false;
+        if (teamBanFilters.inicio && day < String(teamBanFilters.inicio)) return false;
+        if (teamBanFilters.fim && day > String(teamBanFilters.fim)) return false;
+        return true;
+    };
+    if (teamBanType === 'todos' || teamBanType === 'matcherino') {
+        (Array.isArray(window.BSC_MATCHERINO_TEAM_BANS) ? window.BSC_MATCHERINO_TEAM_BANS : []).forEach(record => {
+            const idMatches = selectedTeamId && String(record.id_time || '').toUpperCase() === selectedTeamId;
+            const nameMatches = selectedTeamNameKey && teamNameKey(record.nome_time) === selectedTeamNameKey;
+            if (!idMatches && !nameMatches) return;
+            const region = String(record.regiao || '').toUpperCase();
+            const wantedRegion = String(time._regiao || _REGIAO || 'ALL').toUpperCase();
+            if (wantedRegion !== 'ALL' && region !== wantedRegion) return;
+            if (!teamBanDatePasses(record.data_adicao)) return;
+            (Array.isArray(record.brawlers) ? record.brawlers : []).forEach(item => {
+                addTeamBan(item.brawler, item.bans, item.maps);
+            });
+        });
+    }
     const teamBanRows = Object.values(teamBanCounts).sort((a,b) => b.bans-a.bans).slice(0,8);
     const teamBansHtml = `<section class="team-map-box" style="margin-top:14px">
       <h3>BANS MAIS UTILIZADOS PELO TIME</h3>
@@ -2527,7 +2574,7 @@ function renderizarDetalhesTime(time) {
         painel.querySelectorAll('.team-mode-detail').forEach(detail => {
             const modeName = detail.getAttribute('data-mode-detail') || '';
             detail.__bscClassChartRenderer = function () {
-                return buildTeamClassAnalyticsMarkup(partidasDoTime.filter(row => normalizarChave(row.modo) === normalizarChave(modeName)));
+                return buildTeamClassAnalyticsMarkup(partidasDoTime.filter(row => modoPrincipalTime(row.modo) === modePrincipalTime(modeName)));
             };
         });
         painel.querySelectorAll('.bsc-team-player-link').forEach(button => {
