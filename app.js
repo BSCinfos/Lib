@@ -3684,7 +3684,13 @@ window.selecionarRoundMD3 = function(index, btnElement) {
       .bsc-match-page-content .scrim-map-image-box, #round-view-container .scrim-map-image-box { width: min(460px,100%) !important; max-width: 460px !important; }
       .bsc-match-page-content .scrim-map-image, #round-view-container .scrim-map-image { width: 100% !important; max-width: 460px !important; max-height: 600px !important; }
       .bsc-match-page-content .scrim-pick-side, #round-view-container .scrim-pick-side { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 8px !important; }
-      .bsc-match-page-content .scrim-pick-player img, #round-view-container .scrim-pick-player img { width: clamp(82px,8vw,112px) !important; height: clamp(82px,8vw,112px) !important; }
+      .bsc-match-page-content .scrim-pick-player img, #round-view-container .scrim-pick-player img, #scrims-detalhe .scrim-pick-player img { width: clamp(88px,9vw,120px) !important; height: clamp(88px,9vw,120px) !important; }
+      .bsc-match-page-content .scrim-pick-side-b .scrim-pick-player img, #round-view-container .scrim-pick-side-b .scrim-pick-player img, #scrims-detalhe .scrim-pick-side-b .scrim-pick-player img { transform: scaleX(-1) !important; }
+      .scrim-round-score-team { display:flex!important; align-items:center!important; gap:7px!important; min-width:0!important; font-size:10px!important; font-weight:900!important; color:#eaf2fd!important; overflow:hidden!important; }
+      .scrim-round-score-team.is-b { justify-content:flex-end!important; text-align:right!important; }
+      .scrim-round-score-team strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .scrim-round-score-logo { width:34px!important; height:34px!important; flex:0 0 34px; object-fit:contain!important; }
+      .scrim-round-score-team.is-b .scrim-round-score-logo { order:2; }
       .scrim-pick-bans { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 0 0 4px; max-width: 100%; }
       .scrim-pick-bans>b { flex-basis: 100%; color: #8eb9e1; font-size: 8px; letter-spacing: .08em; text-align: center; }
       .scrim-pick-bans>small { color: #8297ae; font-size: 8px; }
