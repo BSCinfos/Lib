@@ -1642,7 +1642,7 @@ function renderizarMeta() {
     // TOP 3 mapas mais jogados de cada modo (contagem de id_partida) — amistosas + torneio + matcherino.
     const ORDEM_MODOS = ['Brawl Ball', 'Gem Grab', 'Hot Zone', 'Heist', 'Bounty', 'Knockout'];
     // Os dados são canonizados acima; aliases, Unknown e modos extras não aparecem.
-    const listaModos = ORDEM_MODOS.map(nome => ({
+    let listaModos = ORDEM_MODOS.map(nome => ({
         nome: nome,
         real: nome,
         partidas: Object.values(pMap[nome] || {}).reduce((total, quantidade) => total + quantidade, 0)
