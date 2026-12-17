@@ -1531,6 +1531,72 @@ function renderizarMeta() {
 
     });
 
+    // Índice Matcherino compacto e diário, separado por mapa. Ele fornece
+    // bans e denominador real de games sem baixar/processar o feed bruto enorme.
+    const filtrosMeta = window.FILTROS_AVANCADOS || {};
+    const filtroMetaTipo = document.getElementById('select-tipo') ? document.getElementById('select-tipo').value : 'todos';
+    const matcherinoDatePasses = function (value) {
+        const day = String(value || '');
+        if (!day) return !(ano !== 'todos' || mes !== 'todos' || filtrosMeta.data || filtrosMeta.inicio || filtrosMeta.fim);
+        if (ano !== 'todos' && day.slice(0, 4) !== String(ano)) return false;
+        if (mes !== 'todos' && day.slice(5, 7) !== String(mes).padStart(2, '0')) return false;
+        if (filtrosMeta.data && day !== String(filtrosMeta.data)) return false;
+        if (filtrosMeta.inicio && day < String(filtrosMeta.inicio)) return false;
+        if (filtrosMeta.fim && day > String(filtrosMeta.fim)) return false;
+        return true;
+    };
+    const regiaoMatcherino = String(_REGIAO === 'ALL' ? (filtrosMeta.regiao || 'ALL') : _REGIAO).toUpperCase();
+    const brawlerEntraNaClasse = name =>
+        selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function' ||
+        classApi.classOf(name) === selectedClass;
+    const mapaKeyCanonico = (mode, map) => {
+        const candidates = Object.keys(pMap[mode] || {}).concat(Object.keys(sMap[mode] || {}), Object.keys(bMap[mode] || {}));
+        return candidates.find(value => normalizarChave(value) === normalizarChave(map)) || map;
+    };
+    if (filtroMetaTipo === 'todos' || filtroMetaTipo === 'matcherino') {
+        (Array.isArray(window.BSC_MATCHERINO_MAP_BANS) ? window.BSC_MATCHERINO_MAP_BANS : []).forEach(record => {
+            const region = String(record.regiao || 'ALL').toUpperCase();
+            if (regiaoMatcherino !== 'ALL' && region !== regiaoMatcherino) return;
+            if (!matcherinoDatePasses(record.data_adicao)) return;
+            const mode = modoPrincipalMeta(record.modo);
+            const mapRaw = String(record.mapa || '').trim();
+            if (!mode || !mapRaw) return;
+            const map = mapaKeyCanonico(mode, mapRaw);
+            const games = Math.max(0, Number(record.games) || 0);
+            if (!pMap[mode]) pMap[mode] = {};
+            pMap[mode][map] = (pMap[mode][map] || 0) + games;
+            tPU += games;
+            if (!tiposMapa[mode]) tiposMapa[mode] = {};
+            if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
+            tiposMapa[mode][map].matcherino += games;
+
+            (Array.isArray(record.brawlers) ? record.brawlers : []).forEach(item => {
+                const brawlerName = String(item.brawler || '').trim().toUpperCase();
+                if (!brawlerName || !brawlerEntraNaClasse(brawlerName)) return;
+                const bans = Math.max(0, Number(item.bans) || 0);
+                const banGames = Math.max(0, Number(item.ban_games) || 0);
+                if (!bMap[mode]) bMap[mode] = {};
+                if (!bMap[mode][map]) bMap[mode][map] = {};
+                bMap[mode][map][brawlerName] = (bMap[mode][map][brawlerName] || 0) + bans;
+                if (!jBMap[mode]) jBMap[mode] = {};
+                if (!jBMap[mode][map]) jBMap[mode][map] = new Set();
+                if (!jBByBrawlerMap[mode]) jBByBrawlerMap[mode] = {};
+                if (!jBByBrawlerMap[mode][map]) jBByBrawlerMap[mode][map] = {};
+                if (!jBByBrawlerMap[mode][map][brawlerName]) jBByBrawlerMap[mode][map][brawlerName] = new Set();
+                if (!jBByBrawlerAll[brawlerName]) jBByBrawlerAll[brawlerName] = new Set();
+                for (let index = 0; index < banGames; index++) {
+                    const syntheticId = 'matcherino-summary|' + region + '|' + normalizarChave(mode) + '|' +
+                        normalizarChave(map) + '|' + String(record.data_adicao || '') + '|' + brawlerName + '|' + index;
+                    jBMap[mode][map].add(syntheticId);
+                    jBByBrawlerMap[mode][map][brawlerName].add(syntheticId);
+                    jBByBrawlerAll[brawlerName].add(syntheticId);
+                    jBT.add(syntheticId);
+                }
+                bAll[brawlerName] = (bAll[brawlerName] || 0) + bans;
+            });
+        });
+    }
+
     const montarCardMapa = (modeKeyReal, mapaConfig, infoPartidas) => {
         let mapaKeyReal = modeKeyReal
             ? (Object.keys(sMap[modeKeyReal] || {}).concat(Object.keys(bMap[modeKeyReal] || {}))
