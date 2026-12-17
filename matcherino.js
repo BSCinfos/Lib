@@ -8,6 +8,9 @@
   let matcherinoStatsFilter = 'all';
   let matcherinoDetailCache = new Map();
   let matcherinoPlayerHistoryCache = new Map();
+  let matcherinoEventsLoaded = false;
+  let matcherinoEventsPromise = null;
+  let matcherinoEventsData = null;
   window.addEventListener('bscinfos:data-ready', function () { matcherinoPlayerHistoryCache.clear(); });
   const $ = id => document.getElementById(id);
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
@@ -952,11 +955,46 @@ function install() {
       typeSelect.appendChild(option);
     }
 
+    function screenIsVisible() {
+      if (!screen || !screen.isConnected) return false;
+      const style = window.getComputedStyle ? window.getComputedStyle(screen) : null;
+      if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+      return !!(screen.getClientRects && screen.getClientRects().length);
+    }
+
+    function ensureEventsLoaded() {
+      if (!screenIsVisible()) return Promise.resolve(null);
+      if (matcherinoEventsLoaded) {
+        if (panel.style.display !== 'none' && matcherinoEventsData) {
+          renderEvents(Array.isArray(matcherinoEventsData.events) ? matcherinoEventsData.events : []);
+        }
+        return Promise.resolve(matcherinoEventsData);
+      }
+      if (matcherinoEventsPromise) return matcherinoEventsPromise;
+      panel.innerHTML = '<div class="matcherino-public-empty">Carregando catálogo Matcherino…</div>';
+      matcherinoEventsPromise = loadEvents().then(data => {
+        matcherinoEventsData = data || {};
+        matcherinoEventsLoaded = true;
+        window.__BSC_MATCHERINO_UPDATED = matcherinoEventsData.updated_at || '';
+        if (panel.style.display !== 'none' && screenIsVisible()) {
+          renderEvents(Array.isArray(matcherinoEventsData.events) ? matcherinoEventsData.events : []);
+        }
+        return matcherinoEventsData;
+      }).catch(error => {
+        panel.innerHTML = '<div class="matcherino-public-empty">Não foi possível carregar o catálogo armazenado. ' + esc(error.message) + '</div>';
+        throw error;
+      }).finally(() => {
+        matcherinoEventsPromise = null;
+      });
+      return matcherinoEventsPromise;
+    }
+
     function selectKind(kind) {
       const showPanel = kind === 'matcherino' || kind === 'todos';
       panel.style.display = showPanel ? 'block' : 'none';
       list.style.display = kind === 'matcherino' ? 'none' : '';
       detail.style.display = kind === 'matcherino' ? 'none' : '';
+      if (showPanel) ensureEventsLoaded().catch(function () {});
     }
     if (typeSelect) {
       typeSelect.addEventListener('change', function () {
@@ -964,13 +1002,29 @@ function install() {
       });
     }
 
-    loadEvents().then(data => {
-      window.__BSC_MATCHERINO_UPDATED = data.updated_at || '';
-      renderEvents(Array.isArray(data.events) ? data.events : []);
-    }).catch(error => {
-      panel.innerHTML = '<div class="matcherino-public-empty">Não foi possível carregar o catálogo armazenado. ' + esc(error.message) + '</div>';
-    });
     selectKind(typeSelect ? typeSelect.value : 'todos');
+    // O catálogo completo contém brackets, bans e índices grandes. Só o busca
+    // quando a área SCRIMS realmente está aberta, nunca durante a navegação geral.
+    if (typeof window.IntersectionObserver === 'function') {
+      const observer = new IntersectionObserver(function (entries) {
+        if (entries.some(entry => entry.isIntersecting)) {
+          if (typeSelect ? (typeSelect.value === 'todos' || typeSelect.value === 'matcherino') : true) {
+            ensureEventsLoaded().catch(function () {});
+          }
+        }
+      }, { threshold: 0.01 });
+      observer.observe(screen);
+    } else if (typeof MutationObserver === 'function') {
+      const observer = new MutationObserver(function () {
+        if (screenIsVisible() && (typeSelect ? (typeSelect.value === 'todos' || typeSelect.value === 'matcherino') : true)) {
+          ensureEventsLoaded().catch(function () {});
+        }
+      });
+      observer.observe(screen, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+      if (screenIsVisible()) ensureEventsLoaded().catch(function () {});
+    } else if (screenIsVisible()) {
+      ensureEventsLoaded().catch(function () {});
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
