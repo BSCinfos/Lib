@@ -1405,7 +1405,7 @@ def main():
     MAP_BANS_OUT.write_text(json.dumps({
         "version": 1, "updated_at": now_iso(), "source": "Matcherino compact map bans",
         "total_records": len(compact_map_records), "records": compact_map_records,
-    }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     compact_team_records = []
     for group in compact_team_groups.values():
@@ -1425,7 +1425,7 @@ def main():
     TEAM_BANS_OUT.write_text(json.dumps({
         "version": 1, "updated_at": now_iso(), "source": "Matcherino compact team bans",
         "total_records": len(compact_team_records), "records": compact_team_records,
-    }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
     # Tags públicas dos participantes. Os registros completos de jogador também
@@ -1521,7 +1521,7 @@ def main():
         "total_tags": len(tournament_tags),
         "tags": tournament_tags,
         "entries": tag_entries,
-    }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"[MATCHERINO][TAGS] {len(tournament_tags)} tags públicas em {len(tag_entries)} vínculos de torneio.")
 
     REGION_COUNTS_FILE.parent.mkdir(parents=True, exist_ok=True)
