@@ -1463,20 +1463,8 @@ function renderizarMeta() {
     // Contagem por mapa (ids distintos) separada em amistosas, torneio e matcherino.
     const tiposMapa = {};
 
-    // Cada registro do match_index é um confronto real; inclui jogos sem bans.
-    (Array.isArray(window.BSC_MATCHERINO_MATCHES_FILTERED) ? window.BSC_MATCHERINO_MATCHES_FILTERED : []).forEach(row => {
-        const id = String(row.id_partida || '');
-        if (!id || mSet.has(id)) return;
-        mSet.add(id);
-        tPU++;
-        const mode = row.modo || 'Unknown';
-        const map = row.mapa || 'Unknown';
-        if (!pMap[mode]) pMap[mode] = {};
-        pMap[mode][map] = (pMap[mode][map] || 0) + 1;
-        if (!tiposMapa[mode]) tiposMapa[mode] = {};
-        if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
-        tiposMapa[mode][map].matcherino++;
-    });
+    // Contagens Matcherino são adicionadas uma única vez pelos resumos compactos
+    // de mapa abaixo; não some novamente o match_index bruto nesta tabela.
 
     metaRows.forEach(row => {
         let b = (row.pick || '').toUpperCase(), map = row.mapa || "Desconhecido", mode = modoPrincipalMeta(row.modo);
