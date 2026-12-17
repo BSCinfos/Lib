@@ -26,6 +26,8 @@ OUT = Path("api/matcherino_brackets.json")
 BANS_OUT = Path("api/matcherino_bracket_bans.json")
 PLAYER_STATS_OUT = Path("api/matcherino_player_stats.json")
 MAP_BRAWLER_STATS_OUT = Path("api/matcherino_map_brawler_stats.json")
+MAP_BANS_OUT = Path("api/matcherino_map_bans.json")
+TEAM_BANS_OUT = Path("api/matcherino_team_bans.json")
 DETAIL_DIR = Path("api/matcherino_bracket_details")
 MAX_EVENTS = 220
 ACTIVE_STATUSES = "ready,in-progress"
@@ -964,6 +966,7 @@ def main():
                                 map_picks.append({
                                     "id_partida": match_key, "game_number": game_number, "set_number": set_number,
                                     "regiao": code, "mapa": game_map, "modo": game_mode,
+                                    "data_adicao": game.get("created_at") or date_value,
                                     "id_time": side_id, "nome_time": side_name, "brawler": brawler_name,
                                 })
                             if not tag or not brawler_name:
@@ -1028,6 +1031,7 @@ def main():
                                 map_bans.append({
                                     "id_partida": match_key, "game_number": game_number, "set_number": set_number,
                                     "regiao": code, "mapa": game_map, "modo": game_mode,
+                                    "data_adicao": game.get("created_at") or date_value,
                                     "id_time": side_id, "nome_time": side_name, "brawler": banned_name,
                                 })
     
@@ -1058,6 +1062,7 @@ def main():
                                     map_bans.append({
                                         "id_partida": match_key, "game_number": fallback_game, "set_number": fallback_set,
                                         "regiao": code, "mapa": fallback_map, "modo": fallback_mode,
+                                        "data_adicao": date_value,
                                         "id_time": str(fallback_side.get("team_id") or fallback_side.get("entrant_id") or fallback_team.get("id") or ""),
                                         "nome_time": str(fallback_side.get("name") or fallback_team.get("name") or ""),
                                         "brawler": banned_name,
@@ -1280,6 +1285,148 @@ def main():
         "source": "Matcherino public game reports · map picks and bans",
         "total_maps": len(map_records), "records": map_records,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+    # Índices compactos e separados por dia: o navegador não precisa baixar o
+    # feed completo de bans (mais de 10 MB) para montar META e a lista de bans
+    # de um time. Cada registro contém apenas contagens por mapa ou equipe.
+    def day_key(value):
+        raw = str(value or "").strip()
+        if not raw:
+            return ""
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return parsed.date().isoformat()
+        except (TypeError, ValueError):
+            return raw[:10] if len(raw) >= 10 else ""
+
+    compact_map_groups = {}
+    compact_team_groups = {}
+
+    def compact_map_group(region_value, mode_value, map_value, date_value):
+        region = str(region_value or "ALL").upper()
+        mode = str(mode_value or "").strip()
+        map_name = str(map_value or "").strip()
+        day = day_key(date_value)
+        if not mode or not map_name:
+            return None
+        key = (region, re.sub(r"[^a-z0-9]+", "", mode.lower()),
+               re.sub(r"[^a-z0-9]+", "", map_name.lower()), day)
+        group = compact_map_groups.get(key)
+        if group is None:
+            group = {
+                "regiao": region, "modo": mode, "mapa": map_name,
+                "data_adicao": day, "games_seen": set(), "brawlers": {},
+            }
+            compact_map_groups[key] = group
+        return group
+
+    def compact_team_group(region_value, team_id, team_name, date_value):
+        region = str(region_value or "ALL").upper()
+        tid = str(team_id or "").strip()
+        name = str(team_name or "").strip()
+        day = day_key(date_value)
+        if not tid and not name:
+            return None
+        key = (region, tid.upper(),
+               re.sub(r"[^a-z0-9]+", "", name.lower()), day)
+        group = compact_team_groups.get(key)
+        if group is None:
+            group = {
+                "regiao": region, "id_time": tid, "nome_time": name,
+                "data_adicao": day, "total_bans": 0, "brawlers": {},
+                "_seen": set(),
+            }
+            compact_team_groups[key] = group
+        return group
+
+    for item in map_picks:
+        game_id = "|".join((str(item.get("id_partida") or ""),
+                            str(item.get("game_number") or ""),
+                            str(item.get("set_number") or "")))
+        for region_value in (str(item.get("regiao") or "ALL").upper(),):
+            group = compact_map_group(region_value, item.get("modo"), item.get("mapa"), item.get("data_adicao"))
+            if group and game_id:
+                group["games_seen"].add(game_id)
+
+    seen_team_bans = set()
+    for item in map_bans:
+        game_id = "|".join((str(item.get("id_partida") or ""),
+                            str(item.get("game_number") or ""),
+                            str(item.get("set_number") or "")))
+        day = day_key(item.get("data_adicao"))
+        region_value = str(item.get("regiao") or "ALL").upper()
+        group = compact_map_group(region_value, item.get("modo"), item.get("mapa"), day)
+        if group and game_id:
+            group["games_seen"].add(game_id)
+        name = str(item.get("brawler") or "").strip()
+        if not name:
+            continue
+        if group:
+            bkey = re.sub(r"[^a-z0-9]+", "", name.lower())
+            entry = group["brawlers"].setdefault(bkey, {
+                "brawler": name, "bans": 0, "ban_games": set(),
+            })
+            entry["bans"] += 1
+            if game_id:
+                entry["ban_games"].add(game_id)
+
+        team_group = compact_team_group(region_value, item.get("id_time"), item.get("nome_time"), day)
+        if not team_group:
+            continue
+        dedupe = (game_id, str(item.get("id_time") or ""), 
+                  re.sub(r"[^a-z0-9]+", "", name.lower()),
+                  re.sub(r"[^a-z0-9]+", "", str(item.get("mapa") or "").lower()))
+        if dedupe in team_group["_seen"]:
+            continue
+        team_group["_seen"].add(dedupe)
+        team_group["total_bans"] += 1
+        bkey = re.sub(r"[^a-z0-9]+", "", name.lower())
+        team_brawler = team_group["brawlers"].setdefault(bkey, {
+            "brawler": name, "bans": 0, "maps": set(),
+        })
+        team_brawler["bans"] += 1
+        if item.get("mapa"):
+            team_brawler["maps"].add(str(item.get("mapa")))
+
+    compact_map_records = []
+    for group in compact_map_groups.values():
+        compact_map_records.append({
+            "regiao": group["regiao"], "modo": group["modo"], "mapa": group["mapa"],
+            "data_adicao": group["data_adicao"], "games": len(group["games_seen"]),
+            "brawlers": [
+                {"brawler": item["brawler"], "bans": item["bans"], "ban_games": len(item["ban_games"])}
+                for item in group["brawlers"].values()
+            ],
+        })
+    compact_map_records.sort(key=lambda item: (
+        item["regiao"], item["modo"].lower(), item["mapa"].lower(), item["data_adicao"]
+    ))
+    MAP_BANS_OUT.parent.mkdir(parents=True, exist_ok=True)
+    MAP_BANS_OUT.write_text(json.dumps({
+        "version": 1, "updated_at": now_iso(), "source": "Matcherino compact map bans",
+        "total_records": len(compact_map_records), "records": compact_map_records,
+    }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+
+    compact_team_records = []
+    for group in compact_team_groups.values():
+        compact_team_records.append({
+            "regiao": group["regiao"], "id_time": group["id_time"],
+            "nome_time": group["nome_time"], "data_adicao": group["data_adicao"],
+            "total_bans": group["total_bans"],
+            "brawlers": [
+                {"brawler": item["brawler"], "bans": item["bans"], "maps": sorted(item["maps"])}
+                for item in group["brawlers"].values()
+            ],
+        })
+    compact_team_records.sort(key=lambda item: (
+        item["regiao"], item["nome_time"].lower(), item["data_adicao"]
+    ))
+    TEAM_BANS_OUT.parent.mkdir(parents=True, exist_ok=True)
+    TEAM_BANS_OUT.write_text(json.dumps({
+        "version": 1, "updated_at": now_iso(), "source": "Matcherino compact team bans",
+        "total_records": len(compact_team_records), "records": compact_team_records,
+    }, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+
 
     # Tags públicas dos participantes. Os registros completos de jogador também
     # aparecem nos confrontos e reports, mesmo quando entrant.players omite a tag.
