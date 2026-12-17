@@ -5,6 +5,7 @@
   'use strict';
   var VERSION='1.3.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
+  var modeKey=function(v){var key=norm(v);return key==='brawlballv2'?'brawlball':key;};
   var text=function(v){return String(v==null?'':v).trim();};
   var n=function(v){var x=Number(v);return Number.isFinite(x)?x:0;};
   var pct=function(a,b){return b?+(a/b*100).toFixed(2):0;};
@@ -81,8 +82,8 @@
     // Mantém as seis linhas do jogo: a região define quais partidas entram, não remove o adversário.
     if((options.region||options.filtered===false)&&reg!=='ALL')source=rowsForRegionMatches(source,reg);
     if(options.type)source=source.filter(function(r){return norm(r.tipo)===norm(options.type);});
-    if(Array.isArray(options.modes)&&options.modes.length){var wantedModes=new Set(options.modes.map(norm));source=source.filter(function(r){return wantedModes.has(norm(r.modo));});}
-    else if(options.mode)source=source.filter(function(r){return norm(r.modo)===norm(options.mode);});
+    if(Array.isArray(options.modes)&&options.modes.length){var wantedModes=new Set(options.modes.map(modeKey));source=source.filter(function(r){return wantedModes.has(modeKey(r.modo));});}
+    else if(options.mode)source=source.filter(function(r){return modeKey(r.modo)===modeKey(options.mode);});
     if(options.map)source=source.filter(function(r){return norm(r.mapa)===norm(options.map);});
     if(options.team)source=source.filter(function(r){return text(r.id_time)===text(options.team)||norm(r.nome_time)===norm(options.team);});
     if(options.player)source=source.filter(function(r){return norm(r.player_tag)===norm(options.player)||norm(r.player_name)===norm(options.player);});
@@ -97,7 +98,7 @@
     if(!Array.isArray(source))source=Array.isArray(w.BSC_ALL_BANS)?w.BSC_ALL_BANS:[];
     var reg=String(options.region||region()).toUpperCase();
     if((options.region||options.filtered===false)&&reg!=='ALL')source=rowsForRegionMatches(source,reg);
-    if(options.mode)source=source.filter(function(r){return norm(r.modo)===norm(options.mode);});
+    if(options.mode)source=source.filter(function(r){return modeKey(r.modo)===modeKey(options.mode);});
     if(options.map)source=source.filter(function(r){return norm(r.mapa)===norm(options.map);});
     if(options.team)source=source.filter(function(r){return text(r.id_time)===text(options.team)||norm(r.nome_time)===norm(options.team);});
     if(options.from){var from=dateValue(options.from);source=source.filter(function(r){return dateValue(r.data_adicao)>=from;});}
@@ -464,7 +465,7 @@
           pickedRows.forEach(function(r){
             totalPicks++;if(n(r.win)===1)wins++;
             accumulatePerformance(r);
-            var map=text(r.mapa)||set.map||'Unknown',mode=text(r.modo)||set.mode||'Unknown',mapKey=norm(mode)+'||'+norm(map),m=mapStats[mapKey]||(mapStats[mapKey]={map:map,mode:mode,picks:0,wins:0});
+            var map=text(r.mapa)||set.map||'Unknown',mode=text(r.modo)||set.mode||'Unknown',mapKey=modeKey(mode)+'||'+norm(map),m=mapStats[mapKey]||(mapStats[mapKey]={map:map,mode:mode,picks:0,wins:0});
             m.picks++;if(n(r.win)===1)m.wins++;
             var tag=text(r.player_tag||r.tag).toUpperCase();
             if(tag){
@@ -576,7 +577,7 @@
         },
         bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,
         bans:banCount,banSets:banSets.size,banRate:pct(banSets.size,totalBanSets),
-        maps:Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,mode:m.mode,picks:m.picks,wins:m.wins,winRate:pct(m.wins,m.picks),pickRate:pct(m.picks,totalPicks)};}).sort(function(a,b){return b.picks-a.picks;}).slice(0,3),
+        maps:Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,mode:m.mode,picks:m.picks,wins:m.wins,winRate:pct(m.wins,m.picks),pickRate:pct(m.picks,totalPicks)};}).sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}),
         countersTop:matchups.filter(function(m){return m.winRate>50;}).map(function(m){return Object.assign({},m,{examples:m.winExamples});}).slice(0,5),
         counteradosTop:matchups.filter(function(m){return m.winRate<50;}).map(function(m){return Object.assign({},m,{examples:m.lossExamples});}).slice(0,5),
         matchups:matchups,synergiesTop:synergiesTop
