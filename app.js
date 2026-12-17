@@ -820,9 +820,11 @@ function carregarCSV() {
             // Não reprocessa o histórico inteiro de dezenas de milhares de linhas.
             if (window.__BSC_CSV_READY) {
                 try {
-                    if (document.getElementById('conteudo-meta')) renderizarMeta();
+                    const metaPanel = document.getElementById('conteudo-meta');
+                    if (metaPanel && metaPanel.getClientRects().length) renderizarMeta();
+                    const teamPanel = document.getElementById('painel-info-time');
                     if (typeof timeSelecionado !== 'undefined' && timeSelecionado &&
-                        document.getElementById('painel-info-time')) {
+                        teamPanel && teamPanel.getClientRects().length) {
                         renderizarDetalhesTime(timeSelecionado);
                     }
                 } catch (error) {
