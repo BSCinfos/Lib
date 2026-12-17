@@ -741,7 +741,7 @@ function normalizarChaveDraft(str) {
 // =====================================================================================
 // LISTA DE BRAWLERS
 // =====================================================================================
-const BRAWLERS = ["Damian", "8-Bit", "Alli", "Amber", "Angelo", "Ash", "Barley", "Bea", "Belle", "Berry", "Bibi", "Bo", "Bolt", "Bonnie", "Brock", "Bull", "Buster", "Buzz", "Byron", "Carl", "Charlie", "Chester", "Chuck", "Clancy", "Colette", "Colt", "Cordelius", "Cosmo", "Crow", "Darryl", "Doug", "Draco", "Dynamike", "Edgar", "El Primo", "Emz", "Eve", "Fang", "Finx", "Frank", "Gale", "Gene", "Gigi", "Glowy", "Gray", "Griff", "Grom", "Gus", "Hank", "Jacky", "Jae Yong", "Janet", "Jessie", "Juju", "Kaze", "Kenji", "Kit", "Larry & Lawrie", "Leon", "Lily", "Lola", "Lou", "Lumi", "Maisie", "Mandy", "Max", "Meeple", "Meg", "Melodie", "Mico", "Mina", "Moe", "Mortis", "Mr.P", "Najia", "Nani", "Nita", "Nori", "Ollie", "Otis", "Pam", "Pearl", "Penny", "Pierce", "Piper", "Poco", "R-T", "Rico", "Rosa", "Ruffs", "Sam", "Sandy", "Shade", "Shelly", "Sirius", "Spike", "Sprout", "Squeak", "Stu", "Surge", "Starr Nova", "Tara", "Tick", "Trunk", "Vince", "Wendy", "Willow", "Ziggy"].sort();
+const BRAWLERS = ["Damian", "8-Bit", "Alli", "Amber", "Angelo", "Ash", "Barley", "Bea", "Belle", "Berry", "Bibi", "Bo", "Bolt", "Bonnie", "Brock", "Bull", "Buster", "Buzz", "Byron", "Carl", "Charlie", "Chester", "Chuck", "Clancy", "Colette", "Colt", "Cordelius", "Cosmo", "Crow", "Darryl", "Doug", "Draco", "Dynamike", "Edgar", "El Primo", "Emz", "Eve", "Fang", "Finx", "Frank", "Gale", "Gene", "Gigi", "Glowy", "Gray", "Griff", "Grom", "Gus", "Hank", "Jacky", "Jae Yong", "Janet", "Jessie", "Juju", "Kaze", "Kenji", "Kit", "Larry & Lawrie", "Leon", "Lily", "Lola", "Lou", "Lumi", "Maisie", "Mandy", "Max", "Meeple", "Meg", "Melodie", "Mico", "Mina", "Moe", "Mortis", "Mr.P", "Najia", "Nani", "Nita", "Nori", "Ollie", "Otis", "Pam", "Pearl", "Penny", "Pierce", "Piper", "Poco", "R-T", "Rico", "Rosa", "Ruffs", "Sam", "Sandy", "Shade", "Shelly", "Sirius", "Spike", "Sprout", "Squeak", "Stu", "Surge", "Starr Nova", "Tara", "Thunder Frogs", "Tick", "Trunk", "Vince", "Wendy", "Willow", "Ziggy"].sort();
 
 // =====================================================================================
 // ESTADO DO DRAFT
@@ -767,8 +767,15 @@ let timerInterval = null;
 // =====================================================================================
 function limparNome(nome) { return !nome ? "" : nome.toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
+// Ícone oficial do Brawler novo; os demais continuam usando os assets locais.
+function urlImagemBrawler(id) {
+    const key = limparNome(id);
+    if (key === 'thunderfrogs') return 'https://cdn.brawlify.com/brawlers/emoji/16000111.png';
+    return 'brawlers/' + key + '.png';
+}
+
 function criarConteudoSlot(nome, id) {
-    return `<div class="slot-assets"><img src="brawlers/${id}.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="slot-fallback-text">${nome}</div></div>`;
+    return `<div class="slot-assets"><img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="slot-fallback-text">${nome}</div></div>`;
 }
 
 // Busca os dados do brawler: primeiro tenta dinâmico (dadosBrutos), depois cai no vazio
@@ -834,7 +841,7 @@ function abrirModalSugestao(nomeBrawler, event) {
         return `
         <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 4px; border-bottom:1px solid rgba(255,255,255,0.05);">
             <div style="display:flex; align-items:center; gap:8px;">
-                <img src="brawlers/${cId}.png" onerror="this.style.display='none'" style="width:32px; height:32px; border-radius:7px; object-fit:cover;">
+                <img src="${urlImagemBrawler(cId)}" onerror="this.style.display='none'" style="width:32px; height:32px; border-radius:7px; object-fit:cover;">
                 <span style="font-weight:800; font-size:13px; color:#e2e8f0;">${c.nome}</span>
             </div>
             <div style="display:flex; gap:10px; font-size:11px; font-weight:700; text-align:right;">
@@ -855,7 +862,7 @@ function abrirModalSugestao(nomeBrawler, event) {
         const cId = limparNome(c.nome);
         return `
         <div style="background:#0f172a; padding:12px 8px; border-radius:8px; text-align:center; border:1px solid #1e293b;">
-            <img src="brawlers/${cId}.png" onerror="this.style.display='none'" style="width:40px; height:40px; border-radius:7px; margin-bottom:6px; object-fit:cover;">
+            <img src="${urlImagemBrawler(cId)}" onerror="this.style.display='none'" style="width:40px; height:40px; border-radius:7px; margin-bottom:6px; object-fit:cover;">
             <div style="font-weight:900; font-size:12px; margin-bottom:4px; color:#e2e8f0;">${c.nome}</div>
             <div style="font-size:11px; color:#64748b; font-weight:700;">P: ${c.matches} | PR: ${c.pr.toFixed(1)}%</div>
             <div style="font-size:11px; font-weight:700; margin-top:2px;">W: <span style="color:#fff">${c.wins}</span> | <span style="color:#4ade80">WR: ${c.wr.toFixed(1)}%</span></div>
@@ -896,7 +903,7 @@ function abrirModalSugestao(nomeBrawler, event) {
         return `<div style="display:flex;align-items:center;gap:5px;background:${corBg};border:1px solid ${corBrd};border-radius:6px;padding:4px 6px;cursor:pointer;margin-bottom:2px;"
             onclick="abrirModalSugestao('${b.nome}', event)">
             <span style="font-size:9px;font-weight:900;color:${numColor};width:14px;text-align:right;flex-shrink:0;">${i+1}</span>
-            <img src="brawlers/${tid}.png" onerror="this.style.display='none'" style="width:26px;height:26px;border-radius:5px;object-fit:cover;flex-shrink:0;">
+            <img src="${urlImagemBrawler(tid)}" onerror="this.style.display='none'" style="width:26px;height:26px;border-radius:5px;object-fit:cover;flex-shrink:0;">
             <div style="min-width:0;flex:1;overflow:hidden;">
                 <div style="font-size:9px;font-weight:800;color:${isThis?'#fbbf24':'#e2e8f0'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${b.nome}</div>
                 <div style="font-size:8px;color:#64748b;font-weight:600;">P:${b.picks} WR:${b.wr.toFixed(0)}%</div>
@@ -910,7 +917,7 @@ function abrirModalSugestao(nomeBrawler, event) {
 
         <!-- HEADER -->
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #334155;flex-shrink:0;">
-            <img src="brawlers/${id}.png" onerror="this.style.display='none'" style="width:50px;height:50px;border-radius:10px;object-fit:cover;border:2px solid #60a5fa;">
+            <img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'" style="width:50px;height:50px;border-radius:10px;object-fit:cover;border:2px solid #60a5fa;">
             <div>
                 <div style="font-size:18px;font-weight:900;color:#fff;">${nomeBrawler}</div>
                 ${dados
@@ -979,7 +986,7 @@ function _mostrarModalLoading(nomeBrawler, id) {
     modal.innerHTML = `
     <div style="background:#1a1d26; border:1px solid #334155; border-radius:14px; width:320px; max-width:96vw; padding:30px 20px; position:relative; text-align:center;">
         <button onclick="document.getElementById('modal-sugestao-draft').remove()" style="position:absolute;top:12px;right:14px;background:transparent;border:none;color:#64748b;font-size:20px;cursor:pointer;">✕</button>
-        <img src="brawlers/${id}.png" onerror="this.style.display='none'" style="width:56px; height:56px; border-radius:12px; object-fit:cover; border:2px solid #60a5fa; margin-bottom:12px;">
+        <img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'" style="width:56px; height:56px; border-radius:12px; object-fit:cover; border:2px solid #60a5fa; margin-bottom:12px;">
         <div style="font-size:17px; font-weight:900; color:#fff; margin-bottom:8px;">${nomeBrawler}</div>
         <div style="font-size:13px; color:#64748b;">⏳ Carregando dados do CSV...</div>
     </div>`;
@@ -988,7 +995,7 @@ function _mostrarModalLoading(nomeBrawler, id) {
 function criarConteudoSlotComSugestao(nome, id) {
     return `
         <div class="slot-assets" style="position:relative;">
-            <img src="brawlers/${id}.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="slot-fallback-text">${nome}</div>
             <div class="slot-sugestao-btn" onclick="abrirModalSugestao('${nome}', event)" title="Ver Bom Contra / Ruim Contra / Sinergias"
                 style="position:absolute; bottom:3px; right:3px; width:22px; height:22px; cursor:pointer; z-index:10; border-radius:50%; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; overflow:hidden;">
@@ -1095,7 +1102,7 @@ function gerarRoster() {
         const id = limparNome(nome);
         const div = document.createElement('div');
         div.className = 'brawler-icon'; div.id = `b-${id}`;
-        div.innerHTML = `<div class="brawler-img-container"><img src="brawlers/${id}.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" title="${nome}"><div class="fallback-initials">${nome.substring(0,2).toUpperCase()}</div></div><span class="brawler-name">${nome}</span>`;
+        div.innerHTML = `<div class="brawler-img-container"><img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" title="${nome}"><div class="fallback-initials">${nome.substring(0,2).toUpperCase()}</div></div><span class="brawler-name">${nome}</span>`;
         div.onclick = () => clicarBrawler(nome, id);
         grid.appendChild(div);
     });
@@ -1132,7 +1139,7 @@ window.atualizarMeta = function() {
     if (metaBrawlers && metaBrawlers.length > 0) {
         metaBrawlers.forEach(b => {
             const id = limparNome(b.nome);
-            container.innerHTML += `<div class="mini-brawler" title="Top Pick: ${b.nome}"><img src="brawlers/${id}.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="fallback-initials">${b.nome.substring(0,2).toUpperCase()}</div></div>`;
+            container.innerHTML += `<div class="mini-brawler" title="Top Pick: ${b.nome}"><img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="fallback-initials">${b.nome.substring(0,2).toUpperCase()}</div></div>`;
         });
     } else {
         container.innerHTML = '<p style="color:#555; font-size:11px; width: 100%; text-align:center;">Sem dados de meta para este mapa ainda.</p>';
@@ -1312,7 +1319,7 @@ window.clicarBrawler = function(nome, id) {
                </div>`
             : '';
         slot.innerHTML = `<div class="slot-assets pre-selecting" onclick="window.confirmarBlueSelection(event)" style="position:relative;">
-            <img src="brawlers/${id}.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="slot-fallback-text">${nome}</div>
             <div class="pre-select-badge">✓</div>
             ${sugestaoBtn}
@@ -1470,7 +1477,7 @@ function mostrarAnaliseFinal() {
                 ${picksEmRisco.length > 0 ? picksEmRisco.map(p => {
                     const sugestao = sugerirMelhorTroca(p);
                     const idAtual = limparNome(p), idSugestao = sugestao ? limparNome(sugestao) : null;
-                    return `<li><div class="troca-sugestao"><img src="brawlers/${idAtual}.png" onerror="this.src='brawlers/default.png'"><span class="troca-x">X</span>${sugestao ? `<img src="brawlers/${idSugestao}.png" onerror="this.src='brawlers/default.png'">` : ''}</div><span>Trocar <strong>${p}</strong> ${sugestao ? `por <strong>${sugestao}</strong>` : ''} reduziria a exposição aos counters do adversário.</span></li>`;
+                    return `<li><div class="troca-sugestao"><img src="${urlImagemBrawler(idAtual)}" onerror="this.src='brawlers/default.png'"><span class="troca-x">X</span>${sugestao ? `<img src="${urlImagemBrawler(idSugestao)}" onerror="this.src='brawlers/default.png'">` : ''}</div><span>Trocar <strong>${p}</strong> ${sugestao ? `por <strong>${sugestao}</strong>` : ''} reduziria a exposição aos counters do adversário.</span></li>`;
                 }).join('') : '<li>✅ Nenhuma troca crítica necessária — draft sólido.</li>'}
             </ul>
         </div>
@@ -1627,7 +1634,7 @@ function abrirAjudaMapa() {
             (info[chave] || []).forEach((it, i) => {
                 const li = document.createElement('li');
                 const id = limparNome(it.nome);
-                li.innerHTML = `<span class="bd-rank">${i + 1}</span><img alt="" src="brawlers/${id}.png" onerror="this.style.visibility='hidden'"><span>${it.nome}</span><span class="bd-wr">${it.wr.toFixed(0)}%</span><span class="bd-pk">${it.picks}p</span>`;
+                li.innerHTML = `<span class="bd-rank">${i + 1}</span><img alt="" src="${urlImagemBrawler(id)}" onerror="this.style.visibility='hidden'"><span>${it.nome}</span><span class="bd-wr">${it.wr.toFixed(0)}%</span><span class="bd-pk">${it.picks}p</span>`;
                 ul.appendChild(li);
             });
             corpo.appendChild(ul);
