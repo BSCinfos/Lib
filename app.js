@@ -13,11 +13,8 @@ let _historicoPartidasFonte = null;
 let _historicoPartidasIndex = null;
 
 window.__BSC_CSV_READY = false;
-window.addEventListener('bscinfos:matcherino-brackets-ready', function () {
-    if (!window.__BSC_CSV_READY || typeof processarDadosGlobais !== 'function') return;
-    try { processarDadosGlobais(); }
-    catch (error) { console.warn('[BSC META] Não foi possível atualizar os dados após carregar o Matcherino:', error); }
-});
+// O catálogo completo Matcherino agora carrega sob demanda na tela SCRIMS.
+// Não refaça todo o histórico principal quando o catálogo de torneios abrir.
 
 const _REGIAO = window.REGIAO_ATUAL ? window.REGIAO_ATUAL.toUpperCase() : "SA";
 // ========================================================
