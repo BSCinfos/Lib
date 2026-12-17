@@ -542,7 +542,7 @@ jobs:
           PY
 
             # Não use git add api/: outros workflows publicam arquivos independentes nessa pasta.
-            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json api/map_rankings.json map_rankings.json api/matcherino_public.json api/matcherino_catalogs.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_tournament_tags.json api/matcherino_region_counts.json api/bans_battlelog.json api/matcherino_bracket_details/ times_privados.enc
+            git add historico_bruto.enc historico_bruto_privados.enc rosters.json status_bot.json api/found_players.json api/private_teams_registry.txt api/data_manifest.json api/map_rankings.json map_rankings.json api/matcherino_public.json api/matcherino_catalogs.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_region_counts.json api/bans_battlelog.json api/matcherino_bracket_details/ times_privados.enc
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
