@@ -486,7 +486,17 @@
   function renderH2H(node){
     var api=API();
     if(!api){node.innerHTML=wrap('head-to-head',heading('Head to head','Compare times e jogadores.')+'<div class="bsc-analysis-empty">API indisponível.</div>');return;}
-    var isPlayer=selectedH2HType==='player',list=isPlayer?api.getPlayers():api.getTeams();
+    var isPlayer=selectedH2HType==='player';
+    var list=isPlayer?api.getPlayers():api.getTeams();
+    // Listas de seleção não podem desaparecer só porque filtros temporários
+    // deixaram menos de dois resultados. O fallback continua restrito à região.
+    var h2hOptions;
+    if (!Array.isArray(list) || list.length < 2) {
+      var pageRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
+      var selectedRegion=String((w.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
+      h2hOptions={filtered:false,region:pageRegion==='ALL'?(selectedRegion||'ALL'):pageRegion};
+      list=isPlayer?api.getPlayers(h2hOptions):api.getTeams(h2hOptions);
+    }
     var idOf=function(x){return isPlayer?String(x.tag||''):String(x.id||'');};
     var nameOf=function(x){return String(x.name||idOf(x));};
     if(!list.some(function(x){return idOf(x)===selectedH2HA;}))selectedH2HA=list[0]?idOf(list[0]):'';
@@ -520,7 +530,7 @@
     var request=++h2hRequest,result=d.createElement('div');result.className='bsc-h2h-result';
     result.innerHTML='<div class="bsc-analysis-empty">Calculando comparação…</div>';node.querySelector('.bsc-analysis-screen').appendChild(result);
     if(selectedH2HView==='overall'){
-      Promise.all([api.getEntityOverview(selectedH2HType,selectedH2HA),api.getEntityOverview(selectedH2HType,selectedH2HB)]).then(function(pair){
+      Promise.all([api.getEntityOverview(selectedH2HType,selectedH2HA,h2hOptions),api.getEntityOverview(selectedH2HType,selectedH2HB,h2hOptions)]).then(function(pair){
         if(request!==h2hRequest||!node.isConnected)return;
         var a=pair[0],b=pair[1];if(!a||!b){result.innerHTML='<div class="bsc-analysis-empty">Sem partidas suficientes nos filtros atuais.</div>';return;}
         var statCard=function(x,visual){return overallStatsCard(x.name||'',x.team||'Todas as partidas no filtro',visual,[
@@ -545,7 +555,9 @@
       }).catch(function(err){console.error('[BSC H2H geral]',err);if(request===h2hRequest)result.innerHTML='<div class="bsc-analysis-empty">Não foi possível calcular os dados gerais.</div>';});
       return;
     }
-    var query=isPlayer?api.getPlayerHeadToHeadAnalysis(selectedH2HA,selectedH2HB):api.getHeadToHeadAnalysis(selectedH2HA,selectedH2HB);
+    var query=isPlayer
+      ? api.getPlayerHeadToHeadAnalysis(selectedH2HA,selectedH2HB,h2hOptions)
+      : api.getHeadToHeadAnalysis(selectedH2HA,selectedH2HB,h2hOptions);
     Promise.resolve(query).then(function(r){
       if(request!==h2hRequest||!node.isConnected)return;
       if(!r||!r.games){result.innerHTML='<div class="bsc-analysis-empty">Não há partidas entre '+esc(nameA)+' e '+esc(nameB)+' nos filtros atuais. Experimente DADOS GERAIS.</div>';return;}
