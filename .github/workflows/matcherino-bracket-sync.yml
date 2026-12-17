@@ -63,6 +63,8 @@ jobs:
           cp api/matcherino_bracket_bans.json /tmp/matcherino-generated/
           cp api/matcherino_player_stats.json /tmp/matcherino-generated/
           cp api/matcherino_map_brawler_stats.json /tmp/matcherino-generated/
+          cp api/matcherino_map_bans.json /tmp/matcherino-generated/
+          cp api/matcherino_team_bans.json /tmp/matcherino-generated/
           cp api/matcherino_region_counts.json /tmp/matcherino-generated/
           cp api/matcherino_catalogs.json /tmp/matcherino-generated/
           cp api/matcherino_tournament_tags.json /tmp/matcherino-generated/
@@ -85,6 +87,8 @@ jobs:
 
             cp /tmp/matcherino-generated/matcherino_catalogs.json api/matcherino_catalogs.json
             cp /tmp/matcherino-generated/matcherino_region_counts.json api/matcherino_region_counts.json
+            cp /tmp/matcherino-generated/matcherino_map_bans.json api/matcherino_map_bans.json
+            cp /tmp/matcherino-generated/matcherino_team_bans.json api/matcherino_team_bans.json
             mkdir -p api/matcherino_bracket_details
             cp -a /tmp/matcherino-generated/matcherino_bracket_details/. api/matcherino_bracket_details/
 
@@ -233,7 +237,7 @@ jobs:
                 str(len(merged_stats)) + " registros K/D/DPS.")
           PY
 
-            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_map_brawler_stats.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
+            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_map_brawler_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
               exit 0
