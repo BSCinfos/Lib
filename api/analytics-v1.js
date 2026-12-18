@@ -592,8 +592,6 @@
 
       var metaRow=meta(options).find(function(item){return norm(item.brawler)===norm(name);})||null;
       var banCount=metaRow?metaRow.bans:0;
-      var banSets=new Set();
-      if(metaRow&&metaRow.banGames)banSets.add('count:'+String(metaRow.banGames));
       function prioritizeSeriesExamples(examples){
         return examples.slice().sort(function(a,b){
           function rank(example){
@@ -630,7 +628,7 @@
       function rankedLoadouts(source){
         return Object.keys(source).map(function(k){
           var item=source[k];
-          return {name:item.name,gadget:item.gadget,starPower:item.starPower,uses:item.uses,wins:item.wins,
+          return {name:item.name||[item.gadget,item.starPower].filter(Boolean).join(' + '),gadget:item.gadget,starPower:item.starPower,uses:item.uses,wins:item.wins,
             resultSamples:item.resultSamples,winRate:item.resultSamples?pct(item.wins,item.resultSamples):null};
         }).sort(function(a,b){return b.uses-a.uses||((b.winRate||0)-(a.winRate||0));}).slice(0,6);
       }
@@ -661,6 +659,8 @@
           damageSamples:performance.damageSamples,healingSamples:performance.healingSamples,
           damageReceivedSamples:performance.damageReceivedSamples,
           dpsSamples:performance.dpsSamples+performance.derivedDpsSamples,
+          dpsDirectSamples:performance.dpsSamples,
+          dpsDerivedSamples:performance.derivedDpsSamples,
           source:'relatórios públicos de partidas Matcherino'
         },
         bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,
