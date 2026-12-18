@@ -507,10 +507,16 @@ def game_has_player_stats(game):
             if not isinstance(player, dict):
                 continue
             stats = player.get("statistics") or player.get("stats") or {}
-            if isinstance(stats, dict) and any(
+            brawler_info = player.get("brawler") if isinstance(player.get("brawler"), dict) else {}
+            has_loadout = any((
+                (player.get("gadget") or brawler_info.get("gadget")),
+                (player.get("starPower") or player.get("star_power") or brawler_info.get("starPower") or brawler_info.get("star_power")),
+                (player.get("hypercharge") or brawler_info.get("hypercharge")),
+            ))
+            if (isinstance(stats, dict) and any(
                 stats.get(key) is not None
-                for key in ("kills", "deaths", "dps", "damagePerSecond", "damageDealt")
-            ):
+                for key in ("kills", "deaths", "dps", "damagePerSecond", "damageDealt", "damageReceived", "healingDone")
+            )) or has_loadout:
                 return True
     return False
 
@@ -973,8 +979,23 @@ def main():
                                 continue
 
                             stats = as_dict(player.get("statistics") or player.get("stats") or player.get("playerStats"))
-                            if not stats:
-                                continue
+                            brawler_info = as_dict(player.get("brawler"))
+                            def named_choice(*values):
+                                for value in values:
+                                    if isinstance(value, dict):
+                                        candidate = value.get("name") or value.get("label") or value.get("value")
+                                    else:
+                                        candidate = value
+                                    candidate = str(candidate or "").strip()
+                                    if candidate and candidate not in ("0", "—", "-"):
+                                        return candidate
+                                return ""
+                            gadget_name = named_choice(player.get("gadget"), brawler_info.get("gadget"))
+                            star_power_name = named_choice(
+                                player.get("starPower"), player.get("star_power"),
+                                brawler_info.get("starPower"), brawler_info.get("star_power")
+                            )
+                            hypercharge_name = named_choice(player.get("hypercharge"), brawler_info.get("hypercharge"))
 
                             def numeric_stat(*keys):
                                 for key in keys:
@@ -992,13 +1013,14 @@ def main():
                             kills = numeric_stat("kills", "killCount")
                             deaths = numeric_stat("deaths", "deathCount")
                             damage = numeric_stat("damageDealt", "damage", "totalDamage")
-                            healing = numeric_stat("healingDone", "healing", "heals")
+                            healing = numeric_stat("healingDone", "healing", "heals", "healingDoneToTeamMates")
+                            damage_received = numeric_stat("damageReceived", "damageTaken", "totalDamageReceived", "totalDamageTaken")
                             direct_dps = numeric_stat("dps", "damagePerSecond")
                             dps_value = direct_dps
                             if dps_value is None and damage is not None and game_duration and game_duration > 0:
                                 dps_value = damage / game_duration
 
-                            if all(value is None for value in (kills, deaths, damage, healing, dps_value)):
+                            if all(value is None for value in (kills, deaths, damage, healing, damage_received, dps_value)) and not any((gadget_name, star_power_name, hypercharge_name)):
                                 continue
                             record_key = (match_key, str(game_number), str(set_number), tag, brawler_name.upper())
                             if record_key in seen_stats:
@@ -1022,8 +1044,13 @@ def main():
                                 "deaths": deaths,
                                 "damage": damage,
                                 "healing": healing,
+                                "damage_received": damage_received,
                                 "dps": dps_value,
                                 "duration": game_duration,
+                                "win": bool(game_team.get("isWinner")),
+                                "gadget": gadget_name,
+                                "star_power": star_power_name,
+                                "hypercharge": hypercharge_name,
                             })
                         for banned in dict_records(game_team.get("bans")):
                             banned_name = str(banned.get("name") or "").strip()
