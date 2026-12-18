@@ -1966,19 +1966,83 @@ function renderizarDetalhesBrawler(brawler) {
         const performance = data.performance || {};
         const performanceValue = value => value === null || value === undefined || !Number.isFinite(Number(value))
             ? '—' : Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-        const performanceHtml = '<section class="bsc-brawler-detail-section bsc-brawler-performance-section"><h3>MÉDIAS DE DESEMPENHO</h3>' +
+        const sampleText = count => Number(count) > 0
+            ? Number(count).toLocaleString('pt-BR') + ' games com relatório'
+            : 'Sem relatório disponível';
+        const metricCard = (label, value, samples, suffix, accent) =>
+            '<article class="bsc-brawler-metric-card ' + (accent || '') + '">' +
+              '<span>' + esc(label) + '</span><strong>' + performanceValue(value) + (suffix || '') + '</strong>' +
+              '<small>' + sampleText(samples) + '</small></article>';
+        const summaryHtml = '<section class="bsc-brawler-summary-grid">' +
+            '<article><small>GAMES</small><strong>' + Number(data.totalGames || 0).toLocaleString('pt-BR') + '</strong></article>' +
+            '<article><small>PICK RATE</small><strong>' + Number(data.pickRate || 0).toFixed(1) + '%</strong></article>' +
+            '<article><small>WIN RATE</small><strong>' + Number(data.winRate || 0).toFixed(1) + '%</strong></article>' +
+            '<article class="is-highlight"><small>WR AJUSTADO</small><strong>' + performanceValue(data.adjustedWinRate) + (data.adjustedWinRate == null ? '' : '%') + '</strong><em title="Estimativa suavizada com prior de 20 picks a 50%">amostra suavizada</em></article>' +
+            '<article><small>BAN RATE</small><strong>' + Number(data.banRate || 0).toFixed(1) + '%</strong></article>' +
+            '<article><small>BANS</small><strong>' + Number(data.bans || 0).toLocaleString('pt-BR') + '</strong></article>' +
+            '</section>';
+        const performanceHtml = '<section class="bsc-brawler-detail-section bsc-brawler-performance-section">' +
+            '<header class="bsc-brawler-section-head"><div><h3>IMPACTO EM PARTIDA</h3><p>Médias individuais dos relatórios competitivos disponíveis.</p></div>' +
+            '<span class="bsc-brawler-data-source">MATCHERINO REPORTS</span></header>' +
             '<div class="bsc-brawler-performance-grid">' +
-            '<article><small>MÉDIA DE KILLS</small><strong>' + performanceValue(performance.avgKills) + '</strong><span>' +
-            (performance.killsSamples ? performance.killsSamples + ' games com relatório' : 'Sem dados de kills publicados') + '</span></article>' +
-            '<article><small>MÉDIA DE DPS</small><strong>' + performanceValue(performance.avgDps) + '</strong><span>' +
-            (performance.dpsSamples ? performance.dpsSamples + ' games · dano ÷ duração' : 'Sem dados de DPS publicados') + '</span></article>' +
-            '</div><p class="bsc-brawler-performance-note">Médias baseadas nos relatórios públicos de torneios que publicam estatísticas individuais; quando não há DPS direto, usa-se dano dividido pela duração.</p></section>';
+            metricCard('KILLS', performance.avgKills, performance.killsSamples, '') +
+            metricCard('DEATHS', performance.avgDeaths, performance.deathsSamples, '') +
+            metricCard('K/D RATIO', performance.kdRatio, Math.min(Number(performance.killsSamples || 0), Number(performance.deathsSamples || 0)), '', 'is-accent') +
+            metricCard('DANO CAUSADO', performance.avgDamage, performance.damageSamples, '') +
+            metricCard('DPS', performance.avgDps, performance.dpsSamples, '') +
+            metricCard('CURA', performance.avgHealing, performance.healingSamples, '') +
+            metricCard('DANO RECEBIDO', performance.avgDamageReceived, performance.damageReceivedSamples, '') +
+            '</div><p class="bsc-brawler-performance-note">Cada indicador mostra sua própria quantidade de games com dados. O DPS usa o valor publicado ou, quando ausente, dano dividido pela duração.</p></section>';
+
+        const modeRows = (data.modeStats || []).map(item =>
+            '<article class="bsc-brawler-breakdown-row"><span>' + esc(item.mode) + '</span><b>' +
+            Number(item.winRate || 0).toFixed(1) + '% WR</b><small>' + Number(item.games || 0) + ' games · ' +
+            Number(item.picks || 0) + ' picks</small></article>'
+        ).join('') || '<p class="bsc-analysis-empty">Sem dados de modo neste recorte.</p>';
+        const modeHtml = '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>DESEMPENHO POR MODO</h3><p>Uso e resultado do Brawler nos seis modos principais e demais modos com dados.</p></div></header>' +
+            '<div class="bsc-brawler-breakdown-grid">' + modeRows + '</div></section>';
+
+        const typeRows = (data.typeStats || []).filter(item => String(item.type || '').toLowerCase() !== 'unknown').map(item => {
+            const raw = String(item.type || '').toLowerCase();
+            const label = raw.indexOf('scrim') >= 0 ? 'SCRIMS' : (raw.indexOf('tourn') >= 0 || raw.indexOf('matcherino') >= 0 ? 'TORNEIOS' : String(item.type).toUpperCase());
+            return '<article class="bsc-brawler-breakdown-row"><span>' + esc(label) + '</span><b>' +
+                Number(item.winRate || 0).toFixed(1) + '% WR</b><small>' + Number(item.games || 0) + ' games</small></article>';
+        }).join('');
+        const typeHtml = typeRows ? '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>SCRIMS VS TORNEIOS</h3><p>Compare o rendimento conforme a origem das partidas registradas.</p></div></header>' +
+            '<div class="bsc-brawler-breakdown-grid">' + typeRows + '</div></section>' : '';
+
+        const compositionCards = (data.topCompositions || []).map(item =>
+            '<article class="bsc-brawler-composition-card"><div class="bsc-brawler-composition-pins">' +
+            (item.brawlers || []).slice(0, 3).map(name => brawlerPin(name, 'is-teammate')).join('') +
+            '</div><strong>' + (item.brawlers || []).map(esc).join(' + ') + '</strong>' +
+            '<div><b>' + Number(item.winRate || 0).toFixed(1) + '% WR</b><small>' +
+            Number(item.games || 0) + ' games</small></div></article>'
+        ).join('');
+        const compositionHtml = '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>COMPOSIÇÕES MAIS UTILIZADAS</h3><p>Trios em que este Brawler participou e respectivos resultados.</p></div></header>' +
+            (compositionCards ? '<div class="bsc-brawler-composition-grid">' + compositionCards + '</div>' :
+                '<p class="bsc-analysis-empty">Ainda não há trios completos com amostra suficiente.</p>') + '</section>';
+
+        const loadouts = data.loadouts || {};
+        const renderLoadoutList = (items, label) => {
+            const rows = (items || []).map(item => '<article class="bsc-brawler-loadout-row"><span>' + esc(item.name || item.gadget || item.starPower || 'Combinação') +
+                '</span><b>' + Number(item.uses || 0) + ' usos</b><small>' +
+                (item.winRate == null ? 'WR indisponível' : Number(item.winRate).toFixed(1) + '% WR · ' + Number(item.resultSamples || 0) + ' games') +
+                '</small></article>').join('');
+            return '<div class="bsc-brawler-loadout-column"><h4>' + esc(label) + '</h4>' +
+                (rows || '<p class="bsc-analysis-empty">Sem escolhas registradas nos relatórios disponíveis.</p>') + '</div>';
+        };
+        const loadoutHtml = '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>GADGETS, STAR POWERS E HIPERCARGAS</h3><p>Popularidade e resultado das escolhas reportadas nas partidas.</p></div></header>' +
+            '<div class="bsc-brawler-loadout-grid">' +
+            renderLoadoutList(loadouts.gadgets, 'GADGETS') +
+            renderLoadoutList(loadouts.starPowers, 'STAR POWERS') +
+            renderLoadoutList(loadouts.hypercharges, 'HIPERCARGAS') +
+            '</div><p class="bsc-brawler-performance-note">Esses dados só aparecem quando o relatório original identifica a escolha equipada. Ausência de registro não significa ausência de uso.</p></section>';
+
         painel.innerHTML =
-            '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">Brawler analytics</span><h2>' + esc(brawler) + '</h2><p>' +
-            '<b>' + data.totalPicks + '</b> picks · <b>' + data.wins + '</b> vitórias · <strong>' + data.winRate.toFixed(1) + '% WR</strong>' +
-            (data.bans ? ' · <b>' + data.bans + '</b> bans · <b>' + data.banRate.toFixed(1) + '%</b> Ban rate' : '') +
-            '</p></div></header>' +
-            performanceHtml +
+            '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">BRAWLER INTELLIGENCE</span><h2>' + esc(brawler) + '</h2><p><b>' +
+            Number(data.totalPicks || 0).toLocaleString('pt-BR') + '</b> picks · <b>' + Number(data.wins || 0).toLocaleString('pt-BR') +
+            '</b> vitórias · <strong>' + Number(data.winRate || 0).toFixed(1) + '% WR</strong></p></div></header>' +
+            summaryHtml + performanceHtml + modeHtml + typeHtml + compositionHtml + loadoutHtml +
             playerLeaders +
             '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
