@@ -508,10 +508,14 @@ def game_has_player_stats(game):
                 continue
             stats = player.get("statistics") or player.get("stats") or {}
             brawler_info = player.get("brawler") if isinstance(player.get("brawler"), dict) else {}
+            def has_named_choice(value):
+                if isinstance(value, dict):
+                    value = value.get("name") or value.get("label") or value.get("value")
+                return str(value or "").strip() not in ("", "0", "—", "-")
             has_loadout = any((
-                (player.get("gadget") or brawler_info.get("gadget")),
-                (player.get("starPower") or player.get("star_power") or brawler_info.get("starPower") or brawler_info.get("star_power")),
-                (player.get("hypercharge") or brawler_info.get("hypercharge")),
+                has_named_choice(player.get("gadget") or brawler_info.get("gadget")),
+                has_named_choice(player.get("starPower") or player.get("star_power") or brawler_info.get("starPower") or brawler_info.get("star_power")),
+                has_named_choice(player.get("hypercharge") or brawler_info.get("hypercharge")),
             ))
             if (isinstance(stats, dict) and any(
                 stats.get(key) is not None
