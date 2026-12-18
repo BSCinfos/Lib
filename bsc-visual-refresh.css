@@ -543,3 +543,357 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
 .bsc-player-chart-row>span{overflow:hidden;color:#c7d8ee;font-size:10px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
 .bsc-player-chart-row strong{color:#edf5ff;font-size:10px;white-space:nowrap}
 @media(max-width:760px){.bsc-ins-chart-grid,.bsc-player-chart-grid{grid-template-columns:1fr}.bsc-ins-chart-row,.bsc-player-chart-row{grid-template-columns:minmax(90px,1fr) minmax(55px,1fr) auto;gap:7px}}
+
+
+/* =========================================================
+   BRAWLER INTELLIGENCE — perfil competitivo renovado
+   ========================================================= */
+.bsc-brawler-detail-head{
+  position:relative!important;
+  isolation:isolate!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:20px!important;
+  min-height:132px!important;
+  margin:0 0 14px!important;
+  padding:20px 22px!important;
+  overflow:hidden!important;
+  background:
+    radial-gradient(circle at 88% 12%,rgba(23,133,255,.24),transparent 34%),
+    linear-gradient(120deg,#142b48 0%,#0d1a2c 62%,#101f34 100%)!important;
+  border:1px solid rgba(83,151,220,.42)!important;
+  border-radius:18px!important;
+  box-shadow:0 15px 34px rgba(0,0,0,.2)!important;
+}
+.bsc-brawler-detail-head:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  right:-42px;
+  bottom:-96px;
+  width:250px;
+  height:250px;
+  border:1px solid rgba(94,174,255,.15);
+  border-radius:50%;
+  box-shadow:0 0 0 22px rgba(94,174,255,.035),0 0 0 46px rgba(94,174,255,.025);
+}
+.bsc-brawler-detail-head .brawler-large-avatar{
+  width:104px!important;
+  height:104px!important;
+  flex:0 0 104px!important;
+  padding:5px!important;
+  object-fit:contain!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  filter:drop-shadow(0 9px 17px rgba(0,0,0,.38))!important;
+}
+.bsc-brawler-detail-head>div{position:relative;z-index:1;min-width:0}
+.bsc-brawler-detail-head h2{
+  margin:5px 0 7px!important;
+  color:#f7fbff!important;
+  font-size:clamp(25px,3vw,35px)!important;
+  font-weight:950!important;
+  line-height:1.05!important;
+  letter-spacing:-.045em!important;
+}
+.bsc-brawler-detail-head p{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:6px!important;
+  margin:0!important;
+  color:#b7cce4!important;
+  font-size:11px!important;
+  line-height:1.7!important;
+}
+.bsc-brawler-detail-head p strong{color:#75e0ae!important}
+.bsc-brawler-summary-grid{
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:9px;
+  margin:0 0 14px;
+}
+.bsc-brawler-summary-grid>article{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-width:0;
+  min-height:83px;
+  padding:12px 13px;
+  background:linear-gradient(150deg,#13243a,#0d192a);
+  border:1px solid rgba(116,157,202,.2);
+  border-radius:12px;
+  box-shadow:0 7px 17px rgba(0,0,0,.1);
+}
+.bsc-brawler-summary-grid small{
+  color:#8da8c7;
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.09em;
+}
+.bsc-brawler-summary-grid strong{
+  display:block;
+  margin-top:6px;
+  overflow:hidden;
+  color:#f1f7ff;
+  font-size:clamp(18px,2vw,24px);
+  font-weight:950;
+  font-variant-numeric:tabular-nums;
+  text-overflow:ellipsis;
+}
+.bsc-brawler-summary-grid article.is-highlight{
+  background:linear-gradient(145deg,rgba(13,106,201,.29),rgba(13,27,47,.98));
+  border-color:rgba(66,157,244,.6);
+}
+.bsc-brawler-summary-grid article.is-highlight strong{color:#8fcaff}
+.bsc-brawler-summary-grid em{
+  margin-top:3px;
+  color:#739bc2;
+  font-size:8px;
+  font-style:normal;
+}
+.bsc-brawler-detail-section{
+  margin:0 0 13px!important;
+  padding:17px!important;
+  background:linear-gradient(150deg,rgba(19,38,61,.98),rgba(11,23,39,.98))!important;
+  border:1px solid rgba(111,153,198,.2)!important;
+  border-radius:15px!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.13)!important;
+}
+.bsc-brawler-section-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:15px;
+  margin:0 0 13px;
+}
+.bsc-brawler-section-head h3{
+  margin:0!important;
+  color:#e9f3ff!important;
+  font-size:12px!important;
+  font-weight:950!important;
+  letter-spacing:.095em!important;
+}
+.bsc-brawler-section-head p{
+  margin:5px 0 0;
+  color:#8fa8c5;
+  font-size:10px;
+  line-height:1.5;
+}
+.bsc-brawler-data-source{
+  flex:none;
+  padding:5px 8px;
+  color:#8bc4ff;
+  background:rgba(16,119,219,.12);
+  border:1px solid rgba(78,158,230,.28);
+  border-radius:20px;
+  font-size:8px;
+  font-weight:900;
+  letter-spacing:.08em;
+}
+.bsc-brawler-performance-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:9px!important;
+}
+.bsc-brawler-metric-card{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-width:0;
+  min-height:91px;
+  padding:12px 13px;
+  background:linear-gradient(145deg,#10233a,#0b192b);
+  border:1px solid rgba(111,153,198,.17);
+  border-radius:11px;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease;
+}
+.bsc-brawler-metric-card:hover{
+  transform:translateY(-2px);
+  border-color:rgba(75,157,235,.5);
+  background:linear-gradient(145deg,#153150,#0d1d31);
+}
+.bsc-brawler-metric-card>span{
+  color:#8fa8c5;
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.08em;
+}
+.bsc-brawler-metric-card>strong{
+  display:block;
+  margin-top:6px;
+  color:#f3f8ff;
+  font-size:23px;
+  font-weight:950;
+  font-variant-numeric:tabular-nums;
+}
+.bsc-brawler-metric-card>small{
+  margin-top:4px;
+  color:#718ba9;
+  font-size:8px;
+}
+.bsc-brawler-metric-card.is-accent{
+  background:linear-gradient(145deg,rgba(15,110,196,.25),#0b1b2d);
+  border-color:rgba(59,146,225,.36);
+}
+.bsc-brawler-metric-card.is-accent>strong{color:#8fc8ff}
+.bsc-brawler-performance-note{
+  margin:11px 2px 0!important;
+  color:#8199b5!important;
+  font-size:9px!important;
+  line-height:1.55!important;
+}
+.bsc-brawler-breakdown-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+}
+.bsc-brawler-breakdown-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:5px 10px;
+  min-width:0;
+  padding:11px 12px;
+  background:rgba(7,19,33,.55);
+  border:1px solid rgba(111,153,198,.15);
+  border-radius:10px;
+}
+.bsc-brawler-breakdown-row>span{
+  overflow:hidden;
+  color:#c8d9ed;
+  font-size:10px;
+  font-weight:850;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.bsc-brawler-breakdown-row>b{
+  color:#8dc5ff;
+  font-size:11px;
+  font-weight:950;
+  white-space:nowrap;
+}
+.bsc-brawler-breakdown-row>small{
+  grid-column:1/-1;
+  color:#758eac;
+  font-size:8px;
+}
+.bsc-brawler-composition-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:9px;
+}
+.bsc-brawler-composition-card{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  min-width:0;
+  padding:12px;
+  background:linear-gradient(145deg,#10243b,#0b1829);
+  border:1px solid rgba(111,153,198,.17);
+  border-radius:11px;
+}
+.bsc-brawler-composition-pins{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:39px;
+}
+.bsc-brawler-composition-pins img{
+  width:36px!important;
+  height:36px!important;
+  object-fit:contain!important;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.32));
+}
+.bsc-brawler-composition-card>strong{
+  color:#dceaff;
+  font-size:9px;
+  line-height:1.45;
+}
+.bsc-brawler-composition-card>div:last-child{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding-top:7px;
+  border-top:1px solid rgba(120,160,205,.13);
+}
+.bsc-brawler-composition-card>div:last-child b{
+  color:#7ee0ac;
+  font-size:10px;
+}
+.bsc-brawler-composition-card>div:last-child small{
+  color:#8299b5;
+  font-size:8px;
+}
+.bsc-brawler-loadout-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+.bsc-brawler-loadout-column{
+  min-width:0;
+  padding:11px;
+  background:rgba(7,19,33,.5);
+  border:1px solid rgba(111,153,198,.14);
+  border-radius:10px;
+}
+.bsc-brawler-loadout-column h4{
+  margin:0 0 8px;
+  color:#83bbf2;
+  font-size:9px;
+  font-weight:950;
+  letter-spacing:.09em;
+}
+.bsc-brawler-loadout-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:4px 8px;
+  padding:8px 2px;
+  border-bottom:1px solid rgba(120,160,205,.1);
+}
+.bsc-brawler-loadout-row:last-child{border-bottom:0}
+.bsc-brawler-loadout-row>span{
+  overflow:hidden;
+  color:#d2e2f5;
+  font-size:9px;
+  font-weight:800;
+  text-overflow:ellipsis;
+}
+.bsc-brawler-loadout-row>b{
+  color:#f0f6ff;
+  font-size:9px;
+  white-space:nowrap;
+}
+.bsc-brawler-loadout-row>small{
+  grid-column:1/-1;
+  color:#7893b3;
+  font-size:8px;
+}
+.bsc-brawler-summary-grid+ .bsc-brawler-detail-section{margin-top:0}
+@media(max-width:1050px){
+  .bsc-brawler-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bsc-brawler-performance-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .bsc-brawler-composition-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .bsc-brawler-detail-head{gap:12px!important;padding:15px!important;min-height:108px!important}
+  .bsc-brawler-detail-head .brawler-large-avatar{width:82px!important;height:82px!important;flex-basis:82px!important}
+  .bsc-brawler-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .bsc-brawler-summary-grid>article{min-height:72px;padding:10px}
+  .bsc-brawler-performance-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  .bsc-brawler-breakdown-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bsc-brawler-composition-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bsc-brawler-loadout-grid{grid-template-columns:1fr}
+  .bsc-brawler-detail-section{padding:13px!important}
+}
+@media(max-width:430px){
+  .bsc-brawler-detail-head{align-items:flex-start!important}
+  .bsc-brawler-detail-head .brawler-large-avatar{width:68px!important;height:68px!important;flex-basis:68px!important}
+  .bsc-brawler-detail-head h2{font-size:23px!important}
+  .bsc-brawler-performance-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .bsc-brawler-breakdown-grid{grid-template-columns:1fr}
+  .bsc-brawler-composition-pins{gap:3px}
+  .bsc-brawler-composition-pins img{width:30px!important;height:30px!important}
+}
