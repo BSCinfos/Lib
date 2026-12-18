@@ -355,6 +355,7 @@
         compositionStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null),seriesBySetId=new Map();
       var performance={
         killsTotal:0,killsSamples:0,deathsTotal:0,deathsSamples:0,
+        kdKillsTotal:0,kdDeathsTotal:0,kdSamples:0,
         damageTotal:0,damageSamples:0,healingTotal:0,healingSamples:0,
         damageReceivedTotal:0,damageReceivedSamples:0,
         dpsTotal:0,dpsSamples:0,derivedDpsTotal:0,derivedDpsSamples:0
@@ -382,6 +383,7 @@
         if(duration!==null&&duration>1000)duration=duration/1000;
         if(kills!==null){performance.killsTotal+=kills;performance.killsSamples++;}
         if(deaths!==null){performance.deathsTotal+=deaths;performance.deathsSamples++;}
+        if(kills!==null&&deaths!==null){performance.kdKillsTotal+=kills;performance.kdDeathsTotal+=deaths;performance.kdSamples++;}
         if(damage!==null){performance.damageTotal+=damage;performance.damageSamples++;}
         if(healing!==null){performance.healingTotal+=healing;performance.healingSamples++;}
         if(damageReceived!==null){performance.damageReceivedTotal+=damageReceived;performance.damageReceivedSamples++;}
@@ -649,7 +651,8 @@
         performance:{
           avgKills:performance.killsSamples?+(performance.killsTotal/performance.killsSamples).toFixed(2):null,
           avgDeaths:performance.deathsSamples?+(performance.deathsTotal/performance.deathsSamples).toFixed(2):null,
-          kdRatio:performance.deathsTotal>0?+(performance.killsTotal/performance.deathsTotal).toFixed(2):null,
+          kdRatio:performance.kdSamples>0&&performance.kdDeathsTotal>0?+(performance.kdKillsTotal/performance.kdDeathsTotal).toFixed(2):null,
+          kdSamples:performance.kdSamples,
           avgDamage:performance.damageSamples?+(performance.damageTotal/performance.damageSamples).toFixed(0):null,
           avgHealing:performance.healingSamples?+(performance.healingTotal/performance.healingSamples).toFixed(0):null,
           avgDamageReceived:performance.damageReceivedSamples?+(performance.damageReceivedTotal/performance.damageReceivedSamples).toFixed(0):null,
