@@ -897,3 +897,231 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
   .bsc-brawler-composition-pins{gap:3px}
   .bsc-brawler-composition-pins img{width:30px!important;height:30px!important}
 }
+
+
+/* Ficha do Brawler: kit, atributos e habilidades na mesma linguagem visual */
+.bscbc-brawler-top-layout{
+  display:grid!important;
+  grid-template-columns:minmax(280px,.92fr) minmax(0,1.08fr)!important;
+  gap:12px!important;
+  align-items:stretch!important;
+  margin:0 0 14px!important;
+}
+.bscbc-brawler-identity,.bscbc-brawler-abilities{
+  min-width:0!important;
+  padding:16px!important;
+  background:linear-gradient(150deg,#152b46 0%,#0d1b2d 100%)!important;
+  border:1px solid rgba(99,153,211,.25)!important;
+  border-radius:15px!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.14)!important;
+}
+.bscbc-brawler-identity{gap:13px!important}
+.bscbc-brawler-identity .brawler-profile-header{
+  gap:13px!important;
+  padding:0 0 13px!important;
+  border-bottom:1px solid rgba(131,177,226,.18)!important;
+}
+.bscbc-brawler-identity .brawler-profile-header h2{
+  color:#f4f8ff!important;
+  font-size:23px!important;
+  font-weight:950!important;
+}
+.bscbc-brawler-meta{
+  display:flex!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  gap:7px!important;
+  color:#91a9c5!important;
+  font-size:9px!important;
+}
+.bscbc-rarity{
+  display:inline-flex!important;
+  align-items:center!important;
+  padding:5px 8px!important;
+  border:1px solid color-mix(in srgb,var(--rarity-color,#7186a5) 40%,transparent)!important;
+  border-radius:7px!important;
+  background:color-mix(in srgb,var(--rarity-color,#7186a5) 12%,transparent)!important;
+  color:#e4efff!important;
+  font-weight:900!important;
+}
+.bscbc-brawler-description{
+  margin:8px 0 0!important;
+  color:#94abc7!important;
+  font-size:10px!important;
+  line-height:1.55!important;
+}
+.bscbc-stats{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;
+  margin:0!important;
+}
+.bscbc-stat{
+  position:relative!important;
+  min-width:0!important;
+  min-height:66px!important;
+  padding:10px 11px!important;
+  background:rgba(5,17,31,.6)!important;
+  border:1px solid rgba(116,160,208,.16)!important;
+  border-radius:10px!important;
+}
+.bscbc-stat-symbol{
+  display:none!important;
+}
+.bscbc-stat small{
+  color:#829bb9!important;
+  font-size:8px!important;
+  font-weight:900!important;
+  letter-spacing:.08em!important;
+}
+.bscbc-stat strong{
+  color:#f1f7ff!important;
+  font-size:16px!important;
+  font-weight:950!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.bscbc-stat-note{
+  margin:0!important;
+  color:#7892b0!important;
+  font-size:8px!important;
+  line-height:1.5!important;
+}
+.bscbc-brawler-abilities{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+  align-content:start!important;
+}
+.bscbc-brawler-abilities .bscbc-card{
+  min-width:0!important;
+  padding:12px!important;
+  background:rgba(5,17,31,.5)!important;
+  border:1px solid rgba(116,160,208,.16)!important;
+  border-radius:11px!important;
+}
+.bscbc-brawler-abilities .bscbc-card h3{
+  display:flex!important;
+  align-items:center!important;
+  gap:7px!important;
+  margin:0 0 8px!important;
+  color:#9dccff!important;
+  font-size:9px!important;
+  font-weight:950!important;
+  letter-spacing:.1em!important;
+}
+.bscbc-brawler-abilities .bscbc-ability{
+  gap:9px!important;
+  padding:9px 0!important;
+  border-top:1px solid rgba(120,160,205,.12)!important;
+}
+.bscbc-brawler-abilities .bscbc-ability img{
+  width:38px!important;
+  height:38px!important;
+  flex:0 0 38px!important;
+  padding:3px!important;
+  background:rgba(255,255,255,.045)!important;
+  border:1px solid rgba(132,173,220,.16)!important;
+  border-radius:9px!important;
+}
+.bscbc-brawler-abilities .bscbc-ability strong{
+  color:#e6f1ff!important;
+  font-size:9px!important;
+  font-weight:900!important;
+}
+.bscbc-brawler-abilities .bscbc-ability p{
+  margin:4px 0 0!important;
+  color:#8ea5c0!important;
+  font-size:8px!important;
+  line-height:1.5!important;
+}
+.bscbc-brawler-abilities .bscbc-muted{
+  color:#7892b0!important;
+  font-size:9px!important;
+}
+.bscbc-details{
+  margin-top:4px!important;
+  padding-top:14px!important;
+  border-top:0!important;
+}
+.bscbc-heading{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  margin-bottom:9px!important;
+}
+.bscbc-usage-details{
+  margin-top:12px!important;
+  padding:16px!important;
+  background:linear-gradient(150deg,#12263f,#0c1a2c)!important;
+  border:1px solid rgba(104,154,207,.2)!important;
+  border-radius:14px!important;
+}
+.bscbc-usage-details>header{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  flex-wrap:wrap!important;
+  gap:10px!important;
+  margin-bottom:12px!important;
+}
+.bscbc-usage-details>header h3{
+  margin:0!important;
+  color:#e8f3ff!important;
+  font-size:11px!important;
+  font-weight:950!important;
+  letter-spacing:.09em!important;
+}
+.bscbc-usage-details>header small{
+  color:#8dc5ff!important;
+  font-size:9px!important;
+  font-weight:850!important;
+}
+.bscbc-usage-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:9px!important;
+}
+.bscbc-usage-grid>section{
+  min-width:0!important;
+  padding:11px!important;
+  background:rgba(5,17,31,.48)!important;
+  border:1px solid rgba(116,160,208,.14)!important;
+  border-radius:10px!important;
+}
+.bscbc-usage-grid>section h4{
+  margin:0 0 8px!important;
+  color:#8cbdf0!important;
+  font-size:8px!important;
+  font-weight:950!important;
+  letter-spacing:.09em!important;
+}
+.bscbc-usage-row{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  padding:7px 0!important;
+  border-bottom:1px solid rgba(120,160,205,.1)!important;
+}
+.bscbc-usage-row:last-child{border-bottom:0!important}
+.bscbc-usage-row>b{color:#6f9bc8!important;font-size:9px!important}
+.bscbc-usage-row>span{flex:1!important;min-width:0!important;color:#cbdcf0!important;font-size:9px!important}
+.bscbc-usage-row>strong{color:#f1f7ff!important;font-size:9px!important}
+.bscbc-usage-player{
+  display:flex!important;
+  align-items:center!important;
+  gap:7px!important;
+  padding:7px 0!important;
+  border-bottom:1px solid rgba(120,160,205,.1)!important;
+}
+.bscbc-usage-player:last-child{border-bottom:0!important}
+.bscbc-usage-player-name,.bscbc-usage-player-stats{min-width:0!important}
+.bscbc-usage-player-name strong{color:#dceaff!important;font-size:8px!important}
+.bscbc-usage-player-name small,.bscbc-usage-player-stats small{color:#7f98b6!important;font-size:7px!important}
+.bscbc-usage-player-stats strong{color:#8ee1b3!important;font-size:8px!important}
+@media(max-width:900px){
+  .bscbc-brawler-top-layout{grid-template-columns:1fr!important}
+}
+@media(max-width:650px){
+  .bscbc-brawler-abilities{grid-template-columns:1fr!important}
+  .bscbc-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .bscbc-usage-grid{grid-template-columns:1fr!important}
+}
