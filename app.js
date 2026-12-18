@@ -1987,7 +1987,7 @@ function renderizarDetalhesBrawler(brawler) {
             '<div class="bsc-brawler-performance-grid">' +
             metricCard('KILLS', performance.avgKills, performance.killsSamples, '') +
             metricCard('DEATHS', performance.avgDeaths, performance.deathsSamples, '') +
-            metricCard('K/D RATIO', performance.kdRatio, Math.min(Number(performance.killsSamples || 0), Number(performance.deathsSamples || 0)), '', 'is-accent') +
+            metricCard('K/D RATIO', performance.kdRatio, performance.kdSamples, '', 'is-accent') +
             metricCard('DANO CAUSADO', performance.avgDamage, performance.damageSamples, '') +
             metricCard('DPS', performance.avgDps, performance.dpsSamples, '') +
             metricCard('CURA', performance.avgHealing, performance.healingSamples, '') +
