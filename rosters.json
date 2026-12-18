@@ -32,7 +32,7 @@
     ]
   },
   "#JVRCVJ9Q": {
-    "nome": "Pekka Is Him",
+    "nome": "FUT|Pekka",
     "id_time": "OCX",
     "nome_time": "OCX DIVISION",
     "regiao": "SA",
@@ -587,12 +587,12 @@
     "regiao": "EMEA",
     "jogadores": [
       {
-        "tag": "#9RVPL0Q0P",
-        "nome": "BIG|Arthur🥥"
-      },
-      {
         "tag": "#2RQQ0VR99J",
         "nome": "Yoko♟️"
+      },
+      {
+        "tag": "#9RVPL0Q0P",
+        "nome": "BIG|Arthur🥥"
       }
     ]
   },
