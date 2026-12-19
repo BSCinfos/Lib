@@ -726,7 +726,12 @@ function obterIdsPartidasFiltradas(mapaTimes){
       if(f.mapa&&!tem('mapa',f.mapa))return;
       if(f.game&&id!==f.game)return;
       if(f.set&&!idsSet.has(id))return;
-      if(tipo!=='todos'&&!rows.some(r=>r.tipo===tipo))return;
+      const ehMatcherino = String(id).toLowerCase().indexOf('mtcr_') === 0 ||
+        rows.some(r => String(r.tipo || '').toLowerCase() === 'matcherino');
+      if (tipo === 'matcherino' && !ehMatcherino) return;
+      if (tipo === 'tournament' && (ehMatcherino || !rows.some(r => String(r.tipo || '').toLowerCase() === 'tournament'))) return;
+      if (tipo !== 'todos' && tipo !== 'matcherino' && tipo !== 'tournament' &&
+          !rows.some(r => String(r.tipo || '').toLowerCase() === String(tipo).toLowerCase())) return;
       ids.add(id);
     });
     return ids;
