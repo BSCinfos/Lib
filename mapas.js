@@ -771,6 +771,26 @@
 
   let matcherinoMapStatsPromise = null;
   let matcherinoMapStats = null;
+  let matcherinoBrawlerStatsPromise = null;
+  let matcherinoBrawlerStats = null;
+  function carregarMatcherinoBrawlerStats() {
+    if (Array.isArray(matcherinoBrawlerStats)) return Promise.resolve(matcherinoBrawlerStats);
+    if (!matcherinoBrawlerStatsPromise) {
+      matcherinoBrawlerStatsPromise = fetch("api/matcherino_player_brawler_stats.json?v=20261219", { cache: "force-cache" })
+        .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
+        .then((payload) => {
+          matcherinoBrawlerStats = Array.isArray(payload && payload.records) ? payload.records : [];
+          return matcherinoBrawlerStats;
+        })
+        .catch((error) => {
+          matcherinoBrawlerStatsPromise = null;
+          console.warn("[MAPAS] Builds e equipamentos Matcherino indisponíveis:", error);
+          return [];
+        });
+    }
+    return matcherinoBrawlerStatsPromise;
+  }
+
   function carregarMatcherinoMapStats() {
     if (Array.isArray(matcherinoMapStats)) return Promise.resolve(matcherinoMapStats);
     if (!matcherinoMapStatsPromise) {
@@ -822,6 +842,26 @@
       chaveNormalizada(record.mapa) === chaveNormalizada(mapa) &&
       (String(modo).toUpperCase() === "ALL" || modoCanonico(record.modo) === modoCanonico(modo))
     );
+    const loadouts = new Map();
+    (matcherinoBrawlerStats || []).filter((record) =>
+      String(record.regiao || "ALL").toUpperCase() === region &&
+      chaveNormalizada(record.mapa) === chaveNormalizada(mapa) &&
+      (String(modo).toUpperCase() === "ALL" || modoCanonico(record.modo) === modoCanonico(modo))
+    ).forEach((record) => {
+      const key = chaveNormalizada(record.brawler);
+      if (!key) return;
+      const bucket = loadouts.get(key) || { gadget: {}, starPower: {} };
+      (record.gadgets || []).forEach((choice) => {
+        const name = String(choice && choice.name || "").trim();
+        if (name) bucket.gadget[name] = (bucket.gadget[name] || 0) + (Number(choice.uses) || 0);
+      });
+      (record.star_powers || []).forEach((choice) => {
+        const name = String(choice && choice.name || "").trim();
+        if (name) bucket.starPower[name] = (bucket.starPower[name] || 0) + (Number(choice.uses) || 0);
+      });
+      loadouts.set(key, bucket);
+    });
+    const bestChoice = (source) => Object.keys(source || {}).sort((a, b) => source[b] - source[a] || a.localeCompare(b))[0] || "—";
     const matcherinoTotals = matcherinoRecords.reduce((total, record) => ({
       picks: total.picks + (Number(record.total_picks) || 0),
       games: total.games + (Number(record.games) || 0),
@@ -842,18 +882,20 @@
       const old = historical.get(key) || { brawler: "", scrim: 0, tournament: 0 };
       const current = matcherino.get(key) || { brawler: "", picks: 0, bans: 0, pickGames: 0, banGames: 0 };
       const name = old.brawler || current.brawler;
+      const kit = loadouts.get(key) || { gadget: {}, starPower: {} };
       return {
         name, scrim: old.scrim, tournament: old.tournament,
         picks: current.picks, bans: current.bans,
         pickRate: matcherinoTotals.picks ? current.picks / matcherinoTotals.picks * 100 : 0,
         banRate: matcherinoTotals.games ? current.banGames / matcherinoTotals.games * 100 : 0,
+        gadget: bestChoice(kit.gadget), starPower: bestChoice(kit.starPower),
       };
-    }).sort((a, b) => (b.scrim + b.tournament + b.picks + b.bans) - (a.scrim + a.tournament + a.picks + a.bans) || a.name.localeCompare(b.name));
+    }).sort((a, b) => (b.scrim + b.tournament + b.picks + b.bans) - (a.scrim + a.tournament + a.picks + a.bans) || a.name.localeCompare(b.name)).slice(0, 15);
 
     return '<section class="mapas-section mapas-unified-picks-bans"><div class="mapas-section-title"><span>PICKS E BANS POR BRAWLER</span><small>Scrims · Torneios · Matcherino · ' + escapeHtml(region) + '</small></div>' +
       (rows.length
-        ? '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>BRAWLER</th><th>SCRIM PICKS</th><th>TOURNAMENT PICKS</th><th>MATCHERINO PICKS</th><th>MATCHERINO BANS</th><th>PICK RATE</th><th>BAN RATE</th></tr></thead><tbody>' +
-          rows.map((item) => '<tr><td class="mapas-pick-order-brawler"><img src="' + escapeHtml(brawlerIconUrlSafe(item.name)) + '" alt="" title="' + escapeHtml(item.name) + '" loading="lazy"><strong>' + escapeHtml(item.name) + '</strong></td><td>' + item.scrim + '</td><td>' + item.tournament + '</td><td>' + item.picks + '</td><td>' + item.bans + '</td><td>' + item.pickRate.toFixed(1) + '%</td><td>' + item.banRate.toFixed(1) + '%</td></tr>').join("") +
+        ? '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>BRAWLER</th><th>SCRIM PICKS</th><th>TOURNAMENT PICKS</th><th>MATCHERINO PICKS</th><th>MATCHERINO BANS</th><th>PICK RATE</th><th>BAN RATE</th><th>GADGET MAIS USADO</th><th>STAR POWER MAIS USADA</th></tr></thead><tbody>' +
+          rows.map((item) => '<tr><td class="mapas-pick-order-brawler"><img src="' + escapeHtml(brawlerIconUrlSafe(item.name)) + '" alt="" title="' + escapeHtml(item.name) + '" loading="lazy"><strong>' + escapeHtml(item.name) + '</strong></td><td>' + item.scrim + '</td><td>' + item.tournament + '</td><td>' + item.picks + '</td><td>' + item.bans + '</td><td>' + item.pickRate.toFixed(1) + '%</td><td>' + item.banRate.toFixed(1) + '%</td><td>' + escapeHtml(item.gadget) + '</td><td>' + escapeHtml(item.starPower) + '</td></tr>').join("") +
           '</tbody></table></div>'
         : '<div class="mapas-empty">Ainda não há picks ou bans publicados para este mapa.</div>') + '</section>';
   }
@@ -901,7 +943,7 @@
     tableHost.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
     const mapHeader = painel.querySelector(".mapas-header");
     if (mapHeader) mapHeader.insertAdjacentElement("afterend", tableHost);
-    carregarMatcherinoMapStats().then(() => {
+    Promise.all([carregarMatcherinoMapStats(), carregarMatcherinoBrawlerStats()]).then(() => {
       const host = painel.querySelector("[data-map-pick-ban-table]");
       if (!host || chaveNormalizada(host.getAttribute("data-map-pick-ban-table")) !== selectedTableKey) return;
       host.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
