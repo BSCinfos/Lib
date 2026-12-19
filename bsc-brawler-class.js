@@ -195,8 +195,7 @@
     if (!name || !src) return '';
     var label = (norm(kind) === 'gadget' ? 'Gadget ' : 'Poder estrela ') + name;
     return '<img class="bscbc-ability-icon-inline ' + esc(extraClass || '') + '" src="' + esc(src) +
-      '" alt="' + esc(label) + '" title="' + esc(label) + '" loading="lazy" decoding="async" ' +
-      'onerror="this.onerror=null;this.style.visibility=\\'hidden\\'">';
+      '" alt="' + esc(label) + '" title="' + esc(label) + '" loading="lazy" decoding="async">';
   }
   function renderAbility(title, list) {
     var items = (Array.isArray(list) ? list : []).filter(function (x) { return x && x.name; });
