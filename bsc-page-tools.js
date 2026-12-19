@@ -214,8 +214,13 @@ function brawlerCharts(force){
  if(filters.player)rowOptions.player=filters.player;
  if(filters.inicio)rowOptions.from=filters.inicio;
  if(filters.fim)rowOptions.to=filters.fim;
+ if(filters.data){rowOptions.from=filters.data;rowOptions.to=filters.data;}
+ var requestedMode=filters.modo||filters.mode||'';
+ if(requestedMode&&['all','todos','all modes',''].indexOf(String(requestedMode).toLowerCase())<0)rowOptions.mode=requestedMode;
+ var requestedMap=filters.mapa||filters.map||'';
+ if(requestedMap)rowOptions.map=requestedMap;
+ if(filters.tipo&&['todos','all'].indexOf(String(filters.tipo).toLowerCase())<0)rowOptions.type=filters.tipo;
  var rows=a.rows(rowOptions)||[];
- if(filters.data){rowOptions.from=filters.data;rowOptions.to=filters.data;rows=a.rows(rowOptions)||[];}
  if(filters.game)rows=rows.filter(function(row){return String(row.id_partida||'')===String(filters.game);});
  var keyNorm=function(value){return String(value==null?'':value).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')};
  var canonicalModeKey=function(value){var key=keyNorm(value);return key==='brawlballv2'?'brawlball':key;};
@@ -240,6 +245,12 @@ function brawlerCharts(force){
  });
  var mapData=Object.keys(games).map(function(key){return games[key]});
  var selectedMode='all',selectedMap=null,request=0;
+ var requestedModeKey=canonicalModeKey(requestedMode);
+ if(requestedModeKey&&primary.some(function(item){return item.key===requestedModeKey;}))selectedMode=requestedModeKey;
+ if(requestedMap){
+  var activeMap=mapData.find(function(item){return keyNorm(item.map)===keyNorm(requestedMap)&&(!requestedModeKey||item.modeKey===requestedModeKey);});
+  if(activeMap){selectedMap={map:activeMap.map,mode:activeMap.mode,modeKey:activeMap.modeKey};selectedMode=activeMap.modeKey;}
+ }
  var modeIcon=function(mode){var src='';try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.modoUrl==='function')src=w.BSC_ASSETS.modoUrl(mode)}catch(e){}return '<img class="bsc-counter-mode-icon" src="'+esc(src||('element/modes/'+keyNorm(mode)+'.png'))+'" title="'+esc(mode)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'};
  var mapIcon=function(map){return '<img class="bsc-counter-map-icon" src="element/maps/'+esc(keyNorm(map))+'.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'};
  function currentMaps(){
@@ -370,7 +381,7 @@ function brawlerCharts(force){
  draw();
  // Complementa os mapas históricos com o índice Matcherino por modo/mapa.
  // Isso evita que o seletor ALL fique preso ao modo que tenha mais linhas no CSV local.
- if(typeof a.getMatcherinoMapBrawlerStats==='function'){
+ if(typeof a.getMatcherinoMapBrawlerStats==='function'&&!rowOptions.from&&!rowOptions.to&&!rowOptions.team&&!rowOptions.player&&!rowOptions.game){
   var mapRegion=String(rowOptions.region||w.REGIAO_ATUAL||'ALL').toUpperCase();
   a.getMatcherinoMapBrawlerStats({region:mapRegion}).then(function(records){
    if(!host.isConnected)return;
