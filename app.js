@@ -2192,6 +2192,20 @@ function renderizarDetalhesTime(time) {
     const painel = document.getElementById('painel-info-time');
     if(painel){
         painel.dataset.bscTeamId=String(time&&time.id_time||'');
+        const teamAnalyticsApi=window.BSC_ANALYSIS_API;
+        const currentTeamId=String(time&&time.id_time||'');
+        if(teamAnalyticsApi&&typeof teamAnalyticsApi.getMatcherinoTeamBans==='function'&&
+           (!Array.isArray(window.BSC_MATCHERINO_TEAM_BANS)||!window.BSC_MATCHERINO_TEAM_BANS.length)&&
+           !window.__BSC_TEAM_BANS_RETRY){
+            window.__BSC_TEAM_BANS_RETRY=teamAnalyticsApi.getMatcherinoTeamBans({
+                region:String(time&&time._regiao||_REGIAO||'ALL').toUpperCase()
+            }).then(function(){
+                if(painel.isConnected&&painel.dataset.bscTeamId===currentTeamId)renderizarDetalhesTime(time);
+            }).catch(function(error){
+                window.__BSC_TEAM_BANS_RETRY=null;
+                console.warn('[BSC TEAM] Não foi possível recarregar os bans Matcherino:',error);
+            });
+        }
         const classApi=window.BSC_BRAWLER_CLASS;
         if(classApi&&typeof classApi.load==='function'&&typeof classApi.brawlers==='function'&&!classApi.brawlers().length&&!painel.dataset.bscTeamClassLoadRequested){
             painel.dataset.bscTeamClassLoadRequested='1';
