@@ -41,7 +41,7 @@
           var info = brawlerInfo(b.brawler), gd = info && item(info.gadgets, b.gadget), sp = info && item(info.starPowers, b.star_power);
           var img = info ? info.imageUrl : 'brawlers/default.png';
           var abilityImage = function (choice, kind) {
-            if (choice && /^https?:\\/\\//i.test(String(choice.imageUrl || ''))) return choice.imageUrl;
+            if (choice && (String(choice.imageUrl || '').indexOf('https://') === 0 || String(choice.imageUrl || '').indexOf('http://') === 0)) return choice.imageUrl;
             try {
               var api = window.BSC_BRAWLER_CLASS;
               if (api && typeof api.abilityImage === 'function') return api.abilityImage(b.brawler, choice && choice.name, kind);
