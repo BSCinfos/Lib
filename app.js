@@ -1144,7 +1144,7 @@ function estruturarMD3(dadosPeriodo) {
         // (2/3 jogadores do roster). O adversário pode ser lineup mista,
         // assim como no CoreStats; nesse caso ele recebe uma assinatura própria.
         const tipoPartida = String(partida.tipo || '').trim().toLowerCase();
-        const ehTorneio = tipoPartida === 'tournament';
+        const ehTorneio = tipoPartida === 'tournament' || partida.isMatcherino === true;
         if (!ehTorneio) {
             const timeAReconhecido = timeRosterCompleto(partida.tagsA, partida.tAId);
             const timeBReconhecido = timeRosterCompleto(partida.tagsB, partida.tBId);
@@ -2136,6 +2136,13 @@ function renderizarDetalhesBrawler(brawler) {
 
 // Atualiza os retratos dos exemplos depois de carregar o índice de fotos.
 window.addEventListener('bscinfos:player-photos-ready', function () {
+    if (!brawlerSelecionado) return;
+    if (cacheDetalhesBrawlerHtml && typeof cacheDetalhesBrawlerHtml.clear === 'function') {
+        cacheDetalhesBrawlerHtml.clear();
+    }
+    renderizarDetalhesBrawler(brawlerSelecionado);
+});
+window.addEventListener('bsc:class-ready', function () {
     if (!brawlerSelecionado) return;
     if (cacheDetalhesBrawlerHtml && typeof cacheDetalhesBrawlerHtml.clear === 'function') {
         cacheDetalhesBrawlerHtml.clear();
