@@ -122,7 +122,12 @@
   }
 
   Promise.all([
-    fetch('brawlapi_brawlers.json').then(function (r) { return r.json(); }).catch(function () { return []; }),
+    fetch('https://api.brawlapi.com/v1/brawlers', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('BrawlAPI HTTP ' + r.status);
+      return r.json();
+    }).catch(function () {
+      return fetch('brawlapi_brawlers.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return []; });
+    }),
     fetch('builds_matcherino.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { builds: [] }; })
   ]).then(function (res) {
     catalogo = (Array.isArray(res[0]) ? res[0] : res[0].list || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
