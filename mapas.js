@@ -890,7 +890,9 @@
         banRate: matcherinoTotals.games ? current.banGames / matcherinoTotals.games * 100 : 0,
         gadget: bestChoice(kit.gadget), starPower: bestChoice(kit.starPower),
       };
-    }).sort((a, b) => (b.scrim + b.tournament + b.picks + b.bans) - (a.scrim + a.tournament + a.picks + a.bans) || a.name.localeCompare(b.name)).slice(0, 15);
+    }).filter((item) => (item.scrim + item.tournament + item.picks) > 0)
+      .sort((a, b) => (b.scrim + b.tournament + b.picks) - (a.scrim + a.tournament + a.picks) ||
+        b.picks - a.picks || a.name.localeCompare(b.name)).slice(0, 15);
 
     return '<section class="mapas-section mapas-unified-picks-bans"><div class="mapas-section-title"><span>PICKS E BANS POR BRAWLER</span><small>Scrims · Torneios · Matcherino · ' + escapeHtml(region) + '</small></div>' +
       (rows.length
