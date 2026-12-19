@@ -2629,7 +2629,8 @@ function renderizarDetalhesTime(time) {
         if (teamBanFilters.fim && day > String(teamBanFilters.fim)) return false;
         return true;
     };
-    if (teamBanType === 'todos' || teamBanType === 'matcherino') {
+    const teamBanTypeKey = String(teamBanType || 'todos').toLowerCase();
+    if (['todos', 'all', 'matcherino', ''].includes(teamBanTypeKey)) {
         (Array.isArray(window.BSC_MATCHERINO_TEAM_BANS) ? window.BSC_MATCHERINO_TEAM_BANS : []).forEach(record => {
             const idMatches = selectedTeamId && String(record.id_time || '').toUpperCase() === selectedTeamId;
             const nameMatches = selectedTeamNameKey && teamNameKey(record.nome_time) === selectedTeamNameKey;
@@ -2650,7 +2651,67 @@ function renderizarDetalhesTime(time) {
         teamBanRows.map(item => '<div class="team-pick-stat-row"><span class="team-pick-stat-name"><img src="brawlers/' + formatImg(item.name) + '.png" onerror="fallbackImagem(this,\'brawlers/default.png\')"><strong>' + item.name + '</strong></span><b>' + item.bans + '</b><small>' + item.maps.size + ' mapas</small></div>').join('')
         : '<p class="team-empty">Nenhum ban registrado para este time nos filtros atuais.</p>'}
     </section>`;
-    html += teamBansHtml;
+
+    // Sinergias e trios são reconstruídos pelos games do time no recorte ativo.
+    const teamGamesForComps = new Map();
+    partidasDoTime.forEach(row => {
+        const gameId = String(row.id_partida || '').trim();
+        const pick = String(row.pick || '').trim();
+        if (!gameId || !pick || /^BUZZ ?LIGHTYEAR$/i.test(pick)) return;
+        let game = teamGamesForComps.get(gameId);
+        if (!game) {
+            game = { picks: new Map(), mode: String(row.modo || 'Unknown'), map: String(row.mapa || 'Unknown'), wins: [] };
+            teamGamesForComps.set(gameId, game);
+        }
+        const key = String(pick).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (key && !game.picks.has(key)) game.picks.set(key, pick);
+        if (String(row.win) === '1') game.wins.push(true);
+        else if (String(row.win) === '0') game.wins.push(false);
+        if (!game.mode || game.mode === 'Unknown') game.mode = String(row.modo || 'Unknown');
+        if (!game.map || game.map === 'Unknown') game.map = String(row.mapa || 'Unknown');
+    });
+    const teamSynergyStats = new Map(), teamCompositionStats = new Map();
+    teamGamesForComps.forEach(game => {
+        const picks = Array.from(game.picks.values());
+        if (picks.length !== 3) return;
+        const won = game.wins.length ? game.wins.filter(Boolean).length >= Math.ceil(game.wins.length / 2) : false;
+        for (let i = 0; i < picks.length; i++) {
+            for (let j = i + 1; j < picks.length; j++) {
+                const pair = [picks[i], picks[j]].sort((a,b) => a.localeCompare(b));
+                const key = pair.map(value => value.toLowerCase()).join('||');
+                const item = teamSynergyStats.get(key) || { picks: pair, games: 0, wins: 0 };
+                item.games++; if (won) item.wins++;
+                teamSynergyStats.set(key, item);
+            }
+        }
+        const trio = picks.slice().sort((a,b) => a.localeCompare(b));
+        const compKey = trio.map(value => value.toLowerCase()).join('||');
+        const comp = teamCompositionStats.get(compKey) || { picks: trio, games: 0, wins: 0, contexts: new Map() };
+        comp.games++; if (won) comp.wins++;
+        const contextKey = String(game.mode || 'Unknown') + '||' + String(game.map || 'Unknown');
+        const context = comp.contexts.get(contextKey) || { mode: game.mode || 'Unknown', map: game.map || 'Unknown', games: 0 };
+        context.games++; comp.contexts.set(contextKey, context);
+        teamCompositionStats.set(compKey, comp);
+    });
+    const teamSynergyTop = Array.from(teamSynergyStats.values()).sort((a,b) => b.games-a.games || (b.wins/Math.max(1,b.games))-(a.wins/Math.max(1,a.games))).slice(0,3);
+    const teamCompositionTop = Array.from(teamCompositionStats.values()).filter(item => item.games > 0)
+        .sort((a,b) => (b.wins/Math.max(1,b.games))-(a.wins/Math.max(1,a.games)) || b.games-a.games).slice(0,3);
+    const brawlerPinSmall = name => '<img src="' + (window.BSC_ASSETS && window.BSC_ASSETS.pin ? window.BSC_ASSETS.pin(name) : 'brawlers/' + formatImg(name) + '.png') +
+        '" alt="" title="' + String(name).replace(/[&<>"]/g, '') + '" loading="lazy" onerror="fallbackImagem(this,\'brawlers/default.png\')">';
+    const teamSynergiesHtml = '<section class="team-map-box" style="margin-top:14px"><h3>TOP 3 SINERGIAS MAIS UTILIZADAS</h3>' +
+        (teamSynergyTop.length ? teamSynergyTop.map(item =>
+            '<div class="team-comp-analysis-row"><span class="team-comp-icons">' + item.picks.map(brawlerPinSmall).join('') + '</span><strong>' +
+            item.picks.join(' + ') + '</strong><b>' + item.games + ' games</b><small>' + (item.games ? (100*item.wins/item.games).toFixed(1) : '0.0') + '% WR</small></div>'
+        ).join('') : '<p class="team-empty">Sem trios completos suficientes para calcular sinergias.</p>') + '</section>';
+    const teamCompsHtml = '<section class="team-map-box" style="margin-top:14px"><h3>TOP 3 MELHORES COMPOSIÇÕES</h3>' +
+        (teamCompositionTop.length ? teamCompositionTop.map(item => {
+            const context = Array.from(item.contexts.values()).sort((a,b) => b.games-a.games)[0] || {};
+            return '<div class="team-comp-analysis-row"><span class="team-comp-icons">' + item.picks.map(brawlerPinSmall).join('') + '</span><strong>' +
+                item.picks.join(' + ') + '</strong><b>' + (100*item.wins/Math.max(1,item.games)).toFixed(1) + '% WR</b><small>' +
+                item.wins + '/' + item.games + ' wins · ' + (context.mode || 'Modo não identificado') + ' · ' + (context.map || 'Mapa não identificado') +
+                (context.games ? ' · ' + context.games + ' games' : '') + '</small></div>';
+        }).join('') : '<p class="team-empty">Sem composições completas no recorte atual.</p>') + '</section>';
+    html += teamBansHtml + teamSynergiesHtml + teamCompsHtml;
     if(painel) {
         painel.innerHTML = html + `</div>`;
         painel.querySelectorAll('.team-mode-detail').forEach(detail => {
