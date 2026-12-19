@@ -1314,3 +1314,68 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
   font-size:8px;
   line-height:1.45;
 }
+
+
+/* Ícones externos de Gadgets e Star Powers (BrawlAPI / Brawlify CDN) */
+.bscbc-ability-icon-inline{
+  display:inline-block;
+  width:22px;
+  height:22px;
+  flex:0 0 22px;
+  object-fit:contain;
+  vertical-align:middle;
+  margin-right:5px;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));
+}
+.bsc-brawler-loadout-row{
+  grid-template-columns:18px 30px minmax(0,1fr) auto!important;
+  align-items:center!important;
+}
+.bsc-brawler-loadout-row>.bsc-brawler-loadout-icon,
+.bsc-brawler-loadout-row>.bsc-brawler-loadout-icon-fallback{
+  display:block;
+  width:28px;
+  height:28px;
+  object-fit:contain;
+  border-radius:6px;
+  background:rgba(35,57,82,.48);
+}
+.bsc-brawler-loadout-row>.bsc-brawler-loadout-icon-fallback{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#82bfff;
+  font-size:15px;
+}
+.bsc-brawler-loadout-row>div{
+  grid-column:3;
+  min-width:0;
+}
+.bsc-brawler-loadout-row>small{
+  grid-column:3/-1;
+}
+.bsc-meta-kit-line{
+  display:flex!important;
+  align-items:center;
+  gap:4px;
+}
+.bsc-meta-kit-icon,
+.mapas-build-icon{
+  display:inline-block;
+  width:18px;
+  height:18px;
+  flex:0 0 18px;
+  object-fit:contain;
+  vertical-align:middle;
+}
+.mapas-build-icon{margin-right:4px}
+@media(max-width:760px){
+  .bsc-brawler-loadout-row{
+    grid-template-columns:16px 26px minmax(0,1fr) auto!important;
+  }
+  .bsc-brawler-loadout-row>.bsc-brawler-loadout-icon,
+  .bsc-brawler-loadout-row>.bsc-brawler-loadout-icon-fallback{
+    width:24px;
+    height:24px;
+  }
+}
