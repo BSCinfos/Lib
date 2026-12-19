@@ -40,9 +40,23 @@
         g.map(function (b) {
           var info = brawlerInfo(b.brawler), gd = info && item(info.gadgets, b.gadget), sp = info && item(info.starPowers, b.star_power);
           var img = info ? info.imageUrl : 'brawlers/default.png';
+          var abilityImage = function (choice, kind) {
+            if (choice && /^https?:\\/\\//i.test(String(choice.imageUrl || ''))) return choice.imageUrl;
+            try {
+              var api = window.BSC_BRAWLER_CLASS;
+              if (api && typeof api.abilityImage === 'function') return api.abilityImage(b.brawler, choice && choice.name, kind);
+            } catch (_) {}
+            return '';
+          };
           var it = [];
-          if (b.gadget) it.push('<span>' + (gd ? '<img src="' + esc(gd.imageUrl) + '" alt="">' : '') + esc(b.gadget) + '</span>');
-          if (b.star_power) it.push('<span>' + (sp ? '<img src="' + esc(sp.imageUrl) + '" alt="">' : '') + esc(b.star_power) + '</span>');
+          if (b.gadget) {
+            var gadgetIcon = abilityImage(gd, 'gadget');
+            it.push('<span>' + (gadgetIcon ? '<img src="' + esc(gadgetIcon) + '" alt="' + esc(b.gadget) + '" title="' + esc(b.gadget) + '" loading="lazy">' : '') + esc(b.gadget) + '</span>');
+          }
+          if (b.star_power) {
+            var starIcon = abilityImage(sp, 'starPower');
+            it.push('<span>' + (starIcon ? '<img src="' + esc(starIcon) + '" alt="' + esc(b.star_power) + '" title="' + esc(b.star_power) + '" loading="lazy">' : '') + esc(b.star_power) + '</span>');
+          }
           if (b.hipercarga) it.push('<span>⚡ ' + esc(b.hipercarga) + '</span>');
           if (b.gear1) it.push('<span>⚙ ' + esc(b.gear1) + '</span>');
           if (b.gear2) it.push('<span>⚙ ' + esc(b.gear2) + '</span>');
