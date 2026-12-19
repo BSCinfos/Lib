@@ -124,7 +124,7 @@ function buildMeta(matcherinoData){
  function table(title,arr,kind,metric,extra){
   var brawlerTable=kind==='brawler',extraLabel=extra==='Amostra'?'Picks':extra;
   return '<section class="bsc-meta-mini"><h4>'+title+'</h4><table><thead><tr><th>Nome</th><th>'+metric+'</th><th>'+extraLabel+'</th>'+(brawlerTable?'<th>BEST MODE</th><th>GADGET / STAR POWER</th>':'')+'</tr></thead><tbody>'+(arr.length?arr.map(function(x){
-   var icon=kind==='brawler'?iconBrawler(x.name):kind==='team'?teamIcon(x.id):kind==='player'?playerIcon(x.tag,x.name):kind==='map'?'<span class="bsc-meta-map-icons"><img class="bsc-meta-icon bsc-meta-map" src="element/maps/'+esc(String(x.name||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,''))+'.png" alt="" loading="lazy" onerror="this.style.visibility=\\'hidden\\'">'+(x.mode?modeIcon(x.mode):'')+'</span>':'';
+   var icon=kind==='brawler'?iconBrawler(x.name):kind==='team'?teamIcon(x.id):kind==='player'?playerIcon(x.tag,x.name):kind==='map'?'<span class="bsc-meta-map-icons"><img class="bsc-meta-icon bsc-meta-map" src="element/maps/'+esc(String(x.name||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,''))+'.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'+(x.mode?modeIcon(x.mode):'')+'</span>':'';
    var value=metric==='WR'?Number(x.wr||x.winRate||0).toFixed(1)+'%':metric==='Picks'?x.picks+' picks':x.g+' games';
    var detail=extra==='Amostra'||extra==='Picks'?x.picks+' picks':extra==='WR'?Number(x.wr||x.winRate||0).toFixed(1)+'%':extra==='Games'?x.g+' games':'';
    var mode=bestMode(x.name),kit=kitIndex[String(x.name||'').toLowerCase()]||{},gadget=(kit.gadgets||[])[0],star=(kit.starPowers||[])[0];
