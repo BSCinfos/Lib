@@ -1303,3 +1303,14 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
   .team-comp-analysis-row{grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
   .team-comp-icons img{width:26px;height:26px}
 }
+
+
+.bsc-brawler-mode-source{
+  display:block;
+  margin-top:7px;
+  padding-top:7px;
+  color:#7faee0;
+  border-top:1px solid rgba(120,160,205,.12);
+  font-size:8px;
+  line-height:1.45;
+}
