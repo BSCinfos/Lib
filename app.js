@@ -2646,7 +2646,7 @@ function renderizarDetalhesTime(time) {
         if (teamBanFilters.fim && day > String(teamBanFilters.fim)) return false;
         return true;
     };
-    const teamBanTypeKey = String(teamBanType || 'todos').toLowerCase();
+
     if (['todos', 'all', 'matcherino', 'torneio', 'tournament', ''].includes(teamBanTypeKey)) {
         (Array.isArray(window.BSC_MATCHERINO_TEAM_BANS) ? window.BSC_MATCHERINO_TEAM_BANS : []).forEach(record => {
             const idMatches = selectedTeamId && String(record.id_time || '').toUpperCase() === selectedTeamId;
