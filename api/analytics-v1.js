@@ -145,7 +145,11 @@
   }
   function matcherinoLoadouts(options){
     options=options||{};
-    return loadMatcherinoBrawlerSummary().catch(function(){return [];}).then(function(records){
+    return Promise.all([
+      loadMatcherinoBrawlerSummary().catch(function(){return [];}),
+      loadMatcherinoBuilds().catch(function(){return [];})
+    ]).then(function(sources){
+      var records=sources[0]||[],builds=sources[1]||[];
       var selected=String(options.region||region()).toUpperCase();
       var filtered=(records||[]).filter(function(record){
         var actual=String(record.regiao||'ALL').toUpperCase();
@@ -174,6 +178,33 @@
         var key=norm(record.brawler),entry=stats[key]||(stats[key]={brawler:record.brawler,gadgets:Object.create(null),starPowers:Object.create(null)});
         addChoices(entry.gadgets,record.gadgets,record.mapa,record.modo);
         addChoices(entry.starPowers,record.star_powers,record.mapa,record.modo);
+      });
+      // Builds publicadas manualmente no builds_matcherino.json são uma
+      // segunda fonte. Quando não trazem mapa/modo, não inventamos esse contexto.
+      builds.forEach(function(build){
+        if(!build||!text(build.brawler))return;
+        if(options.brawler&&norm(build.brawler)!==norm(options.brawler))return;
+        var buildRegion=String(build.regiao||build.region||'').toUpperCase();
+        if(selected!=='ALL'&&buildRegion&&buildRegion!==selected)return;
+        if(options.from||options.to){
+          var created=text(build.data_adicao||build.date||'').slice(0,10);
+          if(!created)return;
+          if(options.from&&created<String(options.from))return;
+          if(options.to&&created>String(options.to))return;
+        }
+        var buildMap=text(build.mapa||build.map||''),buildMode=text(build.modo||build.mode||'');
+        if(options.map&&(!buildMap||norm(buildMap)!==norm(options.map)))return;
+        if(options.mode&&(!buildMode||modeKey(buildMode)!==modeKey(options.mode)))return;
+        var key=norm(build.brawler),entry=stats[key]||(stats[key]={brawler:build.brawler,gadgets:Object.create(null),starPowers:Object.create(null)});
+        function addBuildChoice(target,label){
+          var value=text(label);if(!value)return;
+          var choice=target[norm(value)]||(target[norm(value)]={name:value,uses:0,wins:0,resultSamples:0,maps:Object.create(null),modes:Object.create(null)});
+          choice.uses++;
+          if(buildMap)choice.maps[buildMap]=(choice.maps[buildMap]||0)+1;
+          if(buildMode)choice.modes[buildMode]=(choice.modes[buildMode]||0)+1;
+        }
+        addBuildChoice(entry.gadgets,build.gadget);
+        addBuildChoice(entry.starPowers,build.star_power||build.starPower);
       });
       function ranked(source){
         return Object.keys(source).map(function(key){
