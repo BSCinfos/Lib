@@ -183,7 +183,7 @@
     var item = findAbility(brawlerName, abilityName, kind);
     if (!item) return '';
     var image = String(item.imageUrl || '').trim();
-    if (/^https?:\\/\\//i.test(image)) return image;
+    if (image.indexOf('https://') === 0 || image.indexOf('http://') === 0) return image;
     var id = Number(item.id);
     if (!id) return '';
     var folder = norm(kind) === 'gadget' ? 'gadgets' : 'star-powers';
