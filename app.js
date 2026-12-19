@@ -1432,6 +1432,30 @@ function anoMesDosFiltros() {
 
 function renderizarMeta() {
     const container = document.getElementById('conteudo-meta');
+    // O feed de bans compacto pode terminar de carregar depois do CSV.
+    // Revalida de forma independente para que B/BR% não dependam da visita
+    // prévia ao BATTLELOG nem de um timeout do carregamento secundário.
+    if ((!Array.isArray(window.BSC_MATCHERINO_MAP_BANS) || !window.BSC_MATCHERINO_MAP_BANS.length) &&
+        !window.__BSC_META_MAP_BANS_LOADED && !window.__BSC_META_MAP_BANS_PROMISE) {
+        window.__BSC_META_MAP_BANS_PROMISE = fetch('api/matcherino_map_bans.json?v=20261219-meta-bans-fix', { cache: 'no-cache' })
+            .then(response => {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            })
+            .then(payload => {
+                const records = payload && Array.isArray(payload.records) ? payload.records : [];
+                window.BSC_MATCHERINO_MAP_BANS = records;
+                window.__BSC_META_MAP_BANS_LOADED = true;
+                if (records.length && container && container.isConnected) renderizarMeta();
+                return records;
+            })
+            .catch(error => {
+                window.__BSC_META_MAP_BANS_PROMISE = null;
+                console.warn('[META] Não foi possível carregar o índice compacto de bans Matcherino:', error);
+                return [];
+            })
+            .finally(() => { window.__BSC_META_MAP_BANS_PROMISE = null; });
+    }
     const modoPrincipalMeta = function (value) {
         const key = normalizarChave(value);
         if (key === 'brawlball' || key === 'brawlballv2') return 'Brawl Ball';
@@ -1521,7 +1545,11 @@ function renderizarMeta() {
     // Índice Matcherino compacto e diário, separado por mapa. Ele fornece
     // bans e denominador real de games sem baixar/processar o feed bruto enorme.
     const filtrosMeta = window.FILTROS_AVANCADOS || {};
-    const filtroMetaTipo = document.getElementById('select-tipo') ? document.getElementById('select-tipo').value : 'todos';
+    const tipoSelectMeta = document.getElementById('select-tipo');
+    const estadoFiltrosTipo = window.BSC_FILTROS && typeof window.BSC_FILTROS.estado === 'function'
+        ? window.BSC_FILTROS.estado().tipo
+        : '';
+    const filtroMetaTipo = String((tipoSelectMeta && tipoSelectMeta.value) || estadoFiltrosTipo || 'todos').toLowerCase();
     const matcherinoDatePasses = function (value) {
         const day = String(value || '');
         if (!day) return !(ano !== 'todos' || mes !== 'todos' || filtrosMeta.data || filtrosMeta.inicio || filtrosMeta.fim);
