@@ -2008,22 +2008,25 @@ function renderizarDetalhesBrawler(brawler) {
         const modeRows = (data.modeStats || []).map(item => {
             const localGames = Number(item.games || 0), matcherinoGames = Number(item.matcherinoGames || 0);
             const totalGames = localGames + matcherinoGames;
-            const wrLabel = matcherinoGames && item.matcherinoWinRate != null
-                ? Number(item.matcherinoWinRate).toFixed(1) + '% Matcherino WR'
-                : Number(item.winRate || 0).toFixed(1) + '% WR';
+            const matcherinoWr = item.matcherinoWinRate == null ? '' :
+                ' · ' + Number(item.matcherinoWinRate).toFixed(1) + '% Matcherino WR';
             const stats = [
-                Number(item.picks || 0) + ' picks no histórico',
-                matcherinoGames ? matcherinoGames + ' Matcherino games' : '',
                 item.avgKills != null ? 'K ' + Number(item.avgKills).toFixed(1) : '',
+                item.avgDeaths != null ? 'D ' + Number(item.avgDeaths).toFixed(1) : '',
+                item.avgKd != null ? 'K/D ' + Number(item.avgKd).toFixed(2) : '',
+                item.avgDamage != null ? 'Dano ' + Number(item.avgDamage).toFixed(0) : '',
                 item.avgDps != null ? 'DPS ' + Number(item.avgDps).toFixed(0) : '',
                 item.avgHealing != null ? 'Cura ' + Number(item.avgHealing).toFixed(0) : ''
             ].filter(Boolean).join(' · ');
+            const primaryWr = Number(item.winRate || 0).toFixed(1) + '% histórico WR';
             return '<article class="bsc-brawler-mode-card">' +
-                '<div class="bsc-brawler-mode-card-head"><strong>' + esc(item.mode) + '</strong><b>' + esc(wrLabel) + '</b></div>' +
-                '<div class="bsc-brawler-mode-bar"><i style="width:' + Math.max(0, Math.min(100, Number(item.winRate || item.matcherinoWinRate || 0))).toFixed(1) + '%"></i></div>' +
+                '<div class="bsc-brawler-mode-card-head"><strong>' + esc(item.mode) + '</strong><b>' + esc(primaryWr) + '</b></div>' +
+                '<div class="bsc-brawler-mode-bar"><i style="width:' + Math.max(0, Math.min(100, Number(item.winRate || 0))).toFixed(1) + '%"></i></div>' +
                 '<div class="bsc-brawler-mode-card-meta"><span>' + totalGames.toLocaleString('pt-BR') + ' games analisados</span>' +
                 (item.mainMap ? '<small>Mapa mais usado: ' + esc(item.mainMap) + '</small>' : '') + '</div>' +
-                '<p>' + esc(stats || 'Sem relatório individual para este modo.') + '</p></article>';
+                '<p>' + esc(stats || 'Sem relatório individual para este modo.') + '</p>' +
+                (matcherinoGames ? '<small class="bsc-brawler-mode-source">' + matcherinoGames.toLocaleString('pt-BR') +
+                  ' games Matcherino' + matcherinoWr + '</small>' : '') + '</article>';
         }).join('') || '<p class="bsc-analysis-empty">Sem dados de modo neste recorte.</p>';
         const modeHtml = '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>DESEMPENHO POR MODO</h3><p>Volume, aproveitamento, mapa principal e indicadores Matcherino por modo.</p></div></header>' +
             '<div class="bsc-brawler-mode-grid">' + modeRows + '</div></section>';
