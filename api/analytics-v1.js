@@ -426,9 +426,11 @@
       o.bans++;o.games.add(text(row.id_partida));});
     var selectedRegion=String(options.region||region()).toUpperCase(),matcherinoTotalGames=0;
     var compactMapBans=Array.isArray(w.BSC_MATCHERINO_MAP_BANS)?w.BSC_MATCHERINO_MAP_BANS:[];
+    var hasAllBanAggregate=compactMapBans.some(function(record){return String(record.regiao||'').toUpperCase()==='ALL';});
     compactMapBans.forEach(function(record){
       var actual=String(record.regiao||'ALL').toUpperCase();
-      if(selectedRegion==='ALL'?actual==='ALL':actual!==selectedRegion)return;
+      if(selectedRegion!=='ALL'&&actual!==selectedRegion)return;
+      if(selectedRegion==='ALL'&&hasAllBanAggregate&&actual!=='ALL')return;
       if(options.from&&String(record.data_adicao||'')<String(options.from))return;
       if(options.to&&String(record.data_adicao||'')>String(options.to))return;
       if(options.mode&&modeKey(record.modo)!==modeKey(options.mode))return;
