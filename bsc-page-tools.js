@@ -131,7 +131,14 @@ function buildMeta(matcherinoData){
    var value=metric==='WR'?Number(x.wr||x.winRate||0).toFixed(1)+'%':metric==='Picks'?x.picks+' picks':x.g+' games';
    var detail=extra==='Amostra'||extra==='Picks'?x.picks+' picks':extra==='WR'?Number(x.wr||x.winRate||0).toFixed(1)+'%':extra==='Games'?x.g+' games':'';
    var mode=bestMode(x.name),kit=kitIndex[String(x.name||'').toLowerCase()]||{},gadget=(kit.gadgets||[])[0],star=(kit.starPowers||[])[0];
-   var kitHtml='<small class="bsc-meta-kit-line">G: '+esc(gadget?gadget.name:'—')+'</small><small class="bsc-meta-kit-line">SP: '+esc(star?star.name:'—')+'</small>';
+   var abilityIcon=function(choice,kind){
+    try{
+     var classApi=w.BSC_BRAWLER_CLASS;
+     return choice&&classApi&&typeof classApi.abilityIconMarkup==='function'
+      ?classApi.abilityIconMarkup(x.name,choice.name,kind,'bsc-meta-kit-icon'):'';
+    }catch(e){return '';}
+   };
+   var kitHtml='<small class="bsc-meta-kit-line">G: '+abilityIcon(gadget,'gadget')+esc(gadget?gadget.name:'—')+'</small><small class="bsc-meta-kit-line">SP: '+abilityIcon(star,'starPower')+esc(star?star.name:'—')+'</small>';
    return '<tr><td><span class="bsc-meta-name">'+icon+'<span>'+esc(x.name)+'</span></span></td><td>'+esc(value)+'</td><td>'+esc(detail)+'</td>'+(brawlerTable?'<td><span class="bsc-meta-best-mode">'+(mode?modeIcon(mode)+esc(mode):'—')+'</span></td><td>'+kitHtml+'</td>':'')+'</tr>';
   }).join(''):'<tr><td colspan="'+(brawlerTable?5:3)+'">Sem dados suficientes neste período</td></tr>')+'</tbody></table></section>';
  }
@@ -416,6 +423,11 @@ function brawlerCharts(force){
 function init(){
  var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261208-counter-class-toolbar7';d.head.appendChild(css);
  ensureFavorites();addCalendarButton();addFavoriteControls();
+ w.addEventListener('bsc:class-ready',function(){
+  if($('#conteudo-meta')&&$('#conteudo-meta').getClientRects().length)buildMeta();
+  var panel=$('#painel-info-brawler');
+  if(panel&&panel.getClientRects().length)brawlerCharts(true);
+ });
  w.addEventListener('bscinfos:data-ready',function(){ensureFavorites();addCalendarButton();addFavoriteControls();buildMeta()});
  w.addEventListener('bscinfos:filters-applied',function(){buildMeta();brawlerCharts(true)});
  var observer=new MutationObserver(function(){ensureFavorites();addCalendarButton();addFavoriteControls();var p=$('#painel-info-brawler');if(p&&p.querySelector('.bsc-brawler-detail-head,.brawler-profile-header'))brawlerCharts();var m=$('#conteudo-meta');if(m&&$('#modo-content-allmaps',m)&&!$('#bsc-meta-period-panel',m))w.setTimeout(buildMeta,180)});
