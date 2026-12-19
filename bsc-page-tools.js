@@ -77,6 +77,7 @@ function buildMeta(matcherinoData){
  var cut=new Date(Date.now()-period*86400000).toISOString().slice(0,10),today=new Date().toISOString().slice(0,10),opts={filtered:false,from:cut,to:today};
  var filters=w.FILTROS_AVANCADOS||{},pageRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
  var selectedRegion=pageRegion==='ALL'?String(filters.regiao||'ALL').toUpperCase():pageRegion;
+ opts.region=selectedRegion;
  if(!matcherinoData&&typeof a.getMatcherinoBans==='function'&&typeof a.getMatcherinoBrawlerLoadouts==='function'){
   var cacheKey=period+'|'+selectedRegion,cache=w.__BSC_META_MATCHERINO_CACHE||{key:'',data:null,pendingKey:''};
   w.__BSC_META_MATCHERINO_CACHE=cache;
@@ -87,6 +88,7 @@ function buildMeta(matcherinoData){
     a.getMatcherinoBans({region:selectedRegion,from:cut,to:today}),
     a.getMatcherinoBrawlerLoadouts({region:selectedRegion,from:cut,to:today})
    ]).then(function(values){
+    if(cache.pendingKey!==cacheKey)return;
     cache.key=cacheKey;cache.pendingKey='';cache.data={bans:values[0]||[],loadouts:values[1]||[]};
     if(host.isConnected)buildMeta(cache.data);
    }).catch(function(error){
