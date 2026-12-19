@@ -227,6 +227,144 @@ jobs:
               "records": merged_stats,
           })
 
+          # Índice compacto para BRAWLERS/META/MAPS. O navegador não baixa
+          # o arquivo individual bruto de dezenas de MB para mostrar médias.
+          from datetime import datetime, timezone
+
+          def day_value(value):
+              raw = str(value or "").strip()
+              if not raw:
+                  return ""
+              try:
+                  return datetime.fromisoformat(raw.replace("Z", "+00:00")).date().isoformat()
+              except Exception:
+                  return raw[:10] if len(raw) >= 10 else ""
+
+          def number_value(value):
+              try:
+                  number = float(value)
+                  return number if number == number and abs(number) != float("inf") else None
+              except (TypeError, ValueError):
+                  return None
+
+          summary_groups = {}
+          for item in merged_stats:
+              brawler = str(item.get("brawler") or "").strip()
+              mode = str(item.get("modo") or "").strip()
+              map_name = str(item.get("mapa") or "").strip()
+              if not brawler or not mode or not map_name:
+                  continue
+              region = str(item.get("regiao") or "ALL").upper()
+              regions_to_write = [region] if region == "ALL" else [region, "ALL"]
+              day = day_value(item.get("data_adicao"))
+              team_id = str(item.get("id_time") or "").strip()
+              team_name = str(item.get("nome_time") or "").strip()
+              tag = str(item.get("tag") or "").strip().upper()
+              for region_key in regions_to_write:
+                  key = (region_key, mode.lower(), map_name.lower(), day,
+                         brawler.lower(), team_id.upper(), tag)
+                  group = summary_groups.get(key)
+                  if group is None:
+                      group = {
+                          "regiao": region_key, "modo": mode, "mapa": map_name,
+                          "data_adicao": day, "brawler": brawler,
+                          "id_time": team_id, "nome_time": team_name, "tag": tag,
+                          "_games": set(),
+                          "kills_total": 0.0, "kills_samples": 0,
+                          "deaths_total": 0.0, "deaths_samples": 0,
+                          "kd_kills_total": 0.0, "kd_deaths_total": 0.0, "kd_samples": 0,
+                          "damage_total": 0.0, "damage_samples": 0,
+                          "healing_total": 0.0, "healing_samples": 0,
+                          "damage_received_total": 0.0, "damage_received_samples": 0,
+                          "dps_total": 0.0, "dps_samples": 0,
+                          "_gadgets": {}, "_star_powers": {},
+                      }
+                      summary_groups[key] = group
+
+                  game_key = "|".join((str(item.get("id_partida") or ""),
+                                       str(item.get("game_number") or ""),
+                                       str(item.get("set_number") or "")))
+                  if game_key.strip("|"):
+                      group["_games"].add(game_key)
+
+                  kills = number_value(item.get("kills"))
+                  deaths = number_value(item.get("deaths"))
+                  damage = number_value(item.get("damage"))
+                  healing = number_value(item.get("healing"))
+                  damage_received = number_value(item.get("damage_received"))
+                  dps = number_value(item.get("dps"))
+                  duration = number_value(item.get("duration"))
+                  if dps is None and damage is not None and duration and duration > 0:
+                      dps = damage / duration
+                  if kills is not None:
+                      group["kills_total"] += kills
+                      group["kills_samples"] += 1
+                  if deaths is not None:
+                      group["deaths_total"] += deaths
+                      group["deaths_samples"] += 1
+                  if kills is not None and deaths is not None:
+                      group["kd_kills_total"] += kills
+                      group["kd_deaths_total"] += deaths
+                      group["kd_samples"] += 1
+                  if damage is not None:
+                      group["damage_total"] += damage
+                      group["damage_samples"] += 1
+                  if healing is not None:
+                      group["healing_total"] += healing
+                      group["healing_samples"] += 1
+                  if damage_received is not None:
+                      group["damage_received_total"] += damage_received
+                      group["damage_received_samples"] += 1
+                  if dps is not None:
+                      group["dps_total"] += dps
+                      group["dps_samples"] += 1
+
+                  win_value = item.get("win")
+                  has_result = win_value is not None
+                  won = win_value is True or str(win_value).strip().lower() in ("1", "true", "yes")
+                  for field, target_key in (("gadget", "_gadgets"), ("star_power", "_star_powers")):
+                      choice = str(item.get(field) or "").strip()
+                      if not choice or choice == "0":
+                          continue
+                      bucket = group[target_key].setdefault(choice, {
+                          "name": choice, "uses": 0, "wins": 0, "result_samples": 0
+                      })
+                      bucket["uses"] += 1
+                      if has_result:
+                          bucket["result_samples"] += 1
+                          if won:
+                              bucket["wins"] += 1
+
+          summary_records = []
+          for group in summary_groups.values():
+              record = {key: value for key, value in group.items() if not key.startswith("_")}
+              record["games"] = len(group["_games"])
+              for field, internal in (("gadgets", "_gadgets"), ("star_powers", "_star_powers")):
+                  record[field] = sorted(
+                      [
+                          {
+                              **choice,
+                              "win_rate": round(choice["wins"] / choice["result_samples"] * 100, 2)
+                                  if choice["result_samples"] else None
+                          }
+                          for choice in group[internal].values()
+                      ],
+                      key=lambda choice: (-choice["uses"], choice["name"])
+                  )[:8]
+              summary_records.append(record)
+
+          summary_records.sort(key=lambda item: (
+              item["regiao"], item["modo"], item["mapa"], item["data_adicao"],
+              item["brawler"], item["id_time"], item["tag"]
+          ))
+          write(root / "matcherino_player_brawler_stats.json", {
+              "version": 1,
+              "updated_at": datetime.now(timezone.utc).isoformat(),
+              "source": "Matcherino public game reports · compact Brawler statistics",
+              "total_records": len(summary_records),
+              "records": summary_records,
+          })
+
           # O resumo por mapa é reconstruído pelo sincronizador a partir de todos
           # os detalhes históricos + atuais; publica somente quando vier completo.
           map_stats = read(generated / "matcherino_map_brawler_stats.json", None)
@@ -237,7 +375,7 @@ jobs:
                 str(len(merged_stats)) + " registros K/D/DPS.")
           PY
 
-            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_map_brawler_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
+            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_player_brawler_stats.json api/matcherino_map_brawler_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
               exit 0
