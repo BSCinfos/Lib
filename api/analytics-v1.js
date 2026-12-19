@@ -12,7 +12,7 @@
   var unique=function(a){return Array.from(new Set(a));};
   var matcherinoPromises=Object.create(null);
   function loadMatcherinoRecords(key,path,globalName){
-    if(globalName&&Array.isArray(w[globalName]))return Promise.resolve(w[globalName]);
+    if(globalName&&Array.isArray(w[globalName])&&w[globalName].length)return Promise.resolve(w[globalName]);
     if(!matcherinoPromises[key]){
       var attempt=function(remaining){
         return w.fetch(path,{cache:'no-store'}).then(function(response){
@@ -861,13 +861,15 @@
           });
           var resultKnown=record.win!==undefined&&record.win!==null&&record.win!=='';
           var recordWon=record.win===1||record.win===true||String(record.win)==='1'||String(record.win).toLowerCase()==='true';
-          function addRawLoadout(store,label){
+          function addRawLoadout(store,label,record){
             var value=text(label);if(!value||value==='0')return;
-            var key=norm(value),item=store[key]||(store[key]={name:value,uses:0,wins:0,resultSamples:0});
+            var key=norm(value),item=store[key]||(store[key]={name:value,uses:0,wins:0,resultSamples:0,maps:Object.create(null),modes:Object.create(null)});
             item.uses++;if(resultKnown){item.resultSamples++;if(recordWon)item.wins++;}
+            var map=text(record.mapa)||'Unknown',mode=text(record.modo)||'Unknown';
+            item.maps[map]=(item.maps[map]||0)+1;item.modes[mode]=(item.modes[mode]||0)+1;
           }
-          addRawLoadout(gadgetStats,record.gadget);
-          addRawLoadout(starPowerStats,record.star_power);
+          addRawLoadout(gadgetStats,record.gadget,record);
+          addRawLoadout(starPowerStats,record.star_power,record);
         });
       }
 
