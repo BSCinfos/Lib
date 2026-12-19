@@ -1043,6 +1043,8 @@ def main():
                                 "data_adicao": game.get("created_at") or date_value,
                                 "tag": tag,
                                 "name": player_names.get(tag) or str(player.get("name") or player.get("playerName") or tag),
+                                "id_time": str(side_id or ""),
+                                "nome_time": str(side_name or ""),
                                 "brawler": brawler_name,
                                 "kills": kills,
                                 "deaths": deaths,
