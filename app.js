@@ -1136,7 +1136,7 @@ function estruturarMD3(dadosPeriodo) {
             timestamp: parseDateBR(referencia.data_adicao),
             dataFormatada: referencia.data_adicao,
             tipo: referencia.tipo || 'scrim',
-            isMatcherino: String(idPartida).startsWith('mtcr_'),
+            isMatcherino: String(idPartida).toLowerCase().startsWith('mtcr_') || String(referencia.tipo || '').toLowerCase() === 'matcherino',
             linhasOriginais: linhas
         });
     });
