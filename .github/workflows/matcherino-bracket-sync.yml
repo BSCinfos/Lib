@@ -217,9 +217,25 @@ jobs:
           # Estatísticas individuais são independentes dos detalhes completos.
           old_stats = read(root / "matcherino_player_stats.json", {"records": []})
           new_stats = read(generated / "matcherino_player_stats.json", {"records": []})
-          merged_stats = unique_rows(
-              old_stats.get("records"), new_stats.get("records"),
-              key_fields=("id_partida", "game_number", "set_number", "tag", "brawler")
+          def merge_player_stats(old_rows, new_rows):
+              # Atualizações recentes do mesmo jogo enriquecem o registro antigo
+              # sem criar duplicatas; campos não vazios da nova leitura prevalecem.
+              merged = {}
+              fields = ("id_partida", "game_number", "set_number", "tag", "brawler")
+              for row in list(old_rows or []) + list(new_rows or []):
+                  if not isinstance(row, dict):
+                      continue
+                  key = tuple(str(row.get(field) or "") for field in fields)
+                  if key not in merged:
+                      merged[key] = dict(row)
+                      continue
+                  for field, value in row.items():
+                      if value is not None and value != "":
+                          merged[key][field] = value
+              return list(merged.values())
+
+          merged_stats = merge_player_stats(
+              old_stats.get("records"), new_stats.get("records")
           )
           write(root / "matcherino_player_stats.json", {
               **old_stats, **new_stats,
