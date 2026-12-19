@@ -545,7 +545,10 @@ function criarPainelFiltrosAvancados() {
     };
 }
 function dataISOdaLinha(row){
-    const s=String(row.data_adicao||'').trim(), m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const s=String(row.data_adicao||'').trim();
+    const iso=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(iso)return iso[1]+'-'+iso[2]+'-'+iso[3];
+    const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:'';
 }
 function chaveSetFiltro(rows){
@@ -1266,10 +1269,15 @@ function processarDadosGlobaisAgora() {
     let filterFn = row => {
         let mA = true, mM = true, mD = true, mT = true;
         if(row.data_adicao) {
-            let p = row.data_adicao.split(' ')[0].split('/');
-            if(ano !== 'todos') mA = p[2] === ano;
-            if(mes !== 'todos') mM = p[1] === mes;
-            if(dia !== 'todos') mD = p[0] === dia;
+            const rawDate = String(row.data_adicao).split(' ')[0];
+            const isoParts = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const brParts = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            const year = isoParts ? isoParts[1] : brParts ? brParts[3] : '';
+            const month = isoParts ? isoParts[2] : brParts ? brParts[2].padStart(2, '0') : '';
+            const dayValue = isoParts ? isoParts[3] : brParts ? brParts[1].padStart(2, '0') : '';
+            if(ano !== 'todos') mA = year === ano;
+            if(mes !== 'todos') mM = month === String(mes).padStart(2, '0');
+            if(dia !== 'todos') mD = dayValue === String(dia).padStart(2, '0');
         }
         if (tipo === 'matcherino') {
             const matchId = String(row.id_partida || '').toLowerCase();
