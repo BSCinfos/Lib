@@ -1125,3 +1125,181 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
   .bscbc-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .bscbc-usage-grid{grid-template-columns:1fr!important}
 }
+
+
+/* Ajustes complementares — tabelas META, modos, builds e análise de equipes */
+.bsc-meta-kit-line{
+  display:block!important;
+  max-width:190px;
+  margin-top:3px;
+  color:#91bce8!important;
+  font-size:8px!important;
+  line-height:1.35!important;
+  overflow-wrap:anywhere;
+}
+.bsc-brawler-mode-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+}
+.bsc-brawler-mode-card{
+  min-width:0;
+  padding:13px;
+  background:linear-gradient(145deg,#122944,#0b1a2d);
+  border:1px solid rgba(110,160,210,.2);
+  border-radius:11px;
+}
+.bsc-brawler-mode-card-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.bsc-brawler-mode-card-head strong{
+  min-width:0;
+  overflow:hidden;
+  color:#d8e8fb;
+  font-size:10px;
+  font-weight:900;
+  text-overflow:ellipsis;
+}
+.bsc-brawler-mode-card-head>b{
+  color:#8fc6ff;
+  font-size:11px;
+  white-space:nowrap;
+}
+.bsc-brawler-mode-bar{
+  height:6px;
+  margin:10px 0 9px;
+  overflow:hidden;
+  background:#203650;
+  border-radius:20px;
+}
+.bsc-brawler-mode-bar i{
+  display:block;
+  height:100%;
+  background:linear-gradient(90deg,#0879eb,#70c3ff);
+  border-radius:20px;
+}
+.bsc-brawler-mode-card-meta{
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px 8px;
+}
+.bsc-brawler-mode-card-meta span{
+  color:#d4e4f7;
+  font-size:9px;
+  font-weight:850;
+}
+.bsc-brawler-mode-card-meta small{
+  color:#8fb3d8;
+  font-size:8px;
+}
+.bsc-brawler-mode-card>p{
+  margin:8px 0 0;
+  color:#8ba3be;
+  font-size:8px;
+  line-height:1.45;
+}
+.bsc-brawler-composition-context{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  padding:7px 0 2px;
+  border-top:1px solid rgba(120,160,205,.12);
+}
+.bsc-brawler-composition-context>span{
+  color:#a8c9eb;
+  font-size:8px;
+  font-weight:850;
+}
+.bsc-brawler-composition-context>small{
+  color:#7793b2;
+  font-size:7px;
+}
+.bsc-brawler-loadout-row{
+  grid-template-columns:18px minmax(0,1fr) auto!important;
+  align-items:center!important;
+}
+.bsc-brawler-loadout-rank{
+  color:#73b9ff;
+  font-size:9px;
+  font-weight:950;
+}
+.bsc-brawler-loadout-row>div{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  gap:3px;
+}
+.bsc-brawler-loadout-row>div strong{
+  overflow:hidden;
+  color:#dceaff;
+  font-size:9px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.bsc-brawler-loadout-row>div small{
+  overflow:hidden;
+  color:#809ab8;
+  font-size:7px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.bsc-brawler-loadout-row>b{
+  color:#f1f7ff!important;
+  font-size:8px!important;
+  white-space:nowrap;
+}
+.bsc-brawler-loadout-row>small{
+  grid-column:2/-1;
+  color:#7793b2;
+  font-size:8px;
+}
+.team-comp-analysis-row{
+  display:grid;
+  grid-template-columns:auto minmax(120px,1fr) auto;
+  align-items:center;
+  gap:7px 12px;
+  padding:9px 0;
+  border-top:1px solid rgba(120,160,205,.12);
+}
+.team-comp-icons{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.team-comp-icons img{
+  width:31px;
+  height:31px;
+  object-fit:contain;
+}
+.team-comp-analysis-row>strong{
+  min-width:0;
+  overflow:hidden;
+  color:#dceaff;
+  font-size:10px;
+  font-weight:850;
+  text-overflow:ellipsis;
+}
+.team-comp-analysis-row>b{
+  color:#7fe0ad;
+  font-size:10px;
+  white-space:nowrap;
+}
+.team-comp-analysis-row>small{
+  grid-column:2/-1;
+  color:#849dbb;
+  font-size:8px;
+  line-height:1.45;
+}
+@media(max-width:1050px){
+  .bsc-brawler-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .bsc-brawler-mode-grid{grid-template-columns:1fr}
+  .bsc-brawler-loadout-row{grid-template-columns:16px minmax(0,1fr) auto!important}
+  .team-comp-analysis-row{grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+  .team-comp-icons img{width:26px;height:26px}
+}
