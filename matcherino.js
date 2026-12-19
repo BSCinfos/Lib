@@ -944,6 +944,16 @@ function install() {
     screen.dataset.matcherinoInstalled = '1';
     installStyles();
 
+    const sourceTabs = document.createElement('nav');
+    sourceTabs.id = 'battlelog-source-tabs';
+    sourceTabs.setAttribute('aria-label', 'Tipo de partida');
+    sourceTabs.innerHTML =
+      '<button type="button" data-battlelog-source="todos">TODOS</button>' +
+      '<button type="button" data-battlelog-source="scrim">SCRIMS</button>' +
+      '<button type="button" data-battlelog-source="tournament">TORNEIOS</button>' +
+      '<button type="button" data-battlelog-source="matcherino">MATCHERINO</button>';
+    list.parentNode.insertBefore(sourceTabs, list);
+
     const panel = document.createElement('section');
     panel.id = 'matcherino-public-panel';
     detail.insertAdjacentElement('afterend', panel);
@@ -990,17 +1000,53 @@ function install() {
     }
 
     function selectKind(kind) {
+      kind = ['todos', 'scrim', 'tournament', 'matcherino'].indexOf(String(kind || '').toLowerCase()) >= 0
+        ? String(kind || 'todos').toLowerCase() : 'todos';
       const showPanel = kind === 'matcherino' || kind === 'todos';
       panel.style.display = showPanel ? 'block' : 'none';
       list.style.display = kind === 'matcherino' ? 'none' : '';
       detail.style.display = kind === 'matcherino' ? 'none' : '';
+      sourceTabs.querySelectorAll('[data-battlelog-source]').forEach(button => {
+        const active = button.getAttribute('data-battlelog-source') === kind;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
       if (showPanel) ensureEventsLoaded().catch(function () {});
     }
+    function changeSource(kind) {
+      if (typeSelect && !Array.from(typeSelect.options).some(option => option.value === kind)) {
+        const option = document.createElement('option');
+        option.value = kind;
+        option.textContent = kind === 'matcherino' ? 'Matcherino' : kind;
+        typeSelect.appendChild(option);
+      }
+      if (window.BSC_FILTROS && typeof window.BSC_FILTROS.setType === 'function') {
+        window.BSC_FILTROS.setType(kind);
+      } else if (typeSelect) {
+        typeSelect.value = kind;
+        typeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        selectKind(kind);
+      }
+    }
+    sourceTabs.addEventListener('click', function (event) {
+      const button = event.target.closest('[data-battlelog-source]');
+      if (!button) return;
+      changeSource(button.getAttribute('data-battlelog-source'));
+    });
     if (typeSelect) {
       typeSelect.addEventListener('change', function () {
         selectKind(this.value);
       });
     }
+    // processarScrimesMD3 volta a mexer em display ao redesenhar a lista.
+    // Reaplica a origem ativa depois da conclusão de cada atualização do app.
+    window.addEventListener('bscinfos:data-ready', function () {
+      selectKind(typeSelect ? typeSelect.value : 'todos');
+    });
+    window.addEventListener('bscinfos:filters-applied', function () {
+      selectKind(typeSelect ? typeSelect.value : 'todos');
+    });
 
     selectKind(typeSelect ? typeSelect.value : 'todos');
     // O catálogo completo contém brackets, bans e índices grandes. Só o busca
