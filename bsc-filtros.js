@@ -55,9 +55,12 @@
         m = {
           id: id, ts: dt.ts, dia: dt.dia,
           regs: new Set(String(r.regiao || '').split('/').filter(Boolean)),
-          teams: new Map(), players: [], modo: r.modo || '', mapa: r.mapa || '', tipo: r.tipo || ''
+          teams: new Map(), players: [], modo: r.modo || '', mapa: r.mapa || '', tipo: r.tipo || '',
+          isMatcherino: String(id).toLowerCase().indexOf('mtcr_') === 0 || String(r.tipo || '').toLowerCase() === 'matcherino'
         };
         matches.set(id, m);
+      } else if (String(id).toLowerCase().indexOf('mtcr_') === 0 || String(r.tipo || '').toLowerCase() === 'matcherino') {
+        m.isMatcherino = true;
       }
       if (r.id_time && !m.teams.has(r.id_time)) m.teams.set(r.id_time, r.nome_time || r.id_time);
       m.players.push((String(r.player_name || '') + ' ' + String(r.player_tag || '')).toLowerCase());
@@ -85,7 +88,7 @@
   }
 
   function temAtivo() {
-    return !!(st.data || st.de || st.ate || st.time || st.player || st.modo || st.mapa || st.game || st.set || (st.tipo !== 'todos' && st.tipo !== 'matcherino'));
+    return !!(st.data || st.de || st.ate || st.time || st.player || st.modo || st.mapa || st.game || st.set || st.tipo !== 'todos');
   }
 
   function casa(m) {
@@ -95,7 +98,9 @@
     if (st.time && !m.teams.has(st.time)) return false;
     if (st.modo && m.modo !== st.modo) return false;
     if (st.mapa && m.mapa !== st.mapa) return false;
-    if (st.tipo !== 'todos' && st.tipo !== 'matcherino' && m.tipo !== st.tipo) return false;
+    if (st.tipo === 'matcherino' && !m.isMatcherino) return false;
+    if (st.tipo === 'tournament' && (m.isMatcherino || m.tipo !== 'tournament')) return false;
+    if (st.tipo !== 'todos' && st.tipo !== 'matcherino' && st.tipo !== 'tournament' && m.tipo !== st.tipo) return false;
     if (st.player) {
       var q = st.player.toLowerCase();
       if (!m.players.some(function (p) { return p.indexOf(q) !== -1; })) return false;
@@ -208,7 +213,16 @@
     cacheChave = null;
     // sincroniza com os controles antigos (ficam ocultos, mas o app.js ainda os lê)
     var selTipo = d.getElementById('select-tipo');
-    if (selTipo) { selTipo.value = st.tipo; selTipo.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (selTipo) {
+      if (st.tipo && !Array.prototype.some.call(selTipo.options || [], function (option) { return option.value === st.tipo; })) {
+        var option = d.createElement('option');
+        option.value = st.tipo;
+        option.textContent = st.tipo === 'matcherino' ? 'Matcherino' : st.tipo;
+        selTipo.appendChild(option);
+      }
+      selTipo.value = st.tipo;
+      selTipo.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     var amostra = d.getElementById('sample-picks-meta');
     if (amostra) amostra.value = String(st.amostra || '1');
     atualizarListas();
@@ -222,6 +236,14 @@
   function limpar() {
     st = vazio();
     sincronizarCampos();
+    aplicar();
+  }
+
+  function setType(type) {
+    var value = String(type || 'todos').trim().toLowerCase();
+    if (['todos', 'scrim', 'tournament', 'matcherino'].indexOf(value) < 0) value = 'todos';
+    st.tipo = value;
+    if (ui.tipo) ui.tipo.value = value;
     aplicar();
   }
 
@@ -347,6 +369,6 @@
 
   w.BSC_FILTROS = {
     init: init, ids: ids, regiaoEfetiva: regiaoEfetiva, anoMes: anoMes,
-    estado: function () { return st; }, limpar: limpar
+    estado: function () { return st; }, limpar: limpar, setType: setType
   };
 })(window, document);
