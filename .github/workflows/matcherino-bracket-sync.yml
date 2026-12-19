@@ -257,18 +257,13 @@ jobs:
               region = str(item.get("regiao") or "ALL").upper()
               regions_to_write = [region] if region == "ALL" else [region, "ALL"]
               day = day_value(item.get("data_adicao"))
-              team_id = str(item.get("id_time") or "").strip()
-              team_name = str(item.get("nome_time") or "").strip()
-              tag = str(item.get("tag") or "").strip().upper()
               for region_key in regions_to_write:
-                  key = (region_key, mode.lower(), map_name.lower(), day,
-                         brawler.lower(), team_id.upper(), tag)
+                  key = (region_key, mode.lower(), map_name.lower(), day, brawler.lower())
                   group = summary_groups.get(key)
                   if group is None:
                       group = {
                           "regiao": region_key, "modo": mode, "mapa": map_name,
                           "data_adicao": day, "brawler": brawler,
-                          "id_time": team_id, "nome_time": team_name, "tag": tag,
                           "_games": set(),
                           "kills_total": 0.0, "kills_samples": 0,
                           "deaths_total": 0.0, "deaths_samples": 0,
@@ -355,7 +350,7 @@ jobs:
 
           summary_records.sort(key=lambda item: (
               item["regiao"], item["modo"], item["mapa"], item["data_adicao"],
-              item["brawler"], item["id_time"], item["tag"]
+              item["brawler"]
           ))
           write(root / "matcherino_player_brawler_stats.json", {
               "version": 1,
