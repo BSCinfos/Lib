@@ -169,6 +169,35 @@
     if (key === 'range') return fmt(n) + ' tiles';
     return fmt(n);
   }
+  function findAbility(brawlerName, abilityName, kind) {
+    var brawler = catalog[norm(brawlerName)];
+    if (!brawler || !abilityName) return null;
+    var list = norm(kind) === 'gadget' ? brawler.gadgets : brawler.starPowers;
+    list = Array.isArray(list) ? list : [];
+    var wanted = norm(abilityName);
+    return list.find(function (item) {
+      return item && (norm(item.name) === wanted || norm(item.id) === wanted || norm(item.path) === wanted);
+    }) || null;
+  }
+  function abilityImageUrl(brawlerName, abilityName, kind) {
+    var item = findAbility(brawlerName, abilityName, kind);
+    if (!item) return '';
+    var image = String(item.imageUrl || '').trim();
+    if (/^https?:\\/\\//i.test(image)) return image;
+    var id = Number(item.id);
+    if (!id) return '';
+    var folder = norm(kind) === 'gadget' ? 'gadgets' : 'star-powers';
+    return 'https://cdn.brawlify.com/' + folder + '/borderless/' + id + '.png';
+  }
+  function abilityIconMarkup(brawlerName, abilityName, kind, extraClass) {
+    var name = String(abilityName || '').trim();
+    var src = abilityImageUrl(brawlerName, name, kind);
+    if (!name || !src) return '';
+    var label = (norm(kind) === 'gadget' ? 'Gadget ' : 'Poder estrela ') + name;
+    return '<img class="bscbc-ability-icon-inline ' + esc(extraClass || '') + '" src="' + esc(src) +
+      '" alt="' + esc(label) + '" title="' + esc(label) + '" loading="lazy" decoding="async" ' +
+      'onerror="this.onerror=null;this.style.visibility=\\'hidden\\'">';
+  }
   function renderAbility(title, list) {
     var items = (Array.isArray(list) ? list : []).filter(function (x) { return x && x.name; });
     return '<section class="bscbc-card"><h3>' + title + '</h3>' +
@@ -941,6 +970,9 @@
     classOf:function(name){var b=catalog[norm(name)];return b?className(b):'';},
     classIcon:function(name){return classIconUrl(name);},
     classIconMarkup:function(name){return classIconMarkup(name);},
+    ability:function(brawler, name, kind){return findAbility(brawler, name, kind);},
+    abilityImage:function(brawler, name, kind){return abilityImageUrl(brawler, name, kind);},
+    abilityIconMarkup:function(brawler, name, kind, extraClass){return abilityIconMarkup(brawler, name, kind, extraClass);},
     brawlers:function(){return Object.keys(catalog).map(function(key){return catalog[key];});}
   };
   // Quando o índice de retratos termina de carregar, atualiza os rankings do Brawler aberto.
