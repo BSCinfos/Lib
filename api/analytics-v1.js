@@ -109,7 +109,7 @@
       });
       return Object.keys(stats).map(function(key){
         var item=stats[key];
-        return {brawler:item.brawler,bans:item.bans,games:item.games,banRate:pct(item.games,totalGames),maps:item.maps,modes:item.modes};
+        return {brawler:item.brawler,bans:item.bans,games:item.games,totalGames:totalGames,banRate:pct(item.games,totalGames),maps:item.maps,modes:item.modes};
       }).sort(function(a,b){return b.bans-a.bans;});
     });
   }
@@ -815,7 +815,21 @@
       }
 
       var metaRow=meta(options).find(function(item){return norm(item.brawler)===norm(name);})||null;
-      var banCount=metaRow?metaRow.bans:0;
+      var battlelogBanCount=metaRow?metaRow.bans:0;
+      var matcherinoBanRows=[];
+      try{matcherinoBanRows=await matcherinoBans(options);}catch(matcherinoBanError){
+        console.warn('[BRAWLERS] Bans compactos Matcherino indisponíveis:',matcherinoBanError);
+      }
+      var matcherinoBan=matcherinoBanRows.find(function(item){return norm(item.brawler)===norm(name);})||null;
+      var banCount=battlelogBanCount+(matcherinoBan?Number(matcherinoBan.bans)||0:0);
+      var battlelogBanGames=metaRow?Number(metaRow.banGames)||0:0;
+      var battlelogBanDenominator=metaRow&&Number(metaRow.banRate)>0
+        ?battlelogBanGames*100/Number(metaRow.banRate):0;
+      var matcherinoBanGames=matcherinoBan?Number(matcherinoBan.games)||0:0;
+      var matcherinoBanDenominator=matcherinoBan?Number(matcherinoBan.totalGames)||0:0;
+      var combinedBanRate=(battlelogBanDenominator+matcherinoBanDenominator)>0
+        ?pct(battlelogBanGames+matcherinoBanGames,battlelogBanDenominator+matcherinoBanDenominator)
+        :(metaRow?metaRow.banRate:0);
       function prioritizeSeriesExamples(examples){
         return examples.slice().sort(function(a,b){
           function rank(example){
@@ -918,7 +932,8 @@
           source:'relatórios públicos de partidas Matcherino'
         },
         bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,
-        bans:banCount,banSets:metaRow?metaRow.banGames:0,banRate:metaRow?metaRow.banRate:0,
+        bans:banCount,banSets:battlelogBanGames+matcherinoBanGames,banRate:combinedBanRate,
+        banSources:{battlelog:battlelogBanCount,matcherino:matcherinoBan?matcherinoBan.bans:0},
         maps:mapResult,modeStats:modeResult,typeStats:typeResult,topCompositions:topCompositions,
         loadouts:{gadgets:rankedLoadouts(gadgetStats),starPowers:rankedLoadouts(starPowerStats),
           hypercharges:rankedLoadouts(hyperchargeStats),combinations:rankedLoadouts(loadoutStats)},
