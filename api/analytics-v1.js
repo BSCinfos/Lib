@@ -15,7 +15,7 @@
     if(globalName&&Array.isArray(w[globalName]))return Promise.resolve(w[globalName]);
     if(!matcherinoPromises[key]){
       var attempt=function(remaining){
-        return w.fetch(path,{cache:'force-cache'}).then(function(response){
+        return w.fetch(path,{cache:'no-store'}).then(function(response){
           if(!response.ok)throw new Error('HTTP '+response.status+' em '+path);
           return response.json();
         }).catch(function(error){
@@ -834,7 +834,9 @@
             });
           });
         });
-      }else{
+      }else if(options&&(options.team||options.player||options.game)){
+        // A base individual bruta é grande; só é carregada quando o usuário
+        // escolhe um filtro que o índice compacto ainda não detalha.
         var matcherinoRecords=[];
         try{matcherinoRecords=await loadMatcherinoPlayerStats();}catch(rawError){
           console.warn('[BRAWLERS] Estatísticas individuais Matcherino indisponíveis:',rawError);
