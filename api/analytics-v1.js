@@ -797,6 +797,7 @@
           var mKey=norm(record.modo),modeItem=modePerformanceStats[mKey]||(modePerformanceStats[mKey]={
             mode:text(record.modo)||'Unknown',games:0,picks:0,wins:0,resultSamples:0,
             killsTotal:0,killsSamples:0,deathsTotal:0,deathsSamples:0,
+            kdKillsTotal:0,kdDeathsTotal:0,kdSamples:0,
             damageTotal:0,damageSamples:0,healingTotal:0,healingSamples:0,
             dpsTotal:0,dpsSamples:0,maps:Object.create(null)
           });
@@ -813,6 +814,9 @@
             modeItem[keys[2]]+=Number(record[keys[0]])||0;
             modeItem[keys[3]]+=Number(record[keys[1]])||0;
           });
+          modeItem.kdKillsTotal+=Number(record.kd_kills_total)||0;
+          modeItem.kdDeathsTotal+=Number(record.kd_deaths_total)||0;
+          modeItem.kdSamples+=Number(record.kd_samples)||0;
           performance.killsTotal+=Number(record.kills_total)||0;
           performance.killsSamples+=Number(record.kills_samples)||0;
           performance.deathsTotal+=Number(record.deaths_total)||0;
@@ -921,9 +925,13 @@
           matcherinoPicks:Number(extra.picks)||0,matcherinoGames:Number(extra.games)||0,
           matcherinoWinRate:Number(extra.resultSamples)?pct(extra.wins,extra.resultSamples):null,
           avgKills:extra.killsSamples?+(extra.killsTotal/extra.killsSamples).toFixed(2):null,
+          avgDeaths:extra.deathsSamples?+(extra.deathsTotal/extra.deathsSamples).toFixed(2):null,
+          avgKd:extra.kdSamples&&extra.kdDeathsTotal>0?+(extra.kdKillsTotal/extra.kdDeathsTotal).toFixed(2):null,
+          avgDamage:extra.damageSamples?+(extra.damageTotal/extra.damageSamples).toFixed(0):null,
           avgDps:extra.dpsSamples?+(extra.dpsTotal/extra.dpsSamples).toFixed(2):null,
           avgHealing:extra.healingSamples?+(extra.healingTotal/extra.healingSamples).toFixed(0):null,
-          killsSamples:Number(extra.killsSamples)||0,dpsSamples:Number(extra.dpsSamples)||0,
+          killsSamples:Number(extra.killsSamples)||0,deathsSamples:Number(extra.deathsSamples)||0,
+          kdSamples:Number(extra.kdSamples)||0,damageSamples:Number(extra.damageSamples)||0,dpsSamples:Number(extra.dpsSamples)||0,
           mainMap:topMap};
       });
       Object.keys(modePerformanceStats).forEach(function(key){
@@ -933,9 +941,13 @@
           matcherinoPicks:Number(extra.picks)||0,matcherinoGames:Number(extra.games)||0,
           matcherinoWinRate:Number(extra.resultSamples)?pct(extra.wins,extra.resultSamples):null,
           avgKills:extra.killsSamples?+(extra.killsTotal/extra.killsSamples).toFixed(2):null,
+          avgDeaths:extra.deathsSamples?+(extra.deathsTotal/extra.deathsSamples).toFixed(2):null,
+          avgKd:extra.kdSamples&&extra.kdDeathsTotal>0?+(extra.kdKillsTotal/extra.kdDeathsTotal).toFixed(2):null,
+          avgDamage:extra.damageSamples?+(extra.damageTotal/extra.damageSamples).toFixed(0):null,
           avgDps:extra.dpsSamples?+(extra.dpsTotal/extra.dpsSamples).toFixed(2):null,
           avgHealing:extra.healingSamples?+(extra.healingTotal/extra.healingSamples).toFixed(0):null,
-          killsSamples:Number(extra.killsSamples)||0,dpsSamples:Number(extra.dpsSamples)||0,
+          killsSamples:Number(extra.killsSamples)||0,deathsSamples:Number(extra.deathsSamples)||0,
+          kdSamples:Number(extra.kdSamples)||0,damageSamples:Number(extra.damageSamples)||0,dpsSamples:Number(extra.dpsSamples)||0,
           mainMap:topMap});
       });
       modeResult.sort(function(a,b){return (b.games+b.matcherinoGames)-(a.games+a.matcherinoGames)||b.picks-b.picks;});
