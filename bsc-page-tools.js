@@ -368,6 +368,36 @@ function brawlerCharts(force){
    selectedMap={map:map.getAttribute('data-class-map')||'',modeKey:key,mode:selected?selected.name:''};controlHost.innerHTML=controls();draw();}
  });}
  draw();
+ // Complementa os mapas históricos com o índice Matcherino por modo/mapa.
+ // Isso evita que o seletor ALL fique preso ao modo que tenha mais linhas no CSV local.
+ if(typeof a.getMatcherinoMapBrawlerStats==='function'){
+  var mapRegion=String(rowOptions.region||w.REGIAO_ATUAL||'ALL').toUpperCase();
+  a.getMatcherinoMapBrawlerStats({region:mapRegion}).then(function(records){
+   if(!host.isConnected)return;
+   var merged=Object.create(null);
+   mapData.forEach(function(item){
+    var key=item.modeKey+'|'+keyNorm(item.map);
+    merged[key]={map:item.map,mode:item.mode,modeKey:item.modeKey,picks:Number(item.picks)||0,games:Number(item.games)||0};
+   });
+   (records||[]).forEach(function(record){
+    var mode=primary.find(function(item){return canonicalModeKey(record.modo)===item.key;});
+    if(!mode)return;
+    (record.brawlers||[]).forEach(function(item){
+     if(keyNorm(item.brawler)!==keyNorm(name))return;
+     var key=mode.key+'|'+keyNorm(record.mapa);
+     var row=merged[key]||(merged[key]={map:record.mapa,mode:mode.name,modeKey:mode.key,picks:0,games:0});
+     row.picks+=Number(item.picks)||0;
+     row.games+=Number(item.pick_games)||0;
+    });
+   });
+   mapData=Object.keys(merged).map(function(key){return merged[key];});
+   primary.forEach(function(mode){
+    var found=mapData.find(function(item){return item.modeKey===mode.key;});
+    if(found)mode.name=found.mode;
+   });
+   controlHost.innerHTML=controls();
+  }).catch(function(error){console.warn('[BSC BRAWLER MAPS] Matcherino map index unavailable:',error);});
+ }
 }
 function init(){
  var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261208-counter-class-toolbar7';d.head.appendChild(css);
