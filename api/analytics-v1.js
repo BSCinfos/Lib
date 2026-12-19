@@ -812,18 +812,41 @@
         return {map:m.map,mode:m.mode,picks:m.picks,games:m.games.size,wins:m.wins,winRate:pct(m.wins,m.picks),pickRate:pct(m.picks,totalPicks)};
       }).sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;});
       var modeResult=Object.keys(modeStats).map(function(k){
-        var m=modeStats[k];
-        return {mode:m.mode,picks:m.picks,games:m.games.size,wins:m.wins,winRate:pct(m.wins,m.picks)};
-      }).sort(function(a,b){return b.games-a.games||b.picks-a.picks;});
+        var m=modeStats[k],extra=modePerformanceStats[k]||{};
+        var topMap=Object.keys(extra.maps||{}).sort(function(a,b){return extra.maps[b]-extra.maps[a]||a.localeCompare(b);})[0]||'';
+        return {mode:m.mode,picks:m.picks,games:m.games.size,wins:m.wins,winRate:pct(m.wins,m.picks),
+          matcherinoPicks:Number(extra.picks)||0,matcherinoGames:Number(extra.games)||0,
+          matcherinoWinRate:Number(extra.resultSamples)?pct(extra.wins,extra.resultSamples):null,
+          avgKills:extra.killsSamples?+(extra.killsTotal/extra.killsSamples).toFixed(2):null,
+          avgDps:extra.dpsSamples?+(extra.dpsTotal/extra.dpsSamples).toFixed(2):null,
+          avgHealing:extra.healingSamples?+(extra.healingTotal/extra.healingSamples).toFixed(0):null,
+          killsSamples:Number(extra.killsSamples)||0,dpsSamples:Number(extra.dpsSamples)||0,
+          mainMap:topMap};
+      });
+      Object.keys(modePerformanceStats).forEach(function(key){
+        if(modeStats[key])return;
+        var extra=modePerformanceStats[key],topMap=Object.keys(extra.maps||{}).sort(function(a,b){return extra.maps[b]-extra.maps[a]||a.localeCompare(b);})[0]||'';
+        modeResult.push({mode:extra.mode,picks:0,games:0,wins:0,winRate:0,
+          matcherinoPicks:Number(extra.picks)||0,matcherinoGames:Number(extra.games)||0,
+          matcherinoWinRate:Number(extra.resultSamples)?pct(extra.wins,extra.resultSamples):null,
+          avgKills:extra.killsSamples?+(extra.killsTotal/extra.killsSamples).toFixed(2):null,
+          avgDps:extra.dpsSamples?+(extra.dpsTotal/extra.dpsSamples).toFixed(2):null,
+          avgHealing:extra.healingSamples?+(extra.healingTotal/extra.healingSamples).toFixed(0):null,
+          killsSamples:Number(extra.killsSamples)||0,dpsSamples:Number(extra.dpsSamples)||0,
+          mainMap:topMap});
+      });
+      modeResult.sort(function(a,b){return (b.games+b.matcherinoGames)-(a.games+a.matcherinoGames)||b.picks-b.picks;});
       var typeResult=Object.keys(typeStats).map(function(k){
         var item=typeStats[k];
         return {type:item.type,picks:item.picks,games:item.games.size,wins:item.wins,winRate:pct(item.wins,item.picks)};
       }).sort(function(a,b){return b.games-a.games||b.picks-a.picks;});
       function rankedLoadouts(source){
         return Object.keys(source).map(function(k){
-          var item=source[k];
-          return {name:item.name||[item.gadget,item.starPower].filter(Boolean).join(' + '),gadget:item.gadget,starPower:item.starPower,uses:item.uses,wins:item.wins,
-            resultSamples:item.resultSamples,winRate:item.resultSamples?pct(item.wins,item.resultSamples):null};
+          var item=source[k],mainMap=Object.keys(item.maps||{}).sort(function(a,b){return item.maps[b]-item.maps[a]||a.localeCompare(b);})[0]||'';
+          var mainMode=Object.keys(item.modes||{}).sort(function(a,b){return item.modes[b]-item.modes[a]||a.localeCompare(b);})[0]||'';
+          return {name:item.name||[item.gadget,item.starPower].filter(Boolean).join(' + '),gadget:item.gadget,starPower:item.starPower,
+            uses:item.uses,wins:item.wins,resultSamples:item.resultSamples,
+            winRate:item.resultSamples?pct(item.wins,item.resultSamples):null,mainMap:mainMap,mainMode:mainMode};
         }).sort(function(a,b){return b.uses-a.uses||((b.winRate||0)-(a.winRate||0));}).slice(0,6);
       }
       var topCompositions=Object.keys(compositionStats).map(function(k){
@@ -832,7 +855,13 @@
           var modeItem=item.modes[modeKeyValue];
           return {mode:modeItem.mode,games:modeItem.games,wins:modeItem.wins,winRate:pct(modeItem.wins,modeItem.games)};
         }).sort(function(a,b){return b.games-a.games;});
-        return {brawlers:item.brawlers,games:item.games,wins:item.wins,winRate:pct(item.wins,item.games),modes:modeBreakdown};
+        var mapBreakdown=Object.keys(item.maps||{}).map(function(mapKeyValue){
+          var mapItem=item.maps[mapKeyValue];
+          return {map:mapItem.map,mode:mapItem.mode,games:mapItem.games,wins:mapItem.wins,winRate:pct(mapItem.wins,mapItem.games)};
+        }).sort(function(a,b){return b.games-a.games;});
+        var preferred=mapBreakdown[0]||{};
+        return {brawlers:item.brawlers,games:item.games,wins:item.wins,winRate:pct(item.wins,item.games),
+          modes:modeBreakdown,maps:mapBreakdown,mainMap:preferred.map||'',mainMode:preferred.mode||'',mainMapGames:preferred.games||0};
       }).sort(function(a,b){return b.games-a.games||b.winRate-a.winRate;}).slice(0,8);
       var priorPicks=20,priorWins=priorPicks/2;
       var adjustedWinRate=totalPicks?+(((wins+priorWins)/(totalPicks+priorPicks))*100).toFixed(1):null;
