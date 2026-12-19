@@ -17,8 +17,12 @@ A API calcula estatísticas a partir do histórico de partidas e dos registros d
 - `getBans(options?)`: bans, frequência, mapas e modos.
 - `getTeams(options?)`, `getPlayers(options?)`: estatísticas de equipes e jogadores.
 - `getHeadToHead(teamA, teamB, options?)`: histórico direto entre duas equipes.
-- `getBrawlerAnalysis(brawler, options?)`: perfil competitivo do Brawler com picks, Pick Rate, WR bruto e ajustado (prior de 20 picks a 50%), Ban Rate, desempenho por mapa/modo/tipo de partida, counters, sinergias, trios, jogadores de destaque e até três partidas de exemplo por matchup. Inclui médias de kills, deaths, K/D, dano, DPS, cura e dano recebido quando os relatórios individuais fornecem esses campos; cada métrica informa sua própria amostra.
-  - `loadouts`: uso de Gadgets, Star Powers e Hipercargas registrados nos relatórios públicos. WR só é exibido quando há resultado identificado; ausência de registro não é interpretada como zero uso.
+- `getBrawlerAnalysis(brawler, options?)`: perfil competitivo do Brawler com picks, Pick Rate, WR bruto e ajustado (prior de 20 picks a 50%), Ban Rate integrado de Battlelog + Matcherino, desempenho por mapa/modo/tipo de partida, counters, sinergias, trios com mapa/modo principal, jogadores de destaque e até três partidas de exemplo por matchup. Inclui médias de kills, deaths, K/D, dano, DPS, cura e dano recebido quando os relatórios individuais fornecem esses campos; cada métrica informa sua própria amostra.
+  - `loadouts`: top Gadgets e Star Powers, com usos, WR quando houver resultado, modo e mapa principal. Combina relatórios públicos de partida com `builds_matcherino.json` quando esse arquivo contém builds publicadas. A ausência de dados não é interpretada como zero uso.
+- `getMatcherinoBans(options?)`: bans agregados por Brawler, com Ban Rate, games, mapas e modos.
+- `getMatcherinoBrawlerLoadouts(options?)`: Gadgets e Star Powers mais usados por Brawler, com mapa/modo principal.
+- `getMatcherinoTeamBans(options?)`: registros de bans Matcherino por equipe, região e período.
+- `getMatcherinoMapBrawlerStats(options?)`: picks/bans por Brawler, mapa e modo, para os filtros de MAPS e a análise de mapas em BRAWLERS.
 
 - `getPlayerProfile(tag, options?)`: perfil individual, picks, parceiros, dupla mais frequente e partida mais recente.
 - `getHeadToHeadAnalysis(teamA, teamB, options?)`: vitórias por modo, desempenho acumulado, sequências e scrims recentes.
@@ -38,3 +42,11 @@ Kills, deaths, dano causado, cura, dano recebido e DPS são médias apenas dos r
 Gadget, Star Power e Hipercarga são contabilizados apenas quando o relatório identifica o equipamento selecionado. Os registros históricos anteriores à ampliação do coletor podem não conter esses campos; eles serão preenchidos gradualmente nas próximas execuções do Bot Minerador. Não se deve interpretar ausência de registros como zero uso ou como evidência de que o item não foi equipado.
 
 As análises por modo, tipo de partida e trio usam os jogos válidos no recorte aplicado. O recorte de origem distingue scrims e torneios somente quando o histórico identifica o tipo da partida.
+
+## Índices compactos do Matcherino
+
+O arquivo bruto `api/matcherino_player_stats.json` pode ser muito grande. O fluxo `.github/workflows/matcherino-bracket-sync.yml` gera `api/matcherino_player_brawler_stats.json` a partir dele, agregando por região, modo, mapa, data e Brawler. Assim, os perfis normais não precisam baixar o arquivo bruto inteiro para montar as médias e equipamentos.
+
+O coletor grava `kills`, `deaths`, `damage`, `healing`, `damage_received`, `dps`, `duration`, `win`, `gadget` e `star_power` quando o relatório público fornece esses valores. O índice compacto inclui amostras separadas para cada métrica e conta K/D apenas quando kills e deaths estão presentes no mesmo registro.
+
+A lista pública de builds também é consultada em `builds_matcherino.json`. Esse arquivo precisa conter builds publicadas para complementar os relatórios; se estiver vazio, o painel utiliza apenas os dados de partida disponíveis. Equipamento sem mapa ou modo no registro de origem não recebe um contexto inventado.
