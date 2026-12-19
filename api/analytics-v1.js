@@ -143,36 +143,6 @@
       });
     });
   }
-  function matcherinoTeamBans(options){
-    options=options||{};
-    return loadMatcherinoTeamBans().then(function(records){
-      var selected=String(options.region||region()).toUpperCase();
-      return (records||[]).filter(function(record){
-        var actual=String(record.regiao||'ALL').toUpperCase();
-        if(selected!=='ALL'&&actual!==selected)return false;
-        if(options.team){
-          var team=text(options.team);
-          if(text(record.id_time)!==team&&norm(record.id_time)!==norm(team)&&norm(record.nome_time)!==norm(team))return false;
-        }
-        if(options.from&&String(record.data_adicao||'')<String(options.from))return false;
-        if(options.to&&String(record.data_adicao||'')>String(options.to))return false;
-        return true;
-      });
-    });
-  }
-  function matcherinoMapBrawlerStats(options){
-    options=options||{};
-    return loadMatcherinoMapStats().then(function(records){
-      var selected=String(options.region||region()).toUpperCase();
-      return (records||[]).filter(function(record){
-        var actual=String(record.regiao||'ALL').toUpperCase();
-        if(selected==='ALL'?actual!=='ALL':actual!==selected)return false;
-        if(options.mode&&modeKey(record.modo)!==modeKey(options.mode))return false;
-        if(options.map&&norm(record.mapa)!==norm(options.map))return false;
-        return true;
-      });
-    });
-  }
   function matcherinoLoadouts(options){
     options=options||{};
     return loadMatcherinoBrawlerSummary().catch(function(){return [];}).then(function(records){
