@@ -34,8 +34,14 @@
 
   /* ---------------- dados ---------------- */
   function parseData(str) {
+    var raw = String(str || '').trim();
+    var iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) {
+      var isoTs = new Date(+iso[1], +iso[2] - 1, +iso[3]).getTime();
+      return { ts: isoTs, dia: iso[1] + '-' + iso[2] + '-' + iso[3] };
+    }
     // "dd/mm/aaaa hh:mm:ss" -> {ts, dia:'aaaa-mm-dd'}
-    var p = String(str || '').split(' '), dp = (p[0] || '').split('/');
+    var p = raw.split(' '), dp = (p[0] || '').split('/');
     if (dp.length !== 3) return { ts: 0, dia: '' };
     var tp = (p[1] || '0:0:0').split(':');
     return {
