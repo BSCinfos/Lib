@@ -2054,23 +2054,33 @@ function renderizarDetalhesBrawler(brawler) {
                 '<p class="bsc-analysis-empty">Ainda não há trios completos com amostra suficiente.</p>') + '</section>';
 
         const loadouts = data.loadouts || {};
-        const renderLoadoutList = (items, label) => {
-            const rows = (items || []).slice(0, 2).map((item, index) =>
-                '<article class="bsc-brawler-loadout-row"><span class="bsc-brawler-loadout-rank">' + (index + 1) + '</span><div><strong>' +
-                esc(item.name || item.gadget || item.starPower || 'Escolha não identificada') + '</strong><small>' +
+        const abilityIcon = (abilityName, kind) => {
+            try {
+                const api = window.BSC_BRAWLER_CLASS;
+                if (api && typeof api.abilityIconMarkup === 'function') return api.abilityIconMarkup(brawler, abilityName, kind, 'bsc-brawler-loadout-icon');
+            } catch (_) {}
+            return '';
+        };
+        const renderLoadoutList = (items, label, kind) => {
+            const rows = (items || []).slice(0, 2).map((item, index) => {
+                const name = item.name || item.gadget || item.starPower || 'Escolha não identificada';
+                const icon = abilityIcon(name, kind);
+                return '<article class="bsc-brawler-loadout-row"><span class="bsc-brawler-loadout-rank">' + (index + 1) + '</span>' +
+                (icon || '<span class="bsc-brawler-loadout-icon-fallback">◆</span>') +
+                '<div><strong>' + esc(name) + '</strong><small>' +
                 esc([item.mainMode, item.mainMap].filter(Boolean).join(' · ') || 'Mapa principal indisponível') +
                 '</small></div><b>' + Number(item.uses || 0) + ' usos</b><small>' +
                 (item.winRate == null ? 'WR indisponível' : Number(item.winRate).toFixed(1) + '% WR · ' + Number(item.resultSamples || 0) + ' games') +
-                '</small></article>'
-            ).join('');
+                '</small></article>';
+            }).join('');
             return '<div class="bsc-brawler-loadout-column"><h4>' + esc(label) + '</h4>' +
                 (rows || '<p class="bsc-analysis-empty">Sem escolhas registradas nas builds ou relatórios Matcherino.</p>') + '</div>';
         };
         const loadoutHtml = '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>GADGETS E STAR POWERS MAIS UTILIZADOS</h3><p>Top 2 de cada categoria, com mapa e modo de maior utilização.</p></div></header>' +
             '<div class="bsc-brawler-loadout-grid">' +
-            renderLoadoutList(loadouts.gadgets, 'GADGETS · TOP 2') +
-            renderLoadoutList(loadouts.starPowers, 'STAR POWERS · TOP 2') +
-            '</div><p class="bsc-brawler-performance-note">As escolhas são contabilizadas apenas quando aparecem identificadas em relatórios públicos ou builds publicadas. O arquivo público de builds está vazio neste momento, então a cobertura depende dos próximos relatórios Matcherino.</p></section>';
+            renderLoadoutList(loadouts.gadgets, 'GADGETS · TOP 2', 'gadget') +
+            renderLoadoutList(loadouts.starPowers, 'STAR POWERS · TOP 2', 'starPower') +
+            '</div><p class="bsc-brawler-performance-note">Ícones obtidos do catálogo externo BrawlAPI/Brawlify; escolhas sem correspondência no catálogo mantêm apenas o nome.</p></section>';
 
         painel.innerHTML =
             '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">BRAWLER INTELLIGENCE</span><h2>' + esc(brawler) + '</h2><p><b>' +
