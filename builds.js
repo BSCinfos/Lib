@@ -42,6 +42,11 @@
           var img = info ? info.imageUrl : 'brawlers/default.png';
           var abilityImage = function (choice, kind) {
             if (choice && (String(choice.imageUrl || '').indexOf('https://') === 0 || String(choice.imageUrl || '').indexOf('http://') === 0)) return choice.imageUrl;
+            var abilityId = Number(choice && choice.id);
+            if (abilityId > 0) {
+              var folder = kind === 'gadget' ? 'gadgets' : 'star-powers';
+              return 'https://cdn.brawlify.com/' + folder + '/borderless/' + abilityId + '.png';
+            }
             try {
               var api = window.BSC_BRAWLER_CLASS;
               if (api && typeof api.abilityImage === 'function') return api.abilityImage(b.brawler, choice && choice.name, kind);
