@@ -776,7 +776,7 @@
   function carregarMatcherinoBrawlerStats() {
     if (Array.isArray(matcherinoBrawlerStats)) return Promise.resolve(matcherinoBrawlerStats);
     if (!matcherinoBrawlerStatsPromise) {
-      matcherinoBrawlerStatsPromise = fetch("api/matcherino_player_brawler_stats.json?v=20261219", { cache: "force-cache" })
+      matcherinoBrawlerStatsPromise = fetch("api/matcherino_player_brawler_stats.json?v=20261219-2", { cache: "no-store" })
         .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
         .then((payload) => {
           matcherinoBrawlerStats = Array.isArray(payload && payload.records) ? payload.records : [];
