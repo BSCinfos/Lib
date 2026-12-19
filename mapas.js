@@ -894,10 +894,19 @@
       .sort((a, b) => (b.scrim + b.tournament + b.picks) - (a.scrim + a.tournament + a.picks) ||
         b.picks - a.picks || a.name.localeCompare(b.name)).slice(0, 15);
 
+    const abilityIcon = (item, kind) => {
+      try {
+        const api = window.BSC_BRAWLER_CLASS;
+        if (item && api && typeof api.abilityIconMarkup === "function") {
+          return api.abilityIconMarkup(item.name, kind === "gadget" ? item.gadget : item.starPower, kind, "mapas-build-icon");
+        }
+      } catch (_) {}
+      return "";
+    };
     return '<section class="mapas-section mapas-unified-picks-bans"><div class="mapas-section-title"><span>PICKS E BANS POR BRAWLER</span><small>Scrims · Torneios · Matcherino · ' + escapeHtml(region) + '</small></div>' +
       (rows.length
         ? '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>BRAWLER</th><th>SCRIM PICKS</th><th>TOURNAMENT PICKS</th><th>MATCHERINO PICKS</th><th>MATCHERINO BANS</th><th>PICK RATE</th><th>BAN RATE</th><th>GADGET MAIS USADO</th><th>STAR POWER MAIS USADA</th></tr></thead><tbody>' +
-          rows.map((item) => '<tr><td class="mapas-pick-order-brawler"><img src="' + escapeHtml(brawlerIconUrlSafe(item.name)) + '" alt="" title="' + escapeHtml(item.name) + '" loading="lazy"><strong>' + escapeHtml(item.name) + '</strong></td><td>' + item.scrim + '</td><td>' + item.tournament + '</td><td>' + item.picks + '</td><td>' + item.bans + '</td><td>' + item.pickRate.toFixed(1) + '%</td><td>' + item.banRate.toFixed(1) + '%</td><td>' + escapeHtml(item.gadget) + '</td><td>' + escapeHtml(item.starPower) + '</td></tr>').join("") +
+          rows.map((item) => '<tr><td class="mapas-pick-order-brawler"><img src="' + escapeHtml(brawlerIconUrlSafe(item.name)) + '" alt="" title="' + escapeHtml(item.name) + '" loading="lazy"><strong>' + escapeHtml(item.name) + '</strong></td><td>' + item.scrim + '</td><td>' + item.tournament + '</td><td>' + item.picks + '</td><td>' + item.bans + '</td><td>' + item.pickRate.toFixed(1) + '%</td><td>' + item.banRate.toFixed(1) + '%</td><td>' + abilityIcon(item, "gadget") + escapeHtml(item.gadget) + '</td><td>' + abilityIcon(item, "starPower") + escapeHtml(item.starPower) + '</td></tr>').join("") +
           '</tbody></table></div>'
         : '<div class="mapas-empty">Ainda não há picks ou bans publicados para este mapa.</div>') + '</section>';
   }
