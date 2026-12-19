@@ -264,7 +264,7 @@ jobs:
                       group = {
                           "regiao": region_key, "modo": mode, "mapa": map_name,
                           "data_adicao": day, "brawler": brawler,
-                          "_games": set(),
+                          "_games": set(), "picks": 0, "wins": 0, "result_samples": 0,
                           "kills_total": 0.0, "kills_samples": 0,
                           "deaths_total": 0.0, "deaths_samples": 0,
                           "kd_kills_total": 0.0, "kd_deaths_total": 0.0, "kd_samples": 0,
@@ -281,6 +281,14 @@ jobs:
                                        str(item.get("set_number") or "")))
                   if game_key.strip("|"):
                       group["_games"].add(game_key)
+                  group["picks"] += 1
+                  win_value = item.get("win")
+                  has_result = win_value is not None
+                  won = win_value is True or str(win_value).strip().lower() in ("1", "true", "yes")
+                  if has_result:
+                      group["result_samples"] += 1
+                      if won:
+                          group["wins"] += 1
 
                   kills = number_value(item.get("kills"))
                   deaths = number_value(item.get("deaths"))
@@ -314,9 +322,6 @@ jobs:
                       group["dps_total"] += dps
                       group["dps_samples"] += 1
 
-                  win_value = item.get("win")
-                  has_result = win_value is not None
-                  won = win_value is True or str(win_value).strip().lower() in ("1", "true", "yes")
                   for field, target_key in (("gadget", "_gadgets"), ("star_power", "_star_powers")):
                       choice = str(item.get(field) or "").strip()
                       if not choice or choice == "0":
