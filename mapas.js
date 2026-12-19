@@ -914,6 +914,7 @@
   function renderizarDetalhesMapa(modo, mapa) {
     const painel = document.getElementById("painel-info-mapa");
     if (!painel) return;
+    window.__BSC_MAP_DETAIL_SELECTION = { mode: modo, map: mapa };
 
     const chave = `${chaveNormalizada(modo)}|||${chaveNormalizada(mapa)}`;
     const selectedTableKey = chaveNormalizada(chave);
@@ -1079,4 +1080,10 @@
     },
     true
   );
+  window.addEventListener("bsc:class-ready", function () {
+    const selected = window.__BSC_MAP_DETAIL_SELECTION;
+    const panel = document.getElementById("painel-info-mapa");
+    if (selected && panel && panel.isConnected) renderizarDetalhesMapa(selected.mode, selected.map);
+  });
+
 })();
