@@ -1011,9 +1011,13 @@ function install() {
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
       });
+      const visibleFilterType = $('bsc-f-type');
+      if (visibleFilterType && visibleFilterType.value !== kind) visibleFilterType.value = kind;
       if (showPanel) ensureEventsLoaded().catch(function () {});
     }
     function changeSource(kind) {
+      const visibleFilterType = $('bsc-f-type');
+      if (visibleFilterType) visibleFilterType.value = kind;
       if (typeSelect && !Array.from(typeSelect.options).some(option => option.value === kind)) {
         const option = document.createElement('option');
         option.value = kind;
