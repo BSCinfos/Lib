@@ -19,7 +19,7 @@
     if(globalName&&Array.isArray(w[globalName])&&w[globalName].length)return Promise.resolve(w[globalName]);
     if(!matcherinoPromises[key]){
       var attempt=function(remaining){
-        return w.fetch(path,{cache:'no-store'}).then(function(response){
+        return w.fetch(path,{cache:'no-cache'}).then(function(response){
           if(!response.ok)throw new Error('HTTP '+response.status+' em '+path);
           return response.json();
         }).catch(function(error){
