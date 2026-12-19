@@ -386,7 +386,7 @@ function brawlerCharts(force){
  // Isso evita que o seletor ALL fique preso ao modo que tenha mais linhas no CSV local.
  if(typeof a.getMatcherinoMapBrawlerStats==='function'&&!rowOptions.from&&!rowOptions.to&&!rowOptions.team&&!rowOptions.player&&!rowOptions.game){
   var mapRegion=String(rowOptions.region||w.REGIAO_ATUAL||'ALL').toUpperCase();
-  a.getMatcherinoMapBrawlerStats({region:mapRegion}).then(function(records){
+  a.getMatcherinoMapBrawlerStats({region:mapRegion,type:rowOptions.type,mode:rowOptions.mode,map:rowOptions.map}).then(function(records){
    if(!host.isConnected)return;
    var merged=Object.create(null);
    mapData.forEach(function(item){
