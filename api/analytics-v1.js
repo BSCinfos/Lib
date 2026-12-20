@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.5.0';
+  var VERSION='1.5.1';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var modeKey=function(v){var key=norm(v);return key==='brawlballv2'?'brawlball':key;};
   var text=function(v){return String(v==null?'':v).trim();};
@@ -430,8 +430,8 @@
     });});});
     var validIds=new Set(sets.map(function(set){return String(set.id);}));
     banRows(options).forEach(function(row){var name=text(row.brawler_banido);if(!name||!row.id_partida||!validIds.has(String(row.id_partida)))return;
-      var key=norm(name),o=banStats[key]||(banStats[key]={bans:0,games:new Set(),matcherinoGames:0,matcherinoBans:0});
-      o.bans++;o.games.add(text(row.id_partida));});
+      var key=norm(name),o=banStats[key]||(banStats[key]={brawler:name,bans:0,games:new Set(),matcherinoGames:0,matcherinoBans:0});
+      o.brawler=name;o.bans++;o.games.add(text(row.id_partida));});
     var selectedRegion=String(options.region||region()).toUpperCase(),matcherinoTotalGames=0;
     var compactMapBans=matcherinoTypeAllowed(options)&&Array.isArray(w.BSC_MATCHERINO_MAP_BANS)?w.BSC_MATCHERINO_MAP_BANS:[];
     var hasAllBanAggregate=compactMapBans.some(function(record){return String(record.regiao||'').toUpperCase()==='ALL';});
@@ -446,13 +446,18 @@
       matcherinoTotalGames+=Number(record.games)||0;
       (record.brawlers||[]).forEach(function(item){
         var name=text(item.brawler);if(!name)return;
-        var key=norm(name),o=banStats[key]||(banStats[key]={bans:0,games:new Set(),matcherinoGames:0,matcherinoBans:0});
+        var key=norm(name),o=banStats[key]||(banStats[key]={brawler:name,bans:0,games:new Set(),matcherinoGames:0,matcherinoBans:0});
+        o.brawler=name;
         var bans=Number(item.bans)||0,games=Number(item.ban_games)||0;
         o.bans+=bans;o.matcherinoBans+=bans;o.matcherinoGames+=games;
       });
     });
     var banGameDenominator=sets.length+matcherinoTotalGames;
-    return Object.keys(stats).map(function(key){var o=stats[key],ban=banStats[key]||{bans:0,games:new Set(),matcherinoGames:0,matcherinoBans:0};
+    var allKeys=Object.keys(stats),knownKeys=new Set(allKeys);
+    Object.keys(banStats).forEach(function(key){if(!knownKeys.has(key)){knownKeys.add(key);allKeys.push(key);}});
+    return allKeys.map(function(key){
+      var ban=banStats[key]||{brawler:'',bans:0,games:new Set(),matcherinoGames:0,matcherinoBans:0};
+      var o=stats[key]||{brawler:ban.brawler,picks:0,wins:0,games:new Set()};
       var pickRate=pct(o.picks,totalPicks),winRate=pct(o.wins,o.picks),banGames=ban.games.size+(ban.matcherinoGames||0),banRate=pct(banGames,banGameDenominator);
       return {brawler:o.brawler,picks:o.picks,wins:o.wins,games:o.games.size,sets:o.games.size,pickRate:pickRate,winRate:winRate,
         bans:ban.bans,banGames:banGames,banRate:banRate,battlelogBans:ban.bans-(ban.matcherinoBans||0),
