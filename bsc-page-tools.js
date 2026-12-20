@@ -453,6 +453,10 @@ function brawlerCharts(force){
 }
 function init(){
  var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261220-build-matchup-rates1';d.head.appendChild(css);
+ if(!d.getElementById('bsc-page-tools-holiday-overrides')){
+  var holiday=d.createElement('link');holiday.id='bsc-page-tools-holiday-overrides';holiday.rel='stylesheet';
+  holiday.href='bsc-holiday-theme.css?v=20261220-holiday9';d.head.appendChild(holiday);
+ }
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bsc:class-ready',function(){
   if($('#conteudo-meta')&&$('#conteudo-meta').getClientRects().length)buildMeta();
