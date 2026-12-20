@@ -642,8 +642,10 @@ function renderDetail(event) {
             const tag = player.tag || player.player_tag || player.playerTag || '';
             const brawler = player.brawler || player.character || {};
             return {
-              name: rosterNames.get(cleanTag(tag)) || player.name || tag || 'Jogador',
+              name: rosterNames.get(cleanTag(tag)) || player.name || player.player_name || tag || 'Jogador',
               tag: tag, brawler: brawler,
+              gadget: player.gadget || player.gadget_name || player.gadgetName || player.gadget_used || player.gadgetUsed || '',
+              starPower: player.star_power || player.starPower || player.star_power_name || player.starPowerName || player.star_power_used || player.starPowerUsed || '',
               statistics: player.statistics || player.stats || player.playerStats || {},
             };
           });
@@ -672,8 +674,8 @@ function renderDetail(event) {
         return values.length ? values.reduce(function (sum, value) { return sum + value; }, 0) :
           (side === 0 ? a.score : b.score);
       }
-      const scoreA = summedScore(0);
-      const scoreB = summedScore(1);
+      const scoreA = a.score != null ? a.score : summedScore(0);
+      const scoreB = b.score != null ? b.score : summedScore(1);
       const mapScore = '<div class="matcherino-stage-map-score"><span>' + esc(a.name || 'Equipe A') + '</span><b>' +
         esc(scoreA == null ? '—' : scoreA) + ' × ' + esc(scoreB == null ? '—' : scoreB) +
         '</b><span>' + esc(b.name || 'Equipe B') + '</span></div>';
