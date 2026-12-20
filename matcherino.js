@@ -544,12 +544,15 @@ function renderDetail(event) {
           (window.BSC_ASSETS && name && typeof window.BSC_ASSETS.pin === 'function' ? window.BSC_ASSETS.pin(name) : '');
       }
       function renderPortrait(player) {
-        const name = brawlerNameForPlayer(player);
+        const brawler = brawlerNameForPlayer(player);
+        const playerName = player && typeof player === 'object'
+          ? String(player.player_name || player.playerName || player.name || player.nick || player.tag || player.player_tag || '').trim()
+          : '';
         const image = assetBrawler(player);
-        return '<div class="matcherino-stage-pick" title="' + esc(name || 'Brawler') + '">' +
-          (image ? '<img src="' + esc(image) + '" alt="' + esc(name || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
+        return '<div class="matcherino-stage-pick" title="' + esc((playerName ? playerName + ' · ' : '') + (brawler || 'Brawler')) + '">' +
+          (image ? '<img src="' + esc(image) + '" alt="' + esc(brawler || 'Brawler') + '" loading="lazy" onerror="this.onerror=null;this.style.visibility=\'hidden\'">' :
             '<div class="matcherino-stage-pick-placeholder">?</div>') +
-          (name ? '<span>' + esc(name) + '</span>' : '') + '</div>';
+          (playerName ? '<span>' + esc(playerName) + '</span>' : '') + '</div>';
       }
       function sideSource(source, index) {
         const keys = index === 0 ? ['team_a', 'teamA', 'blue', 'a', '0'] : ['team_b', 'teamB', 'red', 'b', '1'];
@@ -596,17 +599,21 @@ function renderDetail(event) {
       function renderSide(side, selectedIndex, sideClass) {
         const team = side || {};
         const reportSide = reportTeams[selectedIndex] || {};
-        const winnerId = currentGame && currentGame.winner != null ? String(currentGame.winner) : String(match.winner || '');
-        const winner = !!reportSide.isWinner || winnerId === String(team.entrant_id || '') ||
-          (!currentGame && match.winner_name && String(match.winner_name) === String(team.name || ''));
+        const winnerId = String(match.winner || match.winner_id || match.winner_entrant_id ||
+          (currentGame && currentGame.winner != null ? currentGame.winner : '') || '');
+        const winnerName = String(match.winner_name || '');
+        const teamIds = [team.entrant_id, team.id, team.team_id].filter(Boolean).map(String);
+        const winner = !!reportSide.isWinner || (!!winnerId && teamIds.indexOf(winnerId) >= 0) ||
+          (!!winnerName && winnerName.toLowerCase() === String(team.name || '').toLowerCase());
         const teamLogo = matcherinoTeamLogo(team);
-        const score = currentGame
-          ? (selectedIndex === 0 ? currentGame.score_a : currentGame.score_b)
-          : team.score;
-        return '<section class="matcherino-stage-side ' + sideClass + '">' +
+        const sideFinalScore = team.score;
+        const score = sideFinalScore != null ? sideFinalScore :
+          (currentGame ? (selectedIndex === 0 ? currentGame.score_a : currentGame.score_b) : null);
+        return '<section class="matcherino-stage-side ' + sideClass + (winner ? ' is-match-winner' : '') + '">' +
           '<div class="matcherino-stage-team-name ' + (winner ? 'winner' : '') + '">' +
           '<img class="matcherino-stage-team-logo" src="' + esc(teamLogo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">' +
-          '<b>' + esc(team.name || 'Equipe') + '</b><strong>' + esc(score == null ? '—' : score) + '</strong></div>' +
+          '<b>' + esc(team.name || 'Equipe') + '</b><strong>' + esc(score == null ? '—' : score) + '</strong>' +
+          (winner ? '<i class="matcherino-stage-winner-light" title="Vencedor da série" aria-label="Vencedor da série"></i>' : '') + '</div>' +
           '<div class="matcherino-stage-side-content"><div class="matcherino-stage-ban-stack">' + renderBanStack(sideBans(selectedIndex)) + '</div>' +
           '<div class="matcherino-stage-picks">' + sidePicks(selectedIndex) + '</div></div></section>';
       }
