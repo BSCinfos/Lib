@@ -487,17 +487,20 @@
     var api=API();
     if(!api){node.innerHTML=wrap('head-to-head',heading('Head to head','Compare times e jogadores.')+'<div class="bsc-analysis-empty">API indisponível.</div>');return;}
     var isPlayer=selectedH2HType==='player';
-    var list=isPlayer?api.getPlayers():api.getTeams();
+    var isBrawler=selectedH2HType==='brawler';
+    var pageRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
+    var selectedRegion=String((w.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
+    var h2hOptions={filtered:false,region:pageRegion==='ALL'?(selectedRegion||'ALL'):pageRegion};
+    var list=isBrawler
+      ? ((w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.brawlers==='function')?w.BSC_BRAWLER_CLASS.brawlers():[])
+      : (isPlayer?api.getPlayers():api.getTeams());
     // Listas de seleção não podem desaparecer só porque filtros temporários
     // deixaram menos de dois resultados. O fallback continua restrito à região.
     var h2hOptions;
-    if (!Array.isArray(list) || list.length < 2) {
-      var pageRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
-      var selectedRegion=String((w.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
-      h2hOptions={filtered:false,region:pageRegion==='ALL'?(selectedRegion||'ALL'):pageRegion};
+    if (!isBrawler && (!Array.isArray(list) || list.length < 2)) {
       list=isPlayer?api.getPlayers(h2hOptions):api.getTeams(h2hOptions);
     }
-    var idOf=function(x){return isPlayer?String(x.tag||''):String(x.id||'');};
+    var idOf=function(x){return isBrawler?String(x.name||''):isPlayer?String(x.tag||''):String(x.id||'');};
     var nameOf=function(x){return String(x.name||idOf(x));};
     if(!list.some(function(x){return idOf(x)===selectedH2HA;}))selectedH2HA=list[0]?idOf(list[0]):'';
     if(!list.some(function(x){return idOf(x)===selectedH2HB;})||selectedH2HA===selectedH2HB){
@@ -508,11 +511,11 @@
     var opts=list.map(function(x){return '<option value="'+esc(idOf(x))+'">'+esc(nameOf(x))+(isPlayer?' · '+esc(x.tag||''):' · '+fmt(x.games)+' games')+'</option>';}).join('');
     var choicePreview=function(item){
       if(!item)return '<span class="bsc-h2h-choice-preview is-empty">Prévia indisponível</span>';
-      var id=idOf(item),name=nameOf(item),visual=isPlayer?playerAvatar(id,name,false):teamLogo(id,name);
+      var id=idOf(item),name=nameOf(item),visual=isBrawler?brawlerPin(id,'bsc-h2h-choice-icon'):isPlayer?playerAvatar(id,name,false):teamLogo(id,name);
       return '<span class="bsc-h2h-choice-preview">'+visual+'<span><b>'+esc(name)+'</b><small>'+esc(id)+'</small></span></span>';
     };
     var controls='<div class="bsc-h2h-controls">'+
-      '<div class="bsc-h2h-switch"><button type="button" data-kind="team" class="'+(!isPlayer?'is-active':'')+'">TIMES</button><button type="button" data-kind="player" class="'+(isPlayer?'is-active':'')+'">PLAYERS</button></div>'+
+      '<div class="bsc-h2h-switch"><button type="button" data-kind="team" class="'+(!isPlayer&&!isBrawler?'is-active':'')+'">TIMES</button><button type="button" data-kind="player" class="'+(isPlayer?'is-active':'')+'">PLAYERS</button><button type="button" data-kind="brawler" class="'+(isBrawler?'is-active':'')+'">BRAWLERS</button></div>'+
       '<div class="bsc-analysis-controls bsc-analysis-team-selects"><label><span>'+(isPlayer?'Player A':'Time A')+'</span><select data-select="a">'+opts+'</select>'+choicePreview(choiceA)+'</label><label><span>'+(isPlayer?'Player B':'Time B')+'</span><select data-select="b">'+opts+'</select>'+choicePreview(choiceB)+'</label></div>'+
       '<div class="bsc-h2h-switch"><button type="button" data-view="direct" class="'+(selectedH2HView==='direct'?'is-active':'')+'">CONFRONTO ENTRE OS DOIS</button><button type="button" data-view="overall" class="'+(selectedH2HView==='overall'?'is-active':'')+'">DADOS GERAIS</button></div></div>';
     node.innerHTML=wrap('head-to-head',heading('Head to head','Selecione dois times ou jogadores e alterne entre o confronto direto e todas as partidas de cada um.',controls));
@@ -522,13 +525,70 @@
     node.querySelectorAll('[data-view]').forEach(function(btn){btn.addEventListener('click',function(){selectedH2HView=btn.getAttribute('data-view');renderH2H(node);});});
     if(sa)sa.addEventListener('change',function(){selectedH2HA=this.value;renderH2H(node);});
     if(sb)sb.addEventListener('change',function(){selectedH2HB=this.value;renderH2H(node);});
-    if(!selectedH2HA||!selectedH2HB||selectedH2HA===selectedH2HB){node.querySelector('.bsc-analysis-screen').insertAdjacentHTML('beforeend','<div class="bsc-analysis-empty">Selecione dois '+(isPlayer?'jogadores':'times')+' diferentes.</div>');return;}
+    if(!selectedH2HA||!selectedH2HB||selectedH2HA===selectedH2HB){node.querySelector('.bsc-analysis-screen').insertAdjacentHTML('beforeend','<div class="bsc-analysis-empty">Selecione dois '+(isBrawler?'Brawlers':isPlayer?'jogadores':'times')+' diferentes.</div>');return;}
     var aItem=list.find(function(x){return idOf(x)===selectedH2HA;})||{},bItem=list.find(function(x){return idOf(x)===selectedH2HB;})||{};
     var nameA=nameOf(aItem),nameB=nameOf(bItem);
     var iconA=isPlayer?playerAvatar(selectedH2HA,nameA,true):teamLogo(selectedH2HA,nameA);
     var iconB=isPlayer?playerAvatar(selectedH2HB,nameB,true):teamLogo(selectedH2HB,nameB);
     var request=++h2hRequest,result=d.createElement('div');result.className='bsc-h2h-result';
     result.innerHTML='<div class="bsc-analysis-empty">Calculando comparação…</div>';node.querySelector('.bsc-analysis-screen').appendChild(result);
+    if(isBrawler){
+      Promise.all([
+        api.getBrawlerAnalysis(selectedH2HA,h2hOptions),
+        api.getBrawlerAnalysis(selectedH2HB,h2hOptions)
+      ]).then(function(pair){
+        if(request!==h2hRequest||!node.isConnected)return;
+        var a=pair[0],b=pair[1];
+        if(!a||!b){result.innerHTML='<div class="bsc-analysis-empty">Sem dados suficientes para comparar estes Brawlers.</div>';return;}
+        var matchA=(a.matchups||[]).find(function(item){return norm(item.name)===norm(nameB);});
+        var matchB=(b.matchups||[]).find(function(item){return norm(item.name)===norm(nameA);});
+        var sampleA=(matchA&&(matchA.winExamples||[]).slice().sort(function(x,y){return (y.timestamp||0)-(x.timestamp||0);})[0])||null;
+        var sampleB=(matchB&&(matchB.winExamples||[]).slice().sort(function(x,y){return (y.timestamp||0)-(x.timestamp||0);})[0])||null;
+        var metrics=function(item){
+          var p=item.performance||{};
+          return [
+            {label:'PICKS',value:fmt(item.totalPicks)},
+            {label:'WR%',value:pct(item.winRate)},
+            {label:'BR%',value:pct(item.banRate)},
+            {label:'K/D',value:p.kdRatio==null?'—':Number(p.kdRatio).toFixed(2)},
+            {label:'DPS',value:p.avgDps==null?'—':Number(p.avgDps).toFixed(1)}
+          ];
+        };
+        var buildIcons=function(example,owner){
+          if(!example)return '<small class="bsc-h2h-build-missing">Build sem registo neste confronto</small>';
+          var classApi=w.BSC_BRAWLER_CLASS;
+          if(!classApi||typeof classApi.abilityIconMarkup!=='function')return '';
+          return '<span class="bsc-h2h-build-icons">'+
+            (example.gadget?classApi.abilityIconMarkup(owner,example.gadget,'gadget','bsc-h2h-build-icon'):'')+
+            (example.starPower?classApi.abilityIconMarkup(owner,example.starPower,'starPower','bsc-h2h-build-icon'):'')+
+            '</span>';
+        };
+        var entityCard=function(item,visual,opponentMatch,example){
+          var values=metrics(item).map(function(metric){
+            return '<div><small>'+metric.label+'</small><b>'+metric.value+'</b></div>';
+          }).join('');
+          var games=opponentMatch?Number(opponentMatch.matches)||0:0;
+          var wins=opponentMatch?Number(opponentMatch.wins)||0:0;
+          return '<article class="bsc-h2h-brawler-card"><header>'+visual+'<span><strong>'+esc(item.brawler||item.name)+'</strong><small>'+fmt(item.totalGames||0)+' partidas · '+fmt(games)+' confrontos contra o rival</small></span></header>'+
+            '<div class="bsc-h2h-brawler-metrics">'+values+'</div>'+
+            '<div class="bsc-h2h-brawler-duel"><span>CONFRONTO DIRETO</span><b>'+fmt(wins)+' vitórias · '+(opponentMatch?pct(opponentMatch.winRate):'—')+' WR</b>'+buildIcons(example,item.brawler||item.name)+'</div></article>';
+        };
+        var winsA=Number(matchA&&matchA.wins)||0,winsB=Number(matchB&&matchB.wins)||0;
+        var winner= winsA>winsB ? nameA : winsB>winsA ? nameB : '';
+        var verdict=winner
+          ? '<strong class="bsc-h2h-brawler-verdict">'+esc(winner)+' tem mais vitórias no confronto direto ('+fmt(Math.max(winsA,winsB))+' × '+fmt(Math.min(winsA,winsB))+').</strong>'
+          : '<strong class="bsc-h2h-brawler-verdict">Sem vantagem comprovada: amostras empatadas ou insuficientes.</strong>';
+        result.innerHTML='<section class="bsc-analysis-panel bsc-h2h-brawler-comparison"><header><div>'+iconA+'<strong>'+esc(nameA)+'</strong></div><b>VS</b><div>'+iconB+'<strong>'+esc(nameB)+'</strong></div></header>'+
+          verdict+
+          '<div class="bsc-h2h-brawler-grid">'+entityCard(a,iconA,matchA,sampleA)+entityCard(b,iconB,matchB,sampleB)+'</div>'+
+          '<p class="bsc-analysis-muted">K/D e DPS usam apenas relatórios públicos individuais disponíveis. Builds aparecem somente quando o relatório do confronto identifica Gadget ou Star Power.</p></section>';
+        if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(result);
+      }).catch(function(err){
+        console.error('[BSC H2H Brawlers]',err);
+        if(request===h2hRequest)result.innerHTML='<div class="bsc-analysis-empty">Não foi possível calcular a comparação entre Brawlers.</div>';
+      });
+      return;
+    }
     if(selectedH2HView==='overall'){
       Promise.all([api.getEntityOverview(selectedH2HType,selectedH2HA,h2hOptions),api.getEntityOverview(selectedH2HType,selectedH2HB,h2hOptions)]).then(function(pair){
         if(request!==h2hRequest||!node.isConnected)return;
@@ -564,7 +624,11 @@
       var directModes=mainModeStats(r.modeStats);
       var max=Math.max(1,...directModes.map(function(m){return Math.max(m.winsA||0,m.winsB||0);}));
       var modeRows=directModes.map(function(m){return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+(m.winsA/max*100)+'%"></span><span class="bsc-h2h-bar-b" style="width:'+(m.winsB/max*100)+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+fmt(m.winsA)+'</b><i>:</i><b>'+fmt(m.winsB)+'</b></span></div>';}).join('')||'<p class="bsc-analysis-muted">Sem partidas por modo.</p>';
-      var history=(r.history||r.recentScrims||[]).slice(0,20).map(function(x){var winner=x.winner==='A'?'Vitória '+nameA:(x.winner==='B'?'Vitória '+nameB:'Sem resultado');
+      var history=(r.history||r.recentScrims||[]).slice(0,20).map(function(x){
+        var rawWinner=String(x.winner||'');
+        var winnerSide=rawWinner==='A'?'A':rawWinner==='B'?'B':
+          rawWinner===String(selectedH2HA)?'A':rawWinner===String(selectedH2HB)?'B':'';
+        var winner=winnerSide==='A'?'Vitória '+nameA:(winnerSide==='B'?'Vitória '+nameB:'Sem resultado');
         return '<article class="bsc-h2h-scrim"><div>'+teamLogo(x.teamA&&x.teamA.id,x.teamA&&x.teamA.name)+'<strong>'+esc(x.teamA&&x.teamA.name||nameA)+'</strong></div><b>'+esc(winner)+'</b><div>'+teamLogo(x.teamB&&x.teamB.id,x.teamB&&x.teamB.name)+'<strong>'+esc(x.teamB&&x.teamB.name||nameB)+'</strong></div><small>'+modeIcon(x.mode)+esc(x.mode||'Modo não informado')+' · '+esc(x.map||'Mapa não informado')+' · '+esc(dateText(x.date))+'</small></article>';
       }).join('')||'<div class="bsc-analysis-empty">Sem histórico recente.</div>';
       result.innerHTML='<section class="bsc-h2h-direct"><h4>CONFRONTO DIRETO</h4><div class="bsc-h2h-hero"><article>'+iconA+'<strong>'+esc(nameA)+'</strong><small>'+esc(selectedH2HA)+'</small><b>'+fmt(r.winsA)+'</b><small>'+pct(r.winRateA)+' de vitórias</small></article><span>VS</span><article>'+iconB+'<strong>'+esc(nameB)+'</strong><small>'+esc(selectedH2HB)+'</small><b>'+fmt(r.winsB)+'</b><small>'+pct(r.winRateB)+' de vitórias</small></article></div></section>'+
