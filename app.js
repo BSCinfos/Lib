@@ -2292,7 +2292,10 @@ function renderizarDetalhesTime(time) {
         }
     }
     const mapaRegiaoTime = mapaRegioesDosTimes();
-    let partidasDoTime = dadosFiltrados.filter(r =>
+    const teamRowsSource = Array.isArray(dadosRawFiltradosAvancados) && dadosRawFiltradosAvancados.length
+        ? dadosRawFiltradosAvancados
+        : (Array.isArray(dadosBrutos) ? dadosBrutos : dadosFiltrados);
+    let partidasDoTime = teamRowsSource.filter(r =>
         String(r.id_time || '').toUpperCase() === String(time.id_time || '').toUpperCase() &&
         (!time._regiao || regioesDaLinhaHistorico(r,mapaRegiaoTime).includes(String(time._regiao).toUpperCase()))
     );
@@ -2704,7 +2707,8 @@ function renderizarDetalhesTime(time) {
         (Array.isArray(mapsValue) ? mapsValue : []).forEach(map => { if (map) teamBanCounts[key].maps.add(String(map)); });
     };
     (teamBanTypeKey === 'matcherino' ? [] : (Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : [])).forEach(row => {
-        if (String(row.id_time || '').toUpperCase() !== selectedTeamId) return;
+        if (String(row.id_time || '').toUpperCase() !== selectedTeamId &&
+            teamNameKey(row.nome_time) !== selectedTeamNameKey) return;
         if (teamBanTypeKey === 'scrim' && !/scrim|amistos/i.test(String(row.tipo || ''))) return;
         if (['torneio','tournament'].includes(teamBanTypeKey) && !/torneio|tournament|matcherino/i.test(String(row.tipo || ''))) return;
         if (time._regiao && String(row.regiao || '').toUpperCase() !== String(time._regiao).toUpperCase()) return;
@@ -2726,7 +2730,11 @@ function renderizarDetalhesTime(time) {
     if (['todos', 'all', 'matcherino', 'torneio', 'tournament', ''].includes(teamBanTypeKey)) {
         (Array.isArray(window.BSC_MATCHERINO_TEAM_BANS) ? window.BSC_MATCHERINO_TEAM_BANS : []).forEach(record => {
             const idMatches = selectedTeamId && String(record.id_time || '').toUpperCase() === selectedTeamId;
-            const nameMatches = selectedTeamNameKey && teamNameKey(record.nome_time) === selectedTeamNameKey;
+            const recordNameKey = teamNameKey(record.nome_time);
+            const nameMatches = selectedTeamNameKey && recordNameKey &&
+                (recordNameKey === selectedTeamNameKey ||
+                 (Math.min(recordNameKey.length, selectedTeamNameKey.length) >= 4 &&
+                  (recordNameKey.indexOf(selectedTeamNameKey) >= 0 || selectedTeamNameKey.indexOf(recordNameKey) >= 0)));
             if (!idMatches && !nameMatches) return;
             const region = String(record.regiao || '').toUpperCase();
             const wantedRegion = String(time._regiao || _REGIAO || 'ALL').toUpperCase();
