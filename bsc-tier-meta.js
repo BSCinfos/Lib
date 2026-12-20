@@ -70,7 +70,10 @@
  }
  function metricValue(item,key){return Number(item&&item[key])||0;}
  function buildList(source,key){
-  return classFiltered(source).map(function(item){
+  var eligible=(source||[]).filter(function(item){
+   return key==='banRate'?Number(item.banGames)>0:Number(item.picks)>0;
+  });
+  return classFiltered(eligible).map(function(item){
    var value=metricValue(item,key),x={
     name:item.brawler,picks:Number(item.picks)||0,wins:Number(item.wins)||0,games:Number(item.games)||0,
     pickRate:Number(item.pickRate)||0,winRate:Number(item.winRate)||0,banRate:Number(item.banRate)||0,
