@@ -133,3 +133,92 @@ table td,.excel-table td{border-color:rgba(74,145,96,.2)!important}
   background:linear-gradient(90deg,#b71f33 0 33.3%,#f4eee1 33.3% 66.6%,#24985a 66.6% 100%);
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+
+/* Ajustes natalinos de componentes e alinhamento */
+.bsc-match-stats-build-icons,.bsc-h2h-build-icons{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:20px;
+}
+.bsc-match-stats-build-icon,.bsc-h2h-build-icon{
+  width:20px;height:20px;flex:0 0 20px;object-fit:contain;
+}
+.bsc-h2h-brawler-comparison>header{
+  display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;
+  padding:10px 0 16px;border-bottom:1px solid rgba(73,158,100,.22);
+}
+.bsc-h2h-brawler-comparison>header>div{
+  display:flex;align-items:center;gap:10px;font-weight:900;
+}
+.bsc-h2h-brawler-comparison>header img{width:42px;height:42px;object-fit:contain}
+.bsc-h2h-brawler-verdict{
+  display:block;text-align:center;margin:14px 0;padding:10px;
+  color:#f0d48d;border:1px solid rgba(232,201,120,.25);border-radius:8px;
+}
+.bsc-h2h-brawler-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+.bsc-h2h-brawler-card{
+  min-width:0;padding:12px;border-bottom:1px solid rgba(76,159,102,.24);
+  background:rgba(8,30,18,.34);
+}
+.bsc-h2h-brawler-card>header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.bsc-h2h-brawler-card>header img{width:34px;height:34px;object-fit:contain}
+.bsc-h2h-brawler-card>header span{display:flex;flex-direction:column;min-width:0}
+.bsc-h2h-brawler-card>header small{color:var(--texto-secundario);font-size:10px}
+.bsc-h2h-brawler-metrics{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+}
+.bsc-h2h-brawler-metrics>div{
+  min-width:0;padding:7px 5px;text-align:center;background:rgba(20,65,39,.28);
+  border-top:1px solid rgba(79,166,110,.18);
+}
+.bsc-h2h-brawler-metrics small{display:block;font-size:8px;color:#a9c8b2;font-weight:800}
+.bsc-h2h-brawler-metrics b{display:block;margin-top:3px;font-size:12px;color:#f7f2e5}
+.bsc-h2h-brawler-duel{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-top:10px;padding-top:9px;border-top:1px solid rgba(74,144,94,.2);
+}
+.bsc-h2h-brawler-duel>span:first-child{font-size:8px;color:#aac8b4;font-weight:900}
+.bsc-h2h-brawler-duel>b{font-size:11px;color:#4ae098}
+.bsc-h2h-build-icons img{width:20px;height:20px;object-fit:contain}
+.bsc-h2h-build-missing{font-size:9px;color:#8da995}
+.bsc-player-map-history-row{display:grid!important;grid-template-columns:22px minmax(120px,1fr) auto auto;align-items:center;gap:8px}
+.bsc-player-map-context{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;overflow:hidden}
+.bsc-player-map-context img{width:20px;height:20px;flex:0 0 20px;object-fit:contain}
+.bsc-player-map-context strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bsc-player-last-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.bsc-player-last-brawler img{width:24px;height:24px;object-fit:contain;vertical-align:middle}
+.bscbc-class-player-main>span{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.bscbc-class-player-main>span img,.bscbc-class-player-main>span .bscbc-team-logo{
+  width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;
+  flex:0 0 20px;object-fit:contain;border-radius:4px;
+}
+.bscbc-class-player{min-height:54px}
+.bscbc-class-player-main>span em{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-class-line-legend-item{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;
+  border:1px solid rgba(83,156,103,.36)!important;background:rgba(13,45,27,.32);
+}
+.team-class-line-class-icon{display:inline-flex;align-items:center;justify-content:center}
+.mapas-aggregate-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mapas-team-logo-stack{display:inline-flex;align-items:center;flex:0 0 auto;padding-left:3px}
+.mapas-team-logo-stack img{
+  display:block;width:27px;height:27px;flex:0 0 27px;object-fit:contain;
+  margin-left:-4px;border-radius:50%;border:1px solid rgba(88,168,108,.32);background:#0a2115;
+}
+.mapas-synergy-cell,.mapas-comp-cell{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mapas-brawler-pill{white-space:nowrap}
+.matcherino-stage-team-name.is-match-winner,
+.matcherino-stage-side.is-match-winner .matcherino-stage-team-name{
+  border-color:rgba(51,224,133,.7)!important;box-shadow:0 0 0 1px rgba(51,224,133,.18);
+}
+.matcherino-stage-winner-light{
+  display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:8px;vertical-align:middle;
+  background:#38e58c;border:1px solid #b6ffd2;box-shadow:0 0 0 3px rgba(40,213,121,.16),0 0 12px rgba(40,229,140,.85);
+}
+@media(max-width:700px){
+  .bsc-h2h-brawler-grid{grid-template-columns:1fr}
+  .bsc-h2h-brawler-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .bsc-player-map-history-row{grid-template-columns:20px minmax(80px,1fr) auto!important}
+  .bsc-player-map-history-row>b{grid-column:3}
+}
