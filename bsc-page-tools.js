@@ -111,7 +111,15 @@ function buildMeta(matcherinoData){
     var p=players[tag]||(players[tag]={tag:tag,name:r.player_name||tag,g:0,w:0,p:0});p.g++;if(set.winner===side.id)p.w++;if(r.pick&&String(r.pick).toLowerCase()!=='buzzlightyear')p.p++;
    });
   });
-  [set.teamA,set.teamB].forEach(function(side){(side&&side.rows||[]).forEach(function(r){var n=String(r.pick||'').trim();if(!n||n.toLowerCase()==='buzzlightyear')return;var k=n.toLowerCase(),x=freq[k]||(freq[k]={name:n,p:0,w:0});x.p++;if(Number(r.win)===1)x.w++;if(set.mode){var modes=brawlerModes[k]||(brawlerModes[k]={});modes[set.mode]=(modes[set.mode]||0)+1;}});});
+  [set.teamA,set.teamB].forEach(function(side){
+   var seenBrawlerInTeamGame=new Set();
+   (side&&side.rows||[]).forEach(function(r){
+    var n=String(r.pick||'').trim();if(!n||n.toLowerCase()==='buzzlightyear')return;
+    var k=n.toLowerCase();if(seenBrawlerInTeamGame.has(k))return;seenBrawlerInTeamGame.add(k);
+    var x=freq[k]||(freq[k]={name:n,p:0,w:0});x.p++;if(Number(r.win)===1)x.w++;
+    if(set.mode){var modes=brawlerModes[k]||(brawlerModes[k]={});modes[set.mode]=(modes[set.mode]||0)+1;}
+   });
+  });
  });
  function rank(list,metric,min){return (list||[]).filter(function(x){return Number(x[metric]||0)>=min}).slice().sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks}).slice(0,5)}
  var first=rank(order.brawlers.filter(function(x){return x.firstPicks>0}).map(function(x){return {name:x.brawler,winRate:Number(x.firstWinRate),picks:x.firstPicks}}),'picks',2);
@@ -138,7 +146,7 @@ function buildMeta(matcherinoData){
       ?classApi.abilityIconMarkup(x.name,choice.name,kind,'bsc-meta-kit-icon'):'';
     }catch(e){return '';}
    };
-   var kitHtml='<small class="bsc-meta-kit-line">G: '+abilityIcon(gadget,'gadget')+esc(gadget?gadget.name:'—')+'</small><small class="bsc-meta-kit-line">SP: '+abilityIcon(star,'starPower')+esc(star?star.name:'—')+'</small>';
+   var kitHtml='<span class="bsc-meta-kit-icons" title="Gadget e Star Power">'+abilityIcon(gadget,'gadget')+abilityIcon(star,'starPower')+'</span>';
    return '<tr><td><span class="bsc-meta-name">'+icon+'<span>'+esc(x.name)+'</span></span></td><td>'+esc(value)+'</td><td>'+esc(detail)+'</td>'+(brawlerTable?'<td><span class="bsc-meta-best-mode">'+(mode?modeIcon(mode)+esc(mode):'—')+'</span></td><td>'+kitHtml+'</td>':'')+'</tr>';
   }).join(''):'<tr><td colspan="'+(brawlerTable?5:3)+'">Sem dados suficientes neste período</td></tr>')+'</tbody></table></section>';
  }
