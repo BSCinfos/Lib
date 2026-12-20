@@ -254,3 +254,257 @@ table td,.excel-table td{border-color:rgba(74,145,96,.2)!important}
   display:inline-flex;align-items:center;justify-content:center;gap:4px;margin-top:5px;
 }
 .bsc-brawler-example-build-icon{width:22px;height:22px;object-fit:contain}
+
+
+
+/* =========================================================
+   NATAL GLOBAL — aplicado por último em TODAS as páginas.
+   Verde-floresta nos planos, vermelho nos comandos e dourado
+   apenas em pequenos destaques. Sobrescreve os CSS legados.
+   ========================================================= */
+:root{
+  color-scheme:dark!important;
+  --bg-geral:#06170e!important;
+  --bg-paineis:#0a2115!important;
+  --bg-cards:#102b1c!important;
+  --borda-suave:#1a4930!important;
+  --borda-destaque:#326947!important;
+  --texto:#f5f4e9!important;
+  --texto-secundario:#b2c9b7!important;
+  --accent-purple:#df3040!important;
+  --accent-hover:#ff6672!important;
+  --accent:#df3040!important;
+  --brand-blue:#df3040!important;
+  --winrate-color:#39d98a!important;
+  --loss-color:#f04c5b!important;
+  --synergy-color:#43c985!important;
+  --side-nav-bg:#081b11!important;
+  --side-nav-border:#28583c!important;
+  --side-nav-accent:#df3040!important;
+  --side-nav-text:#f5f4e9!important;
+  --side-nav-muted:#a8c4af!important;
+  --bsc-blue:#df3040!important;
+  --bsc-blue-light:#ff6570!important;
+  --bsc-ink:#06170e!important;
+  --bsc-panel:#0a2115!important;
+  --bsc-panel-2:#102b1c!important;
+  --bsc-panel-3:#173925!important;
+  --bsc-line:#28583c!important;
+  --bsc-muted:#aac4b1!important;
+  --bsc-text:#f5f4e9!important;
+  --bsc-success:#39d98a!important;
+  --bsc-danger:#f04c5b!important;
+  --region-accent:#df3040!important;
+  --region-soft:rgba(223,48,64,.18)!important;
+  --platform-card-padding:16px;
+}
+html,body{
+  min-height:100%;
+  background:#06170e!important;
+  color:#f5f4e9!important;
+}
+body{
+  background:
+    radial-gradient(ellipse at 5% 0%,rgba(39,142,77,.18),transparent 36%),
+    radial-gradient(ellipse at 98% 5%,rgba(186,30,48,.15),transparent 32%),
+    linear-gradient(155deg,#06170e 0%,#0a2115 52%,#07180f 100%)!important;
+  background-attachment:fixed!important;
+}
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  opacity:.10;
+  background-image:
+    radial-gradient(circle at 12% 18%,#fff 0 1px,transparent 1.7px),
+    radial-gradient(circle at 76% 42%,#fff 0 1px,transparent 1.7px),
+    radial-gradient(circle at 42% 78%,#fff 0 1px,transparent 1.7px),
+    radial-gradient(circle at 89% 88%,#fff 0 1px,transparent 1.7px);
+  background-size:190px 190px,260px 260px,230px 230px,310px 310px;
+}
+body>*{position:relative}
+::selection{background:rgba(215,47,65,.48)!important;color:#fff!important}
+
+/* Logo real em todos os pontos de marca */
+.side-nav-brand,.side-nav .side-nav-brand{
+  display:flex!important;align-items:center!important;gap:10px!important;
+}
+.side-nav-brand img.brand-mark,.brand-mark,.login-logo-img,.bsc-loader-core img{
+  display:block!important;
+  width:48px!important;height:48px!important;
+  min-width:48px!important;min-height:48px!important;
+  object-fit:contain!important;
+  visibility:visible!important;opacity:1!important;
+  background:#000!important;border-radius:9px!important;
+}
+.login-logo-img{width:84px!important;height:84px!important;min-width:84px!important;min-height:84px!important}
+.bsc-loader-core img{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important}
+.brand-word,.side-nav .side-nav-brand .brand-word{color:#ff6570!important}
+.navbar:before{
+  content:"";
+  display:block;
+  flex:0 0 38px;
+  width:38px;height:38px;
+  margin-right:10px;
+  background:#000 url("bscinfos-holiday-logo.webp?v=20261220-logo2") center/contain no-repeat;
+  border-radius:8px;
+}
+
+/* Estrutura global: todas as páginas, painéis, ferramentas e modais */
+.navbar,.side-nav,.side-nav-header,.side-nav-footer,.side-nav-menu,
+.dropdown-content,.side-menu,.sidebar,.filter-container,.filter-drawer,
+.main-header,.page-header,.updates-head,.builds-header,.my-analysis-header{
+  color:#f5f4e9!important;
+  background-color:#081d12!important;
+  border-color:rgba(68,151,94,.38)!important;
+}
+.main-container,.main-content,.updates-page,.builds-page,.my-analysis-page,
+.found-page,.admin-page,.platform-main,.page-content{
+  color:#f5f4e9!important;
+}
+[class*="card"],[class*="panel"],[class*="box"],[class*="modal"],
+[class*="drawer"],[class*="section"],[class*="chart"],
+[class*="profile"],[class*="workspace"],[class*="editor"],
+[class*="stat"],[class*="summary"],[class*="dropdown-content"]{
+  border-color:rgba(65,145,91,.34)!important;
+}
+[class*="card"],[class*="panel"],[class*="box"],[class*="modal"],
+[class*="drawer"],[class*="chart"],[class*="profile"],
+[class*="workspace"],[class*="editor"],[class*="stat"],
+[class*="summary"],[class*="dropdown-content"]{
+  background-color:rgba(13,39,25,.94)!important;
+  color:#f5f4e9!important;
+}
+[class*="muted"],[class*="subtitle"],[class*="description"],
+[class*="hint"],[class*="eyebrow"],small,figcaption{
+  color:#aac4b1;
+}
+
+/* Vermelho: marca, navegação, seleção e ações principais */
+a,.accent,.brand-word,.page-header .accent,.updates-title span,
+.my-analysis-header h1 span,.builds-header h1 span,
+[class*="accent-text"],[class*="brand-accent"]{
+  color:#f05260!important;
+}
+.navbar .nav-link,.side-nav a,.side-nav .side-screen-link{
+  color:#f4f3e9!important;
+  border-color:rgba(55,122,77,.25)!important;
+}
+.navbar .nav-link:hover,.side-nav a:hover,
+.side-nav .active,.side-nav a.active,
+.navbar .active,.navbar a[aria-current="page"]{
+  color:#fff!important;
+  background:rgba(194,37,54,.20)!important;
+  border-color:rgba(238,70,83,.55)!important;
+}
+button,.btn,[role="button"],.primary-btn,.btn-primary,.admin-add,
+.bsc-filtros-btn,.bsc-filter-toggle,.bf-primary,
+.my-analysis-reset,.my-analysis-picker-close{
+  color:#fff!important;
+  border-color:#b93645!important;
+  background:linear-gradient(135deg,#9e1f31,#d83b4b)!important;
+}
+button:hover,.btn:hover,[role="button"]:hover{
+  filter:brightness(1.12)!important;
+}
+button:disabled,.btn:disabled{
+  opacity:.48!important;filter:none!important;
+}
+button.secondary,.secondary-btn,.btn-secondary,
+.my-analysis-tab:not(.active),.builds-tab:not(.is-on),
+.bsc-theme-neutral{
+  color:#e7f0e8!important;
+  background:linear-gradient(135deg,#143824,#0d2a1a)!important;
+  border-color:#326947!important;
+}
+.active,.selected,[aria-selected="true"],.is-active,.is-selected,
+.bsc-filter-btn.is-active,.bscbc-filter-btn.is-active,
+.bsc-meta-period-buttons button.active,.builds-tab.is-on{
+  color:#fff!important;
+  background:linear-gradient(135deg,#a91f32,#d83b4b)!important;
+  border-color:#f05a66!important;
+}
+
+/* Formulários e filtros */
+input,select,textarea,.filter-select,.bsc-filter-control,
+.my-analysis-brawler-search,.bsc-player-search input{
+  color:#f5f4e9!important;
+  background:#0c2618!important;
+  border-color:#326947!important;
+  accent-color:#df3040!important;
+}
+input::placeholder,textarea::placeholder{color:#829d89!important}
+input:focus,select:focus,textarea:focus{
+  outline:none!important;border-color:#f04c5b!important;
+  box-shadow:0 0 0 2px rgba(223,48,64,.18)!important;
+}
+
+/* Tabelas, linhas e gráficos */
+table,thead,tbody,tr,th,td,.excel-table{
+  border-color:rgba(69,143,91,.24)!important;
+}
+table thead,table th,.excel-table thead,.excel-table th{
+  color:#ffe8e7!important;
+  background:linear-gradient(90deg,rgba(163,31,48,.35),rgba(22,100,57,.36))!important;
+}
+table tbody tr:nth-child(even),.excel-table tbody tr:nth-child(even){
+  background:rgba(26,75,45,.16)!important;
+}
+table tbody tr:hover,.excel-table tbody tr:hover{
+  background:rgba(189,43,58,.13)!important;
+}
+hr,.divider{border-color:rgba(69,143,91,.3)!important}
+progress{accent-color:#2fc779!important}
+progress::-webkit-progress-value{background:#2fc779!important}
+progress::-moz-progress-bar{background:#2fc779!important}
+
+/* Semântica competitiva */
+.winrate-color,.winrate-cell,.is-win,.is-positive,
+[class*="success"],[class*="positive"],[class*="winner"]{
+  color:#48df91!important;
+}
+.loss-color,.is-loss,.is-negative,[class*="danger"],[class*="negative"]{
+  color:#ff737d!important;
+}
+[class*="win-bar"],[class*="success-bar"],[class*="positive-bar"]{
+  background:#2fc779!important;
+}
+[class*="loss-bar"],[class*="danger-bar"],[class*="negative-bar"]{
+  background:#df3040!important;
+}
+
+/* Sobrescreve cores azuis que foram gravadas diretamente em estilos inline */
+[style*="#0076fe"],[style*="#0076FE"],[style*="#54a7ff"],[style*="#54A7FF"],
+[style*="#1685ff"],[style*="#1685FF"],[style*="#087bff"],[style*="#087BFF"],
+[style*="#3b82f6"],[style*="#3B82F6"],[style*="#126fe5"],[style*="#126FE5"],
+[style*="#0877ed"],[style*="#0877ED"],[style*="#0879eb"],[style*="#0879EB"],
+[style*="#1683ff"],[style*="#1683FF"],[style*="#2690ff"],[style*="#2690FF"],
+[style*="#4da3ff"],[style*="#4DA3FF"],[style*="#00ccff"],[style*="#00CCFF"]{
+  border-color:#356c49!important;
+}
+[style*="background:#0076fe"],[style*="background: #0076fe"],
+[style*="background-color:#0076fe"],[style*="background-color: #0076fe"],
+[style*="background:#1685ff"],[style*="background: #1685ff"],
+[style*="background-color:#1685ff"],[style*="background-color: #1685ff"],
+[style*="background:#3b82f6"],[style*="background: #3b82f6"],
+[style*="background-color:#3b82f6"],[style*="background-color: #3b82f6"]{
+  background:#a92638!important;
+}
+[style*="color:#0076fe"],[style*="color: #0076fe"],
+[style*="color:#1685ff"],[style*="color: #1685ff"],
+[style*="color:#3b82f6"],[style*="color: #3b82f6"],
+[style*="color:#54a7ff"],[style*="color: #54a7ff"]{
+  color:#f05a66!important;
+}
+
+/* Faixa tricolor fina no início dos cabeçalhos de página */
+.page-header:after,.updates-head:after,.builds-header:after{
+  content:"";display:block;height:3px;width:100%;margin-top:10px;
+  background:linear-gradient(90deg,#b71f33 0 40%,#f4eee1 40% 48%,#238b52 48% 100%);
+  border-radius:8px;
+}
+@media(max-width:700px){
+  .navbar:before{flex-basis:30px;width:30px;height:30px;margin-right:5px}
+}
