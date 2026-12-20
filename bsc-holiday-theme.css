@@ -627,3 +627,205 @@ table td,.excel-table td{border-color:rgba(64,157,96,.20)!important}
  }
  .bscbc-class-player-brawler img{width:30px!important;height:30px!important}
 }
+
+
+/* Christmas filter controls · overrides para os retângulos de todas as páginas */
+:root{
+  --bsc-filter-idle-bg:linear-gradient(135deg,#0b3520 0%,#12492b 100%);
+  --bsc-filter-idle-border:rgba(54,178,105,.58);
+  --bsc-filter-active-bg:linear-gradient(135deg,#a91f32 0%,#ed394b 100%);
+  --bsc-filter-active-border:#ff7882;
+  --bsc-filter-hover-bg:linear-gradient(135deg,#12492b 0%,#17653a 100%);
+}
+
+/* Trilhos e grupos que agrupam vários filtros. */
+html body .filter-container,
+html body .bscbc-filter-toolbar,
+html body .bsc-filtros-drawer,
+html body .bsc-filter-drawer,
+html body .bsc-filters-toolbar,
+html body .bsc-filter-toolbar,
+html body .filter-toolbar,
+html body .filter-bar{
+  background:linear-gradient(135deg,rgba(7,35,20,.96),rgba(10,48,27,.96))!important;
+  border-color:rgba(49,153,91,.55)!important;
+  color:#f5f7f1!important;
+}
+
+/* Campos retangulares de filtros (select, data, busca e controles equivalentes). */
+html body .filter-container .filter-select,
+html body .filter-select,
+html body .bsc-filter-control,
+html body .bsc-filtros-drawer select,
+html body .bsc-filtros-drawer input,
+html body .bsc-filter-drawer select,
+html body .bsc-filter-drawer input,
+html body .bsc-filter-toolbar select,
+html body .bsc-filter-toolbar input,
+html body [class*="filter"] select,
+html body [class*="filter"] input:not([type="checkbox"]):not([type="radio"]),
+html body .bsc-date-filter,
+html body .bsc-filter-date,
+html body .filter-option,
+html body .filter-chip,
+html body .filter-pill{
+  color:#f5f7f1!important;
+  background:linear-gradient(135deg,#0a2d1b 0%,#104329 100%)!important;
+  border:1px solid rgba(54,178,105,.58)!important;
+  border-radius:9px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+  accent-color:#ed394b!important;
+}
+html body .filter-container .filter-select:hover,
+html body .filter-select:hover,
+html body .bsc-filter-control:hover,
+html body [class*="filter"] select:hover,
+html body [class*="filter"] input:not([type="checkbox"]):not([type="radio"]):hover{
+  border-color:#ed5967!important;
+  background:linear-gradient(135deg,#103b24 0%,#155331 100%)!important;
+}
+html body .filter-container .filter-select:focus,
+html body .filter-select:focus,
+html body .bsc-filter-control:focus,
+html body [class*="filter"] select:focus,
+html body [class*="filter"] input:focus{
+  border-color:#ff6573!important;
+  box-shadow:0 0 0 2px rgba(237,57,75,.20)!important;
+  outline:none!important;
+}
+html body select option{
+  color:#f5f7f1!important;
+  background:#0b2c1a!important;
+}
+
+/* Retângulos clicáveis que funcionam como opções de filtro. */
+html body .bscbc-filter-btn,
+html body .bsc-filter-btn,
+html body .bsc-filter-button,
+html body .bsc-filter-option,
+html body .bsc-filter-chip,
+html body .bsc-filter-pill,
+html body .bscbc-class-tab,
+html body .bsc-meta-period-buttons button,
+html body .bsc-h2h-switch button,
+html body .filter-container button,
+html body .filter-toolbar button,
+html body [class*="filter"] button:not(.btn-primary):not(.bf-primary):not(.bsc-filtros-btn):not(.bsc-filter-toggle),
+html body .region-selection-tab,
+html body .region-tab,
+html body .mode-tab,
+html body .period-tab{
+  color:#f4fff7!important;
+  background:var(--bsc-filter-idle-bg)!important;
+  border:1px solid var(--bsc-filter-idle-border)!important;
+  border-radius:8px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+  transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease!important;
+}
+html body .bscbc-filter-btn:hover,
+html body .bsc-filter-btn:hover,
+html body .bsc-filter-button:hover,
+html body .bsc-filter-option:hover,
+html body .bsc-filter-chip:hover,
+html body .bsc-filter-pill:hover,
+html body .bscbc-class-tab:hover,
+html body .bsc-meta-period-buttons button:hover,
+html body .bsc-h2h-switch button:hover,
+html body .filter-container button:hover,
+html body .filter-toolbar button:hover,
+html body [class*="filter"] button:not(.btn-primary):not(.bf-primary):not(.bsc-filtros-btn):not(.bsc-filter-toggle):hover,
+html body .region-selection-tab:hover,
+html body .region-tab:hover,
+html body .mode-tab:hover,
+html body .period-tab:hover{
+  color:#fff!important;
+  background:var(--bsc-filter-hover-bg)!important;
+  border-color:#ef5b69!important;
+}
+
+/* Estado escolhido: vermelho natalino forte, sem azul/roxo herdado. */
+html body .bscbc-filter-btn.is-active,
+html body .bsc-filter-btn.is-active,
+html body .bsc-filter-button.is-active,
+html body .bsc-filter-option.is-active,
+html body .bsc-filter-chip.is-active,
+html body .bsc-filter-pill.is-active,
+html body .bscbc-class-tab.is-active,
+html body .bsc-meta-period-buttons button.active,
+html body .bsc-h2h-switch button.active,
+html body .bsc-h2h-switch button.is-active,
+html body .filter-container button.active,
+html body .filter-container button.is-active,
+html body .filter-toolbar button.active,
+html body .filter-toolbar button.is-active,
+html body [class*="filter"] button.active,
+html body [class*="filter"] button.is-active,
+html body .region-selection-tab.active,
+html body .region-tab.active,
+html body .mode-tab.active,
+html body .period-tab.active,
+html body .filter-option.active,
+html body .filter-chip.active,
+html body .filter-pill.active,
+html body .filter-option.selected,
+html body .filter-chip.selected,
+html body .filter-pill.selected,
+html body [aria-pressed="true"],
+html body [aria-selected="true"]{
+  color:#fff!important;
+  background:var(--bsc-filter-active-bg)!important;
+  border-color:var(--bsc-filter-active-border)!important;
+  box-shadow:0 0 0 1px rgba(237,57,75,.22),0 3px 12px rgba(119,13,29,.18)!important;
+}
+
+/* Botões de limpar filtros: ação vermelha, distinta das opções verdes. */
+html body .bsc-filter-clear,
+html body .bsc-filter-reset,
+html body .filter-clear,
+html body .clear-filters,
+html body [class*="filter"] .clear-btn{
+  color:#fff!important;
+  background:linear-gradient(135deg,#861a2b,#c52c40)!important;
+  border:1px solid rgba(255,112,124,.72)!important;
+}
+
+/* Elimina os acentos azuis/roxos que sobreviviam nos filtros de CLASS e região. */
+html body .bscbc-filter-toolbar{
+  border-color:rgba(53,169,100,.56)!important;
+  background:linear-gradient(135deg,#092819,#0d3821)!important;
+}
+html body .bscbc-filter-toolbar>div>small{color:#a9dfba!important}
+html body .bscbc-mode-chip{
+  color:#effff4!important;
+  border-color:rgba(53,169,100,.38)!important;
+  background:rgba(14,65,36,.78)!important;
+}
+html body .bscbc-mode-chip b{color:#53df95!important}
+html body .bscbc-class-tab.is-active{
+  background:var(--bsc-filter-active-bg)!important;
+  border-color:var(--bsc-filter-active-border)!important;
+}
+html body .side-style-section .platform-switch-btn.active{
+  background:var(--bsc-filter-active-bg)!important;
+  border-color:var(--bsc-filter-active-border)!important;
+  color:#fff!important;
+}
+html body .side-style-section .platform-switch-btn:hover{
+  border-color:#ef5b69!important;
+  background:var(--bsc-filter-hover-bg)!important;
+}
+html body .side-regions-section > .side-region-link.active,
+html body .side-regions-section > .region-block-SA > .side-region-link.active,
+html body .side-regions-section > .region-block-NA > .side-region-link.active,
+html body .side-regions-section > .region-block-EMEA > .side-region-link.active,
+html body .side-regions-section > .region-block-EA > .side-region-link.active,
+html body .side-regions-section > .region-block-ALL > .side-region-link.active{
+  color:#fff!important;
+  background:linear-gradient(90deg,rgba(194,35,54,.28),rgba(24,116,64,.14))!important;
+  border-left-color:#ef5261!important;
+}
+html body .side-current-region .side-screen-link.active{
+  color:#fff!important;
+  background:linear-gradient(90deg,rgba(194,35,54,.24),rgba(24,116,64,.12))!important;
+  border-left-color:#ef5261!important;
+}
