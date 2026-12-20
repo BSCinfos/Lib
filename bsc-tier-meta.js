@@ -126,7 +126,7 @@
   if(a&&a.load){Promise.resolve(a.load()).then(done);return;}
   var existing=d.querySelector('script[data-bsc-brawler-class]');
   if(existing){existing.addEventListener('load',function(){if(classApi())classApi().load().then(done);});return;}
-  var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261220-class-data-fix2';s.dataset.bscBrawlerClass='1';
+  var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261220-class-data-fix3';s.dataset.bscBrawlerClass='1';
   s.onload=function(){if(classApi())classApi().load().then(done);};s.onerror=function(){var b=d.getElementById('bsc-tier-view');if(b)b.textContent='Não foi possível carregar o catálogo de Brawlers.';};d.head.appendChild(s);
  }
  function open(){
