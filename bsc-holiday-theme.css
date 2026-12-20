@@ -1020,3 +1020,244 @@ html body .bsc-loader-core .progress{stroke:#e33b49!important}
 html body .bsc-loader-ring circle:first-child{stroke:rgba(34,199,117,.3)!important}
 html body .bsc-social-footer{border-top-color:rgba(54,178,105,.42)!important}
 html body .bsc-social-footer a span{color:#55d993!important}
+
+
+/* =========================================================
+   FEATURE RESTORE + CHRISTMAS LAYOUT PASS · 20/12/2026
+   Components added or restored after the initial holiday theme.
+   ========================================================= */
+
+/* BRAWLERS — top statistics with builds to the right. */
+html body .bsc-brawler-top-summary-layout{
+ display:grid!important;grid-template-columns:minmax(0,1.9fr) minmax(250px,.92fr)!important;
+ gap:12px!important;align-items:stretch!important;margin:12px 0 16px!important
+}
+html body .bsc-brawler-top-summary-main{min-width:0}
+html body .bsc-brawler-top-summary-main .bsc-brawler-summary-grid{margin:0!important;height:100%}
+html body .bsc-brawler-build-summary{
+ min-width:0;padding:13px 14px!important;border-radius:12px!important;
+ background:linear-gradient(145deg,#10351f,#0a2617)!important;
+ border:1px solid rgba(54,178,105,.48)!important;box-shadow:none!important
+}
+html body .bsc-brawler-build-summary>header{
+ display:flex;flex-direction:column;gap:3px;padding-bottom:8px;margin-bottom:7px;
+ border-bottom:1px solid rgba(54,178,105,.25)
+}
+html body .bsc-brawler-build-summary>header h3{margin:0;color:#ff6876!important;font-size:11px;font-weight:950;letter-spacing:.08em}
+html body .bsc-brawler-build-summary>header small{color:#a9c8b2!important;font-size:8px}
+html body .bsc-brawler-build-summary-group{margin-top:7px}
+html body .bsc-brawler-build-summary-group h4{margin:0 0 5px;color:#a9c8b2!important;font-size:9px;font-weight:950;letter-spacing:.1em}
+html body .bsc-brawler-build-summary-row{
+ display:grid;grid-template-columns:27px minmax(0,1fr) 45px;align-items:center;gap:7px;
+ min-width:0;padding:5px 0;border-bottom:1px solid rgba(54,178,105,.15)
+}
+html body .bsc-brawler-build-summary-row:last-child{border-bottom:0}
+html body .bsc-brawler-build-summary-row>img{
+ width:25px!important;height:25px!important;object-fit:contain!important;background:transparent!important;border:0!important
+}
+html body .bsc-brawler-build-summary-row>span{display:flex;flex-direction:column;min-width:0;gap:2px}
+html body .bsc-brawler-build-summary-row>span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5f7f1!important;font-size:9px}
+html body .bsc-brawler-build-summary-row>span small{color:#a9c8b2!important;font-size:8px}
+html body .bsc-brawler-build-summary-row>strong{color:#57d992!important;text-align:right;font-size:10px;font-variant-numeric:tabular-nums}
+
+/* Only the six competitive modes, on dark-green cards. */
+html body .bsc-brawler-mode-grid{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important
+}
+html body .bsc-brawler-mode-card{
+ min-width:0;background:linear-gradient(145deg,#10351f,#092618)!important;
+ border:1px solid rgba(54,178,105,.42)!important;border-radius:10px!important;
+ box-shadow:none!important
+}
+html body .bsc-brawler-mode-card:hover{background:linear-gradient(145deg,#14452a,#0a2b19)!important;border-color:#ed5967!important}
+html body .bsc-brawler-mode-card-head b,
+html body .bsc-brawler-mode-card-head> b{color:#57d992!important}
+html body .bsc-brawler-mode-bar{background:rgba(47,119,74,.3)!important}
+html body .bsc-brawler-mode-bar i{background:linear-gradient(90deg,#e33b49,#ff7480)!important}
+html body .bsc-brawler-mode-card-meta,
+html body .bsc-brawler-mode-card p,
+html body .bsc-brawler-mode-source{color:#a9c8b2!important}
+
+/* Composition pins are larger; mode logo is a small label, and the section follows TOP 5 synergies. */
+html body .bsc-brawler-composition-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important;gap:9px!important}
+html body .bsc-brawler-composition-card{
+ background:linear-gradient(145deg,#0d321e,#092618)!important;
+ border:1px solid rgba(54,178,105,.4)!important;box-shadow:none!important
+}
+html body .bsc-brawler-composition-pins{gap:7px!important;justify-content:center!important}
+html body .bsc-brawler-composition-pins img{
+ width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important;
+ object-fit:contain!important;background:transparent!important;border:0!important;box-shadow:none!important
+}
+html body .bsc-brawler-mode-context{gap:5px!important}
+html body .bsc-brawler-mode-context>img{width:18px!important;height:18px!important;flex:0 0 18px!important}
+html body .bsc-brawler-composition-context{gap:5px!important}
+html body .bsc-brawler-composition-context em{color:#a9c8b2!important}
+
+/* BRAWLERS list: vertical scroll matched to the adjacent detail panel. */
+@media(min-width:901px){
+ html body .brawlers-container{
+  display:grid!important;grid-template-columns:minmax(230px,285px) minmax(0,1fr)!important;
+  align-items:stretch!important;height:min(82vh,920px)!important;min-height:620px!important
+ }
+ html body .brawlers-container>.sidebar{
+  display:flex!important;flex-direction:column!important;min-height:0!important;height:100%!important;
+  max-height:none!important;overflow:hidden!important
+ }
+ html body #lista-brawlers-sidebar{
+  flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+  overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+  scrollbar-width:thin;scrollbar-color:#2b8050 #092719
+ }
+ html body .brawlers-container>.info-panel{
+  height:100%!important;max-height:none!important;min-height:0!important;overflow-y:auto!important
+ }
+}
+@media(max-width:900px){
+ html body .brawlers-container{height:auto!important;min-height:0!important;align-items:stretch!important}
+ html body .brawlers-container>.sidebar{height:auto!important;max-height:340px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+ html body #lista-brawlers-sidebar{max-height:260px!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+ html body .brawlers-container>.info-panel{height:auto!important;max-height:none!important}
+}
+@media(max-width:650px){
+ html body .bsc-brawler-top-summary-layout{grid-template-columns:1fr!important}
+ html body .bsc-brawler-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html body .bsc-brawler-composition-pins img{width:42px!important;height:42px!important}
+}
+
+/* Maps and Teams — map cards green, red outline on hover. */
+html body #sidebar-mapas .mapas-sidebar-item,
+html body .mapas-sidebar-item{
+ color:#f5f7f1!important;background:linear-gradient(135deg,#0c321e,#103a24)!important;
+ border:1px solid rgba(54,178,105,.42)!important;border-radius:9px!important;
+ box-shadow:none!important
+}
+html body #sidebar-mapas .mapas-sidebar-item:hover,
+html body .mapas-sidebar-item:hover,
+html body .mapas-sidebar-item:focus-visible{
+ color:#fff!important;background:linear-gradient(135deg,#12452a,#0b2b19)!important;
+ border-color:#ed5967!important;box-shadow:0 0 0 1px rgba(237,89,103,.15)!important
+}
+html body #sidebar-mapas .mapas-sidebar-item.active,
+html body .mapas-sidebar-item.active{
+ background:linear-gradient(90deg,rgba(227,59,73,.19),rgba(34,199,117,.13))!important;
+ border-color:#ed5967!important;border-left:3px solid #ed394b!important;color:#fff!important
+}
+html body #sidebar-mapas,.mapas-layout #sidebar-mapas{
+ background:linear-gradient(180deg,#0a2918,#071d11)!important;border-color:rgba(54,178,105,.4)!important
+}
+html body #painel-info-mapa,.mapas-layout #painel-info-mapa{
+ background:linear-gradient(155deg,#0b2b19,#081f13)!important;border-color:rgba(54,178,105,.4)!important
+}
+html body .mapas-section{
+ background:rgba(10,43,25,.44)!important;border-color:rgba(54,178,105,.27)!important;box-shadow:none!important
+}
+html body .mapas-table tbody tr:hover{background:rgba(34,199,117,.09)!important}
+html body .team-map-box{
+ background:linear-gradient(145deg,#0d321e,#092618)!important;
+ border:1px solid rgba(54,178,105,.48)!important;border-radius:11px!important;box-shadow:none!important
+}
+html body .team-map-box:hover,html body .team-map-row:hover{
+ background:linear-gradient(145deg,#12452a,#0b2b19)!important;
+ outline:1px solid #ed5967!important;outline-offset:-1px
+}
+html body .team-mode-stat,html body .team-battles-box{
+ background:linear-gradient(145deg,#0c2e1b,#081f13)!important;
+ border-color:rgba(54,178,105,.35)!important;box-shadow:none!important
+}
+html body .team-mode-stat-clickable:hover,html body .team-mode-stat-clickable:focus{
+ border-color:#ed5967!important;box-shadow:0 0 0 1px rgba(237,89,103,.2)!important
+}
+html body .team-map-row{border-top-color:rgba(54,178,105,.2)!important}
+
+/* PLAYERS — the nickname/team area inherits the same green surface as the entire card. */
+html body .bsc-player-card{
+ background:linear-gradient(145deg,#0e321f,#092518)!important;
+ border:1px solid rgba(54,178,105,.34)!important
+}
+html body .bsc-player-card-main,
+html body .bsc-player-card-main>span,
+html body .bsc-player-card-team{
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+html body .bsc-player-card:hover,html body .bsc-player-card.is-selected{
+ background:linear-gradient(145deg,#12452a,#0b2b19)!important;border-color:#ed5967!important
+}
+html body .bsc-player-map-context{display:flex!important;align-items:center!important;gap:8px!important;min-width:0}
+html body .bsc-player-map-context img{
+ display:block!important;width:22px!important;height:22px!important;flex:0 0 22px!important;
+ object-fit:contain!important;background:transparent!important;border:0!important;box-shadow:none!important
+}
+html body .bsc-player-map-context strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* HEAD TO HEAD — panels green and top picks get a dedicated non-overlapping grid. */
+html body .bsc-h2h-overall-side,
+html body .bsc-h2h-hero,
+html body .bsc-h2h-brawler-comparison,
+html body .bsc-h2h-brawler-card,
+html body .bsc-h2h-result .bsc-analysis-panel{
+ background:linear-gradient(145deg,#0d321e,#092518)!important;
+ border:1px solid rgba(54,178,105,.4)!important;box-shadow:none!important;color:#f5f7f1!important
+}
+html body .bsc-h2h-overall-side>header,
+html body .bsc-h2h-brawler-card>header{background:transparent!important}
+html body .bsc-h2h-top-pick-row{
+ display:grid!important;grid-template-columns:28px minmax(85px,1fr) auto auto!important;
+ align-items:center!important;gap:8px!important;min-width:0!important
+}
+html body .bsc-h2h-top-pick-row .bsc-pin-image{width:25px!important;height:25px!important;object-fit:contain!important}
+html body .bsc-h2h-top-pick-row strong{
+ min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important
+}
+html body .bsc-h2h-top-pick-row>span,html body .bsc-h2h-top-pick-row>b{
+ white-space:nowrap!important;text-align:right!important;font-variant-numeric:tabular-nums!important
+}
+
+/* General overview — flatten nested statistic cards; retain section hierarchy. */
+html body #tela-meta .ins-kpis,
+html body #tela-meta .ins-cols{gap:10px!important}
+html body #tela-meta .ins-list{
+ background:transparent!important;border:0!important;border-top:1px solid rgba(54,178,105,.34)!important;
+ border-radius:0!important;box-shadow:none!important;padding:12px 2px!important
+}
+html body #tela-meta .ins-list li{background:transparent!important;border-bottom-color:rgba(54,178,105,.15)!important}
+html body #tela-meta .ins-kpi{
+ background:linear-gradient(145deg,#0d321e,#092518)!important;
+ border:1px solid rgba(54,178,105,.35)!important;box-shadow:none!important
+}
+html body #tela-meta .ins-kpi:after{
+ background:linear-gradient(90deg,#e33b49 0 44%,#f5eee4 44% 50%,#22c775 50% 100%)!important
+}
+html body #tela-meta .modo-section{background:transparent!important;border:0!important}
+html body #tela-meta .modo-header{
+ background:linear-gradient(90deg,#103a24,#0a2818)!important;border:1px solid rgba(54,178,105,.35)!important
+}
+html body #tela-meta .mapa-content{background:transparent!important;border:0!important;padding:9px 0!important}
+html body #tela-meta .mapa-content>div,
+html body #tela-meta .mapa-content article{
+ background:transparent!important;border:0!important;border-bottom:1px solid rgba(54,178,105,.22)!important;
+ border-radius:0!important;box-shadow:none!important
+}
+
+/* Global side navigation and collapsed hamburger — no blue inherited from platform.css. */
+html body .bsc-side-nav,html body .side-nav{
+ background:linear-gradient(180deg,#0b2b19 0%,#071d11 55%,#06170e 100%)!important;
+ border-right:1px solid rgba(54,178,105,.48)!important;box-shadow:10px 0 28px rgba(0,0,0,.2)!important
+}
+html body .side-nav-header,html body .side-nav-user{background:rgba(5,27,15,.35)!important;border-color:rgba(54,178,105,.24)!important}
+html body .side-nav-toggle,html body .side-nav-close{
+ background:linear-gradient(135deg,#0e3a23,#0a2a19)!important;
+ border:1px solid rgba(54,178,105,.66)!important;color:#fff!important;box-shadow:none!important
+}
+html body .side-nav-toggle:hover,html body .side-nav-close:hover{
+ background:linear-gradient(135deg,#a91f32,#ed394b)!important;border-color:#ff7882!important
+}
+html body .side-nav-toggle span{background:#f5f7f1!important}
+html body .side-nav-link.active,html body .side-region-link.active,html body .side-screen-link.active{
+ background:linear-gradient(90deg,rgba(227,59,73,.23),rgba(34,199,117,.12))!important;
+ border-color:rgba(239,83,99,.65)!important;border-left-color:#ed394b!important
+}
+html body .side-nav-link:hover,html body .side-region-link:hover{
+ background:rgba(34,199,117,.13)!important;border-color:rgba(54,178,105,.5)!important
+}
+html body .side-nav-section-title,html body .side-current-region .side-nav-section-title{color:#a9c8b2!important}
