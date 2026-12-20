@@ -1261,3 +1261,102 @@ html body .side-nav-link:hover,html body .side-region-link:hover{
  background:rgba(34,199,117,.13)!important;border-color:rgba(54,178,105,.5)!important
 }
 html body .side-nav-section-title,html body .side-current-region .side-nav-section-title{color:#a9c8b2!important}
+
+
+/* CLASS module is injected after page styles; enforce the same green/red surfaces. */
+html body .bscbc-intro,html body .bscbc-card,html body .bscbc-class-card,
+html body .bscbc-brawler-identity,html body .bscbc-brawler-abilities,
+html body .bscbc-stat,html body .bscbc-class-icon,
+html body .bscbc-mini,html body .bscbc-team-row,
+html body .bscbc-map-mini,html body .bscbc-mode-chip,
+html body .bscbc-matchup,html body .map-class-ranking,
+html body .map-class-ranking-item,html body .meta-mode-summary{
+ background:linear-gradient(145deg,#0e321f,#092518)!important;
+ border-color:rgba(54,178,105,.38)!important;box-shadow:none!important
+}
+html body .bscbc-class-nav,html body .bscbc-class-nav a,
+html body .bscbc-class-tab{
+ background:linear-gradient(135deg,#0c321e,#12472a)!important;
+ border-color:rgba(54,178,105,.48)!important;color:#effff4!important
+}
+html body .bscbc-class-nav a:hover,html body .bscbc-class-tab:hover{
+ background:linear-gradient(135deg,#12452a,#0b2b19)!important;border-color:#ed5967!important
+}
+html body .bscbc-class-tab.is-active{
+ background:linear-gradient(135deg,#a91f32,#ed394b)!important;border-color:#ff7882!important;color:#fff!important
+}
+html body .bscbc-class-card h4,html body .bscbc-card h3,
+html body .bscbc-class-block h4,html body .bscbc-brawler-abilities .bscbc-card h3,
+html body .map-class-ranking h3,html body .meta-mode-summary h3{color:#ff6876!important}
+html body .bscbc-class-card header,html body .bscbc-brawler-identity .brawler-profile-header{
+ border-bottom-color:rgba(54,178,105,.3)!important
+}
+html body .bscbc-class-card .bscbc-class-total,html body .bscbc-class-kpis>span{
+ background:rgba(6,34,19,.7)!important;border-color:rgba(54,178,105,.34)!important;color:#a9c8b2!important
+}
+html body .bscbc-class-kpis b,html body .bscbc-stat strong,html body .bscbc-map-ranking-item b{color:#57d992!important}
+html body .bscbc-stat small,html body .bscbc-mini small,html body .bscbc-matchup small,
+html body .bscbc-class-card p{color:#a9c8b2!important}
+html body .bscbc-class-symbol,html body .bscbc-class-badge img,html body .bscbc-class-icon img{
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+
+/* MAPS: keep ability/build images visible and clean. */
+html body .mapas-build-icon,html body .mapas-pick-order-brawler img,
+html body .mapas-table .mapas-pick-order-brawler img{
+ display:inline-block!important;max-width:38px!important;max-height:38px!important;
+ object-fit:contain!important;background:transparent!important;border:0!important;box-shadow:none!important
+}
+
+/* Green filter chips for map selectors / top counter map controls. */
+html body .bsc-counter-mode-buttons button,
+html body .bsc-counter-map-buttons button{
+ background:linear-gradient(135deg,#0c321e,#12472a)!important;
+ border:1px solid rgba(54,178,105,.52)!important;color:#effff4!important
+}
+html body .bsc-counter-mode-buttons button:hover,
+html body .bsc-counter-map-buttons button:hover{
+ background:linear-gradient(135deg,#12452a,#0b2b19)!important;border-color:#ed5967!important
+}
+html body .bsc-counter-mode-buttons button.is-active,
+html body .bsc-counter-map-buttons button.is-active{
+ background:linear-gradient(135deg,#a91f32,#ed394b)!important;border-color:#ff7882!important;color:#fff!important
+}
+html body .bsc-counter-build-icon{width:30px!important;height:30px!important;object-fit:contain!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html body .bsc-counter-examples{background:rgba(5,35,19,.42)!important;border-color:rgba(54,178,105,.25)!important}
+html body .bsc-counter-examples>summary{color:#ff8290!important}
+
+/* Secondary action buttons across all analysis panels. */
+html body .bsc-h2h-switch button,
+html body .bsc-meta-period-buttons button,
+html body .builds-tab,
+html body .bsc-filter-button{
+ background:linear-gradient(135deg,#0c321e,#12472a)!important;
+ border-color:rgba(54,178,105,.5)!important;color:#effff4!important
+}
+html body .bsc-h2h-switch button.is-active,
+html body .bsc-meta-period-buttons button.active,
+html body .builds-tab.is-on{
+ background:linear-gradient(135deg,#a91f32,#ed394b)!important;
+ border-color:#ff7882!important;color:#fff!important
+}
+
+/* Less nesting in GERAL: data sections breathe without a card inside every card. */
+html body #tela-meta .bsc-insights,
+html body #tela-meta .ins-kpis,
+html body #tela-meta .ins-cols{
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+html body #tela-meta .ins-list>ol>li,
+html body #tela-meta .ins-list>p{background:transparent!important}
+html body #tela-meta .ins-list h4{color:#ff6876!important}
+html body #tela-meta .ins-val{color:#57d992!important}
+
+/* Ensure icon-only menu controls are green when collapsed too. */
+html body .side-nav-toggle,html body .side-nav-close{
+ background:linear-gradient(135deg,#0e3a23,#0a2a19)!important;
+ border:1px solid rgba(54,178,105,.68)!important;color:#fff!important
+}
+html body .side-nav-toggle:hover,html body .side-nav-close:hover{
+ background:linear-gradient(135deg,#a91f32,#ed394b)!important;border-color:#ff7882!important
+}
