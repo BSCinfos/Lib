@@ -388,7 +388,7 @@ function brawlerCharts(force){
     return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(items.length?items.slice(0,5).map(function(x){
      var value=flip?100-(Number(x.winRate)||0):(Number(x.winRate)||0);
      var row='<div class="bsc-counter-bar-row"><img class="bsc-counter-icon" src="'+esc(brawlerIcon(x.name))+'" alt="" loading="lazy"><span>'+esc(x.name)+'</span><i><b style="width:'+Math.max(2,Math.min(100,value))+'%"></b></i><strong>'+value.toFixed(1)+'%<small>'+fmt(x.matches)+' jogos</small></strong></div>';
-     var buildApi=w.BSC_BRAWLER_CLASS,builds=(x.builds||[]).filter(function(build){return Number(build.winRate)>55;}).slice(0,2);
+     var buildApi=w.BSC_BRAWLER_CLASS,builds=flip?[]:(x.builds||[]).filter(function(build){return Number(build.winRate)>55;}).slice(0,2);
      var buildMarkup=builds.map(function(build){
       var gadget='',star='';
       try{
@@ -403,7 +403,7 @@ function brawlerCharts(force){
        '</span><span class="bsc-counter-build-names"><b>'+esc(build.gadget)+'</b><small>'+esc(build.starPower)+'</small></span>'+
        '<strong>'+Number(build.winRate).toFixed(1)+'% WR<small>'+fmt(build.matches)+' partidas</small></strong></div>';
      }).join('');
-     var buildSection='<div class="bsc-counter-build-list">'+(buildMarkup||'<small class="bsc-counter-build-empty">Sem build com WR superior a 55% neste recorte.</small>')+'</div>';
+     var buildSection=flip?'':'<div class="bsc-counter-build-list">'+(buildMarkup||'<small class="bsc-counter-build-empty">Sem build com WR superior a 55% neste recorte.</small>')+'</div>';
      var examples='<details class="bsc-counter-examples"><summary>VER ATÉ 6 EXEMPLOS</summary>'+renderExamples(x)+'</details>';
      return '<div class="bsc-counter-entry">'+row+buildSection+examples+'</div>';
     }).join(''):'<p>Sem amostra suficiente.</p>')+'</article>';
