@@ -215,7 +215,7 @@
     var label=(norm(kind)==='gadget'?'Gadget ':'Poder estrela ')+name;
     return '<img class="bscbc-ability-icon-inline '+esc(extraClass||'')+'" src="'+esc(src)+'"'+
       (fallback?' data-bsc-fallback="'+esc(fallback)+'"':'')+
-      ' alt="'+esc(label)+'" title="'+esc(label)+'" loading="lazy" decoding="async" onerror="if(this.dataset.bscFallback){this.src=this.dataset.bscFallback;this.dataset.bscFallback='';}else{this.style.display='none';}">';
+      ' alt="'+esc(label)+'" title="'+esc(label)+'" loading="lazy" decoding="async" onerror="if(this.dataset.bscFallback){this.src=this.dataset.bscFallback;this.dataset.bscFallback=\'\';}else{this.style.display=\'none\';}">';
   }
   function renderAbility(title,list){
     var items=(Array.isArray(list)?list:[]).filter(function(x){return x&&x.name;});
@@ -225,7 +225,7 @@
         var src=abilityUrlForItem(item,kind),fallback=abilityFallbackUrl(item,kind,src);
         return '<div class="bscbc-ability"><img src="'+esc(src)+'"'+
           (fallback?' data-bsc-fallback="'+esc(fallback)+'"':'')+
-          ' alt="'+esc(item.name)+'" loading="lazy" decoding="async" onerror="if(this.dataset.bscFallback){this.src=this.dataset.bscFallback;this.dataset.bscFallback='';}else{this.style.display='none';}">'+
+          ' alt="'+esc(item.name)+'" loading="lazy" decoding="async" onerror="if(this.dataset.bscFallback){this.src=this.dataset.bscFallback;this.dataset.bscFallback=\'\';}else{this.style.display=\'none\';}">'+
           '<div><strong>'+esc(item.name)+'</strong><p>'+esc(item.description||'Descrição não disponível.')+'</p></div></div>';
       }).join(''):'<p class="bscbc-muted">Sem dados disponíveis.</p>')+'</section>';
   }
