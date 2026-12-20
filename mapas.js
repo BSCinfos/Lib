@@ -587,26 +587,30 @@
   function criarTabelaSinergias(lista) {
     if (!lista.length)
       return '<div class="mapas-empty">Sem sinergias suficientes.</div>';
-    return '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIME / SINERGIA</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody>' +
+    return '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIMES / SINERGIA</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody>' +
       lista.map(function(s){
-        var logo='<div class="mapas-team-cell"><img src="'+escapeHtml(teamLogoUrlSafe(s.teamId))+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/teams/unknow.png&quot;"><span>'+escapeHtml(s.teamName||s.teamId)+'</span></div>';
-        var pins='<div class="mapas-synergy-cell">'+s.brawlers.map(function(b){
+        var logos='<span class="mapas-team-logo-stack">'+(s.teams||[]).slice(0,3).map(function(team){
+          return '<img src="'+escapeHtml(teamLogoUrlSafe(team.id))+'" alt="" title="'+escapeHtml(team.name||team.id)+' · '+team.games+' games" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/teams/unknow.png&quot;">';
+        }).join('')+'</span>';
+        var pins='<span class="mapas-synergy-cell">'+s.brawlers.map(function(b){
           return '<span class="mapas-brawler-pill"><img data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerIconUrlSafe(b))+'" loading="lazy" alt="'+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
-        }).join('')+'</div>';
-        return '<tr><td style="text-align:left;font-weight:900;"><div class="mapas-synergy-team">'+logo+pins+'</div></td><td class="winrate-cell">'+s.winRate.toFixed(1)+'%</td><td>'+s.wins+'</td><td>'+s.losses+'</td><td>'+s.games+'</td></tr>';
+        }).join('')+'</span>';
+        return '<tr><td style="text-align:left;font-weight:900;"><div class="mapas-aggregate-line">'+logos+pins+'</div></td><td class="winrate-cell">'+Number(s.winRate||0).toFixed(1)+'%</td><td>'+s.wins+'</td><td>'+s.losses+'</td><td>'+s.games+'</td></tr>';
       }).join('')+'</tbody></table></div>';
   }
 
   function criarTabelaComps(lista) {
     if (!lista.length)
       return '<div class="mapas-empty">Sem comps suficientes.</div>';
-    return '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIME</th><th>COMP</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody>' +
+    return '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>TIMES / COMP</th><th>WINRATE%</th><th>WINS</th><th>LOSSES</th><th>GAMES</th></tr></thead><tbody>' +
       lista.map(function(c){
-        var logo='<div class="mapas-team-cell"><img src="'+escapeHtml(teamLogoUrlSafe(c.teamId))+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/teams/unknow.png&quot;"><span>'+escapeHtml(c.teamName||c.teamId)+'</span></div>';
+        var logos='<span class="mapas-team-logo-stack">'+(c.teams||[]).slice(0,3).map(function(team){
+          return '<img src="'+escapeHtml(teamLogoUrlSafe(team.id))+'" alt="" title="'+escapeHtml(team.name||team.id)+' · '+team.games+' games" loading="lazy" onerror="this.onerror=null;this.src=&quot;element/teams/unknow.png&quot;">';
+        }).join('')+'</span>';
         var pins=c.comp.map(function(b){
           return '<span class="mapas-brawler-pill"><img data-brawler="'+escapeHtml(b)+'" src="'+escapeHtml(brawlerIconUrlSafe(b))+'" loading="lazy" alt="'+escapeHtml(b)+'" onerror="this.onerror=null;this.src=&quot;brawlers/default.png&quot;">'+escapeHtml(b)+'</span>';
         }).join('');
-        return '<tr><td style="text-align:left;">'+logo+'</td><td class="mapas-comp-cell">'+pins+'</td><td class="winrate-cell">'+c.winRate.toFixed(1)+'%</td><td>'+c.wins+'</td><td>'+c.losses+'</td><td>'+c.games+'</td></tr>';
+        return '<tr><td style="text-align:left;"><div class="mapas-aggregate-line">'+logos+'<span class="mapas-comp-cell">'+pins+'</span></div></td><td class="winrate-cell">'+Number(c.winRate||0).toFixed(1)+'%</td><td>'+c.wins+'</td><td>'+c.losses+'</td><td>'+c.games+'</td></tr>';
       }).join('')+'</tbody></table></div>';
   }
 
@@ -906,7 +910,7 @@
     return '<section class="mapas-section mapas-unified-picks-bans"><div class="mapas-section-title"><span>PICKS E BANS POR BRAWLER</span><small>Scrims · Torneios · Matcherino · ' + escapeHtml(region) + '</small></div>' +
       (rows.length
         ? '<div class="mapas-table-wrap"><table class="excel-table mapas-table"><thead><tr><th>BRAWLER</th><th>SCRIM PICKS</th><th>TOURNAMENT PICKS</th><th>MATCHERINO PICKS</th><th>MATCHERINO BANS</th><th>PICK RATE</th><th>BAN RATE</th><th>GADGET MAIS USADO</th><th>STAR POWER MAIS USADA</th></tr></thead><tbody>' +
-          rows.map((item) => '<tr><td class="mapas-pick-order-brawler"><img src="' + escapeHtml(brawlerIconUrlSafe(item.name)) + '" alt="" title="' + escapeHtml(item.name) + '" loading="lazy"><strong>' + escapeHtml(item.name) + '</strong></td><td>' + item.scrim + '</td><td>' + item.tournament + '</td><td>' + item.picks + '</td><td>' + item.bans + '</td><td>' + item.pickRate.toFixed(1) + '%</td><td>' + item.banRate.toFixed(1) + '%</td><td>' + abilityIcon(item, "gadget") + escapeHtml(item.gadget) + '</td><td>' + abilityIcon(item, "starPower") + escapeHtml(item.starPower) + '</td></tr>').join("") +
+          rows.map((item) => '<tr><td class="mapas-pick-order-brawler"><img src="' + escapeHtml(brawlerIconUrlSafe(item.name)) + '" alt="" title="' + escapeHtml(item.name) + '" loading="lazy"><strong>' + escapeHtml(item.name) + '</strong></td><td>' + item.scrim + '</td><td>' + item.tournament + '</td><td>' + item.picks + '</td><td>' + item.bans + '</td><td>' + item.pickRate.toFixed(1) + '%</td><td>' + item.banRate.toFixed(1) + '%</td><td>' + abilityIcon(item, "gadget") + '</td><td>' + abilityIcon(item, "starPower") + '</td></tr>').join("") +
           '</tbody></table></div>'
         : '<div class="mapas-empty">Ainda não há picks ou bans publicados para este mapa.</div>') + '</section>';
   }
@@ -937,19 +941,36 @@
       )
       .slice(0, 5);
 
-    const melhoresSinergias = [...dados.sinergias]
-      .sort(
-        (a, b) => b.winRate - a.winRate || b.wins - a.wins || b.games - a.games
-      )
-      .slice(0, 5);
+    const agregarEntreTimes = (lista, pickField) => {
+      const agrupados = new Map();
+      (lista || []).forEach(function(item){
+        const picks = (item[pickField] || []).slice().sort(function(a,b){return String(a).localeCompare(String(b));});
+        if(!picks.length)return;
+        const key = picks.map(chaveNormalizada).join('|||');
+        const group = agrupados.get(key) || { brawlers: pickField === 'brawlers' ? picks : undefined,
+          comp: pickField === 'comp' ? picks : undefined, games:0, wins:0, losses:0, teamMap:new Map() };
+        group.games += Number(item.games)||0;
+        group.wins += Number(item.wins)||0;
+        group.losses += Number(item.losses)||0;
+        const teamId=String(item.teamId||'');
+        if(teamId){
+          const team=group.teamMap.get(teamId)||{id:teamId,name:item.teamName||teamId,games:0};
+          team.games += Number(item.games)||0;
+          group.teamMap.set(teamId,team);
+        }
+        agrupados.set(key,group);
+      });
+      return Array.from(agrupados.values()).map(function(group){
+        group.teams=Array.from(group.teamMap.values()).sort(function(a,b){return b.games-a.games||a.name.localeCompare(b.name);}).slice(0,3);
+        group.winRate=group.games?100*group.wins/group.games:0;
+        delete group.teamMap;
+        return group;
+      }).sort(function(a,b){return b.games-a.games||b.winRate-a.winRate;}).slice(0,5);
+    };
+    const melhoresSinergias = agregarEntreTimes(dados.sinergias,'brawlers');
+    const melhoresComps = agregarEntreTimes(dados.comps,'comp');
 
-    const melhoresComps = [...dados.comps]
-      .sort(
-        (a, b) => b.winRate - a.winRate || b.wins - a.wins || b.games - a.games
-      )
-      .slice(0, 5);
-
-    painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> ${criarRadarClassesMapas(dados)} <section class="mapas-section mapas-pick-order-grid">${criarTabelaPickOrder(dados.firstPicks,dados.totalFirstPicks,"MELHORES FIRST PICKS")}${criarTabelaPickOrder(dados.lastPicks,dados.totalLastPicks,"MELHORES LAST PICKS")}</section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🏆 MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>📉 PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🤝 MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>🔥 MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
+    painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> ${criarRadarClassesMapas(dados)} <section class="mapas-section mapas-pick-order-grid">${criarTabelaPickOrder(dados.firstPicks,dados.totalFirstPicks,"MELHORES FIRST PICKS")}${criarTabelaPickOrder(dados.lastPicks,dados.totalLastPicks,"MELHORES LAST PICKS")}</section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
     const tableHost = document.createElement("div");
     tableHost.setAttribute("data-map-pick-ban-table", selectedTableKey);
     tableHost.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
