@@ -190,3 +190,19 @@ img[src*="element/classes/"],img[src*="element/teams/"],img[src*="brawlers/"]{
   .bsc-counter-map-card-art{height:124px}
   .bsc-counter-map-card-overlay>.bsc-counter-mode-icon{width:88px;height:88px;flex-basis:88px}
 }
+
+
+/* Matchup-specific winning loadouts: Gadget + Star Power + opponent pin. */
+.bsc-counter-build-list{display:grid;gap:6px;margin:6px 0 8px 34px}
+.bsc-counter-build{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 8px;border:1px solid rgba(47,150,88,.38);border-radius:8px;background:linear-gradient(135deg,#0c321e,#0a2617)}
+.bsc-counter-build-icons{display:flex;align-items:center;gap:4px}
+.bsc-counter-build-icon{width:28px;height:28px;object-fit:contain;background:transparent!important;border:0!important}
+.bsc-counter-build-fallback{display:inline-grid;place-items:center;width:25px;height:25px;border:1px solid #326947;border-radius:6px;color:#a9c8b2;font-size:9px;font-weight:900}
+.bsc-counter-build-names{display:flex;flex-direction:column;min-width:0;gap:2px}
+.bsc-counter-build-names b,.bsc-counter-build-names small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+.bsc-counter-build-names b{color:#f5f7f1}
+.bsc-counter-build-names small{color:#a9c8b2}
+.bsc-counter-build>strong{font-size:10px;color:#57d992;text-align:right;white-space:nowrap}
+.bsc-counter-build>strong small{display:block;margin-top:2px;color:#a9c8b2;font-size:8px}
+.bsc-counter-build-empty{color:#a9c8b2;font-size:9px}
+@media(max-width:600px){.bsc-counter-build-list{margin-left:0}.bsc-counter-build{grid-template-columns:auto minmax(0,1fr) auto;gap:5px}.bsc-counter-build-icon{width:24px;height:24px}}
