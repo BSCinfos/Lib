@@ -2691,7 +2691,7 @@ function renderizarDetalhesTime(time) {
     .team-scrim-side.is-opponent{flex-direction:row-reverse;text-align:right}
     .team-scrim-score{font-size:21px;white-space:nowrap}
     .team-scrim-summary small{grid-column:1/3;color:var(--texto-secundario,#aaa);font-size:10px}
-    .team-scrim-count{grid-column:3;text-align:right;color:var(--accent-purple,#d000ff);font-size:10px;font-weight:800}
+    .team-scrim-count{grid-column:3;text-align:right;color:var(--accent-purple,#e33b49);font-size:10px;font-weight:800}
     .team-scrim-games{padding:0 10px 10px;border-top:1px solid var(--borda-destaque,#30313b)}
     .team-scrim-games .team-battle-row{margin-top:8px}
     .team-mode-detail-recent .team-battles-box{margin:8px 0}
@@ -3598,7 +3598,7 @@ window.selecionarRoundMD3 = function(index, btnElement) {
             margin-bottom: 8px;
         }
 
-        .scrim-matches-title span { color: var(--accent-purple, #d000ff); }
+        .scrim-matches-title span { color: var(--accent-purple, #e33b49); }
 
         #scrims-detalhe .scrim-rounds-container {
             width: 100% !important;
