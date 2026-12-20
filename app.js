@@ -1930,7 +1930,7 @@ function renderizarDetalhesBrawler(brawler) {
         const idsExemplos = new Set();
         (item.examples || []).forEach(ex => {
             const idExemplo = String(ex && (ex.seriesId || ex.id) || '');
-            if (ex && ex.seriesCompleted !== false && idExemplo && !idsExemplos.has(idExemplo) && exemplosUnicos.length < 3) {
+            if (ex && ex.seriesCompleted !== false && idExemplo && !idsExemplos.has(idExemplo) && exemplosUnicos.length < 6) {
                 idsExemplos.add(idExemplo);
                 exemplosUnicos.push(ex);
             }
@@ -1954,8 +1954,16 @@ function renderizarDetalhesBrawler(brawler) {
             const gameId = String(ex.id || '').trim();
             const gameLabel = gameId.length > 18 ? gameId.slice(0, 18) + '…' : (gameId || 'ID indisponível');
             const seriesLabel = 'GAME ' + gameLabel + ' · SETS ' + totalGames + ' · SÉRIE ' + (ex.seriesScore || 'PLACAR INDISPONÍVEL');
+            const buildIcons = (() => {
+                const classApi = window.BSC_BRAWLER_CLASS;
+                if (!classApi || typeof classApi.abilityIconMarkup !== 'function') return '';
+                return '<span class="bsc-brawler-example-build-icons">' +
+                    (ex.gadget ? classApi.abilityIconMarkup(brawler, ex.gadget, 'gadget', 'bsc-brawler-example-build-icon') : '') +
+                    (ex.starPower ? classApi.abilityIconMarkup(brawler, ex.starPower, 'starPower', 'bsc-brawler-example-build-icon') : '') +
+                    '</span>';
+            })();
             const versus = '<div class="bsc-brawler-example-vs">' +
-                '<b class="bsc-brawler-example-result ' + (ex.result === 'Vitória' ? 'is-win' : 'is-loss') + '">' + esc(ex.result || 'Resultado indisponível') + '</b>' +
+                '<b class="bsc-brawler-example-result ' + (ex.result === 'Vitória' ? 'is-win' : 'is-loss') + '">' + esc(ex.result || 'Resultado indisponível') + '</b>' + buildIcons +
                 '<small class="bsc-brawler-example-series" title="' + esc(gameId) + '">' + esc(seriesLabel) + '</small>' +
                 '<div class="bsc-brawler-example-versus-icons">' +
                 brawlerCluster(brawler, ownPicks, 'is-left') + '<b>VS</b>' +
@@ -1972,7 +1980,7 @@ function renderizarDetalhesBrawler(brawler) {
         return '<article class="bsc-brawler-counter-row ' + (positive ? 'is-positive' : 'is-negative') + '">' +
             '<div class="bsc-brawler-counter-main">' + brawlerPin(item.name, 'is-counter-row-icon') +
             '<strong>' + esc(item.name) + '</strong><span>' + item.matches + ' jogos</span><b>' + item.winRate.toFixed(1) + '% WR</b></div>' +
-            '<details><summary>Ver até 3 partidas de exemplo</summary><div class="bsc-brawler-counter-examples">' +
+            '<details><summary>Ver até 6 partidas de exemplo</summary><div class="bsc-brawler-counter-examples">' +
             (examples || '<span>Sem exemplos disponíveis.</span>') + '</div></details></article>';
     }
     // Os detalhes respeitam os mesmos filtros da página BRAWLERS: região, período,
@@ -2060,8 +2068,13 @@ function renderizarDetalhesBrawler(brawler) {
                 item.avgHealing != null ? 'Cura ' + Number(item.avgHealing).toFixed(0) : ''
             ].filter(Boolean).join(' · ');
             const primaryWr = Number(item.winRate || 0).toFixed(1) + '% histórico WR';
+            const modeIcon = (() => {
+                try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.modoUrl === 'function') return window.BSC_ASSETS.modoUrl(item.mode); } catch (_) {}
+                return 'element/modes/' + formatImg(item.mode) + '.png';
+            })();
             return '<article class="bsc-brawler-mode-card">' +
-                '<div class="bsc-brawler-mode-card-head"><strong>' + esc(item.mode) + '</strong><b>' + esc(primaryWr) + '</b></div>' +
+                '<div class="bsc-brawler-mode-card-head bsc-brawler-mode-card-head-context"><span class="bsc-brawler-mode-context"><img src="' + esc(modeIcon) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><strong>' + esc(item.mode) + '</strong>' +
+                (item.mainMap ? '<em>' + esc(item.mainMap) + '</em>' : '') + '</span><b>' + esc(primaryWr) + '</b></div>' +
                 '<div class="bsc-brawler-mode-bar"><i style="width:' + Math.max(0, Math.min(100, Number(item.winRate || 0))).toFixed(1) + '%"></i></div>' +
                 '<div class="bsc-brawler-mode-card-meta"><span>' + totalGames.toLocaleString('pt-BR') + ' games analisados</span>' +
                 (item.mainMap ? '<small>Mapa mais usado: ' + esc(item.mainMap) + '</small>' : '') + '</div>' +
@@ -2085,8 +2098,10 @@ function renderizarDetalhesBrawler(brawler) {
             '<article class="bsc-brawler-composition-card"><div class="bsc-brawler-composition-pins">' +
             (item.brawlers || []).slice(0, 3).map(name => brawlerPin(name, 'is-teammate')).join('') +
             '</div><strong>' + (item.brawlers || []).map(esc).join(' + ') + '</strong>' +
-            '<div class="bsc-brawler-composition-context"><span>' + esc(item.mainMode || 'Modo não identificado') +
-            (item.mainMap ? ' · ' + esc(item.mainMap) : '') + '</span><small>' + Number(item.mainMapGames || 0) + ' games neste mapa principal</small></div>' +
+            '<div class="bsc-brawler-composition-context"><span class="bsc-brawler-mode-context">' +
+            '<img src="element/modes/' + formatImg(item.mainMode || '') + '.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+            '<strong>' + esc(item.mainMode || 'Modo não identificado') + '</strong>' +
+            (item.mainMap ? '<em>' + esc(item.mainMap) + '</em>' : '') + '</span><small>' + Number(item.mainMapGames || 0) + ' games neste mapa principal</small></div>' +
             '<div><b>' + Number(item.winRate || 0).toFixed(1) + '% WR</b><small>' +
             Number(item.games || 0) + ' games no total</small></div></article>'
         ).join('');
@@ -2964,7 +2979,7 @@ function processarScrimesMD3(scrims) {
 }
 
 function resumoVisualScrim(scrim) {
-    var partidas=(scrim.roundsMD3||[]).length, sets=0, modos={}, brawlers={};
+    var partidas=(scrim.roundsMD3||[]).length, sets=0, modos={}, brawlers={},vistosBrawlerPorGame=new Set();
     (scrim.sets||[]).forEach(function(set){
         var linhas=[].concat(set.t0Full||[],set.t1Full||[]);
         var regionApi=window.BSC_REGION;
@@ -2979,6 +2994,11 @@ function resumoVisualScrim(scrim) {
         linhasEscopo.forEach(function(row){
             var nome=String(row.pick||'').trim();
             if(!nome)return;
+            var gameId=String(row.id_partida||set.id_partida||set.id||set.timestamp||'');
+            var teamId=String(row.id_time||row.nome_time||'');
+            var pickKey=gameId+'|'+teamId+'|'+nome.toUpperCase();
+            if(vistosBrawlerPorGame.has(pickKey))return;
+            vistosBrawlerPorGame.add(pickKey);
             var item=brawlers[nome]||(brawlers[nome]={name:nome,picks:0,wins:0});
             item.picks++;
             if(parseInt(row.win,10)===1)item.wins++;
