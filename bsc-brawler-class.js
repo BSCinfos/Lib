@@ -915,7 +915,7 @@
   function injectCss() {
     if (d.getElementById('bscbc-css')) return;
     var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261220-class-holiday-layout1';
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261220-class-holiday-layout2';
     d.head.appendChild(link);
   }
   function wrapDataRefresh() {
