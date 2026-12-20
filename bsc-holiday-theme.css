@@ -829,3 +829,194 @@ html body .side-current-region .side-screen-link.active{
   background:linear-gradient(90deg,rgba(194,35,54,.24),rgba(24,116,64,.12))!important;
   border-left-color:#ef5261!important;
 }
+
+
+/* FINAL HOLIDAY PALETTE OVERRIDES
+   Esta camada é carregada após os estilos antigos para substituir cores rígidas
+   de CSS, HTML inline e componentes montados por JavaScript. */
+:root{
+  --bsc-blue:#e33b49!important;--bsc-blue-2:#ff6876!important;--bsc-blue-light:#ff929a!important;
+  --bsc-ink:#06170e!important;--bsc-panel:#0a2115!important;--bsc-panel-2:#102b1c!important;
+  --bsc-panel-3:#143923!important;--bsc-line:#285b3a!important;--bsc-muted:#aac4b1!important;
+  --bsc-text:#f5f7f1!important;--bsc-surface:#0a2115!important;--bsc-surface-2:#10351f!important;
+  --bsc-success:#2fc779!important;--bsc-danger:#e33b49!important;
+  --bg-geral:#06170e!important;--bg-paineis:#0a2617!important;--bg-cards:#10351f!important;
+  --borda-suave:#1c4930!important;--borda-destaque:#326947!important;
+  --accent-purple:#e33b49!important;--accent-hover:#ff6876!important;--synergy-color:#2fc779!important;
+  --region-accent:#e33b49!important;--region-soft:rgba(227,59,73,.16)!important;
+  --bd-blue:#e33b49!important;--side-nav-accent:#e33b49!important;
+}
+html body .page-header .accent,html body .accent{
+  background:none!important;color:#ff6876!important;-webkit-text-fill-color:#ff6876!important;
+}
+
+/* KPIs: substitui as placas azul-marinho e a linha azul superior. */
+html body .ins-kpi,html body #tela-scrims .ins-kpi{
+  background:linear-gradient(145deg,#10351f 0%,#0a2617 100%)!important;
+  border:1px solid rgba(51,166,96,.55)!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.19),inset 0 1px 0 rgba(255,255,255,.025)!important;
+  color:#f5f7f1!important;
+}
+html body .ins-kpi:after,html body #tela-scrims .ins-kpi:after{
+  display:block!important;background:linear-gradient(90deg,#e33b49 0%,#f15b68 42%,#f5eee4 48%,#f5eee4 52%,#24c477 58%,#24c477 100%)!important;
+}
+html body .ins-k-l{color:#a9c8b2!important}
+html body .ins-k-v{color:#f7f7ef!important}
+html body .ins-k-s{color:#57d992!important}
+html body .ins-list,html body .ins-cols .ins-list{
+  background:linear-gradient(145deg,#10351f,#0a2617)!important;
+  border:1px solid rgba(51,166,96,.42)!important;color:#f5f7f1!important;
+}
+html body .ins-list h4{color:#ff6876!important}
+html body .ins-val{color:#57d992!important}
+
+/* Cards/botões de modo: removem o azul dos retângulos vistos na página GERAL. */
+html body .modo-card{
+  background:linear-gradient(145deg,#10351f 0%,#0a2617 100%)!important;
+  border:1px solid rgba(54,178,105,.6)!important;border-radius:13px!important;
+  color:#f5f7f1!important;box-shadow:0 9px 23px rgba(0,0,0,.2)!important;
+}
+html body .modo-card:before,html body .modo-card::before{
+  background:linear-gradient(180deg,#ed3548 0%,#ed3548 46%,#f5eee4 49%,#f5eee4 53%,#22c775 58%,#22c775 100%)!important;
+}
+html body .modo-card:hover{
+  background:linear-gradient(145deg,#16472a 0%,#0d321d 100%)!important;
+  border-color:#ef5967!important;box-shadow:0 12px 28px rgba(24,124,68,.18)!important;
+}
+html body .modo-header{
+  background:linear-gradient(90deg,#123c25,#0b2919)!important;
+  border-color:rgba(54,178,105,.45)!important;color:#f5f7f1!important;
+}
+html body .modo-header span{color:#ff7882!important}
+html body .modo-section,html body .mapa-content{
+  background:linear-gradient(145deg,#0a2617,#071b10)!important;border-color:rgba(54,178,105,.38)!important;
+}
+html body .mapa-content>div,html body .mapa-content .mapa-card,html body .mapa-content article{
+  background:linear-gradient(150deg,#10351f,#0a2617)!important;border-color:rgba(54,178,105,.4)!important;
+}
+
+/* Painéis, cartões de análise e superfícies do Visual Refresh / Redesign. */
+html body .bsc-analysis-panel,html body .bsc-analysis-kpi,html body .bsc-player-profile,
+html body .bsc-brawler-detail-section,html body .bsc-ins-chart,html body .bsc-player-chart,
+html body .bsc-player-card,html body .bsc-brawler-detail-head,html body .bsc-brawler-example,
+html body .bsc-brawler-map-card,html body .bsc-brawler-synergy-card,
+html body .bsc-brawler-player-leader,html body .bsc-brawler-summary-grid>article,
+html body .bsc-brawler-metric-card,html body .bsc-brawler-composition-card,
+html body .bsc-brawler-loadout-column,html body .bsc-h2h-hero,
+html body .bsc-analysis-panel .bsc-analysis-kpi{
+  background:linear-gradient(145deg,#10351f,#0a2617)!important;
+  border-color:rgba(54,178,105,.4)!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.16)!important;
+}
+html body .bsc-player-card:hover,html body .bsc-player-card.is-selected,
+html body .sidebar-item:hover,html body .sidebar-item.active,
+html body .mapas-sidebar-item:hover,html body .mapas-sidebar-item.active{
+  background:linear-gradient(145deg,#16472a,#0d321d)!important;
+  border-color:#ef5967!important;color:#fff!important;
+}
+html body .bsc-analysis-eyebrow,html body .bsc-analysis-kpi span,
+html body .bsc-player-chart-row>span,html body .bsc-player-chart-row strong,
+html body .bsc-brawler-data-source,html body .bsc-brawler-loadout-column h4{
+  color:#a9c8b2!important;
+}
+html body .bsc-analysis-heading h2,html body .bsc-analysis-panel h3,
+html body .bsc-ins-chart h4,html body .bsc-player-chart h3{
+  color:#ff6876!important;
+}
+html body .bsc-analysis-heading p,html body .bsc-player-profile p{color:#aac4b1!important}
+html body .bsc-brawler-summary-grid article.is-highlight,
+html body .bsc-brawler-metric-card.is-accent{
+  background:linear-gradient(145deg,rgba(227,59,73,.18),rgba(10,38,23,.98))!important;
+}
+html body .bsc-ins-chart-track i,html body .bsc-player-chart-row i b,
+html body .bsc-h2h-bar-a{
+  background:linear-gradient(90deg,#e33b49,#ff7882)!important;
+}
+html body .bsc-h2h-bar-b{background:linear-gradient(90deg,#159657,#41dc8e)!important}
+html body .bsc-h2h-mode-legend .team-a,html body .bsc-h2h-legend .team-a{background:#e33b49!important}
+html body .bsc-h2h-mode-legend .team-b,html body .bsc-h2h-legend .team-b{background:#22c775!important}
+html body .bsc-h2h-line-a{stroke:#e33b49!important}
+html body .bsc-h2h-line-b{stroke:#22c775!important}
+
+/* Navegação e seleção: remove os acentos azuis/roxos e amarelos de regiões. */
+html body .bsc-side-nav .side-screen-link.active,
+html body .side-nav-link.active,html body .side-current-region .side-nav-link.active,
+html body .side-nav .active,html body .navbar .active{
+  color:#fff!important;background:linear-gradient(90deg,rgba(227,59,73,.24),rgba(34,199,117,.12))!important;
+  border-color:rgba(239,83,99,.7)!important;box-shadow:inset 3px 0 0 #e33b49!important;
+}
+html body .side-nav-link:hover,html body .side-nav a:hover{
+  background:rgba(34,199,117,.12)!important;border-color:rgba(54,178,105,.45)!important;
+}
+html body .side-regions-section .side-region-link.active,
+html body .side-regions-section .region-block-SA>.side-region-link.active,
+html body .side-regions-section .region-block-NA>.side-region-link.active,
+html body .side-regions-section .region-block-EMEA>.side-region-link.active,
+html body .side-regions-section .region-block-EA>.side-region-link.active,
+html body .side-regions-section .region-block-CN>.side-region-link.active,
+html body .side-regions-section .region-block-ALL>.side-region-link.active{
+  color:#fff!important;background:linear-gradient(90deg,rgba(227,59,73,.24),rgba(34,199,117,.12))!important;
+  border:1px solid rgba(239,83,99,.72)!important;border-left:3px solid #e33b49!important;
+}
+html body .side-current-region .side-screen-link.active{
+  color:#fff!important;background:rgba(34,199,117,.15)!important;border-left:3px solid #22c775!important;
+}
+html body .side-style-section .platform-switch-btn.active,
+html body .platform-switch-btn.active{
+  background:linear-gradient(135deg,#a91f32,#ed394b)!important;border-color:#ff7882!important;color:#fff!important;
+}
+html body .side-style-section .platform-switch-btn:hover,
+html body .platform-switch-btn:hover{border-color:#2fc779!important}
+
+/* Elementos produzidos por app.js: filtros globais, selects, contador e limpar. */
+html body #bsc-filter-toggle{
+  background:linear-gradient(135deg,#a91f32,#ed394b)!important;
+  border-color:#ff7882!important;color:#fff!important;
+}
+html body #bsc-filter-toggle:hover{background:linear-gradient(135deg,#c52c40,#f04b5d)!important;border-color:#ff929a!important}
+html body #bsc-filter-toggle .bsc-filter-count{
+  background:#13894d!important;border:1px solid #43d98b!important;color:#fff!important;
+}
+html body #bsc-filter-drawer{
+  background:linear-gradient(180deg,#0b2919,#07190f)!important;
+  border-left:1px solid rgba(47,150,88,.62)!important;color:#f5f7f1!important;
+}
+html body #bsc-filter-drawer .bsc-filter-head,
+html body #bsc-filter-drawer .bsc-filter-foot{border-color:rgba(47,150,88,.38)!important}
+html body #bsc-filter-drawer .bsc-filter-head strong{color:#ff6876!important}
+html body #bsc-filter-drawer .bsc-filter-label{color:#a9c8b2!important}
+html body #bsc-filter-drawer .bsc-filter-control{
+  background:linear-gradient(135deg,#0a2d1b,#104329)!important;
+  border-color:rgba(54,178,105,.58)!important;color:#f5f7f1!important;
+}
+html body #bsc-filter-drawer .bsc-filter-control:focus{
+  border-color:#ff6573!important;box-shadow:0 0 0 2px rgba(237,57,75,.2)!important;
+}
+html body #bsc-filter-clear{
+  background:linear-gradient(135deg,#861a2b,#c52c40)!important;border-color:#ff7882!important;color:#fff!important;
+}
+html body #bsc-filter-clear:hover{background:linear-gradient(135deg,#a81e32,#e33b4d)!important}
+
+/* Estado de filtros, botões secundários e controles de período. */
+html body .bsc-h2h-switch button,html body .bsc-meta-period-buttons button,
+html body .builds-tab,html body .bscbc-class-tab,
+html body .bscbc-filter-btn,html body .bsc-filter-btn{
+  background:linear-gradient(135deg,#0c321e,#12472a)!important;
+  border-color:rgba(54,178,105,.55)!important;color:#effff4!important;
+}
+html body .bsc-h2h-switch button.active,html body .bsc-h2h-switch button.is-active,
+html body .bsc-meta-period-buttons button.active,html body .builds-tab.is-on,
+html body .bscbc-class-tab.is-active,html body .bscbc-filter-btn.is-active,
+html body .bsc-filter-btn.is-active{
+  background:linear-gradient(135deg,#a91f32,#ed394b)!important;border-color:#ff7882!important;color:#fff!important;
+}
+
+/* Foco, links, carregamento e rodapé. */
+html body a{color:#ff7882}
+html body a:hover{color:#fff}
+html body button:focus-visible,html body input:focus-visible,html body select:focus-visible,
+html body textarea:focus-visible{outline-color:#ff6876!important}
+html body .bsc-loader-core .progress{stroke:#e33b49!important}
+html body .bsc-loader-ring circle:first-child{stroke:rgba(34,199,117,.3)!important}
+html body .bsc-social-footer{border-top-color:rgba(54,178,105,.42)!important}
+html body .bsc-social-footer a span{color:#55d993!important}
