@@ -3,12 +3,12 @@
    (filtros laterais, idioma, contagem regressiva do bot, correções de rodapé)
    ===================================================================== */
 :root {
-  --bsc-blue: #0076fe;
-  --bsc-bg: #0a0b10;
-  --bsc-card: #12141c;
-  --bsc-line: #232636;
-  --bsc-text: #f2f4fa;
-  --bsc-muted: #8d93a8;
+  --bsc-blue: #e33b49;
+  --bsc-bg: #06170e;
+  --bsc-card: #0a2115;
+  --bsc-line: #285b3a;
+  --bsc-text: #f5f7f1;
+  --bsc-muted: #aac4b1;
 }
 
 /* ---------- idioma no menu lateral ---------- */

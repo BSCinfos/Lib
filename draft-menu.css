@@ -1,5 +1,5 @@
-/* BSCdraft — menu inicial, fluxo, "?" do mapa, placar da série e regras do estado final */
-:root { --bd-bg:#0a0b10; --bd-card:#12141c; --bd-line:#232636; --bd-blue:#0076fe; --bd-magenta:#e100ff; --bd-text:#f2f4fa; --bd-muted:#8d93a8; }
+/* BSCdraft — menu natalino vermelho/verde, fluxo, mapa, placar e estado final */
+:root { --bd-bg:#06170e; --bd-card:#0a2115; --bd-line:#285b3a; --bd-blue:#e33b49; --bd-magenta:#e100ff; --bd-text:#f5f7f1; --bd-muted:#aac4b1; }
 
 /* o botão antigo "INICIAR DRAFT" foi substituído pelo menu BSCdraft */
 #tc-iniciar { display: none !important; }
@@ -57,14 +57,14 @@ body:not(.draft-timer-on) .top-controls { display: none; }
 /* placar da série na análise final */
 .serie-card h3 { margin-bottom:10px; }
 .serie-placar { display:flex; align-items:center; justify-content:center; gap:16px; font-size:24px; font-weight:900; margin-bottom:10px; }
-.sp-blue { color:#4da3ff; } .sp-red { color:#ff6b6b; } .sp-x { color:var(--bd-muted); font-size:16px; }
+.sp-blue { color:#ff6876; } .sp-red { color:#ff6b6b; } .sp-x { color:var(--bd-muted); font-size:16px; }
 .serie-card .sub { color:var(--bd-muted); font-size:13px; text-align:center; margin:6px 0 12px; }
 .serie-nomes { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
 .serie-nomes input { background:var(--bd-card); border:1px solid var(--bd-line); border-radius:10px; color:var(--bd-text); padding:10px 12px; font-family:inherit;font-weight:600;font-size:14px; min-width:0; }
 .serie-btns { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
 .serie-btns button { padding:11px 16px; border-radius:10px; cursor:pointer; background:transparent; color:var(--bd-text); border:1px solid var(--bd-line); font-family:inherit;font-weight:800;font-size:13px; }
 .serie-btns button:hover { border-color:var(--bd-blue); }
-.serie-btns .sb-blue { background:#1d6fe0; border-color:#1d6fe0; } .serie-btns .sb-red { background:#d94141; border-color:#d94141; }
+.serie-btns .sb-blue { background:#17864e; border-color:#17864e; } .serie-btns .sb-red { background:#d94141; border-color:#d94141; }
 .serie-btns .sb-primary { background:var(--bd-magenta); border-color:var(--bd-magenta); }
 
 /* depois do draft: sem "?" de sugestão (análise final e imagem para download) */
