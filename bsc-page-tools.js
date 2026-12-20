@@ -272,8 +272,8 @@ function brawlerCharts(force){
  var modeIcon=function(mode){var src='';try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.modoUrl==='function')src=w.BSC_ASSETS.modoUrl(mode)}catch(e){}return '<img class="bsc-counter-mode-icon" src="'+esc(src||('element/modes/'+keyNorm(mode)+'.png'))+'" title="'+esc(mode)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'};
  var mapIcon=function(map){return '<img class="bsc-counter-map-icon" src="element/maps/'+esc(keyNorm(map))+'.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'};
  function currentMaps(){
-  return selectedMode==='all'?primary.reduce(function(out,mode){return out.concat(mapData.filter(function(x){return x.modeKey===mode.key;}).sort(function(x,y){return y.picks-x.picks||y.games-x.games||x.map.localeCompare(y.map);}).slice(0,3));},[])
-   :mapData.filter(function(x){return x.modeKey===selectedMode;}).sort(function(x,y){return y.picks-x.picks||y.games-x.games||x.map.localeCompare(y.map);}).slice(0,3);
+  return selectedMode==='all'?primary.reduce(function(out,mode){return out.concat(mapData.filter(function(x){return x.modeKey===mode.key;}).sort(function(x,y){return y.games-x.games||y.picks-x.picks||x.map.localeCompare(y.map);}).slice(0,3));},[])
+   :mapData.filter(function(x){return x.modeKey===selectedMode;}).sort(function(x,y){return y.games-x.games||y.picks-x.picks||x.map.localeCompare(y.map);}).slice(0,3);
  }
  function controls(){
   var maps=currentMaps();
@@ -431,6 +431,7 @@ function brawlerCharts(force){
     if(found)mode.name=found.mode;
    });
    controlHost.innerHTML=controls();
+   draw();
   }).catch(function(error){console.warn('[BSC BRAWLER MAPS] Matcherino map index unavailable:',error);});
  }
 }
