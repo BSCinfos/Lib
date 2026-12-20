@@ -508,3 +508,15 @@ progress::-moz-progress-bar{background:#2fc779!important}
 @media(max-width:700px){
   .navbar:before{flex-basis:30px;width:30px;height:30px;margin-right:5px}
 }
+
+
+.bsc-tool-brand{
+  display:flex;align-items:center;gap:12px;margin-bottom:20px;
+  padding-bottom:16px;border-bottom:1px solid rgba(60,143,88,.34);
+  color:#f5f4e9!important;
+}
+.bsc-tool-brand img{
+  display:block;width:58px;height:58px;object-fit:contain;
+  border-radius:9px;background:#000;
+}
+.bsc-tool-brand strong{font-size:18px;letter-spacing:.04em;color:#ef5965!important}
