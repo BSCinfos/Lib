@@ -199,7 +199,7 @@
         aside.setAttribute("aria-label", "Navegação principal");
         const header = document.createElement("div");
         header.className = "side-nav-header";
-        header.innerHTML = '<a href="index.html" class="side-nav-brand" aria-label="BSCinfos"><img class="brand-mark" src="bscinfos-holiday-logo.webp?v=20261220-logo2" alt=""><span class="brand-word">BSCinfos</span></a>';
+        header.innerHTML = '<a href="index.html" class="side-nav-brand" aria-label="BSCinfos"><img class="brand-mark" src="bscinfos-holiday-logo.webp?v=20261220-logo3" alt=""><span class="brand-word">BSCinfos</span></a>';
 
         const close = document.createElement("button");
         close.type = "button";
