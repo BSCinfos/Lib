@@ -482,6 +482,16 @@
     if(!api){node.innerHTML=wrap('head-to-head',heading('Head to head','Compare times e jogadores.')+'<div class="bsc-analysis-empty">API indisponível.</div>');return;}
     var isPlayer=selectedH2HType==='player';
     var isBrawler=selectedH2HType==='brawler';
+    if(isBrawler&&w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.load==='function'&&
+      typeof w.BSC_BRAWLER_CLASS.brawlers==='function'&&!w.BSC_BRAWLER_CLASS.brawlers().length&&
+      node.dataset.bscH2HBrawlerCatalogAttempt!=='1'){
+      node.dataset.bscH2HBrawlerCatalogAttempt='1';
+      node.innerHTML=wrap('head-to-head',heading('Head to head','Carregando o catálogo de Brawlers para preparar a comparação.')+'<div class="bsc-analysis-empty">Carregando Brawlers…</div>');
+      w.BSC_BRAWLER_CLASS.load().then(function(){
+        if(node.isConnected)renderH2H(node);
+      }).catch(function(error){console.warn('[BSC H2H] Brawler catalog unavailable:',error);});
+      return;
+    }
     var pageRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
     var selectedRegion=String((w.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
     var h2hOptions={filtered:false,region:pageRegion==='ALL'?(selectedRegion||'ALL'):pageRegion};
