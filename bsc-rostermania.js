@@ -1,7 +1,7 @@
 /* ROSTERMANIA — respeita a região atualmente selecionada nos filtros. */
 (function (w, d) {
   'use strict';
-  var COR_REGIAO = { SA:'#22c55e', NA:'#ef4444', EMEA:'#f5c542', EA:'#a855f7', CN:'#000000', SEA:'#38bdf8' };
+  var COR_REGIAO = { SA:'#e33b49', NA:'#22c775', EMEA:'#e33b49', EA:'#22c775', CN:'#e33b49', SEA:'#22c775' };
   var aberto=false, ultimo=[];
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var desconhecido=function(id,nome){return /^OPONENTE_|^UNK/i.test(id||'')||/^unknow\b/i.test(nome||'');};
@@ -102,7 +102,7 @@
     var box=d.getElementById('rm-view');if(!box)return;
     if(!ultimo.length){box.innerHTML='<div class="rm-vazio">Nenhum time encontrado para a região e os filtros atuais.</div>';return;}
     box.innerHTML='<div class="rm-grid">'+ultimo.map(function(t,i){
-      var cor=COR_REGIAO[t.reg]||'#0076fe';
+      var cor=COR_REGIAO[t.reg]||'#e33b49';
       var pills=[0,1,2].map(function(k){var j=t.jog[k];return '<div class="rm-pl'+(j?'':' is-vazio')+'"'+(j?' title="'+esc(j.nome)+'"':'')+'>'+(j?esc(String(j.nome).replace(/^.*\|\s*/,'')||j.nome):'—')+'</div>';}).join('');
       return '<article class="rm-card" style="--rm:'+cor+'"><div class="rm-main"><div class="rm-team"><img src="element/teams/'+esc(String(t.id).toLowerCase())+'.png" alt="" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'"><div class="rm-name">'+esc(t.nome)+'</div></div><div class="rm-players">'+pills+'</div></div><div class="rm-tag">'+esc(t.reg)+' #'+(i+1)+' · '+t.games+' games</div></article>';
     }).join('')+'</div>';
