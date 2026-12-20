@@ -222,3 +222,35 @@ table td,.excel-table td{border-color:rgba(74,145,96,.2)!important}
   .bsc-player-map-history-row{grid-template-columns:20px minmax(80px,1fr) auto!important}
   .bsc-player-map-history-row>b{grid-column:3}
 }
+
+
+/* Tokens de marca: têm prioridade sobre brand.css e platform.css antigos */
+:root{
+  --accent-purple:#df3040!important;
+  --accent-hover:#ff6470!important;
+  --accent:#df3040!important;
+  --brand-blue:#df3040!important;
+  --side-nav-accent:#df3040!important;
+  --bsc-blue:#df3040!important;
+  --bsc-blue-light:#ff6671!important;
+  --bsc-success:#2fc779!important;
+  --bsc-danger:#e33b49!important;
+  --bsc-panel:#0a2115!important;
+  --bsc-panel-2:#102b1c!important;
+  --bsc-panel-3:#163a25!important;
+  --bsc-line:#28593b!important;
+  --bsc-muted:#aac4b1!important;
+  --bsc-text:#f5f4e9!important;
+  --synergy-color:#39c981!important;
+  --region-accent:#df3040!important;
+  --region-soft:rgba(223,48,64,.16)!important;
+}
+.brand-word,.side-nav .side-nav-brand .brand-word{color:#ef5965!important}
+.side-nav .side-nav-brand{border-color:rgba(223,48,64,.28)!important}
+.side-nav .side-nav-brand:hover{background:rgba(223,48,64,.12)!important}
+.bsc-loader-core .progress{stroke:#df3040!important}
+.bsc-loader-core .bsc-loader-ring circle:first-child{stroke:rgba(47,199,121,.26)!important}
+.bsc-brawler-example-build-icons{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;margin-top:5px;
+}
+.bsc-brawler-example-build-icon{width:22px;height:22px;object-fit:contain}
