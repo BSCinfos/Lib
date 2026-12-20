@@ -146,6 +146,7 @@
                 player.tag || player.player_tag || 'Jogador ' + (playerIndex + 1),
               tag: player.tag || player.player_tag || player.playerTag || '',
               brawlers: [],
+              builds: [],
               kills: 0, killsSamples: 0,
               deaths: 0, deathsSamples: 0,
               healing: 0, healingSamples: 0,
@@ -162,6 +163,11 @@
           var brawler = brawlerSource(player);
           if (brawler.name && !entry.brawlers.some(function (item) { return slug(item.name) === slug(brawler.name); })) {
             entry.brawlers.push(brawler);
+          }
+          var gadget = player.gadget || player.gadget_name || player.gadgetName || player.gadget_used || player.gadgetUsed || '';
+          var starPower = player.star_power || player.starPower || player.star_power_name || player.starPowerName || player.star_power_used || player.starPowerUsed || '';
+          if ((gadget || starPower) && !entry.builds.some(function (item) { return String(item.gadget) === String(gadget) && String(item.starPower) === String(starPower); })) {
+            entry.builds.push({ gadget: String(gadget || ''), starPower: String(starPower || '') });
           }
 
           var stats = player.statistics || player.stats || player.playerStats || player;
@@ -234,9 +240,17 @@
         ? '<img src="' + esc(brawler.src) + '" alt="' + esc(brawler.name) + '" title="' + esc(brawler.name) + '" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\'">'
         : '<span title="' + esc(brawler.name) + '">' + esc(String(brawler.name).slice(0, 2).toUpperCase()) + '</span>';
     }).join('');
+    var brawlerName = player.brawlers && player.brawlers[0] ? player.brawlers[0].name : '';
+    var buildIcons = (player.builds || []).map(function(build){
+      var api = w.BSC_BRAWLER_CLASS;
+      if(!api || typeof api.abilityIconMarkup !== 'function' || !brawlerName)return '';
+      return (build.gadget ? api.abilityIconMarkup(brawlerName,build.gadget,'gadget','bsc-match-stats-build-icon') : '') +
+        (build.starPower ? api.abilityIconMarkup(brawlerName,build.starPower,'starPower','bsc-match-stats-build-icon') : '');
+    }).join('');
     return '<div class="bsc-match-stats-player">' +
       '<div class="bsc-match-stats-player-brawlers">' + (portraits || '<span>?</span>') + '</div>' +
       '<b>' + esc(player.name || 'Jogador ' + (index + 1)) + '</b>' +
+      (buildIcons ? '<span class="bsc-match-stats-build-icons" title="Build utilizada">' + buildIcons + '</span>' : '') +
       (player.tag ? '<small>' + esc(player.tag) + '</small>' : '') +
       '</div>';
   }
