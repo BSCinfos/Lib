@@ -2054,7 +2054,11 @@ function renderizarDetalhesBrawler(brawler) {
             metricCard('DANO RECEBIDO', performance.avgDamageReceived, performance.damageReceivedSamples, '') +
             '</div><p class="bsc-brawler-performance-note">Cada indicador mostra sua própria quantidade de games com dados. O DPS usa o valor publicado ou, quando ausente, dano dividido pela duração.</p></section>';
 
-        const modeRows = (data.modeStats || []).map(item => {
+        const mainModeOrder=['brawlball','gemgrab','hotzone','heist','bounty','knockout'];
+        const normalizedMode=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').replace('brawlballv2','brawlball');
+        const modeRows = (data.modeStats || []).filter(item=>mainModeOrder.indexOf(normalizedMode(item.mode))>=0)
+          .sort((a,b)=>(Number(b.games||0)+Number(b.matcherinoGames||0))-(Number(a.games||0)+Number(a.matcherinoGames||0)))
+          .slice(0,6).map(item => {
             const localGames = Number(item.games || 0), matcherinoGames = Number(item.matcherinoGames || 0);
             const totalGames = localGames + matcherinoGames;
             const matcherinoWr = item.matcherinoWinRate == null ? '' :
@@ -2082,7 +2086,7 @@ function renderizarDetalhesBrawler(brawler) {
                 (matcherinoGames ? '<small class="bsc-brawler-mode-source">' + matcherinoGames.toLocaleString('pt-BR') +
                   ' games Matcherino' + matcherinoWr + '</small>' : '') + '</article>';
         }).join('') || '<p class="bsc-analysis-empty">Sem dados de modo neste recorte.</p>';
-        const modeHtml = '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>DESEMPENHO POR MODO</h3><p>Volume, aproveitamento, mapa principal e indicadores Matcherino por modo.</p></div></header>' +
+        const modeHtml = '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>DESEMPENHO POR MODO</h3><p>Os seis modos competitivos principais, ordenados por volume de partidas.</p></div></header>' +
             '<div class="bsc-brawler-mode-grid">' + modeRows + '</div></section>';
 
         const typeRows = (data.typeStats || []).filter(item => String(item.type || '').toLowerCase() !== 'unknown').map(item => {
@@ -2094,17 +2098,19 @@ function renderizarDetalhesBrawler(brawler) {
         const typeHtml = typeRows ? '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>SCRIMS VS TORNEIOS</h3><p>Compare o rendimento conforme a origem das partidas registradas.</p></div></header>' +
             '<div class="bsc-brawler-breakdown-grid">' + typeRows + '</div></section>' : '';
 
-        const compositionCards = (data.topCompositions || []).map(item =>
-            '<article class="bsc-brawler-composition-card"><div class="bsc-brawler-composition-pins">' +
+        const compositionCards = (data.topCompositions || []).map(item => {
+            let modeIcon='element/modes/'+formatImg(item.mainMode||'')+'.png';
+            try{if(window.BSC_ASSETS&&typeof window.BSC_ASSETS.modoUrl==='function')modeIcon=window.BSC_ASSETS.modoUrl(item.mainMode)||modeIcon;}catch(_){}
+            return '<article class="bsc-brawler-composition-card"><div class="bsc-brawler-composition-pins">' +
             (item.brawlers || []).slice(0, 3).map(name => brawlerPin(name, 'is-teammate')).join('') +
             '</div><strong>' + (item.brawlers || []).map(esc).join(' + ') + '</strong>' +
             '<div class="bsc-brawler-composition-context"><span class="bsc-brawler-mode-context">' +
-            '<img src="element/modes/' + formatImg(item.mainMode || '') + '.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+            '<img src="'+esc(modeIcon)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
             '<strong>' + esc(item.mainMode || 'Modo não identificado') + '</strong>' +
             (item.mainMap ? '<em>' + esc(item.mainMap) + '</em>' : '') + '</span><small>' + Number(item.mainMapGames || 0) + ' games neste mapa principal</small></div>' +
             '<div><b>' + Number(item.winRate || 0).toFixed(1) + '% WR</b><small>' +
-            Number(item.games || 0) + ' games no total</small></div></article>'
-        ).join('');
+            Number(item.games || 0) + ' games no total</small></div></article>';
+        }).join('');
         const compositionHtml = '<section class="bsc-brawler-detail-section"><header class="bsc-brawler-section-head"><div><h3>COMPOSIÇÕES MAIS UTILIZADAS</h3><p>Trios em que este Brawler participou e respectivos resultados.</p></div></header>' +
             (compositionCards ? '<div class="bsc-brawler-composition-grid">' + compositionCards + '</div>' :
                 '<p class="bsc-analysis-empty">Ainda não há trios completos com amostra suficiente.</p>') + '</section>';
@@ -2137,14 +2143,29 @@ function renderizarDetalhesBrawler(brawler) {
             renderLoadoutList(loadouts.gadgets, 'GADGETS · TOP 2', 'gadget') +
             renderLoadoutList(loadouts.starPowers, 'STAR POWERS · TOP 2', 'starPower') +
             '</div><p class="bsc-brawler-performance-note">Ícones obtidos do catálogo externo BrawlAPI/Brawlify; escolhas sem correspondência no catálogo mantêm apenas o nome.</p></section>';
+        const compactLoadoutList = (items,label,kind) => {
+            const list=(items||[]).slice(0,3),total=(items||[]).reduce((sum,item)=>sum+(Number(item.uses)||0),0);
+            return '<div class="bsc-brawler-build-summary-group"><h4>'+esc(label)+'</h4>'+
+             (list.length?list.map(item=>{
+              const icon=abilityIcon(item.name,kind),share=total?Number(item.uses||0)/total*100:0;
+              return '<div class="bsc-brawler-build-summary-row">'+(icon||'<span class="bsc-brawler-loadout-icon-fallback">◆</span>')+
+               '<span><b>'+esc(item.name)+'</b><small>'+Number(item.uses||0).toLocaleString('pt-BR')+' usos</small></span>'+
+               '<strong>'+share.toFixed(1)+'%</strong></div>';
+             }).join(''):'<small class="bsc-analysis-empty">Sem dados de uso.</small>')+'</div>';
+        };
+        const buildSummaryHtml='<aside class="bsc-brawler-build-summary"><header><h3>BUILDS MAIS UTILIZADAS</h3><small>Uso relativo entre as escolhas registradas</small></header>'+
+          compactLoadoutList(loadouts.gadgets,'GADGETS','gadget')+
+          compactLoadoutList(loadouts.starPowers,'STAR POWERS','starPower')+'</aside>';
+        const topSummaryHtml='<div class="bsc-brawler-top-summary-layout"><div class="bsc-brawler-top-summary-main">'+summaryHtml+'</div>'+buildSummaryHtml+'</div>';
 
         painel.innerHTML =
             '<header class="bsc-brawler-detail-head"><img src="brawlers/' + formatImg(brawler) + '.png" class="brawler-large-avatar" alt="" onerror="fallbackImagem(this,\'brawlers/default.png\')"><div><span class="bsc-analysis-eyebrow">BRAWLER INTELLIGENCE</span><h2>' + esc(brawler) + '</h2><p><b>' +
             Number(data.totalPicks || 0).toLocaleString('pt-BR') + '</b> picks · <b>' + Number(data.wins || 0).toLocaleString('pt-BR') +
             '</b> vitórias · <strong>' + Number(data.winRate || 0).toFixed(1) + '% WR</strong></p></div></header>' +
-            summaryHtml + performanceHtml + modeHtml + typeHtml + compositionHtml + loadoutHtml +
+            topSummaryHtml + performanceHtml + modeHtml + typeHtml +
             playerLeaders +
-            '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>';
+            '<section class="bsc-brawler-detail-section"><h3>TOP 5 SINERGIAS</h3><div class="bsc-brawler-synergy-grid">' + synergies + '</div></section>' +
+            compositionHtml;
         cacheDetalhesBrawlerHtml.set(brawler, painel.innerHTML);
         try { if (window.BSC_ASSETS && typeof window.BSC_ASSETS.decorar === 'function') window.BSC_ASSETS.decorar(painel); }
         catch (decorError) { console.warn('[BRAWLERS] Dados carregados; falha ao decorar imagens:', decorError); }
