@@ -976,7 +976,10 @@
     tableHost.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
     const mapHeader = painel.querySelector(".mapas-header");
     if (mapHeader) mapHeader.insertAdjacentElement("afterend", tableHost);
-    Promise.all([carregarMatcherinoMapStats(), carregarMatcherinoBrawlerStats()]).then(() => {
+    const classCatalogReady = window.BSC_BRAWLER_CLASS && typeof window.BSC_BRAWLER_CLASS.load === "function"
+      ? window.BSC_BRAWLER_CLASS.load().catch((error) => { console.warn("[MAPAS] Catálogo de ícones de builds indisponível:", error); return false; })
+      : Promise.resolve(false);
+    Promise.all([carregarMatcherinoMapStats(), carregarMatcherinoBrawlerStats(), classCatalogReady]).then(() => {
       const host = painel.querySelector("[data-map-pick-ban-table]");
       if (!host || chaveNormalizada(host.getAttribute("data-map-pick-ban-table")) !== selectedTableKey) return;
       host.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
