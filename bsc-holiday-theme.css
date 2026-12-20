@@ -1,0 +1,135 @@
+/* BSCinfos · edição natalina — tema global */
+:root{
+  color-scheme:dark;
+  --bg-geral:#07190f;
+  --bg-paineis:#0a2115;
+  --bg-cards:#102b1c;
+  --borda-suave:#1c4930;
+  --borda-destaque:#376a49;
+  --texto:#f5f4e9;
+  --texto-secundario:#aac4b1;
+  --accent-purple:#e33b49;
+  --accent-hover:#ff5965;
+  --winrate-color:#39d98a;
+  --loss-color:#ff6670;
+  --synergy-color:#58d89a;
+  --bsc-blue:#df3040;
+  --bsc-accent-red:#ef3548;
+  --bsc-accent-green:#2fc779;
+  --bsc-holiday-gold:#e8c978;
+  --side-nav-accent:#e33b49;
+}
+html,body{background-color:var(--bg-geral)!important;color:var(--texto)}
+body{
+  background-image:
+    radial-gradient(ellipse at 8% 0%,rgba(35,145,82,.17),transparent 36%),
+    radial-gradient(ellipse at 96% 8%,rgba(190,32,52,.13),transparent 30%),
+    linear-gradient(160deg,#06170e 0%,#091f14 54%,#07170f 100%)!important;
+}
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  opacity:.13;
+  background-image:
+    radial-gradient(circle at 12% 18%,#fff 0 1px,transparent 1.8px),
+    radial-gradient(circle at 76% 42%,#fff 0 1px,transparent 1.8px),
+    radial-gradient(circle at 42% 78%,#fff 0 1px,transparent 1.8px),
+    radial-gradient(circle at 89% 88%,#fff 0 1px,transparent 1.8px);
+  background-size:190px 190px,260px 260px,230px 230px,310px 310px;
+}
+body>*{position:relative}
+a{color:#f0a0a6}
+a:hover{color:#fff0df}
+.page-header,.main-container,.main-content,.side-nav,.sidebar,.info-panel,
+.tela-secao,.bsc-analysis-screen,.bsc-analysis-panel,.team-map-box,
+.bsc-player-chart,.bsc-player-profile,.bsc-meta-mini,.build-card{
+  --borda-suave:#1c4930;
+  --borda-destaque:#376a49;
+}
+.page-header .accent,.page-header h1 .accent,.accent,.brand-word{
+  color:#ef5360!important;
+  text-shadow:0 0 18px rgba(225,47,64,.16);
+}
+.page-header h1{position:relative}
+.page-header h1:after{
+  content:"";
+  display:block;
+  width:clamp(84px,12vw,150px);
+  height:3px;
+  margin-top:9px;
+  border-radius:9px;
+  background:linear-gradient(90deg,#e63243 0 48%,#f7f3e8 48% 53%,#2fc779 53% 100%);
+  opacity:.9;
+}
+.side-nav,.sidebar,.info-panel,.bsc-analysis-panel,.bsc-analysis-kpi,
+.bsc-player-chart,.bsc-player-profile,.team-map-box,.mapas-section,
+.build-card,.bsc-meta-mini,.bsc-h2h-overall-side{
+  border-color:rgba(84,151,102,.25)!important;
+}
+.side-nav{background:linear-gradient(180deg,#0a2518,#07190f)!important}
+.side-nav a:hover,.side-nav .nav-link:hover,.side-nav .active,.side-nav a.active{
+  border-color:rgba(233,61,76,.55)!important;
+  color:#fff!important;
+  background:rgba(201,42,58,.12)!important;
+}
+.side-nav .brand-mark,.side-nav-brand img,.login-logo-img,.bsc-loader-core img{
+  object-fit:contain;
+}
+button,.btn,.btn-primary,.bsc-filter-button,.bsc-filtros-btn,
+.bsc-h2h-switch button,.bsc-filter-clear,.builds-tab.is-on{
+  accent-color:#e33b49;
+}
+button:not(.bsc-theme-neutral),.btn-primary,.btn-register,.bsc-filtros-btn,
+.bsc-filter-toggle,.bf-primary,.builds-tab.is-on{
+  border-color:rgba(255,94,105,.5)!important;
+}
+.btn-primary,.btn-register,.bf-primary,.bsc-filtros-btn,
+.bsc-filter-toggle,.bsc-h2h-switch button.is-active,
+.bsc-h2h-switch button.active{
+  background:linear-gradient(135deg,#b92135,#e74451)!important;
+  color:#fff!important;
+}
+button:hover,.btn:hover,.bf-primary:hover{filter:brightness(1.08)}
+input:focus,select:focus,textarea:focus,.filter-select:focus{
+  border-color:#e84a59!important;
+  box-shadow:0 0 0 2px rgba(232,74,89,.16)!important;
+  outline:none;
+}
+.filter-select,.bsc-filter-control,.bsc-filtros-drawer select,
+select,input,textarea{
+  accent-color:#2fc779;
+}
+a,.bsc-analysis-link{transition:color .16s ease}
+.bsc-analysis-positive,.winrate-cell,.is-positive,.team-win,.bsc-meta-best-mode{
+  color:#48df92!important;
+}
+.bsc-analysis-negative,.is-negative,.team-loss{color:#ff737d!important}
+table th,.excel-table th{
+  color:#f2d5d6!important;
+  border-color:rgba(223,65,80,.25)!important;
+}
+table td,.excel-table td{border-color:rgba(74,145,96,.2)!important}
+.excel-table thead,.bsc-meta-mini thead{
+  background:linear-gradient(90deg,rgba(175,33,50,.2),rgba(24,100,59,.22))!important;
+}
+.bsc-analysis-kpi strong,.bsc-player-profile-kpis b{color:#f1d58b}
+.badge,.tier-pill{border-color:rgba(230,197,113,.42)!important}
+.bsc-meta-period-buttons button.active,.bsc-filter-btn.is-active,
+.bscbc-filter-btn.is-active{
+  background:#b9273a!important;border-color:#ef5965!important;color:#fff!important;
+}
+.bscbc-team-row img,.team-logo,.mapas-team-cell img{
+  border-color:rgba(65,183,111,.28)!important;
+}
+.bsc-counter-bar-row i,.bsc-brawler-mode-bar{background:rgba(45,115,72,.35)!important}
+.bsc-counter-bar-row i b,.bsc-brawler-mode-bar i{
+  background:linear-gradient(90deg,#bd293c,#e84e5b 50%,#2fc779)!important;
+}
+.bsc-theme-holiday-ribbon{
+  height:3px;
+  background:linear-gradient(90deg,#b71f33 0 33.3%,#f4eee1 33.3% 66.6%,#24985a 66.6% 100%);
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
