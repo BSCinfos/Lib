@@ -633,9 +633,13 @@
       var max=Math.max(1,...directModes.map(function(m){return Math.max(m.winsA||0,m.winsB||0);}));
       var modeRows=directModes.map(function(m){return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+(m.winsA/max*100)+'%"></span><span class="bsc-h2h-bar-b" style="width:'+(m.winsB/max*100)+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+fmt(m.winsA)+'</b><i>:</i><b>'+fmt(m.winsB)+'</b></span></div>';}).join('')||'<p class="bsc-analysis-muted">Sem partidas por modo.</p>';
       var history=(r.history||r.recentScrims||[]).slice(0,20).map(function(x){
-        var rawWinner=String(x.winner||'');
-        var winnerSide=rawWinner==='A'?'A':rawWinner==='B'?'B':
-          rawWinner===String(selectedH2HA)?'A':rawWinner===String(selectedH2HB)?'B':'';
+        var rawWinner=String(x.winner||x.winnerId||x.winner_id||'');
+        var teamAId=String(x.teamA&&x.teamA.id||x.teamAId||'');
+        var teamBId=String(x.teamB&&x.teamB.id||x.teamBId||'');
+        var teamAName=String(x.teamA&&x.teamA.name||x.teamAName||'');
+        var teamBName=String(x.teamB&&x.teamB.name||x.teamBName||'');
+        var winnerSide=rawWinner==='A'||rawWinner===String(selectedH2HA)||rawWinner===teamAId||rawWinner.toLowerCase()===teamAName.toLowerCase()?'A':
+          rawWinner==='B'||rawWinner===String(selectedH2HB)||rawWinner===teamBId||rawWinner.toLowerCase()===teamBName.toLowerCase()?'B':'';
         var winner=winnerSide==='A'?'Vitória '+nameA:(winnerSide==='B'?'Vitória '+nameB:'Sem resultado');
         return '<article class="bsc-h2h-scrim"><div>'+teamLogo(x.teamA&&x.teamA.id,x.teamA&&x.teamA.name)+'<strong>'+esc(x.teamA&&x.teamA.name||nameA)+'</strong></div><b>'+esc(winner)+'</b><div>'+teamLogo(x.teamB&&x.teamB.id,x.teamB&&x.teamB.name)+'<strong>'+esc(x.teamB&&x.teamB.name||nameB)+'</strong></div><small>'+modeIcon(x.mode)+esc(x.mode||'Modo não informado')+' · '+esc(x.map||'Mapa não informado')+' · '+esc(dateText(x.date))+'</small></article>';
       }).join('')||'<div class="bsc-analysis-empty">Sem histórico recente.</div>';
