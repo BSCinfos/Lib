@@ -922,10 +922,19 @@
     new MutationObserver(applyRegionFilterVisibility).observe(d.body, {childList:true,subtree:true});
   }
   function injectCss() {
-    if (d.getElementById('bscbc-css')) return;
-    var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261220-class-holiday-layout3';
-    d.head.appendChild(link);
+    if (!d.getElementById('bscbc-css')) {
+      var link = d.createElement('link');
+      link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261220-class-holiday-layout4';
+      d.head.appendChild(link);
+    }
+    // O módulo CLASS injeta sua folha depois das folhas estáticas; reaplica o tema no final.
+    if (!d.getElementById('bsc-class-holiday-overrides')) {
+      var holiday = d.createElement('link');
+      holiday.id = 'bsc-class-holiday-overrides';
+      holiday.rel = 'stylesheet';
+      holiday.href = 'bsc-holiday-theme.css?v=20261220-holiday9';
+      d.head.appendChild(holiday);
+    }
   }
   function wrapDataRefresh() {
     if (typeof w.processarDadosGlobais === 'function' && !w.processarDadosGlobais.__bscClassWrapped) {
