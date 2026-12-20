@@ -388,8 +388,24 @@ function brawlerCharts(force){
     return '<article class="bsc-counter-chart"><h4>'+title+'</h4>'+(items.length?items.slice(0,5).map(function(x){
      var value=flip?100-(Number(x.winRate)||0):(Number(x.winRate)||0);
      var row='<div class="bsc-counter-bar-row"><img class="bsc-counter-icon" src="'+esc(brawlerIcon(x.name))+'" alt="" loading="lazy"><span>'+esc(x.name)+'</span><i><b style="width:'+Math.max(2,Math.min(100,value))+'%"></b></i><strong>'+value.toFixed(1)+'%<small>'+fmt(x.matches)+' jogos</small></strong></div>';
+     var buildApi=w.BSC_BRAWLER_CLASS,builds=(x.builds||[]).filter(function(build){return Number(build.winRate)>55;}).slice(0,2);
+     var buildMarkup=builds.map(function(build){
+      var gadget='',star='';
+      try{
+       if(buildApi&&typeof buildApi.abilityIconMarkup==='function'){
+        gadget=buildApi.abilityIconMarkup(name,build.gadget,'gadget','bsc-counter-build-icon');
+        star=buildApi.abilityIconMarkup(name,build.starPower,'starPower','bsc-counter-build-icon');
+       }
+      }catch(e){}
+      return '<div class="bsc-counter-build"><span class="bsc-counter-build-icons">'+
+       (gadget||'<span class="bsc-counter-build-fallback">G</span>')+
+       (star||'<span class="bsc-counter-build-fallback">SP</span>')+
+       '</span><span class="bsc-counter-build-names"><b>'+esc(build.gadget)+'</b><small>'+esc(build.starPower)+'</small></span>'+
+       '<strong>'+Number(build.winRate).toFixed(1)+'% WR<small>'+fmt(build.matches)+' partidas</small></strong></div>';
+     }).join('');
+     var buildSection='<div class="bsc-counter-build-list">'+(buildMarkup||'<small class="bsc-counter-build-empty">Sem build com WR superior a 55% neste recorte.</small>')+'</div>';
      var examples='<details class="bsc-counter-examples"><summary>VER ATÉ 6 EXEMPLOS</summary>'+renderExamples(x)+'</details>';
-     return '<div class="bsc-counter-entry">'+row+examples+'</div>';
+     return '<div class="bsc-counter-entry">'+row+buildSection+examples+'</div>';
     }).join(''):'<p>Sem amostra suficiente.</p>')+'</article>';
    }
    result.innerHTML='<div class="bsc-counter-chart-grid '+(selectedMap?'is-map-filtered':'')+'">'+(mapChart||'')+bars('BRAWLERS QUE ESTE BRAWLER COUNTERA',counters,false)+bars('BRAWLERS QUE COUNTERAM ESTE BRAWLER',countered,true)+'</div>';
@@ -436,7 +452,7 @@ function brawlerCharts(force){
  }
 }
 function init(){
- var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261208-counter-class-toolbar7';d.head.appendChild(css);
+ var css=d.createElement('link');css.rel='stylesheet';css.href='bsc-page-tools.css?v=20261220-build-matchup-rates1';d.head.appendChild(css);
  ensureFavorites();addCalendarButton();addFavoriteControls();
  w.addEventListener('bsc:class-ready',function(){
   if($('#conteudo-meta')&&$('#conteudo-meta').getClientRects().length)buildMeta();
