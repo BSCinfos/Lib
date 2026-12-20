@@ -522,8 +522,8 @@
     if(!selectedH2HA||!selectedH2HB||selectedH2HA===selectedH2HB){node.querySelector('.bsc-analysis-screen').insertAdjacentHTML('beforeend','<div class="bsc-analysis-empty">Selecione dois '+(isBrawler?'Brawlers':isPlayer?'jogadores':'times')+' diferentes.</div>');return;}
     var aItem=list.find(function(x){return idOf(x)===selectedH2HA;})||{},bItem=list.find(function(x){return idOf(x)===selectedH2HB;})||{};
     var nameA=nameOf(aItem),nameB=nameOf(bItem);
-    var iconA=isPlayer?playerAvatar(selectedH2HA,nameA,true):teamLogo(selectedH2HA,nameA);
-    var iconB=isPlayer?playerAvatar(selectedH2HB,nameB,true):teamLogo(selectedH2HB,nameB);
+    var iconA=isBrawler?brawlerPin(nameA,'bsc-h2h-brawler-pin'):isPlayer?playerAvatar(selectedH2HA,nameA,true):teamLogo(selectedH2HA,nameA);
+    var iconB=isBrawler?brawlerPin(nameB,'bsc-h2h-brawler-pin'):isPlayer?playerAvatar(selectedH2HB,nameB,true):teamLogo(selectedH2HB,nameB);
     var request=++h2hRequest,result=d.createElement('div');result.className='bsc-h2h-result';
     result.innerHTML='<div class="bsc-analysis-empty">Calculando comparação…</div>';node.querySelector('.bsc-analysis-screen').appendChild(result);
     if(isBrawler){
@@ -538,12 +538,16 @@
         var matchB=(b.matchups||[]).find(function(item){return norm(item.name)===norm(nameA);});
         var sampleA=(matchA&&(matchA.winExamples||[]).slice().sort(function(x,y){return (y.timestamp||0)-(x.timestamp||0);})[0])||null;
         var sampleB=(matchB&&(matchB.winExamples||[]).slice().sort(function(x,y){return (y.timestamp||0)-(x.timestamp||0);})[0])||null;
+        var percentText=function(value){
+          if(value==null||value==='')return '—';
+          return typeof value==='string'&&value.indexOf('%')>=0?value:pct(value);
+        };
         var metrics=function(item){
           var p=item.performance||{};
           return [
             {label:'PICKS',value:fmt(item.totalPicks)},
-            {label:'WR%',value:pct(item.winRate)},
-            {label:'BR%',value:pct(item.banRate)},
+            {label:'WR%',value:percentText(item.winRate)},
+            {label:'BR%',value:percentText(item.banRate)},
             {label:'K/D',value:p.kdRatio==null?'—':Number(p.kdRatio).toFixed(2)},
             {label:'DPS',value:p.avgDps==null?'—':Number(p.avgDps).toFixed(1)}
           ];
@@ -565,7 +569,7 @@
           var wins=opponentMatch?Number(opponentMatch.wins)||0:0;
           return '<article class="bsc-h2h-brawler-card"><header>'+visual+'<span><strong>'+esc(item.brawler||item.name)+'</strong><small>'+fmt(item.totalGames||0)+' partidas · '+fmt(games)+' confrontos contra o rival</small></span></header>'+
             '<div class="bsc-h2h-brawler-metrics">'+values+'</div>'+
-            '<div class="bsc-h2h-brawler-duel"><span>CONFRONTO DIRETO</span><b>'+fmt(wins)+' vitórias · '+(opponentMatch?pct(opponentMatch.winRate):'—')+' WR</b>'+buildIcons(example,item.brawler||item.name)+'</div></article>';
+            '<div class="bsc-h2h-brawler-duel"><span>CONFRONTO DIRETO</span><b>'+fmt(wins)+' vitórias · '+(opponentMatch?percentText(opponentMatch.winRate):'—')+' WR</b>'+buildIcons(example,item.brawler||item.name)+'</div></article>';
         };
         var winsA=Number(matchA&&matchA.wins)||0,winsB=Number(matchB&&matchB.wins)||0;
         var winner= winsA>winsB ? nameA : winsB>winsA ? nameB : '';
