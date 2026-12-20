@@ -1071,7 +1071,7 @@
         maps:mapResult,modeStats:modeResult,typeStats:typeResult,topCompositions:topCompositions,
         loadouts:{gadgets:rankedLoadouts(gadgetStats),starPowers:rankedLoadouts(starPowerStats),
           hypercharges:rankedLoadouts(hyperchargeStats),combinations:rankedLoadouts(loadoutStats)},
-        countersTop:matchups.filter(function(m){return m.winRate>55;}).map(function(m){return Object.assign({},m,{examples:m.winExamples});}).slice(0,5),
+        countersTop:matchups.filter(function(m){return m.winRate>55||(m.builds||[]).some(function(build){return Number(build.winRate)>55;});}).map(function(m){return Object.assign({},m,{examples:m.winExamples});}).sort(function(a,b){var best=function(x){return Math.max(Number(x.winRate)||0,...(x.builds||[]).map(function(build){return Number(build.winRate)||0;}));};return best(b)-best(a)||b.matches-a.matches;}).slice(0,8),
         counteradosTop:matchups.filter(function(m){return m.winRate<50;}).map(function(m){return Object.assign({},m,{examples:m.lossExamples});}).slice(0,5),
         matchups:matchups,synergiesTop:synergiesTop
       };
