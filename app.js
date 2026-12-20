@@ -1654,7 +1654,7 @@ function renderizarMeta() {
                     <thead><tr>
                         <th style="text-align:left; white-space:nowrap; padding:5px 8px; color:#898989;">BRAWLER</th>
                         <th style="white-space:nowrap; padding:5px 8px; color:#898989;" >P</th>
-                        <th style="white-space:nowrap; padding:5px 8px; color:#00ffff;">PR%</th>
+                        <th style="white-space:nowrap; padding:5px 8px; color:#46d98e;">PR%</th>
                         <th style="white-space:nowrap; padding:5px 8px; color:#898989;">W</th>
                         <th style="white-space:nowrap; padding:5px 8px; color:#00ff00;">WR%</th>
                         <th style="white-space:nowrap; padding:5px 8px; color:#898989;" title="Quantidade de bans deste brawler neste mapa">BANS</th>
@@ -1668,7 +1668,7 @@ function renderizarMeta() {
                             let brPct = tBM ? ((banGames / tJM) * 100).toFixed(1) : '0.0';
                             return `<tr>
                                 <td style="text-align:left; font-weight:bold; color:var(#898989); white-space:nowrap; padding:5px 8px;"><img src="brawlers/${formatImg(b)}.png" style="width:24px; vertical-align:middle; margin-right:5px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')">${b}</td>
-                                <td style="padding:5px 8px;">${s.picks}</td><td style="color: #00ffff; padding:5px 8px;">${(totalPicksTabela > 0 ? ((s.picks/totalPicksTabela)*100) : 0).toFixed(1)}%</td><td style="padding:5px 8px;">${s.wins}</td><td style="color: #00ff00; padding:5px 8px;"> ${(s.picks ? (s.wins/s.picks*100) : 0).toFixed(1)}%</td>
+                                <td style="padding:5px 8px;">${s.picks}</td><td style="color: #46d98e; padding:5px 8px;">${(totalPicksTabela > 0 ? ((s.picks/totalPicksTabela)*100) : 0).toFixed(1)}%</td><td style="padding:5px 8px;">${s.wins}</td><td style="color: #00ff00; padding:5px 8px;"> ${(s.picks ? (s.wins/s.picks*100) : 0).toFixed(1)}%</td>
                                 <td style="color:#898989; font-weight:bold; padding:5px 8px;">${bc}</td><td style="color:#ff0000; font-weight:bold; padding:5px 8px;">${brPct}%</td>
                             </tr>`;
                         }).join('')}
@@ -1745,7 +1745,7 @@ function renderizarMeta() {
     if (bAllVal.length > 0) {
         html += `<div class="modo-card" style="margin-top:40px; border-color:var(--winrate-color); color:var(--winrate-color);" onclick="toggleModoMeta('allmaps')">ALL MAPS (GERAL)</div><div id="modo-content-allmaps" class="modo-section" style="display:none; padding:15px;"><div class="mapa-content" style="display:block;">
             <table class="excel-table">
-                <thead><tr><th style="text-align:left;">BRAWLER</th><th>P</th><th>PR%</th><th>W</th><th>WR%</th><th style="color:#b06aff;">B</th><th style="color:#b06aff;">BR%</th></tr></thead>
+                <thead><tr><th style="text-align:left;">BRAWLER</th><th>P</th><th>PR%</th><th>W</th><th>WR%</th><th style="color:#ff6876;">B</th><th style="color:#ff6876;">BR%</th></tr></thead>
                 <tbody>
                     ${bAllVal.map(([b, s]) => {
                         let bc = bAll[b] || 0;
@@ -1754,7 +1754,7 @@ function renderizarMeta() {
                         let prPct = totalPicksAllMaps > 0 ? ((s.picks/totalPicksAllMaps)*100).toFixed(1) : '0.0';
                         return `<tr>
                             <td style="text-align:left; font-weight:bold; color:var(--winrate-color)"><img src="brawlers/${formatImg(b)}.png" style="width:28px; vertical-align:middle; margin-right:10px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')">${b}</td>
-                            <td>${s.picks}</td><td style="color:var(--texto-secundario);">${prPct}%</td><td>${s.wins}</td><td class="winrate-cell"> ${(s.picks ? (s.wins/s.picks*100) : 0).toFixed(1)}%</td><td style="color:#b06aff; font-weight:bold;">${bc}</td><td style="color:#b06aff; font-weight:bold;">${brPct}%</td>
+                            <td>${s.picks}</td><td style="color:var(--texto-secundario);">${prPct}%</td><td>${s.wins}</td><td class="winrate-cell"> ${(s.picks ? (s.wins/s.picks*100) : 0).toFixed(1)}%</td><td style="color:#ff6876; font-weight:bold;">${bc}</td><td style="color:#ff6876; font-weight:bold;">${brPct}%</td>
                         </tr>`;
                     }).join('')}
                 </tbody>
@@ -2410,7 +2410,7 @@ function renderizarDetalhesTime(time) {
             const share=currentTotal?currentCounts[name]/currentTotal*100:0;
             return icon+
               '<text x="'+label[0].toFixed(1)+'" y="'+labelY.toFixed(1)+'" text-anchor="'+anchor+'" fill="#c9d9ed" font-size="10" font-weight="850">'+safe(name)+'</text>'+
-              '<text x="'+label[0].toFixed(1)+'" y="'+(labelY+12).toFixed(1)+'" text-anchor="'+anchor+'" fill="#8fb5df" font-size="9" font-weight="750">'+share.toFixed(1)+'%</text>';
+              '<text x="'+label[0].toFixed(1)+'" y="'+(labelY+12).toFixed(1)+'" text-anchor="'+anchor+'" fill="#a9c8b2" font-size="9" font-weight="750">'+share.toFixed(1)+'%</text>';
         }).join('');
 
         const DAY=86400000,now=Date.now(),today=new Date(now);
@@ -2457,7 +2457,7 @@ function renderizarDetalhesTime(time) {
         const yAt=value=>bottom-(value/lineMax)*(bottom-top);
         const gridLines=[0,.25,.5,.75,1].map(level=>{
             const y=bottom-level*(bottom-top);
-            return '<line x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'" stroke="rgba(150,170,200,.16)" stroke-dasharray="3 4"/><text x="5" y="'+(y+3).toFixed(1)+'" fill="#8298b5" font-size="9">'+Math.round(level*lineMax)+'%</text>';
+            return '<line x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'" stroke="rgba(150,170,200,.16)" stroke-dasharray="3 4"/><text x="5" y="'+(y+3).toFixed(1)+'" fill="#a9c8b2" font-size="9">'+Math.round(level*lineMax)+'%</text>';
         }).join('');
         const series=names.map((name,classIndex)=>{
             const color=linePalette[classIndex];
@@ -2466,9 +2466,9 @@ function renderizarDetalhesTime(time) {
             const markers=pts.map((point,index)=>{
                 const brawler=periodStats[index].top[name];
                 const icon=brawler?'<image href="'+safe(pinUrl(brawler))+'" x="'+(point[0]-8.5).toFixed(1)+'" y="'+(point[1]-29-(classIndex%3)*5).toFixed(1)+'" width="17" height="17" preserveAspectRatio="xMidYMid meet"><title>'+safe(name)+': '+safe(brawler)+' · '+periods[index].label+'</title></image>':'';
-                return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="4" fill="'+color+'" stroke="#0b1524" stroke-width="1.4"/>'+icon;
+                return '<circle cx="'+point[0].toFixed(1)+'" cy="'+point[1].toFixed(1)+'" r="4" fill="'+color+'" stroke="#092719" stroke-width="1.4"/>'+icon;
             }).join('');
-            const classIcon='<circle cx="'+(left-18+classIndex*22)+'" cy="'+(top-20)+'" r="10" fill="#0b1524" stroke="'+color+'" stroke-width="1.4"/><image href="'+safe(classFile(name))+'" x="'+(left-26+classIndex*22)+'" y="'+(top-28)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+' drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)"><title>'+safe(name)+'</title></image>';
+            const classIcon='<circle cx="'+(left-18+classIndex*22)+'" cy="'+(top-20)+'" r="10" fill="#092719" stroke="'+color+'" stroke-width="1.4"/><image href="'+safe(classFile(name))+'" x="'+(left-26+classIndex*22)+'" y="'+(top-28)+'" width="16" height="16" preserveAspectRatio="xMidYMid meet" style="filter:'+classFilter(name)+' drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)"><title>'+safe(name)+'</title></image>';
             return '<polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+classIcon+markers;
         }).join('');
         const xLabels=periods.map((period,index)=>'<text x="'+xAt(index).toFixed(1)+'" y="264" text-anchor="middle" fill="#9db2ce" font-size="11">'+period.label+'</text>').join('');
@@ -2476,8 +2476,8 @@ function renderizarDetalhesTime(time) {
         return '<div class="team-class-analytics-grid">'+
             '<section class="team-class-radar-card"><h3>USO DE CADA CLASSE</h3>'+
             '<svg class="team-class-radar-svg" viewBox="0 0 320 280" role="img" aria-label="Radar de picks por classe">'+radarGrid+radarAxes+
-            '<polygon points="'+radarData+'" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/>'+
-            '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#68aaff"/>'+radarLabels+'</svg></section>'+
+            '<polygon points="'+radarData+'" fill="rgba(227,59,73,.22)" stroke="#ff6876" stroke-width="2"/>'+
+            '<circle cx="'+radarCx+'" cy="'+radarCy+'" r="2.5" fill="#ff6876"/>'+radarLabels+'</svg></section>'+
             '<section class="team-class-line-card"><h3>USO DAS CLASSES AO LONGO DO TEMPO</h3><p>Percentual de picks em cada período. O ícone sobre os pontos identifica o Brawler mais usado de cada classe.</p>'+
             '<svg class="team-class-line-svg" viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="Constância de uso das classes em sete períodos">'+gridLines+series+xLabels+'</svg>'+
             '<div class="team-class-line-legend">'+legend+'</div></section></div>';
@@ -2622,7 +2622,7 @@ function renderizarDetalhesTime(time) {
             try{photo=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starTag,starName);}catch(_){}
             if(photo&&photo.image)avatar='<img src="'+String(photo.image).replace(/["<>]/g,'')+'" alt="'+starName.replace(/["<>]/g,'')+'" style="width:35px;height:35px;object-fit:cover;border-radius:50%;border:2px solid #f2c84b" loading="lazy">';
             else {try{avatar=window.BSC_PLAYER_AVATAR?window.BSC_PLAYER_AVATAR(starTag,starName):'';}catch(_){}}
-            if(!avatar)avatar='<span style="width:35px;height:35px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25364d;border:2px solid #f2c84b;">'+(starName.charAt(0)||'?')+'</span>';
+            if(!avatar)avatar='<span style="width:35px;height:35px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#12452a;border:2px solid #f2c84b;">'+(starName.charAt(0)||'?')+'</span>';
             starMarkup='<span class="team-battle-star-player" title="Starr Player" style="display:inline-flex;align-items:center;gap:6px;padding:3px 7px;border:1px solid rgba(242,200,75,.55);border-radius:9px;background:rgba(242,200,75,.08);">'+avatar+'<b style="font-size:10px;white-space:nowrap;">'+starName.replace(/[&<>"]/g,'')+'</b></span>';
         }
         const modoJogo = round.modo || primeiroSet.modo || '';
@@ -3956,8 +3956,8 @@ window.selecionarRoundMD3 = function(index, btnElement) {
       .scrim-pick-ban img { width: 30px !important; height: 30px !important; object-fit: contain; filter: grayscale(1); opacity: .85; }
       .scrim-pick-ban small { max-width: 55px; color: #c0aab5; font-size: 7px; overflow: hidden; text-overflow: ellipsis; }
       .scrim-map-image-box { position: relative; }
-      .scrim-map-nav { position: absolute; z-index: 7; top: 50%; transform: translateY(-50%); width: 38px; height: 56px; border: 1px solid rgba(168,205,238,.65); border-radius: 9px; background: rgba(5,16,29,.83); color: #e9f4ff; font-size: 34px; line-height: 1; font-weight: 900; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-      .scrim-map-nav:hover { background: rgba(28,83,127,.95); }
+      .scrim-map-nav { position: absolute; z-index: 7; top: 50%; transform: translateY(-50%); width: 38px; height: 56px; border: 1px solid rgba(54,178,105,.65); border-radius: 9px; background: rgba(7,25,15,.92); color: #f5f7f1; font-size: 34px; line-height: 1; font-weight: 900; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+      .scrim-map-nav:hover { background: rgba(26,103,58,.96); }
       .scrim-map-nav:disabled { opacity: .28; cursor: not-allowed; }
       .scrim-map-nav-prev { left: 8px; }
       .scrim-map-nav-next { right: 8px; }
