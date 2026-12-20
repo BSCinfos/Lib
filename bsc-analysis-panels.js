@@ -272,7 +272,10 @@
     return '<img class="bsc-pin-image" data-brawler="'+esc(name)+'" src="'+esc(src)+'" alt="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
   }
   function modeIcon(mode){
-    return '<img class="bsc-h2h-mode-icon" src="element/modes/'+norm(mode)+'.png" alt="" title="'+esc(mode)+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
+    var src='';
+    try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.modoUrl==='function')src=w.BSC_ASSETS.modoUrl(mode)||'';}catch(e){}
+    if(!src)src='element/modes/'+norm(mode)+'.png';
+    return '<img class="bsc-h2h-mode-icon" src="'+esc(src)+'" alt="" title="'+esc(mode)+'" loading="lazy" onerror="this.onerror=null;this.src=\'element/modes/'+norm(mode)+'.png\';this.onerror=function(){this.style.visibility=\'hidden\'}">';
   }
   function dateText(value){
     if(!value)return 'Data indisponível';
@@ -505,6 +508,17 @@
     var list=isBrawler
       ? ((w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.brawlers==='function')?w.BSC_BRAWLER_CLASS.brawlers():[])
       : (isPlayer?api.getPlayers(h2hOptions):api.getTeams(h2hOptions));
+    if(isBrawler&&!list.length){
+      // Fallback para o catálogo lateral já renderizado; mantém o seletor útil
+      // mesmo quando a CDN/ catálogo do módulo CLASS ainda não terminou de abrir.
+      var side=d.getElementById('lista-brawlers-sidebar');
+      if(side){
+        var names=Array.prototype.map.call(side.querySelectorAll('.sidebar-item'),function(item){
+          var label=item.querySelector('span');return label?String(label.textContent||'').trim():'';
+        }).filter(function(name){return name&&norm(name)!=='buzzlightyear';});
+        list=Array.from(new Set(names)).map(function(name){return {name:name};});
+      }
+    }
     // Seletor recupera o histórico completo da região, sem filtros temporários.
     var idOf=function(x){return isBrawler?String(x.name||''):isPlayer?String(x.tag||''):String(x.id||'');};
     var nameOf=function(x){return String(x.name||idOf(x));};
@@ -611,7 +625,7 @@
         var modeRows=Object.keys(modes).map(function(k){var m=modes[k],wa=m.a?Number(m.a.winRate)||0:0,wb=m.b?Number(m.b.winRate)||0:0;
           return '<div class="bsc-h2h-mode-row"><span class="bsc-h2h-mode-name">'+modeIcon(m.mode)+'<strong>'+esc(m.mode)+'</strong></span><div class="bsc-h2h-mode-bars"><span class="bsc-h2h-bar-a" style="width:'+wa+'%"></span><span class="bsc-h2h-bar-b" style="width:'+wb+'%"></span></div><span class="bsc-h2h-mode-value"><b>'+wa.toFixed(1)+'%</b><i>:</i><b>'+wb.toFixed(1)+'%</b></span></div>';
         }).join('')||'<div class="bsc-analysis-empty">Sem partidas por modo.</div>';
-        var topPicks=function(x){return (x.topPicks||[]).map(function(p){return '<div class="bsc-player-pick-row">'+brawlerPin(p.brawler)+'<strong>'+esc(p.brawler)+'</strong><span>'+fmt(p.picks)+' picks</span><b>'+pct(p.winRate)+'</b></div>';}).join('')||'<p class="bsc-analysis-muted">Sem picks.</p>';};
+        var topPicks=function(x){return (x.topPicks||[]).map(function(p){return '<div class="bsc-player-pick-row bsc-h2h-top-pick-row">'+brawlerPin(p.brawler)+'<strong>'+esc(p.brawler)+'</strong><span>'+fmt(p.picks)+' picks</span><b>'+pct(p.winRate)+'</b></div>';}).join('')||'<p class="bsc-analysis-muted">Sem picks.</p>';};
         var trendLength=Math.max((a.trend||[]).length,(b.trend||[]).length),overallTrend=[];
         for(var ti=0;ti<trendLength;ti++){
           var ta=(a.trend||[])[ti]||(a.trend||[])[(a.trend||[]).length-1]||{},tb=(b.trend||[])[ti]||(b.trend||[])[(b.trend||[]).length-1]||{};
