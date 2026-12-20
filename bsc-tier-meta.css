@@ -42,3 +42,39 @@
 .bsc-tier-label strong{font-size:27px;line-height:1}
 .bsc-tier-label small{font-size:8px;font-weight:800;white-space:nowrap;color:rgba(255,255,255,.9)}
 .found-3v3-icon{width:25px;height:25px;object-fit:contain;display:inline-block;vertical-align:middle}
+
+
+/* Tier list metrics — tabs aligned to the Christmas identity. */
+.bsc-tier-header{
+ display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+ background:linear-gradient(145deg,#0d321e,#092618)!important;
+ border:1px solid rgba(47,150,88,.55)!important;color:#f5f7f1!important;
+}
+.bsc-tier-header h2{color:#ff6876!important}
+.bsc-tier-header p{color:#aac4b1!important}
+.bsc-tier-metric-tabs{display:flex;gap:7px;flex-wrap:wrap}
+.bsc-tier-metric-btn{
+ min-height:36px;padding:8px 13px;border:1px solid rgba(54,178,105,.55);
+ border-radius:8px;background:linear-gradient(135deg,#0c321e,#12472a);
+ color:#effff4;font-size:10px;font-weight:950;cursor:pointer
+}
+.bsc-tier-metric-btn:hover{border-color:#ff6876;background:linear-gradient(135deg,#10472a,#0d321e)}
+.bsc-tier-metric-btn.is-active{
+ color:#fff;background:linear-gradient(135deg,#a91f32,#ed394b);
+ border-color:#ff7882;box-shadow:0 3px 12px rgba(119,13,29,.18)
+}
+.bsc-tier-row{
+ background:linear-gradient(145deg,#0c2d1b,#071e12)!important;
+ border:1px solid rgba(47,150,88,.4)!important;
+}
+.bsc-tier-brawler{
+ background:rgba(16,66,38,.5)!important;
+ border:1px solid rgba(54,178,105,.26)!important;
+}
+.bsc-tier-brawler small{color:#a9c8b2!important}
+.bsc-tier-empty,.bsc-tier-loading{color:#aac4b1!important}
+@media(max-width:650px){
+ .bsc-tier-header{align-items:flex-start}
+ .bsc-tier-metric-tabs{width:100%}
+ .bsc-tier-metric-btn{flex:1}
+}
