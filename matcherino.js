@@ -600,6 +600,7 @@ function renderDetail(event) {
         const team = side || {};
         const reportSide = reportTeams[selectedIndex] || {};
         const winnerId = String(match.winner || match.winner_id || match.winner_entrant_id ||
+          seriesWinnerId ||
           (currentGame && currentGame.winner != null ? currentGame.winner : '') || '');
         const winnerName = String(match.winner_name || '');
         const teamIds = [team.entrant_id, team.id, team.team_id].filter(Boolean).map(String);
@@ -667,15 +668,29 @@ function renderDetail(event) {
           teams: teams
         };
       }
-      function summedScore(side) {
-        const key = side === 0 ? 'score_a' : 'score_b';
-        const values = currentGroup.games.map(function (game) { return Number(game && game[key]); })
-          .filter(function (value) { return Number.isFinite(value); });
-        return values.length ? values.reduce(function (sum, value) { return sum + value; }, 0) :
-          (side === 0 ? a.score : b.score);
-      }
-      const scoreA = a.score != null ? a.score : summedScore(0);
-      const scoreB = b.score != null ? b.score : summedScore(1);
+      // O placar da série deve contar mapas/jogos vencidos, e não somar
+      // os pontos internos de cada mapa (por exemplo, gols ou gems).
+      const teamAIds=[a.entrant_id,a.id,a.team_id].filter(Boolean).map(String);
+      const teamBIds=[b.entrant_id,b.id,b.team_id].filter(Boolean).map(String);
+      let winsA=0,winsB=0,decidedGames=0;
+      games.forEach(function(game){
+        if(!game||typeof game!=='object')return;
+        const winner=String(game.winner||game.winner_id||game.winner_entrant_id||'');
+        let side='';
+        if(winner==='A'||teamAIds.indexOf(winner)>=0||winner.toLowerCase()==String(a.name||'').toLowerCase())side='A';
+        else if(winner==='B'||teamBIds.indexOf(winner)>=0||winner.toLowerCase()===String(b.name||'').toLowerCase())side='B';
+        else{
+          const sa=Number(game.score_a),sb=Number(game.score_b);
+          if(Number.isFinite(sa)&&Number.isFinite(sb)&&sa!==sb)side=sa>sb?'A':'B';
+        }
+        if(side==='A'){winsA++;decidedGames++;}
+        else if(side==='B'){winsB++;decidedGames++;}
+      });
+      const scoreA=decidedGames?winsA:(a.score!=null?a.score:null);
+      const scoreB=decidedGames?winsB:(b.score!=null?b.score:null);
+      const seriesWinnerId=scoreA!=null&&scoreB!=null&&Number(scoreA)!==Number(scoreB)
+        ?(Number(scoreA)>Number(scoreB)?(a.entrant_id||a.id||a.team_id):(b.entrant_id||b.id||b.team_id)):'';
+
       const mapScore = '<div class="matcherino-stage-map-score"><span>' + esc(a.name || 'Equipe A') + '</span><b>' +
         esc(scoreA == null ? '—' : scoreA) + ' × ' + esc(scoreB == null ? '—' : scoreB) +
         '</b><span>' + esc(b.name || 'Equipe B') + '</span></div>';
