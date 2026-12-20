@@ -170,41 +170,66 @@
     return fmt(n);
   }
   function findAbility(brawlerName, abilityName, kind) {
-    var brawler = catalog[norm(brawlerName)];
-    if (!brawler || !abilityName) return null;
-    var list = norm(kind) === 'gadget' ? brawler.gadgets : brawler.starPowers;
-    list = Array.isArray(list) ? list : [];
-    var wanted = norm(abilityName);
-    return list.find(function (item) {
-      return item && (norm(item.name) === wanted || norm(item.id) === wanted || norm(item.path) === wanted);
-    }) || null;
+    var brawler=catalog[norm(brawlerName)];
+    if(!brawler||!abilityName)return null;
+    var list=norm(kind)==='gadget'?brawler.gadgets:brawler.starPowers;
+    list=Array.isArray(list)?list:[];
+    var clean=function(value){return norm(value).replace(/^(gadget|starpower|powers|ability)/,'');};
+    var wanted=clean(abilityName);
+    var exact=list.find(function(item){
+      return item&&[item.name,item.id,item.path].some(function(value){return clean(value)===wanted;});
+    });
+    if(exact)return exact;
+    return list.find(function(item){
+      if(!item)return false;
+      return [item.name,item.path].some(function(value){
+        var candidate=clean(value);
+        return candidate.length>=5&&wanted.length>=5&&(candidate.indexOf(wanted)>=0||wanted.indexOf(candidate)>=0);
+      });
+    })||null;
   }
-  function abilityImageUrl(brawlerName, abilityName, kind) {
-    var item = findAbility(brawlerName, abilityName, kind);
-    if (!item) return '';
-    var image = String(item.imageUrl || '').trim();
-    if (image.indexOf('https://') === 0 || image.indexOf('http://') === 0) return image;
-    var id = Number(item.id);
-    if (!id) return '';
-    var folder = norm(kind) === 'gadget' ? 'gadgets' : 'star-powers';
-    return 'https://cdn.brawlify.com/' + folder + '/borderless/' + id + '.png';
+  function abilityFolder(kind){return norm(kind)==='gadget'?'gadgets':'star-powers';}
+  function abilityUrlForItem(item,kind){
+    if(!item)return '';
+    var candidates=[item.imageUrl,item.imageUrl2,item.iconUrl,item.icon,item.image,item.url];
+    for(var i=0;i<candidates.length;i++){
+      var value=String(candidates[i]||'').trim();
+      if(value.indexOf('//')===0)return 'https:'+value;
+      if(/^https?:\/\//i.test(value))return value;
+    }
+    var id=Number(item.id)||parseInt(String(item.id||'').match(/\d+/)||[],10);
+    return id?'https://cdn.brawlify.com/'+abilityFolder(kind)+'/borderless/'+id+'.png':'';
   }
-  function abilityIconMarkup(brawlerName, abilityName, kind, extraClass) {
-    var name = String(abilityName || '').trim();
-    var src = abilityImageUrl(brawlerName, name, kind);
-    if (!name || !src) return '';
-    var label = (norm(kind) === 'gadget' ? 'Gadget ' : 'Poder estrela ') + name;
-    return '<img class="bscbc-ability-icon-inline ' + esc(extraClass || '') + '" src="' + esc(src) +
-      '" alt="' + esc(label) + '" title="' + esc(label) + '" loading="lazy" decoding="async">';
+  function abilityFallbackUrl(item,kind,primary){
+    var id=Number(item&&item.id)||parseInt(String(item&&item.id||'').match(/\d+/)||[],10);
+    var alternate=id?'https://cdn.brawlify.com/'+abilityFolder(kind)+'/borderless/'+id+'.png':'';
+    return alternate&&alternate!==primary?alternate:'';
   }
-  function renderAbility(title, list) {
-    var items = (Array.isArray(list) ? list : []).filter(function (x) { return x && x.name; });
-    return '<section class="bscbc-card"><h3>' + title + '</h3>' +
-      (items.length ? items.map(function (x) {
-        return '<div class="bscbc-ability"><img src="' + esc(x.imageUrl || '') + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
-          '<div><strong>' + esc(x.name) + '</strong><p>' + esc(x.description || 'Descrição não disponível.') + '</p></div></div>';
-      }).join('') : '<p class="bscbc-muted">Sem dados disponíveis.</p>') + '</section>';
+  function abilityImageUrl(brawlerName,abilityName,kind){
+    return abilityUrlForItem(findAbility(brawlerName,abilityName,kind),kind);
   }
+  function abilityIconMarkup(brawlerName,abilityName,kind,extraClass){
+    var name=String(abilityName||'').trim(),item=findAbility(brawlerName,name,kind);
+    var src=abilityUrlForItem(item,kind),fallback=abilityFallbackUrl(item,kind,src);
+    if(!name||!src)return '';
+    var label=(norm(kind)==='gadget'?'Gadget ':'Poder estrela ')+name;
+    return '<img class="bscbc-ability-icon-inline '+esc(extraClass||'')+'" src="'+esc(src)+'"'+
+      (fallback?' data-bsc-fallback="'+esc(fallback)+'"':'')+
+      ' alt="'+esc(label)+'" title="'+esc(label)+'" loading="lazy" decoding="async" onerror="if(this.dataset.bscFallback){this.src=this.dataset.bscFallback;this.dataset.bscFallback='';}else{this.style.display='none';}">';
+  }
+  function renderAbility(title,list){
+    var items=(Array.isArray(list)?list:[]).filter(function(x){return x&&x.name;});
+    var kind=norm(title)==='gadgets'?'gadget':'starPower';
+    return '<section class="bscbc-card"><h3>'+title+'</h3>'+
+      (items.length?items.map(function(item){
+        var src=abilityUrlForItem(item,kind),fallback=abilityFallbackUrl(item,kind,src);
+        return '<div class="bscbc-ability"><img src="'+esc(src)+'"'+
+          (fallback?' data-bsc-fallback="'+esc(fallback)+'"':'')+
+          ' alt="'+esc(item.name)+'" loading="lazy" decoding="async" onerror="if(this.dataset.bscFallback){this.src=this.dataset.bscFallback;this.dataset.bscFallback='';}else{this.style.display='none';}">'+
+          '<div><strong>'+esc(item.name)+'</strong><p>'+esc(item.description||'Descrição não disponível.')+'</p></div></div>';
+      }).join(''):'<p class="bscbc-muted">Sem dados disponíveis.</p>')+'</section>';
+  }
+
   function brawlerLogoMarkup(name) {
     var slug = norm(name), b = catalog[slug];
     // Usa diretamente o PIN do catálogo (CDN); o PNG local fica como fallback.
@@ -890,7 +915,7 @@
   function injectCss() {
     if (d.getElementById('bscbc-css')) return;
     var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261206-api-profile1';
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261220-class-holiday-layout1';
     d.head.appendChild(link);
   }
   function wrapDataRefresh() {

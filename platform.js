@@ -1072,9 +1072,16 @@
         updateState(getNavOpenDefault(), false);
     }
 
+    function syncAutoPlatform() {
+        if (getSavedPlatform()) return;
+        setPlatform(detectPlatform(), false);
+    }
+
     function init() {
         const saved = getSavedPlatform();
         setPlatform(saved || detectPlatform(), false);
+        window.addEventListener("resize", syncAutoPlatform, { passive: true });
+        window.addEventListener("orientationchange", syncAutoPlatform, { passive: true });
         if (document.body) {
             createSideNav();
             setupDraftMobileWarning();

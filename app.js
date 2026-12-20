@@ -2173,6 +2173,15 @@ window.addEventListener('bsc:class-ready', function () {
     renderizarDetalhesBrawler(brawlerSelecionado);
 });
 
+// Reabre os detalhes se a seleção aconteceu antes da chegada da API analítica.
+window.addEventListener('bscinfos:analytics-api-ready', function () {
+    if (!brawlerSelecionado) return;
+    if (cacheDetalhesBrawlerHtml && typeof cacheDetalhesBrawlerHtml.clear === 'function') {
+        cacheDetalhesBrawlerHtml.clear();
+    }
+    renderizarDetalhesBrawler(brawlerSelecionado);
+});
+
 // ==========================================
 // 7. TELA TIMES
 // ==========================================

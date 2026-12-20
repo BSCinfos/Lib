@@ -15,6 +15,11 @@
   var blockedPhotoTags={'88PL8L2JC':true};
   function photoBlocked(tag){return !!blockedPhotoTags[photoTag(tag)];}
   function main(){return d.querySelector('.main-container');}
+  function analysisRegion(){
+    var page=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
+    var selected=String((w.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
+    return page==='ALL'?(selected||'ALL'):page;
+  }
   function heading(title,desc,controls){
     return '<header class="bsc-analysis-heading"><div><span class="bsc-analysis-eyebrow">BSCinfos / Competitive analysis</span><h2>'+title+'</h2><p>'+desc+'</p></div>'+(controls||'')+'</header>';
   }
@@ -333,8 +338,11 @@
     if(!box||!api||typeof api.getPlayerProfile!=='function')return;
     box.innerHTML='<div class="bsc-analysis-empty">Carregando histórico do jogador sem bloquear a navegação…</div>';
     api.getPlayerProfile(target).then(function(profile){
+      if(profile&&profile.matches)return profile;
+      return api.getPlayerProfile(target,{filtered:false,region:analysisRegion()}).then(function(full){return full||profile;});
+    }).then(function(profile){
       if(request!==playerRequest||selectedPlayerTag!==target||!box.isConnected)return;
-      if(!profile||!profile.matches){box.innerHTML='<div class="bsc-analysis-empty">Não encontrei partidas deste jogador com os filtros atuais.</div>';return;}
+      if(!profile||!profile.matches){box.innerHTML='<div class="bsc-analysis-empty">Não encontrei partidas deste jogador na região selecionada.</div>';return;}
       box.innerHTML=playerProfileMarkup(profile);
       if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(box);
     }).catch(function(err){
@@ -355,6 +363,7 @@
   }
   function renderPlayers(node){
     var api=API(),data=api?api.getPlayers():[];
+    if(api&&(!Array.isArray(data)||!data.length))data=api.getPlayers({filtered:false,region:analysisRegion()});
     var query=norm(playerQuery),filtered=data.filter(function(x){return !query||norm(x.name).indexOf(query)>=0||norm(x.tag).indexOf(query)>=0;});
     var totalPicks=filtered.reduce(function(a,x){return a+x.picks;},0);
     // As tabelas resumidas de bans e mapas foram removidas daqui; o histórico
@@ -429,7 +438,7 @@
     if(!api||!a||!b||!box||typeof api.getPlayerHeadToHeadAnalysis!=='function')return;
     var tagA=a.value,tagB=b.value,request=++playerCompareRequest;
     if(!tagA||!tagB||tagA===tagB){box.innerHTML='<div class="bsc-analysis-empty">Selecione dois jogadores diferentes.</div>';return;}
-    var players=api.getPlayers(),pa=players.find(function(x){return x.tag===tagA;})||{tag:tagA,name:tagA},pb=players.find(function(x){return x.tag===tagB;})||{tag:tagB,name:tagB};
+    var players=api.getPlayers({filtered:false,region:analysisRegion()}),pa=players.find(function(x){return x.tag===tagA;})||{tag:tagA,name:tagA},pb=players.find(function(x){return x.tag===tagB;})||{tag:tagB,name:tagB};
     var colorA=teamPrimaryColor(pa.teamId,pa.team,'#1683ff'),colorB=teamPrimaryColor(pb.teamId,pb.team,'#24b987');
     var generalA=overallStatsCard(pa.name,pa.team||'Equipe não identificada',playerAvatar(tagA,pa.name,true),[
       {label:'Games gerais',value:fmt(pa.games)},
@@ -492,18 +501,11 @@
       }).catch(function(error){console.warn('[BSC H2H] Brawler catalog unavailable:',error);});
       return;
     }
-    var pageRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
-    var selectedRegion=String((w.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
-    var h2hOptions={filtered:false,region:pageRegion==='ALL'?(selectedRegion||'ALL'):pageRegion};
+    var h2hOptions={filtered:false,region:analysisRegion()};
     var list=isBrawler
       ? ((w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.brawlers==='function')?w.BSC_BRAWLER_CLASS.brawlers():[])
-      : (isPlayer?api.getPlayers():api.getTeams());
-    // Listas de seleção não podem desaparecer só porque filtros temporários
-    // deixaram menos de dois resultados. O fallback continua restrito à região.
-    var h2hOptions;
-    if (!isBrawler && (!Array.isArray(list) || list.length < 2)) {
-      list=isPlayer?api.getPlayers(h2hOptions):api.getTeams(h2hOptions);
-    }
+      : (isPlayer?api.getPlayers(h2hOptions):api.getTeams(h2hOptions));
+    // Seletor recupera o histórico completo da região, sem filtros temporários.
     var idOf=function(x){return isBrawler?String(x.name||''):isPlayer?String(x.tag||''):String(x.id||'');};
     var nameOf=function(x){return String(x.name||idOf(x));};
     if(!list.some(function(x){return idOf(x)===selectedH2HA;}))selectedH2HA=list[0]?idOf(list[0]):'';

@@ -348,8 +348,8 @@ body>*{position:relative}
   flex:0 0 38px;
   width:38px;height:38px;
   margin-right:10px;
-  background:#000 url("bscinfos-holiday-logo.webp?v=20261220-logo2") center/contain no-repeat;
-  border-radius:8px;
+  background:url("bscinfos-holiday-logo.webp?v=20261220-logo2") center/contain no-repeat;
+  border:0;border-radius:0;box-shadow:none;
 }
 
 /* Estrutura global: todas as páginas, painéis, ferramentas e modais */
@@ -520,3 +520,110 @@ progress::-moz-progress-bar{background:#2fc779!important}
   border-radius:9px;background:#000;
 }
 .bsc-tool-brand strong{font-size:18px;letter-spacing:.04em;color:#ef5965!important}
+
+
+/* BSCinfos Christmas refresh · acabamento consistente em todas as páginas */
+:root{
+  --bg-geral:#061a10;--bg-paineis:#0a2617;--bg-cards:#10351f;
+  --borda-suave:rgba(45,139,83,.30);--borda-destaque:rgba(65,174,103,.50);
+  --accent-purple:#f04453;--accent-hover:#ff6671;--side-nav-accent:#ed3a4b;
+  --bsc-accent-red:#ed3447;--bsc-accent-green:#20c977;
+  --winrate-color:#38dc8b;--loss-color:#ff6674;
+}
+html,body{background-color:#061a10!important;color:#f5f7f1!important}
+body{
+ background-image:radial-gradient(ellipse at 8% 0%,rgba(25,160,84,.16),transparent 34%),
+ radial-gradient(ellipse at 94% 4%,rgba(226,40,58,.15),transparent 32%),
+ linear-gradient(145deg,#06170e 0%,#092819 52%,#06190f 100%)!important;
+}
+.page-header h1,.updates-title,.builds-header h1,.my-analysis-header h1,
+.bsc-analysis-heading h2,.bscbc-intro h2{color:#f7f7ee!important}
+.page-header .accent,.brand-word,.accent,.bsc-analysis-heading h2 span{color:#ff5968!important}
+.bsc-analysis-panel,.bsc-analysis-kpi,.bsc-player-chart,.bsc-player-profile,
+.bscbc-card,.bscbc-class-card,.bscbc-intro,.bscbc-brawler-identity,
+.bscbc-brawler-abilities,.map-class-ranking,.meta-mode-summary{border-color:rgba(48,161,91,.34)!important}
+.bsc-analysis-kpi strong,.bsc-player-profile-kpis b{color:#57e29a!important}
+.bsc-analysis-panel h3,.bscbc-card h3,.bscbc-class-card h4,
+.bscbc-class-block h4,.map-class-ranking h3,.meta-mode-summary h3{color:#ff6975!important}
+.btn-primary,.btn-register,.bf-primary,.bsc-filtros-btn,.bsc-filter-toggle,
+.bsc-h2h-switch button.is-active,.bsc-h2h-switch button.active,
+.my-analysis-tab.active,.builds-tab.is-on{
+ background:linear-gradient(135deg,#a91f32,#ed394b)!important;border-color:#f36a76!important;
+}
+button.secondary,.secondary-btn,.btn-secondary,.bsc-theme-neutral,
+.my-analysis-tab:not(.active),.builds-tab:not(.is-on){
+ background:linear-gradient(135deg,#10472a,#0b321d)!important;border-color:#2d8b51!important;
+}
+input,select,textarea,.filter-select,.bsc-filter-control{
+ background:#092719!important;border-color:rgba(58,158,94,.52)!important;accent-color:#ed394b!important;
+}
+input:focus,select:focus,textarea:focus{border-color:#f05262!important;box-shadow:0 0 0 2px rgba(240,64,82,.17)!important}
+table th,.excel-table th{
+ background:linear-gradient(90deg,rgba(179,30,49,.34),rgba(22,123,67,.32))!important;color:#fff1ed!important;
+}
+table td,.excel-table td{border-color:rgba(64,157,96,.20)!important}
+.winrate-color,.winrate-cell,.is-win,.is-positive,[class*="success"]{color:#4ce397!important}
+.loss-color,.is-loss,.is-negative,[class*="danger"]{color:#ff7780!important}
+
+/* Marca sem placas, fundos sólidos ou molduras artificiais. */
+.side-nav-brand img.brand-mark,.brand-mark,.login-logo-img,
+.bsc-loader-core img,.bsc-tool-brand img,.navbar img.brand-mark{
+ display:block!important;object-fit:contain!important;background:transparent!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;
+}
+.side-nav-brand img.brand-mark,.brand-mark{filter:none!important}
+.login-logo-img{width:84px!important;height:84px!important}
+.bsc-loader-core img{width:58px!important;height:58px!important}
+.bsc-tool-brand{background:transparent!important;border:0!important;box-shadow:none!important}
+.bsc-tool-brand img{width:58px;height:58px;object-fit:contain}
+.navbar:before{
+ background-color:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+
+/* CLASS: coluna de jogador/time independente da arte do Brawler. */
+.bscbc-class-player{
+ display:grid!important;grid-template-columns:22px 46px minmax(0,1fr) 48px minmax(112px,auto)!important;
+ grid-template-areas:"rank avatar details brawler metrics";
+ align-items:center!important;column-gap:12px!important;min-height:66px!important;
+ padding:8px 12px!important;overflow:hidden;
+}
+.bscbc-class-player>.bscbc-usage-rank{grid-area:rank;justify-self:center}
+.bscbc-class-player>.bscbc-class-player-main{
+ grid-area:details;display:flex!important;flex-direction:column!important;
+ align-items:flex-start!important;justify-content:center!important;gap:4px!important;
+ min-width:0!important;margin-left:clamp(12px,2.2vw,34px)!important;
+ padding-right:8px!important;position:relative!important;z-index:2!important;
+}
+.bscbc-class-player-main>strong,.bscbc-class-player-main>small{
+ max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.bscbc-class-player-main>strong{font-size:11px!important;line-height:1.25}
+.bscbc-class-player-main>small{font-size:9px!important;opacity:.78}
+.bscbc-class-player-main>span{
+ display:flex!important;align-items:center!important;gap:6px!important;max-width:100%;min-width:0!important;
+}
+.bscbc-class-player-main>span em{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bscbc-class-player>.bscbc-class-player-brawler{
+ grid-area:brawler;justify-self:center;align-self:center;display:flex;
+ align-items:center;justify-content:center;position:relative;z-index:1;min-width:0;
+}
+.bscbc-class-player-brawler img{
+ display:block;width:42px!important;height:42px!important;object-fit:contain!important;
+ background:transparent!important;border:0!important;
+}
+.bscbc-class-player>.bscbc-class-player-metrics{
+ grid-area:metrics;justify-self:end;text-align:right;min-width:112px;white-space:nowrap;margin-left:0!important;
+}
+@media(max-width:760px){
+ .bscbc-class-player{
+  grid-template-columns:20px 40px minmax(0,1fr) 38px!important;
+  grid-template-areas:"rank avatar details details" "rank avatar metrics brawler";
+  column-gap:8px!important;row-gap:4px!important;padding:8px!important;
+ }
+ .bscbc-class-player>.bscbc-class-player-main{margin-left:8px!important;padding-right:2px!important}
+ .bscbc-class-player>.bscbc-class-player-brawler{justify-self:end}
+ .bscbc-class-player>.bscbc-class-player-metrics{
+  grid-column:3/5;grid-row:2;justify-self:start;text-align:left;min-width:0;font-size:9px;
+ }
+ .bscbc-class-player-brawler img{width:30px!important;height:30px!important}
+}
