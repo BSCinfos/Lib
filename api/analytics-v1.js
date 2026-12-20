@@ -1125,7 +1125,7 @@
       var topPicks=Object.keys(pickStats).map(function(k){
         var p=pickStats[k];return {brawler:p.name,picks:p.picks,wins:p.wins,pickRate:pct(p.picks,totalPicks),winRate:pct(p.wins,p.picks)};
       }).sort(function(a,b){return b.picks-a.picks;}).slice(0,5);
-      var mapHistory=Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,games:m.games,wins:m.wins,winRate:pct(m.wins,m.games)};}).sort(function(a,b){return b.games-a.games||parseFloat(b.winRate)-parseFloat(a.winRate);});
+      var mapHistory=Object.keys(mapStats).map(function(k){var m=mapStats[k];return {map:m.map,mode:m.mode,games:m.games,wins:m.wins,winRate:pct(m.wins,m.games)};}).sort(function(a,b){return b.games-a.games||parseFloat(b.winRate)-parseFloat(a.winRate);});
       // "Melhor mapa" privilegia WR com amostra mínima de 2 partidas; evita eleger 100% em uma única partida.
       var mapCandidates=mapHistory.filter(function(m){return m.games>=2;});
       if(!mapCandidates.length)mapCandidates=mapHistory;
