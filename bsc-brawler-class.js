@@ -319,13 +319,20 @@
     return index;
   }
   function rowRegions(row,index) {
+    var direct=String(row&&(
+      row.regiao||row.region||row.region_code||row.regionCode
+    )||'').trim().toUpperCase();
+    if(direct&&/^(SA|NA|EMEA|EA|CN|ALL)$/.test(direct))return [direct];
     var tag=String(row&&row.player_tag||'').trim().toUpperCase();
     var byTag=index&&index.__porTag&&index.__porTag[tag];
-    if(byTag)return byTag.size===1?Array.from(byTag):[];
+    // Tags reaparecem em históricos diferentes; nesse caso, resolva pelo
+    // ID do time da própria linha antes de descartar a partida.
+    if(byTag&&byTag.size===1)return Array.from(byTag);
     var id=String(row&&row.id_time||'').trim().toUpperCase();
-    if(!id||/^UNK|^OPONENTE_/i.test(id))return [];
+    if(!id||/^UNK|^OPONENTE_/i.test(id))return byTag&&byTag.size?Array.from(byTag):[];
     var byTeam=index&&index[id];
-    return byTeam&&byTeam.size?Array.from(byTeam):[];
+    if(byTeam&&byTeam.size)return Array.from(byTeam);
+    return byTag&&byTag.size?Array.from(byTag):[];
   }
   function isRowInScope(row,index) {
     var region=pageRegion();
@@ -338,7 +345,9 @@
     return Array.isArray(rows)?rows:[];
   }
   function currentRows() {
-    var rows=w.dadosRawFiltradosAvancados || w.dadosFiltrados || [];
+    var rows=Array.isArray(w.dadosRawFiltradosAvancados)?w.dadosRawFiltradosAvancados:[];
+    if(!rows.length&&Array.isArray(w.BSC_ALL_RAW_ROWS))rows=w.BSC_ALL_RAW_ROWS;
+    if(!rows.length&&Array.isArray(w.dadosBrutos))rows=w.dadosBrutos;
     return rowsForPageRegion(rows);
   }
   function aggregate(rows) {
@@ -915,7 +924,7 @@
   function injectCss() {
     if (d.getElementById('bscbc-css')) return;
     var link = d.createElement('link');
-    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261220-class-holiday-layout2';
+    link.id = 'bscbc-css'; link.rel = 'stylesheet'; link.href = 'bsc-brawler-class.css?v=20261220-class-holiday-layout3';
     d.head.appendChild(link);
   }
   function wrapDataRefresh() {
@@ -957,6 +966,11 @@
       new MutationObserver(decorateSidebar).observe(side, {childList:true});
       renderClassPage();
     });
+    // A tela CLASS é montada antes do histórico terminar de carregar.
+    // Refaz a agregação sempre que o app sinalizar novos dados/filtros.
+    var refreshClass=function(){if(ready){decorateSidebar();renderClassPage();}};
+    w.addEventListener('bscinfos:data-ready',refreshClass);
+    w.addEventListener('bscinfos:filters-applied',refreshClass);
   }
   function loadData() {
     if (dataPromise) return dataPromise;
