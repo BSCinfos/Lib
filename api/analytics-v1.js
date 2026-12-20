@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.4.0';
+  var VERSION='1.5.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var modeKey=function(v){var key=norm(v);return key==='brawlballv2'?'brawlball':key;};
   var text=function(v){return String(v==null?'':v).trim();};
@@ -777,13 +777,29 @@
             compositionMapItem.games++;if(won)compositionMapItem.wins++;
           }
           opp.picks.forEach(function(enemy){
-            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,winExamples:[],lossExamples:[],seenMatches:{},seenExampleSeries:{}});
+            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,winExamples:[],lossExamples:[],builds:Object.create(null),seenMatches:{},seenBuilds:{},seenExampleSeries:{}});
             var matchKey=String(set.id||si);
             // Um set só conta uma vez para cada confronto de brawlers, mesmo
             // quando o mesmo brawler aparece dos dois lados da partida.
             if(st.seenMatches[matchKey])return;
             st.seenMatches[matchKey]=true;
             st.matches++;if(won)st.wins++;else st.losses++;
+            // Registra a eficácia do par Gadget + Star Power contra cada Brawler.
+            // A contagem é por série/set, não por linha repetida do histórico.
+            var buildChoice=function(row,keys){
+              for(var bi=0;bi<keys.length;bi++){var value=text(row&&row[keys[bi]]);if(value&&value!=='0')return value;}
+              return '';
+            };
+            pickedRows.forEach(function(pickedRow){
+              var gadget=buildChoice(pickedRow,['gadget','gadget_name','gadgetName','gadget_used','gadgetUsed']);
+              var starPower=buildChoice(pickedRow,['star_power','starPower','star_power_name','starPowerName','star_power_used','starPowerUsed']);
+              if(!gadget||!starPower)return;
+              var signature=norm(gadget)+'||'+norm(starPower),seenKey=matchKey+'|'+signature;
+              if(st.seenBuilds[seenKey])return;
+              st.seenBuilds[seenKey]=true;
+              var build=st.builds[signature]||(st.builds[signature]={gadget:gadget,starPower:starPower,matches:0,wins:0,losses:0});
+              build.matches++;if(won)build.wins++;else build.losses++;
+            });
             var list=won?st.winExamples:st.lossExamples;
             var seriesInfo=seriesBySetId.get(String(set.id));
             var seriesExampleId=seriesInfo&&seriesInfo.completed?String(seriesInfo.id):'';
@@ -949,7 +965,11 @@
       }
       var matchups=Object.keys(against).map(function(k){
         var st=against[k];
-        return {name:st.name,matches:st.matches,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),
+        var builds=Object.keys(st.builds||{}).map(function(buildKey){
+          var build=st.builds[buildKey];
+          return {gadget:build.gadget,starPower:build.starPower,matches:build.matches,wins:build.wins,losses:build.losses,winRate:pct(build.wins,build.matches)};
+        }).sort(function(a,b){return b.matches-a.matches||b.winRate-a.winRate;}).slice(0,4);
+        return {name:st.name,matches:st.matches,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),builds:builds,
           winExamples:prioritizeSeriesExamples(st.winExamples),lossExamples:prioritizeSeriesExamples(st.lossExamples)};
       }).sort(function(a,b){return b.matches-a.matches;});
       var synergiesTop=Object.keys(synergies).map(function(k){var st=synergies[k];return {name:st.name,matches:st.matches,wins:st.wins,winRate:pct(st.wins,st.matches)};}).sort(function(a,b){return b.matches-a.matches;}).slice(0,5);
@@ -1051,7 +1071,7 @@
         maps:mapResult,modeStats:modeResult,typeStats:typeResult,topCompositions:topCompositions,
         loadouts:{gadgets:rankedLoadouts(gadgetStats),starPowers:rankedLoadouts(starPowerStats),
           hypercharges:rankedLoadouts(hyperchargeStats),combinations:rankedLoadouts(loadoutStats)},
-        countersTop:matchups.filter(function(m){return m.winRate>50;}).map(function(m){return Object.assign({},m,{examples:m.winExamples});}).slice(0,5),
+        countersTop:matchups.filter(function(m){return m.winRate>55;}).map(function(m){return Object.assign({},m,{examples:m.winExamples});}).slice(0,5),
         counteradosTop:matchups.filter(function(m){return m.winRate<50;}).map(function(m){return Object.assign({},m,{examples:m.lossExamples});}).slice(0,5),
         matchups:matchups,synergiesTop:synergiesTop
       };
