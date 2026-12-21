@@ -571,6 +571,9 @@
             gadgets:(current.gadgets&&current.gadgets.length)?current.gadgets:(record&&record.gadgets||[]),
             starPowers:(current.starPowers&&current.starPowers.length)?current.starPowers:(record&&record.starPowers||[]),
             hypercharges:current.hypercharges||[]
+          },loadoutTotals:{
+            gadgets:Number(item.loadoutTotals&&item.loadoutTotals.gadgets)||Number(record&&record.gadgetTotalUses)||0,
+            starPowers:Number(item.loadoutTotals&&item.loadoutTotals.starPowers)||Number(record&&record.starPowerTotalUses)||0
           }});
         }
         a=attachLoadouts(a);b=attachLoadouts(b);
@@ -601,7 +604,9 @@
           var loadouts=item.loadouts||{},classApi=w.BSC_BRAWLER_CLASS;
           function choiceGroup(title,items,kind){
             var available=(items||[]).filter(function(choice){return choice&&choice.name&&Number(choice.uses)>0;});
-            var total=available.reduce(function(sum,choice){return sum+(Number(choice.uses)||0);},0);
+            var totals=item.loadoutTotals||{};
+            var override=Number(totals[kind==='gadget'?'gadgets':'starPowers'])||0;
+            var total=override||available.reduce(function(sum,choice){return sum+(Number(choice.uses)||0);},0);
             var rows=available.slice(0,2).map(function(choice){
               var icon='';
               try{
