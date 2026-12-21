@@ -1244,7 +1244,7 @@ def main():
             return None
         group = map_groups.get(key)
         if group is None:
-            group = {"regiao": key[0], "modo": str(mode_value), "mapa": str(map_value), "games_seen": set(), "total_picks": 0, "total_bans": 0, "brawlers": {}}
+            group = {"regiao": key[0], "modo": str(mode_value), "mapa": str(map_value), "games_seen": set(), "matches_seen": set(), "total_picks": 0, "total_bans": 0, "brawlers": {}}
             map_groups[key] = group
         return group
     def ensure_map_brawler(group, name):
@@ -1252,7 +1252,7 @@ def main():
         if not key:
             return None
         if key not in group["brawlers"]:
-            group["brawlers"][key] = {"brawler": str(name), "picks": 0, "pick_games": set(), "bans": 0, "ban_games": set()}
+            group["brawlers"][key] = {"brawler": str(name), "picks": 0, "pick_games": set(), "bans": 0, "ban_games": set(), "ban_matches": set()}
         return group["brawlers"][key]
     for item in map_picks:
         group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"))
@@ -1261,6 +1261,9 @@ def main():
         game_id = "|".join((str(item.get("id_partida") or ""), str(item.get("game_number") or ""), str(item.get("set_number") or "")))
         if game_id:
             group["games_seen"].add(game_id)
+        match_id = str(item.get("id_partida") or "")
+        if match_id:
+            group["matches_seen"].add(match_id)
         brawler_row = ensure_map_brawler(group, item.get("brawler"))
         if brawler_row:
             brawler_row["picks"] += 1
@@ -1274,11 +1277,16 @@ def main():
         game_id = "|".join((str(item.get("id_partida") or ""), str(item.get("game_number") or ""), str(item.get("set_number") or "")))
         if game_id:
             group["games_seen"].add(game_id)
+        match_id = str(item.get("id_partida") or "")
+        if match_id:
+            group["matches_seen"].add(match_id)
         brawler_row = ensure_map_brawler(group, item.get("brawler"))
         if brawler_row:
             brawler_row["bans"] += 1
             if game_id:
                 brawler_row["ban_games"].add(game_id)
+            if match_id:
+                brawler_row["ban_matches"].add(match_id)
         group["total_bans"] += 1
     all_groups = {}
     for group in list(map_groups.values()):
@@ -1286,6 +1294,7 @@ def main():
         if aggregate is group:
             continue
         aggregate["games_seen"].update(group["games_seen"])
+        aggregate["matches_seen"].update(group["matches_seen"])
         aggregate["total_picks"] += group["total_picks"]
         aggregate["total_bans"] += group["total_bans"]
         for brawler_key, item in group["brawlers"].items():
@@ -1294,6 +1303,7 @@ def main():
             target["pick_games"].update(item["pick_games"])
             target["bans"] += item["bans"]
             target["ban_games"].update(item["ban_games"])
+            target["ban_matches"].update(item["ban_matches"])
     map_records = []
     for group in map_groups.values():
         games_count = len(group["games_seen"])
@@ -1305,11 +1315,13 @@ def main():
                 "brawler": item["brawler"], "picks": item["picks"], "pick_games": pick_games,
                 "pick_rate": round(item["picks"] / group["total_picks"] * 100, 2) if group["total_picks"] else 0,
                 "bans": item["bans"], "ban_games": ban_games,
-                "ban_rate": round(ban_games / games_count * 100, 2) if games_count else 0,
+                "ban_matches": len(item["ban_matches"]),
+                "ban_rate": round(len(item["ban_matches"]) / len(group["matches_seen"]) * 100, 2) if group["matches_seen"] else 0,
             })
         map_records.append({
             "regiao": group["regiao"], "modo": group["modo"], "mapa": group["mapa"],
-            "games": games_count, "total_picks": group["total_picks"], "total_bans": group["total_bans"],
+            "games": games_count, "matches": len(group["matches_seen"]),
+            "total_picks": group["total_picks"], "total_bans": group["total_bans"],
             "brawlers": sorted(brawlers, key=lambda item: (-(item["picks"] + item["bans"]), item["brawler"])),
         })
     MAP_BRAWLER_STATS_OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -1348,7 +1360,7 @@ def main():
         if group is None:
             group = {
                 "regiao": region, "modo": mode, "mapa": map_name,
-                "data_adicao": day, "games_seen": set(), "brawlers": {},
+                "data_adicao": day, "games_seen": set(), "matches_seen": set(), "brawlers": {},
             }
             compact_map_groups[key] = group
         return group
@@ -1380,6 +1392,9 @@ def main():
             group = compact_map_group(region_value, item.get("modo"), item.get("mapa"), item.get("data_adicao"))
             if group and game_id:
                 group["games_seen"].add(game_id)
+                match_id = str(item.get("id_partida") or "")
+                if match_id:
+                    group["matches_seen"].add(match_id)
 
     seen_team_bans = set()
     for item in map_bans:
@@ -1391,17 +1406,23 @@ def main():
         group = compact_map_group(region_value, item.get("modo"), item.get("mapa"), day)
         if group and game_id:
             group["games_seen"].add(game_id)
+            match_id = str(item.get("id_partida") or "")
+            if match_id:
+                group["matches_seen"].add(match_id)
         name = str(item.get("brawler") or "").strip()
         if not name:
             continue
         if group:
             bkey = re.sub(r"[^a-z0-9]+", "", name.lower())
             entry = group["brawlers"].setdefault(bkey, {
-                "brawler": name, "bans": 0, "ban_games": set(),
+                "brawler": name, "bans": 0, "ban_games": set(), "ban_matches": set(),
             })
             entry["bans"] += 1
             if game_id:
                 entry["ban_games"].add(game_id)
+            match_id = str(item.get("id_partida") or "")
+            if match_id:
+                entry["ban_matches"].add(match_id)
 
         team_group = compact_team_group(region_value, item.get("id_time"), item.get("nome_time"), day)
         if not team_group:
@@ -1426,8 +1447,10 @@ def main():
         compact_map_records.append({
             "regiao": group["regiao"], "modo": group["modo"], "mapa": group["mapa"],
             "data_adicao": group["data_adicao"], "games": len(group["games_seen"]),
+            "matches": len(group["matches_seen"]),
             "brawlers": [
-                {"brawler": item["brawler"], "bans": item["bans"], "ban_games": len(item["ban_games"])}
+                {"brawler": item["brawler"], "bans": item["bans"],
+                 "ban_games": len(item["ban_games"]), "ban_matches": len(item["ban_matches"])}
                 for item in group["brawlers"].values()
             ],
         })
