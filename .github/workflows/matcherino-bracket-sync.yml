@@ -381,6 +381,127 @@ jobs:
               "records": summary_records,
           })
 
+          # Índice de builds usado SOMENTE nos confrontos diretos entre dois Brawlers.
+          # Junta os Brawlers de cada lado por game_number e calcula os usos por par.
+          matchup_games = {}
+          for item in merged_stats:
+              match_id = str(item.get("id_partida") or "")
+              if not match_id:
+                  continue
+              game_key = "|".join((match_id, str(item.get("game_number") or ""),
+                                   str(item.get("set_number") or "")))
+              matchup_games.setdefault(game_key, []).append(item)
+
+          matchup_groups = {}
+          def ensure_matchup_group(region_value, mode_value, map_value, day_value, brawler, opponent):
+              region = str(region_value or "ALL").upper()
+              mode = str(mode_value or "").strip()
+              map_name = str(map_value or "").strip()
+              if not mode or not map_name or not brawler or not opponent:
+                  return None
+              key = (region, mode.lower(), map_name.lower(), day_value,
+                     str(brawler).lower(), str(opponent).lower())
+              group = matchup_groups.get(key)
+              if group is None:
+                  group = {
+                      "regiao": region, "modo": mode, "mapa": map_name,
+                      "data_adicao": day_value, "brawler": str(brawler),
+                      "opponent": str(opponent), "_matches": set(), "_games": set(),
+                      "_gadgets": {}, "_star_powers": {}, "_builds": {},
+                  }
+                  matchup_groups[key] = group
+              return group
+
+          def add_matchup_choice(store, choice, game_key, won):
+              name = str(choice or "").strip()
+              if not name or name == "0":
+                  return
+              bucket = store.setdefault(name.lower(), {
+                  "name": name, "games": set(), "wins": set(),
+              })
+              bucket["games"].add(game_key)
+              if won:
+                  bucket["wins"].add(game_key)
+
+          for game_key, game_rows in matchup_games.items():
+              teams = {}
+              for row in game_rows:
+                  team_id = str(row.get("id_time") or "")
+                  brawler = str(row.get("brawler") or "").strip()
+                  if not team_id or not brawler:
+                      continue
+                  teams.setdefault(team_id, []).append(row)
+              if len(teams) < 2:
+                  continue
+              match_id = game_key.split("|", 1)[0]
+              for team_id, own_rows in teams.items():
+                  enemy_rows = [row for other_id, rows in teams.items()
+                                if other_id != team_id for row in rows]
+                  enemies = sorted(set(str(row.get("brawler") or "").strip()
+                                       for row in enemy_rows if row.get("brawler")))
+                  for own_row in own_rows:
+                      brawler = str(own_row.get("brawler") or "").strip()
+                      gadget = str(own_row.get("gadget") or "").strip()
+                      star_power = str(own_row.get("star_power") or "").strip()
+                      if not brawler or (not gadget and not star_power):
+                          continue
+                      won = own_row.get("win") is True or str(own_row.get("win")).strip().lower() in ("1", "true", "yes")
+                      region = str(own_row.get("regiao") or "ALL").upper()
+                      regions_to_write = [region] if region == "ALL" else [region, "ALL"]
+                      day = day_value(own_row.get("data_adicao"))
+                      for opponent in enemies:
+                          if not opponent or opponent.lower() == brawler.lower():
+                              continue
+                          for region_key in regions_to_write:
+                              group = ensure_matchup_group(region_key, own_row.get("modo"),
+                                                           own_row.get("mapa"), day, brawler, opponent)
+                              if group is None:
+                                  continue
+                              group["_matches"].add(match_id)
+                              group["_games"].add(game_key)
+                              if gadget:
+                                  add_matchup_choice(group["_gadgets"], gadget, game_key, won)
+                              if star_power:
+                                  add_matchup_choice(group["_star_powers"], star_power, game_key, won)
+                              if gadget and star_power:
+                                  combo_key = gadget.lower() + "||" + star_power.lower()
+                                  add_matchup_choice(group["_builds"], combo_key, game_key, won)
+
+          matchup_records = []
+          for group in matchup_groups.values():
+              def choices(source, combo=False):
+                  output = []
+                  for item in source.values():
+                      games = len(item["games"])
+                      wins = len(item["wins"])
+                      record = {"uses": games, "wins": wins,
+                                "win_rate": round(wins / games * 100, 2) if games else 0}
+                      if combo:
+                          gadget, star_power = item["name"].split("||", 1)
+                          record.update({"gadget": gadget, "star_power": star_power})
+                      else:
+                          record["name"] = item["name"]
+                      output.append(record)
+                  return sorted(output, key=lambda row: (-row["uses"], row.get("name", row.get("gadget", ""))))
+              matchup_records.append({
+                  "regiao": group["regiao"], "modo": group["modo"], "mapa": group["mapa"],
+                  "data_adicao": group["data_adicao"], "brawler": group["brawler"],
+                  "opponent": group["opponent"], "matches": len(group["_matches"]),
+                  "games": len(group["_games"]),
+                  "gadgets": choices(group["_gadgets"]),
+                  "star_powers": choices(group["_star_powers"]),
+                  "builds": choices(group["_builds"], True)[:12],
+              })
+          matchup_records.sort(key=lambda item: (
+              item["regiao"], item["modo"], item["mapa"], item["data_adicao"],
+              item["brawler"], item["opponent"]
+          ))
+          write(root / "matcherino_brawler_matchups.json", {
+              "version": 1, "updated_at": datetime.now(timezone.utc).isoformat(),
+              "source": "Matcherino public player reports · Brawler-vs-Brawler builds",
+              "total_records": len(matchup_records), "records": matchup_records,
+          })
+
           # O resumo por mapa é reconstruído pelo sincronizador a partir de todos
           # os detalhes históricos + atuais; publica somente quando vier completo.
           map_stats = read(generated / "matcherino_map_brawler_stats.json", None)
@@ -391,7 +512,7 @@ jobs:
                 str(len(merged_stats)) + " registros K/D/DPS.")
           PY
 
-            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_player_brawler_stats.json api/matcherino_map_brawler_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
+            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_player_brawler_stats.json api/matcherino_brawler_matchups.json api/matcherino_map_brawler_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
               exit 0
