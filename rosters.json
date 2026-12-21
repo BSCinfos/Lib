@@ -22,17 +22,17 @@
     "regiao": "SA",
     "jogadores": [
       {
-        "tag": "#QJULVGU",
-        "nome": "LOUD|Edinho"
-      },
-      {
         "tag": "#2UQCCG92VG",
         "nome": "LipiFyer"
+      },
+      {
+        "tag": "#QJULVGU",
+        "nome": "LOUD|Edinho"
       }
     ]
   },
   "#JVRCVJ9Q": {
-    "nome": "Pekka Is Him",
+    "nome": "FUT|Pekka",
     "id_time": "OCX",
     "nome_time": "OCX DIVISION",
     "regiao": "SA",
@@ -607,8 +607,8 @@
         "nome": "Youtube: YeiYei"
       },
       {
-        "tag": "#2VQCL0LLCC",
-        "nome": "Agachi"
+        "tag": "#92VJ9V29V",
+        "nome": "Yannic?"
       }
     ]
   },
