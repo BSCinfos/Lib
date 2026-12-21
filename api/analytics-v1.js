@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.5.4';
+  var VERSION='1.6.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var modeKey=function(v){var key=norm(v);return key==='brawlballv2'?'brawlball':key;};
   var text=function(v){return String(v==null?'':v).trim();};
@@ -44,6 +44,61 @@
   }
   function loadMatcherinoBrawlerSummary(){
     return loadMatcherinoRecords('brawlerSummary','api/matcherino_player_brawler_stats.json','BSC_MATCHERINO_BRAWLER_STATS');
+  }
+  function loadMatcherinoBrawlerMatchups(){
+    return loadMatcherinoRecords('brawlerMatchups','api/matcherino_brawler_matchups.json','BSC_MATCHERINO_BRAWLER_MATCHUPS');
+  }
+  function matcherinoBrawlerMatchupBuilds(nameA,nameB,options){
+    options=options||{};
+    return loadMatcherinoBrawlerMatchups().then(function(records){
+      var a=norm(nameA),b=norm(nameB),selectedRegion=String(options.region||region()).toUpperCase();
+      var result={
+        a:{matches:0,games:0,gadgets:Object.create(null),starPowers:Object.create(null),builds:Object.create(null)},
+        b:{matches:0,games:0,gadgets:Object.create(null),starPowers:Object.create(null),builds:Object.create(null)}
+      };
+      function addChoices(target,store,items){
+        (items||[]).forEach(function(choice){
+          var name=text(choice&&choice.name);if(!name)return;
+          var key=norm(name),entry=store[key]||(store[key]={name:name,uses:0,wins:0});
+          entry.uses+=Number(choice.uses)||0;
+          entry.wins+=Number(choice.wins)||0;
+        });
+      }
+      records.forEach(function(record){
+        if(!record)return;
+        var recordRegion=String(record.regiao||'ALL').toUpperCase();
+        if(selectedRegion==='ALL'?recordRegion!=='ALL':recordRegion!==selectedRegion)return;
+        if(options.from&&dateValue(record.data_adicao)<dateValue(options.from))return;
+        if(options.to&&dateValue(record.data_adicao)>dateValue(options.to))return;
+        if(options.map&&norm(record.mapa)!==norm(options.map))return;
+        if(options.mode&&modeKey(record.modo)!==modeKey(options.mode))return;
+        var target=null;
+        if(norm(record.brawler)===a&&norm(record.opponent)===b)target=result.a;
+        else if(norm(record.brawler)===b&&norm(record.opponent)===a)target=result.b;
+        if(!target)return;
+        target.matches+=Number(record.matches)||0;
+        target.games+=Number(record.games)||0;
+        addChoices(target,target.gadgets,record.gadgets);
+        addChoices(target,target.starPowers,record.star_powers);
+        (record.builds||[]).forEach(function(build){
+          var gadget=text(build.gadget),starPower=text(build.star_power);
+          if(!gadget||!starPower)return;
+          var key=norm(gadget)+'||'+norm(starPower),entry=target.builds[key]||(target.builds[key]={gadget:gadget,starPower:starPower,uses:0,wins:0});
+          entry.uses+=Number(build.uses)||0;
+          entry.wins+=Number(build.wins)||0;
+        });
+      });
+      function finish(target){
+        target.gadgets=Object.keys(target.gadgets).map(function(key){return target.gadgets[key];}).sort(function(x,y){return y.uses-x.uses||x.name.localeCompare(y.name);});
+        target.starPowers=Object.keys(target.starPowers).map(function(key){return target.starPowers[key];}).sort(function(x,y){return y.uses-x.uses||x.name.localeCompare(y.name);});
+        target.builds=Object.keys(target.builds).map(function(key){return target.builds[key];}).sort(function(x,y){return y.uses-x.uses||x.gadget.localeCompare(y.gadget);});
+        target.totalGadgetUses=target.gadgets.reduce(function(sum,item){return sum+item.uses;},0);
+        target.totalStarPowerUses=target.starPowers.reduce(function(sum,item){return sum+item.uses;},0);
+        return target;
+      }
+      result.a=finish(result.a);result.b=finish(result.b);
+      return result;
+    });
   }
   function loadMatcherinoMapStats(){
     return loadMatcherinoRecords('mapStats','api/matcherino_map_brawler_stats.json','BSC_MATCHERINO_MAP_BRAWLER_STATS');
@@ -798,13 +853,48 @@
             compositionMapItem.games++;if(won)compositionMapItem.wins++;
           }
           opp.picks.forEach(function(enemy){
-            var key=enemy.toUpperCase(),st=against[key]||(against[key]={name:enemy,matches:0,wins:0,losses:0,winExamples:[],lossExamples:[],builds:Object.create(null),seenMatches:{},seenBuilds:{},seenExampleSeries:{}});
+            var key=enemy.toUpperCase(),st=against[key]||(against[key]={
+              name:enemy,matches:0,picks:0,wins:0,losses:0,winExamples:[],lossExamples:[],
+              builds:Object.create(null),teams:Object.create(null),players:Object.create(null),
+              regions:Object.create(null),performance:{kdKills:0,kdDeaths:0,kdSamples:0,kills:0,killsSamples:0,deaths:0,deathsSamples:0,dps:0,dpsSamples:0},
+              seenMatches:{},seenBuilds:{},seenExampleSeries:{}
+            });
             var matchKey=String(set.id||si);
             // Um set só conta uma vez para cada confronto de brawlers, mesmo
             // quando o mesmo brawler aparece dos dois lados da partida.
             if(st.seenMatches[matchKey])return;
             st.seenMatches[matchKey]=true;
             st.matches++;if(won)st.wins++;else st.losses++;
+            var teamKey=String(own.id||own.name||'');
+            var teamItem=st.teams[teamKey]||(st.teams[teamKey]={id:String(own.id||''),name:text(own.name)||text(own.id)||'Unknown',picks:0,wins:0,games:Object.create(null)});
+            teamItem.picks++;if(won)teamItem.wins++;teamItem.games[matchKey]=true;
+            pickedRows.forEach(function(pickedRow){
+              st.picks++;
+              var playerTag=text(pickedRow.player_tag||pickedRow.tag).toUpperCase();
+              if(playerTag){
+                var playerItem=st.players[playerTag]||(st.players[playerTag]={tag:playerTag,name:text(pickedRow.player_name||pickedRow.nome_jogador)||playerTag,picks:0,wins:0,games:Object.create(null)});
+                playerItem.picks++;if(won)playerItem.wins++;playerItem.games[matchKey]=true;
+                if(text(pickedRow.player_name||pickedRow.nome_jogador))playerItem.name=text(pickedRow.player_name||pickedRow.nome_jogador);
+              }
+              var rawRegion=text(pickedRow.regiao||set.region||'ALL').toUpperCase();
+              var regionParts=rawRegion.split(/[\\/|,;\\s]+/).filter(Boolean);
+              if(!regionParts.length)regionParts=['ALL'];
+              regionParts.forEach(function(regionPart){
+                var regionItem=st.regions[regionPart]||(st.regions[regionPart]={region:regionPart,picks:0,games:Object.create(null)});
+                regionItem.picks++;regionItem.games[matchKey]=true;
+              });
+              var pstats=pickedRow&&(pickedRow.statistics||pickedRow.stats||pickedRow.playerStats)||pickedRow;
+              var kills=numericMetric(pstats,['kills','killCount']),deaths=numericMetric(pstats,['deaths','deathCount']);
+              var directDps=numericMetric(pstats,['dps','damagePerSecond']),damage=numericMetric(pstats,['damageDealt','damage','totalDamage','totalDamageDealt']);
+              var duration=numericMetric(pstats,['duration','durationSeconds','duration_seconds','durationMs','duration_ms','gameDuration']);
+              if(duration===null)duration=numericMetric(pickedRow,['duration','durationSeconds','duration_seconds','durationMs','duration_ms','gameDuration']);
+              if(duration!==null&&duration>1000)duration=duration/1000;
+              if(kills!==null){st.performance.kills+=kills;st.performance.killsSamples++;}
+              if(deaths!==null){st.performance.deaths+=deaths;st.performance.deathsSamples++;}
+              if(kills!==null&&deaths!==null){st.performance.kdKills+=kills;st.performance.kdDeaths+=deaths;st.performance.kdSamples++;}
+              if(directDps!==null){st.performance.dps+=directDps;st.performance.dpsSamples++;}
+              else if(damage!==null&&duration!==null&&duration>0){st.performance.dps+=damage/duration;st.performance.dpsSamples++;}
+            });
             // Registra a eficácia do par Gadget + Star Power contra cada Brawler.
             // A contagem é por série/set, não por linha repetida do histórico.
             var buildChoice=function(row,keys){
@@ -986,11 +1076,24 @@
       }
       var matchups=Object.keys(against).map(function(k){
         var st=against[k];
+        var topTeams=Object.keys(st.teams||{}).map(function(key){var team=st.teams[key];return {id:team.id,name:team.name,picks:team.picks,wins:team.wins,games:Object.keys(team.games).length,winRate:pct(team.wins,team.picks)};}).filter(function(team){return norm(team.name).indexOf('unknown')!==0;}).sort(function(a,b){return b.picks-a.picks||b.games-a.games;}).slice(0,3);
+        var topPlayers=Object.keys(st.players||{}).map(function(key){var player=st.players[key];return {tag:player.tag,name:player.name,picks:player.picks,wins:player.wins,winRate:pct(player.wins,player.picks)};}).sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,3);
+        var topRegions=Object.keys(st.regions||{}).map(function(key){var item=st.regions[key];return {region:item.region,picks:item.picks,games:Object.keys(item.games).length,share:pct(item.picks,st.picks)};}).sort(function(a,b){return b.picks-a.picks;});
+        var perf=st.performance||{};
+        var matchupPerformance={
+          avgKills:perf.killsSamples?+(perf.kills/perf.killsSamples).toFixed(2):null,
+          avgDeaths:perf.deathsSamples?+(perf.deaths/perf.deathsSamples).toFixed(2):null,
+          kdRatio:perf.kdSamples&&perf.kdDeaths>0?+(perf.kdKills/perf.kdDeaths).toFixed(2):null,
+          kdSamples:perf.kdSamples||0,
+          avgDps:perf.dpsSamples?+(perf.dps/perf.dpsSamples).toFixed(2):null,
+          dpsSamples:perf.dpsSamples||0
+        };
         var builds=Object.keys(st.builds||{}).map(function(buildKey){
           var build=st.builds[buildKey];
           return {gadget:build.gadget,starPower:build.starPower,matches:build.matches,wins:build.wins,losses:build.losses,winRate:pct(build.wins,build.matches)};
         }).sort(function(a,b){return b.matches-a.matches||b.winRate-a.winRate;}).slice(0,4);
-        return {name:st.name,matches:st.matches,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),builds:builds,
+        return {name:st.name,matches:st.matches,picks:st.picks,wins:st.wins,losses:st.losses,winRate:pct(st.wins,st.matches),pickRate:pct(st.matches,totalPicks),builds:builds,
+          performance:matchupPerformance,topTeams:topTeams,topPlayers:topPlayers,topRegions:topRegions,primaryRegion:topRegions[0]||null,
           winExamples:prioritizeSeriesExamples(st.winExamples),lossExamples:prioritizeSeriesExamples(st.lossExamples)};
       }).sort(function(a,b){return b.matches-a.matches;});
       var synergiesTop=Object.keys(synergies).map(function(k){var st=synergies[k];return {name:st.name,matches:st.matches,wins:st.wins,winRate:pct(st.wins,st.matches)};}).sort(function(a,b){return b.matches-a.matches;}).slice(0,5);
@@ -1357,7 +1460,7 @@
     version:VERSION,region:region,rows:rows,sets:function(options){return buildSets(rows(options));},
     getOverview:overview,getMeta:meta,getMaps:maps,getTeams:teams,getPlayers:players,getDataQuality:dataQuality,
     getCounters:counters,getClassCounters:classCounters,getBans:bans,getHeadToHead:headToHead,getBattlelog:battlelog,getPickOrderAnalysis:pickOrderAnalysis,
-    getBrawlerAnalysis:brawlerAnalysis,getMatcherinoBans:matcherinoBans,getMatcherinoBrawlerLoadouts:matcherinoLoadouts,
+    getBrawlerAnalysis:brawlerAnalysis,getMatcherinoBans:matcherinoBans,getMatcherinoBrawlerLoadouts:matcherinoLoadouts,getMatcherinoBrawlerMatchupBuilds:matcherinoBrawlerMatchupBuilds,
     getMatcherinoTeamBans:matcherinoTeamBans,getMatcherinoMapBrawlerStats:matcherinoMapBrawlerStats,getPlayerProfile:playerProfile,getHeadToHeadAnalysis:headToHeadAnalysis,getPlayerHeadToHeadAnalysis:playerHeadToHeadAnalysis,getEntityOverview:entityOverview,
     snapshot:snapshot,
     subscribe:function(callback){
