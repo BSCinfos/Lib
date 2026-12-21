@@ -1669,7 +1669,7 @@ function renderizarMeta() {
         jBT.add(matchId);
     });
 
-    const regiaoMatcherino = String(_REGIAO === 'ALL' ? (filtrosMeta.regiao || 'ALL') : _REGIAO).toUpperCase();
+
     if (incluiMatcherino) {
         (Array.isArray(window.BSC_MATCHERINO_MAP_BANS) ? window.BSC_MATCHERINO_MAP_BANS : []).forEach(record => {
             const region = String(record.regiao || 'ALL').toUpperCase();
