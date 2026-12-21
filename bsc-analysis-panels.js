@@ -607,7 +607,7 @@
             var totals=item.loadoutTotals||{};
             var override=Number(totals[kind==='gadget'?'gadgets':'starPowers'])||0;
             var total=override||available.reduce(function(sum,choice){return sum+(Number(choice.uses)||0);},0);
-            var rows=available.slice(0,2).map(function(choice){
+            var rows=available.slice(0,1).map(function(choice){
               var icon='';
               try{
                 if(classApi&&typeof classApi.abilityIconMarkup==='function'){
@@ -623,28 +623,49 @@
             return '<section class="bsc-h2h-loadout-group"><h5>'+title+'</h5>'+
               (rows||'<small class="bsc-h2h-loadout-empty">Sem registro de uso</small>')+'</section>';
           }
-          return '<section class="bsc-h2h-brawler-loadouts"><header><strong>BUILDS MAIS UTILIZADAS</strong><small>Uso registrado nos relatórios disponíveis</small></header>'+
+          return '<section class="bsc-h2h-brawler-loadouts"><header><strong>BUILDS MAIS UTILIZADAS</strong></header>'+
             '<div class="bsc-h2h-loadout-grid">'+
-            choiceGroup('GADGETS',loadouts.gadgets,'gadget')+
-            choiceGroup('STAR POWERS',loadouts.starPowers,'starPower')+
+            choiceGroup('GADGET MAIS USADO',loadouts.gadgets,'gadget')+
+            choiceGroup('STAR POWER MAIS USADO',loadouts.starPowers,'starPower')+
             '</div></section>';
         };
-        var entityCard=function(item,visual,opponentMatch){
+        var usageSection=function(item){
+          var regions=item.topRegions||[],main=item.primaryRegion||regions[0]||null;
+          var regionNames={SA:'América do Sul',NA:'América do Norte',EMEA:'Europa, Oriente Médio e África',EA:'Ásia Oriental',CN:'China',ALL:'Todas as regiões'};
+          var regionMarkup=main
+            ?'<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL</small><strong>'+esc(regionNames[String(main.region||'').toUpperCase()]||main.region||'Não identificada')+'</strong><span>'+fmt(main.picks)+' picks · '+Number(main.share||0).toFixed(1)+'% do uso</span></div>'
+            :'<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL</small><strong>Sem dados</strong></div>';
+          var teams=(item.topTeams||[]).slice(0,3).map(function(team,index){
+            return '<div class="bsc-h2h-usage-row"><span class="bsc-h2h-usage-rank">'+(index+1)+'</span>'+teamLogo(team.id,team.name)+'<span class="bsc-h2h-usage-name"><b>'+esc(team.name)+'</b><small>'+fmt(team.games||0)+' partidas</small></span><strong>'+fmt(team.picks)+' picks</strong></div>';
+          }).join('')||'<small class="bsc-h2h-usage-empty">Sem times identificados.</small>';
+          var players=(item.topPlayers||item.mostUsedPlayers||[]).slice(0,3).map(function(player,index){
+            return '<div class="bsc-h2h-usage-row"><span class="bsc-h2h-usage-rank">'+(index+1)+'</span>'+playerAvatar(player.tag,player.name,false)+'<span class="bsc-h2h-usage-name"><b>'+esc(player.name||player.tag)+'</b><small>'+esc(player.tag||'')+'</small></span><strong>'+fmt(player.picks)+' picks</strong></div>';
+          }).join('')||'<small class="bsc-h2h-usage-empty">Sem jogadores identificados.</small>';
+          return '<section class="bsc-h2h-usage"><header><strong>QUEM MAIS USA ESTE BRAWLER</strong></header>'+
+            regionMarkup+
+            '<div class="bsc-h2h-usage-columns"><div><h5>TOP 3 TIMES</h5>'+teams+'</div><div><h5>TOP 3 PLAYERS</h5>'+players+'</div></div></section>';
+        };
+        var entityCard=function(item,visual){
           var owner=item.brawler||item.name;
           var values=metrics(item).map(function(metric){
             return '<div><small>'+metric.label+'</small><b>'+metric.value+'</b>'+
               (metric.samples?'<em>'+fmt(metric.samples)+' relatórios</em>':'')+'</div>';
           }).join('');
-          var games=opponentMatch?Number(opponentMatch.matches)||0:0;
-          var wins=opponentMatch?Number(opponentMatch.wins)||0:0;
-          return '<article class="bsc-h2h-brawler-card"><header>'+visual+'<span><strong>'+esc(owner)+'</strong><small>'+fmt(item.totalGames||0)+' partidas · '+fmt(games)+' confrontos contra o rival</small></span></header>'+
+          return '<article class="bsc-h2h-brawler-card"><header>'+visual+'<span><strong>'+esc(owner)+'</strong><small>'+fmt(item.totalGames||0)+' partidas registradas</small></span></header>'+
             '<div class="bsc-h2h-brawler-metrics">'+values+'</div>'+
-            '<div class="bsc-h2h-brawler-duel"><span>CONFRONTO DIRETO</span><b>'+fmt(wins)+' vitórias · '+(opponentMatch?percentText(opponentMatch.winRate):'—')+' WR</b></div>'+
-            buildSection(item,owner)+'</article>';
+            buildSection(item,owner)+usageSection(item)+'</article>';
         };
+        var gamesA=Number(matchA&&matchA.matches)||0,gamesB=Number(matchB&&matchB.matches)||0;
+        var gamesBetween=Math.max(gamesA,gamesB);
+        var winsA=Number(matchA&&matchA.wins)||0,winsB=Number(matchB&&matchB.wins)||0;
+        var duelSummary='<section class="bsc-h2h-brawler-direct-summary">'+
+          '<div><small>PARTIDAS EM QUE SE ENFRENTARAM</small><strong>'+fmt(gamesBetween)+'</strong></div>'+
+          '<div><small>VITÓRIAS · '+esc(nameA)+'</small><strong>'+fmt(winsA)+'</strong></div>'+
+          '<div><small>VITÓRIAS · '+esc(nameB)+'</small><strong>'+fmt(winsB)+'</strong></div>'+
+          '</section>';
         result.innerHTML='<section class="bsc-analysis-panel bsc-h2h-brawler-comparison"><header><div>'+iconA+'<strong>'+esc(nameA)+'</strong></div><b>VS</b><div>'+iconB+'<strong>'+esc(nameB)+'</strong></div></header>'+
-          '<div class="bsc-h2h-brawler-grid">'+entityCard(a,iconA,matchA)+entityCard(b,iconB,matchB)+'</div>'+
-          '<p class="bsc-analysis-muted">K/D e DPS utilizam relatórios individuais disponíveis. As porcentagens das builds são calculadas separadamente entre os Gadgets e Star Powers registrados.</p></section>';
+          duelSummary+
+          '<div class="bsc-h2h-brawler-grid">'+entityCard(a,iconA)+entityCard(b,iconB)+'</div></section>';
         if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(result);
       }).catch(function(err){
         console.error('[BSC H2H Brawlers]',err);
