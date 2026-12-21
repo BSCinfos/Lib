@@ -224,7 +224,9 @@
       }
       return Object.keys(stats).map(function(key){
         var item=stats[key];
-        return {brawler:item.brawler,gadgets:ranked(item.gadgets),starPowers:ranked(item.starPowers)};
+        var totalUses=function(source){return Object.keys(source||{}).reduce(function(sum,choiceKey){return sum+(Number(source[choiceKey].uses)||0);},0);};
+        return {brawler:item.brawler,gadgets:ranked(item.gadgets),starPowers:ranked(item.starPowers),
+          gadgetTotalUses:totalUses(item.gadgets),starPowerTotalUses:totalUses(item.starPowers)};
       });
     });
   }
@@ -1076,6 +1078,10 @@
         maps:mapResult,modeStats:modeResult,typeStats:typeResult,topCompositions:topCompositions,
         loadouts:{gadgets:rankedLoadouts(gadgetStats),starPowers:rankedLoadouts(starPowerStats),
           hypercharges:rankedLoadouts(hyperchargeStats),combinations:rankedLoadouts(loadoutStats)},
+        loadoutTotals:{
+          gadgets:Object.keys(gadgetStats).reduce(function(sum,key){return sum+(Number(gadgetStats[key].uses)||0);},0),
+          starPowers:Object.keys(starPowerStats).reduce(function(sum,key){return sum+(Number(starPowerStats[key].uses)||0);},0)
+        },
         countersTop:matchups.filter(function(m){return m.winRate>55||(m.builds||[]).some(function(build){return Number(build.winRate)>55;});}).map(function(m){return Object.assign({},m,{examples:m.winExamples});}).sort(function(a,b){var best=function(x){return Math.max(Number(x.winRate)||0,...(x.builds||[]).map(function(build){return Number(build.winRate)||0;}));};return best(b)-best(a)||b.matches-a.matches;}).slice(0,8),
         counteradosTop:matchups.filter(function(m){return m.winRate<50;}).map(function(m){return Object.assign({},m,{examples:m.lossExamples});}).slice(0,5),
         matchups:matchups,synergiesTop:synergiesTop
