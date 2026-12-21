@@ -1506,68 +1506,16 @@ function renderizarMeta() {
     // Contagens Matcherino são adicionadas uma única vez pelos resumos compactos
     // de mapa abaixo; não some novamente o match_index bruto nesta tabela.
 
-    metaRows.forEach(row => {
-        let b = (row.pick || '').toUpperCase(), map = row.mapa || "Desconhecido", mode = modoPrincipalMeta(row.modo);
-        if(!b || !mode) return;
-        
-        if(!sAll[b]) sAll[b] = { picks: 0, wins: 0 };
-        sAll[b].picks++; if(parseInt(row.win) === 1) sAll[b].wins++;
-        
-        if(!sMap[mode]) sMap[mode] = {}; if(!sMap[mode][map]) sMap[mode][map] = {}; if(!sMap[mode][map][b]) sMap[mode][map][b] = { picks: 0, wins: 0 };
-        sMap[mode][map][b].picks++; if(parseInt(row.win) === 1) sMap[mode][map][b].wins++;
-
-        if(!mSet.has(row.id_partida)) {
-            mSet.add(row.id_partida); tPU++;
-            if(!pMap[mode]) pMap[mode] = {}; pMap[mode][map] = (pMap[mode][map] || 0) + 1;
-            if(!tiposMapa[mode]) tiposMapa[mode] = {}; if(!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
-            const _tp = tiposMapa[mode][map];
-            if (String(row.id_partida).startsWith('mtcr_')) _tp.matcherino++;
-            else if (row.tipo === 'tournament') _tp.torneio++;
-            else _tp.amistoso++;
-        }
-    });
-
-    (selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function' ? dadosBansFiltrados : dadosBansFiltrados.filter(row => classApi.classOf(row.brawler_banido) === selectedClass)).forEach(row => {
-        let b = (row.brawler_banido || '').toUpperCase(), map = row.mapa || 'Unknown', mode = modoPrincipalMeta(row.modo);
-        if (!b || !mode) return;
-        // Inclui partidas que só possuem registro de ban, sem pick associado.
-        if (row.id_partida && !mSet.has(row.id_partida)) {
-            mSet.add(row.id_partida);
-            tPU++;
-            if (!pMap[mode]) pMap[mode] = {};
-            pMap[mode][map] = (pMap[mode][map] || 0) + 1;
-            if (!tiposMapa[mode]) tiposMapa[mode] = {};
-            if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
-            const _tp = tiposMapa[mode][map];
-            if (String(row.id_partida).startsWith('mtcr_') || row.tipo === 'matcherino') _tp.matcherino++;
-            else if (row.tipo === 'tournament') _tp.torneio++;
-            else _tp.amistoso++;
-        }
-        if (!bMap[mode]) bMap[mode] = {}; if (!bMap[mode][map]) bMap[mode][map] = {};
-        bMap[mode][map][b] = (bMap[mode][map][b] || 0) + 1;
-        if (!jBMap[mode]) jBMap[mode] = {}; if (!jBMap[mode][map]) jBMap[mode][map] = new Set();
-        jBMap[mode][map].add(row.id_partida);
-        if (!jBByBrawlerMap[mode]) jBByBrawlerMap[mode] = {};
-        if (!jBByBrawlerMap[mode][map]) jBByBrawlerMap[mode][map] = {};
-        if (!jBByBrawlerMap[mode][map][b]) jBByBrawlerMap[mode][map][b] = new Set();
-        jBByBrawlerMap[mode][map][b].add(row.id_partida);
-        if (!jBByBrawlerAll[b]) jBByBrawlerAll[b] = new Set();
-        jBByBrawlerAll[b].add(row.id_partida);
-        bAll[b] = (bAll[b] || 0) + 1;
-        jBT.add(row.id_partida);
-
-    });
-
-    // Índice Matcherino compacto e diário, separado por mapa. Ele fornece
-    // bans e denominador real de games sem baixar/processar o feed bruto enorme.
     const filtrosMeta = window.FILTROS_AVANCADOS || {};
     const tipoSelectMeta = document.getElementById('select-tipo');
     const estadoFiltrosTipo = window.BSC_FILTROS && typeof window.BSC_FILTROS.estado === 'function'
         ? window.BSC_FILTROS.estado().tipo
         : '';
     const filtroMetaTipo = String((tipoSelectMeta && tipoSelectMeta.value) || estadoFiltrosTipo || 'todos').toLowerCase();
+    const filtroMetaTipoNorm = normalizarChave(filtroMetaTipo);
+    const incluiMatcherino = ['todos','all','matcherino',''].includes(filtroMetaTipoNorm);
     const matcherinoDatePasses = function (value) {
-        const day = String(value || '');
+        const day = String(value || '').slice(0, 10);
         if (!day) return !(ano !== 'todos' || mes !== 'todos' || filtrosMeta.data || filtrosMeta.inicio || filtrosMeta.fim);
         if (ano !== 'todos' && day.slice(0, 4) !== String(ano)) return false;
         if (mes !== 'todos' && day.slice(5, 7) !== String(mes).padStart(2, '0')) return false;
@@ -1584,7 +1532,145 @@ function renderizarMeta() {
         const candidates = Object.keys(pMap[mode] || {}).concat(Object.keys(sMap[mode] || {}), Object.keys(bMap[mode] || {}));
         return candidates.find(value => normalizarChave(value) === normalizarChave(map)) || map;
     };
-    if (filtroMetaTipo === 'todos' || filtroMetaTipo === 'matcherino') {
+    const gameToRoundId = new Map();
+    const selectedMetaRows = new Set(metaRows.map(row =>
+        String(row.id_partida || '') + '|' + String(row.player_tag || row.tag || '').trim().toUpperCase() + '|' + normalizarChave(row.pick)
+    ));
+    const addMetaDenominator = (matchKey, mode, map, type) => {
+        if (!matchKey || !mode || !map || mSet.has(matchKey)) return;
+        mSet.add(matchKey);
+        tPU++;
+        if (!pMap[mode]) pMap[mode] = {};
+        pMap[mode][map] = (pMap[mode][map] || 0) + 1;
+        if (!tiposMapa[mode]) tiposMapa[mode] = {};
+        if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
+        const label = String(type || '').toLowerCase();
+        if (label === 'matcherino' || label.startsWith('mtcr')) tiposMapa[mode][map].matcherino++;
+        else if (label === 'tournament' || label === 'torneio') tiposMapa[mode][map].torneio++;
+        else tiposMapa[mode][map].amistoso++;
+    };
+    const addMetaPick = (brawler, mode, map, won) => {
+        if (!brawler || !mode || !map) return;
+        const name = String(brawler).trim().toUpperCase();
+        if (!name || name === 'BUZZ LIGHTYEAR' || name === 'BUZZLIGHTYEAR') return;
+        if (!sAll[name]) sAll[name] = { picks: 0, wins: 0 };
+        sAll[name].picks++;
+        if (won) sAll[name].wins++;
+        if (!sMap[mode]) sMap[mode] = {};
+        if (!sMap[mode][map]) sMap[mode][map] = {};
+        if (!sMap[mode][map][name]) sMap[mode][map][name] = { picks: 0, wins: 0 };
+        sMap[mode][map][name].picks++;
+        if (won) sMap[mode][map][name].wins++;
+    };
+
+    // Uma série MD3 (2–0 ou 2–1) conta como uma partida, não como dois/três games.
+    const md3Rounds = Array.isArray(window.BSC_META_MD3_ROUNDS) ? window.BSC_META_MD3_ROUNDS : [];
+    md3Rounds.forEach((round, roundIndex) => {
+        const sets = Array.isArray(round.sets) ? round.sets : [];
+        if (!sets.length) return;
+        const mode = modoPrincipalMeta(round.modo || (round.firstSet && round.firstSet.modo));
+        const map = String(round.mapa || (round.firstSet && round.firstSet.mapa) || '').trim();
+        if (!mode || !map) return;
+        const roundKey = 'battlelog-md3|' + sets.map(set => String(set.id || '')).join('|') +
+            '|' + String(round.tAId || '') + '|' + String(round.tBId || '') + '|' + roundIndex;
+        const roundPicks = new Map();
+        sets.forEach(set => {
+            const gameId = String(set.id || '');
+            if (gameId) gameToRoundId.set(gameId, roundKey);
+            const sides = [
+                { rows: Array.isArray(set.t0Full) ? set.t0Full : [], id: String(set.tAId || (set.t0Full && set.t0Full[0] && set.t0Full[0].id_time) || '') },
+                { rows: Array.isArray(set.t1Full) ? set.t1Full : [], id: String(set.tBId || (set.t1Full && set.t1Full[0] && set.t1Full[0].id_time) || '') }
+            ];
+            sides.forEach(side => side.rows.forEach(row => {
+                const rowGameId = String(row.id_partida || gameId);
+                if (rowGameId) gameToRoundId.set(rowGameId, roundKey);
+                const rowKey = rowGameId + '|' + String(row.player_tag || row.tag || '').trim().toUpperCase() + '|' + normalizarChave(row.pick);
+                if (!selectedMetaRows.has(rowKey)) return;
+                const brawler = String(row.pick || '').trim().toUpperCase();
+                const teamId = String(row.id_time || side.id || '');
+                if (!brawler || !teamId) return;
+                const key = teamId + '|' + brawler;
+                if (!roundPicks.has(key)) roundPicks.set(key, {
+                    brawler: brawler,
+                    teamId: teamId,
+                    won: String(round.vencedor || '') === teamId
+                });
+            }));
+        });
+        if (!roundPicks.size) return;
+        addMetaDenominator(roundKey, mode, map, (round.firstSet && round.firstSet.tipo) || sets[0].tipo || (sets[0].isMatcherino ? 'matcherino' : 'scrim'));
+        roundPicks.forEach(item => addMetaPick(item.brawler, mode, map, item.won));
+    });
+
+    // Linhas sem round MD3 (histórico parcial/legado) mantêm fallback por id de partida.
+    if (!md3Rounds.length) {
+        const fallbackMatches = new Map();
+        metaRows.forEach(row => {
+            const mode = modoPrincipalMeta(row.modo), map = String(row.mapa || 'Desconhecido');
+            const gameId = String(row.id_partida || '');
+            const teamId = String(row.id_time || row.nome_time || '');
+            const brawler = String(row.pick || '').trim().toUpperCase();
+            if (!gameId || !mode || !brawler || !teamId) return;
+            const key = gameId + '|' + teamId + '|' + brawler;
+            if (!fallbackMatches.has(key)) fallbackMatches.set(key, {gameId:gameId,mode:mode,map:map,brawler:brawler,teamId:teamId,won:parseInt(row.win,10)===1,type:row.tipo});
+        });
+        fallbackMatches.forEach(item => {
+            addMetaDenominator(item.gameId,item.mode,item.map,item.type);
+            addMetaPick(item.brawler,item.mode,item.map,item.won);
+        });
+    } else {
+        const mappedGameIds = new Set(gameToRoundId.keys());
+        const fallbackMatches = new Map();
+        metaRows.forEach(row => {
+            const gameId = String(row.id_partida || '');
+            if (!gameId || mappedGameIds.has(gameId)) return;
+            const mode = modoPrincipalMeta(row.modo),map = String(row.mapa || 'Desconhecido');
+            const teamId = String(row.id_time || row.nome_time || ''),brawler=String(row.pick||'').trim().toUpperCase();
+            if (!mode || !brawler || !teamId) return;
+            const key = gameId+'|'+teamId+'|'+brawler;
+            if (!fallbackMatches.has(key)) fallbackMatches.set(key,{gameId:gameId,mode:mode,map:map,brawler:brawler,teamId:teamId,won:parseInt(row.win,10)===1,type:row.tipo});
+        });
+        fallbackMatches.forEach(item => {
+            addMetaDenominator(item.gameId,item.mode,item.map,item.type);
+            addMetaPick(item.brawler,item.mode,item.map,item.won);
+        });
+    }
+
+    // Bans Battlelog: associa cada ban ao round MD3 inteiro e conta cada Brawler
+    // no máximo uma vez por partida, mesmo se houver ban repetido em games da série.
+    const seenBattlelogBan = new Set();
+    (selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function'
+        ? dadosBansFiltrados
+        : dadosBansFiltrados.filter(row => classApi.classOf(row.brawler_banido) === selectedClass)
+    ).forEach(row => {
+        const b = String(row.brawler_banido || '').trim().toUpperCase();
+        const mode = modoPrincipalMeta(row.modo);
+        const map = String(row.mapa || 'Unknown');
+        const sourceId = String(row.id_partida || '');
+        if (!b || !mode || !sourceId) return;
+        const matchId = gameToRoundId.get(sourceId) || sourceId;
+        const banKey = matchId + '|' + b;
+        if (seenBattlelogBan.has(banKey)) return;
+        seenBattlelogBan.add(banKey);
+        addMetaDenominator(matchId, mode, map, row.tipo || 'scrim');
+        if (!bMap[mode]) bMap[mode] = {};
+        if (!bMap[mode][map]) bMap[mode][map] = {};
+        bMap[mode][map][b] = (bMap[mode][map][b] || 0) + 1;
+        if (!jBMap[mode]) jBMap[mode] = {};
+        if (!jBMap[mode][map]) jBMap[mode][map] = new Set();
+        jBMap[mode][map].add(matchId);
+        if (!jBByBrawlerMap[mode]) jBByBrawlerMap[mode] = {};
+        if (!jBByBrawlerMap[mode][map]) jBByBrawlerMap[mode][map] = {};
+        if (!jBByBrawlerMap[mode][map][b]) jBByBrawlerMap[mode][map][b] = new Set();
+        jBByBrawlerMap[mode][map][b].add(matchId);
+        if (!jBByBrawlerAll[b]) jBByBrawlerAll[b] = new Set();
+        jBByBrawlerAll[b].add(matchId);
+        bAll[b] = (bAll[b] || 0) + 1;
+        jBT.add(matchId);
+    });
+
+    const regiaoMatcherino = String(_REGIAO === 'ALL' ? (filtrosMeta.regiao || 'ALL') : _REGIAO).toUpperCase();
+    if (incluiMatcherino) {
         (Array.isArray(window.BSC_MATCHERINO_MAP_BANS) ? window.BSC_MATCHERINO_MAP_BANS : []).forEach(record => {
             const region = String(record.regiao || 'ALL').toUpperCase();
             if (regiaoMatcherino !== 'ALL' && region !== regiaoMatcherino) return;
@@ -1593,37 +1679,40 @@ function renderizarMeta() {
             const mapRaw = String(record.mapa || '').trim();
             if (!mode || !mapRaw) return;
             const map = mapaKeyCanonico(mode, mapRaw);
-            const games = Math.max(0, Number(record.games) || 0);
+            const matchCount = Number.isFinite(Number(record.matches))
+                ? Math.max(0, Number(record.matches))
+                : Math.ceil(Math.max(0, Number(record.games) || 0) / 3);
             if (!pMap[mode]) pMap[mode] = {};
-            pMap[mode][map] = (pMap[mode][map] || 0) + games;
-            tPU += games;
+            pMap[mode][map] = (pMap[mode][map] || 0) + matchCount;
+            tPU += matchCount;
             if (!tiposMapa[mode]) tiposMapa[mode] = {};
             if (!tiposMapa[mode][map]) tiposMapa[mode][map] = { amistoso: 0, torneio: 0, matcherino: 0 };
-            tiposMapa[mode][map].matcherino += games;
+            tiposMapa[mode][map].matcherino += matchCount;
 
             (Array.isArray(record.brawlers) ? record.brawlers : []).forEach(item => {
                 const brawlerName = String(item.brawler || '').trim().toUpperCase();
                 if (!brawlerName || !brawlerEntraNaClasse(brawlerName)) return;
-                const bans = Math.max(0, Number(item.bans) || 0);
-                const banGames = Math.max(0, Number(item.ban_games) || 0);
+                const banMatches = Number.isFinite(Number(item.ban_matches))
+                    ? Math.max(0, Number(item.ban_matches))
+                    : Math.ceil(Math.max(0, Number(item.ban_games) || 0) / 3);
                 if (!bMap[mode]) bMap[mode] = {};
                 if (!bMap[mode][map]) bMap[mode][map] = {};
-                bMap[mode][map][brawlerName] = (bMap[mode][map][brawlerName] || 0) + bans;
+                bMap[mode][map][brawlerName] = (bMap[mode][map][brawlerName] || 0) + banMatches;
                 if (!jBMap[mode]) jBMap[mode] = {};
                 if (!jBMap[mode][map]) jBMap[mode][map] = new Set();
                 if (!jBByBrawlerMap[mode]) jBByBrawlerMap[mode] = {};
                 if (!jBByBrawlerMap[mode][map]) jBByBrawlerMap[mode][map] = {};
                 if (!jBByBrawlerMap[mode][map][brawlerName]) jBByBrawlerMap[mode][map][brawlerName] = new Set();
                 if (!jBByBrawlerAll[brawlerName]) jBByBrawlerAll[brawlerName] = new Set();
-                for (let index = 0; index < banGames; index++) {
-                    const syntheticId = 'matcherino-summary|' + region + '|' + normalizarChave(mode) + '|' +
+                for (let index = 0; index < banMatches; index++) {
+                    const syntheticId = 'matcherino-match|' + region + '|' + normalizarChave(mode) + '|' +
                         normalizarChave(map) + '|' + String(record.data_adicao || '') + '|' + brawlerName + '|' + index;
                     jBMap[mode][map].add(syntheticId);
                     jBByBrawlerMap[mode][map][brawlerName].add(syntheticId);
                     jBByBrawlerAll[brawlerName].add(syntheticId);
                     jBT.add(syntheticId);
                 }
-                bAll[brawlerName] = (bAll[brawlerName] || 0) + bans;
+                bAll[brawlerName] = (bAll[brawlerName] || 0) + banMatches;
             });
         });
     }
