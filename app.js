@@ -815,7 +815,7 @@ function carregarCSV() {
         // O feed grande do Matcherino é opcional para a primeira pintura.
         // Quando chega, atualiza as análises que dependem dele sem reiniciar a página.
         Promise.all([
-            lerJsonPublico('api/matcherino_map_bans.json', 12000),
+            lerJsonPublico('api/matcherino_map_bans.json?v=20261221-match-counts1', 12000),
             lerJsonPublico('api/matcherino_team_bans.json', 12000)
         ]).then(function (feeds) {
             const mapFeed = feeds[0], teamFeed = feeds[1];
@@ -1356,6 +1356,9 @@ function processarDadosGlobaisAgora() {
 
     atualizarContadorFiltros();
     let estruturado = estruturarMD3(dadosRaw);
+    window.BSC_META_MD3_ROUNDS = (estruturado.scrimsMD3 || []).reduce(function(all, scrim) {
+        return all.concat(Array.isArray(scrim.roundsMD3) ? scrim.roundsMD3 : []);
+    }, []);
     const idsBattlelogValidos = estruturado.idsPartidasValidas || new Set();
     const dadosRawBattlelog = dadosRaw.filter(row => idsBattlelogValidos.has(String(row.id_partida || '')));
     window.__BSC_BATTLELOG_INVALID_DUPLICATE_PICKS = Array.from(estruturado.idsPartidasComPickDuplicado || []);
@@ -1450,7 +1453,7 @@ function renderizarMeta() {
     // prévia ao BATTLELOG nem de um timeout do carregamento secundário.
     if ((!Array.isArray(window.BSC_MATCHERINO_MAP_BANS) || !window.BSC_MATCHERINO_MAP_BANS.length) &&
         !window.__BSC_META_MAP_BANS_LOADED && !window.__BSC_META_MAP_BANS_PROMISE) {
-        window.__BSC_META_MAP_BANS_PROMISE = fetch('api/matcherino_map_bans.json?v=20261219-meta-bans-fix', { cache: 'no-cache' })
+        window.__BSC_META_MAP_BANS_PROMISE = fetch('api/matcherino_map_bans.json?v=20261221-match-counts1', { cache: 'no-cache' })
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.json();
