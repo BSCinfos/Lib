@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.5.3';
+  var VERSION='1.5.4';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var modeKey=function(v){var key=norm(v);return key==='brawlballv2'?'brawlball':key;};
   var text=function(v){return String(v==null?'':v).trim();};
@@ -761,7 +761,7 @@
             if(set.id!==undefined&&set.id!==null)regionEntry.games.add(String(set.id));
             // Times são ranqueados pelo número de picks do Brawler no histórico.
             var teamName=text(own.name)||text(own.id)||'Unknown';
-            if(!/^unknown(?:\\b|\\s|$)|^unknow$/i.test(teamName)){
+            if(norm(teamName).indexOf('unknown')!==0&&norm(teamName)!=='unknow'){
               var teamKey=text(own.id)||norm(teamName)||'unknown';
               var teamEntry=teamUsageStats[teamKey]||(teamUsageStats[teamKey]={id:text(own.id),name:teamName,picks:0,wins:0,games:new Set()});
               teamEntry.picks++;if(rowWon)teamEntry.wins++;
