@@ -619,7 +619,8 @@
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(sets){
       var totalPicks=0,wins=0,pickedGames=new Set(),mapStats=Object.create(null),modeStats=Object.create(null),modePerformanceStats=Object.create(null),typeStats=Object.create(null),
-        compositionStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null),seriesBySetId=new Map();
+        compositionStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null),
+        regionUsageStats=Object.create(null),teamUsageStats=Object.create(null),seriesBySetId=new Map();
       var performance={
         killsTotal:0,killsSamples:0,deathsTotal:0,deathsSamples:0,
         kdKillsTotal:0,kdDeathsTotal:0,kdSamples:0,
@@ -753,6 +754,16 @@
             var rowWon=n(r.win)===1;
             totalPicks++;if(rowWon)wins++;
             if(set.id!==undefined&&set.id!==null)pickedGames.add(String(set.id));
+            // Distribuição geográfica do uso do Brawler.
+            var regionValue=text(r.regiao||set.region||'ALL').toUpperCase().split(/[\\/|,;\\s]+/).filter(Boolean)[0]||'ALL';
+            var regionEntry=regionUsageStats[regionValue]||(regionUsageStats[regionValue]={region:regionValue,picks:0,games:new Set()});
+            regionEntry.picks++;
+            if(set.id!==undefined&&set.id!==null)regionEntry.games.add(String(set.id));
+            // Times são ranqueados pelo número de picks do Brawler no histórico.
+            var teamKey=text(own.id)||norm(own.name)||'unknown';
+            var teamEntry=teamUsageStats[teamKey]||(teamUsageStats[teamKey]={id:text(own.id),name:text(own.name)||text(own.id)||'Unknown',picks:0,wins:0,games:new Set()});
+            teamEntry.picks++;if(rowWon)teamEntry.wins++;
+            if(set.id!==undefined&&set.id!==null)teamEntry.games.add(String(set.id));
             accumulatePerformance(r);
             var map=text(r.mapa)||set.map||'Unknown',mode=text(r.modo)||set.mode||'Unknown',mapKey=modeKey(mode)+'||'+norm(map);
             var m=mapStats[mapKey]||(mapStats[mapKey]={map:map,mode:mode,picks:0,wins:0,games:new Set()});
@@ -981,6 +992,14 @@
       }).sort(function(a,b){return b.matches-a.matches;});
       var synergiesTop=Object.keys(synergies).map(function(k){var st=synergies[k];return {name:st.name,matches:st.matches,wins:st.wins,winRate:pct(st.wins,st.matches)};}).sort(function(a,b){return b.matches-a.matches;}).slice(0,5);
       var playerList=Object.keys(playerStats).map(function(k){var p=playerStats[k];return {tag:p.tag,name:p.name,picks:p.picks,wins:p.wins,winRate:pct(p.wins,p.picks)};});
+      var topPlayers=playerList.slice().sort(function(a,b){return b.picks-a.picks||Number(b.winRate)-Number(a.winRate)||a.name.localeCompare(b.name);}).slice(0,3);
+      var topTeams=Object.keys(teamUsageStats).map(function(key){
+        var team=teamUsageStats[key];return {id:team.id,name:team.name,picks:team.picks,wins:team.wins,games:team.games.size,winRate:pct(team.wins,team.picks)};
+      }).sort(function(a,b){return b.picks-a.picks||b.games-a.games||a.name.localeCompare(b.name);}).slice(0,3);
+      var topRegions=Object.keys(regionUsageStats).map(function(key){
+        var regionItem=regionUsageStats[key];return {region:regionItem.region,picks:regionItem.picks,games:regionItem.games.size,share:pct(regionItem.picks,totalPicks)};
+      }).sort(function(a,b){return b.picks-a.picks||a.region.localeCompare(b.region);});
+      var primaryRegion=topRegions[0]||null;
       var bestPlayers=playerList.filter(function(p){return p.picks>=3;}).sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks;}).slice(0,5);
       if(!bestPlayers.length)bestPlayers=playerList.slice().sort(function(a,b){return b.winRate-a.winRate||b.picks-a.picks;}).slice(0,5);
       var mostUsedPlayers=playerList.slice().sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,5);
@@ -1072,7 +1091,8 @@
           dpsDerivedSamples:performance.derivedDpsSamples,
           source:'relatórios públicos de partidas Matcherino'
         },
-        bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,
+        bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,topPlayers:topPlayers,topTeams:topTeams,
+        primaryRegion:primaryRegion,topRegions:topRegions,
         bans:banCount,banSets:combinedBanGames,banRate:combinedBanRate,
         banSources:{battlelog:metaRow?metaRow.battlelogBans:0,matcherino:metaRow?metaRow.matcherinoBans:0},
         maps:mapResult,modeStats:modeResult,typeStats:typeResult,topCompositions:topCompositions,
