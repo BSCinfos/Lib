@@ -534,17 +534,65 @@
       var id=idOf(item),name=nameOf(item),visual=isBrawler?brawlerPin(id,'bsc-h2h-choice-icon'):isPlayer?playerAvatar(id,name,false):teamLogo(id,name);
       return '<span class="bsc-h2h-choice-preview">'+visual+'<span><b>'+esc(name)+'</b><small>'+esc(id)+'</small></span></span>';
     };
+    var brawlerPicker=function(side,item){
+      var id=item?idOf(item):'',name=item?nameOf(item):'Selecione um Brawler';
+      var options=list.map(function(entry){
+        var value=idOf(entry),label=nameOf(entry),selected=value===id;
+        return '<button type="button" class="bsc-h2h-picker-option'+(selected?' is-selected':'')+'" data-brawler-option="'+side+'" data-value="'+esc(value)+'">'+
+          brawlerPin(value,'bsc-h2h-picker-option-icon')+
+          '<span><b>'+esc(label)+'</b><small>'+esc(value)+'</small></span>'+
+          (selected?'<i>✓</i>':'')+'</button>';
+      }).join('');
+      return '<div class="bsc-h2h-brawler-picker" data-brawler-picker="'+side+'">'+
+        '<button type="button" class="bsc-h2h-brawler-picker-trigger" data-brawler-trigger="'+side+'">'+
+        (item?brawlerPin(id,'bsc-h2h-picker-trigger-icon'):'<span class="bsc-h2h-picker-empty-icon">?</span>')+
+        '<span><b>'+esc(name)+'</b><small>'+esc(id)+'</small></span><i>⌄</i></button>'+
+        '<div class="bsc-h2h-brawler-picker-menu" data-brawler-menu="'+side+'">'+
+        '<input type="search" class="bsc-h2h-picker-search" data-brawler-search="'+side+'" placeholder="Buscar Brawler...">'+
+        '<div class="bsc-h2h-brawler-picker-list">'+options+'</div></div></div>';
+    };
+    var selectorA=isBrawler?brawlerPicker('a',choiceA):'<select data-select="a">'+opts+'</select>'+choicePreview(choiceA);
+    var selectorB=isBrawler?brawlerPicker('b',choiceB):'<select data-select="b">'+opts+'</select>'+choicePreview(choiceB);
     var controls='<div class="bsc-h2h-controls">'+
       '<div class="bsc-h2h-switch"><button type="button" data-kind="team" class="'+(!isPlayer&&!isBrawler?'is-active':'')+'">TIMES</button><button type="button" data-kind="player" class="'+(isPlayer?'is-active':'')+'">PLAYERS</button><button type="button" data-kind="brawler" class="'+(isBrawler?'is-active':'')+'">BRAWLERS</button></div>'+
-      '<div class="bsc-analysis-controls bsc-analysis-team-selects"><label><span>'+(isPlayer?'Player A':'Time A')+'</span><select data-select="a">'+opts+'</select>'+choicePreview(choiceA)+'</label><label><span>'+(isPlayer?'Player B':'Time B')+'</span><select data-select="b">'+opts+'</select>'+choicePreview(choiceB)+'</label></div>'+
+      '<div class="bsc-analysis-controls bsc-analysis-team-selects"><label><span>'+(isPlayer?'Player A':isBrawler?'Brawler A':'Time A')+'</span>'+selectorA+'</label><label><span>'+(isPlayer?'Player B':isBrawler?'Brawler B':'Time B')+'</span>'+selectorB+'</label></div>'+
       '<div class="bsc-h2h-switch"><button type="button" data-view="direct" class="'+(selectedH2HView==='direct'?'is-active':'')+'">CONFRONTO ENTRE OS DOIS</button><button type="button" data-view="overall" class="'+(selectedH2HView==='overall'?'is-active':'')+'">DADOS GERAIS</button></div></div>';
-    node.innerHTML=wrap('head-to-head',heading('Head to head','Selecione dois times ou jogadores e alterne entre o confronto direto e todas as partidas de cada um.',controls));
+    node.innerHTML=wrap('head-to-head',heading('Head to head','Selecione dois times, jogadores ou Brawlers para comparar.',controls));
     var sa=node.querySelector('[data-select="a"]'),sb=node.querySelector('[data-select="b"]');
     if(sa)sa.value=selectedH2HA;if(sb)sb.value=selectedH2HB;
     node.querySelectorAll('[data-kind]').forEach(function(btn){btn.addEventListener('click',function(){selectedH2HType=btn.getAttribute('data-kind');selectedH2HA='';selectedH2HB='';renderH2H(node);});});
     node.querySelectorAll('[data-view]').forEach(function(btn){btn.addEventListener('click',function(){selectedH2HView=btn.getAttribute('data-view');renderH2H(node);});});
     if(sa)sa.addEventListener('change',function(){selectedH2HA=this.value;renderH2H(node);});
     if(sb)sb.addEventListener('change',function(){selectedH2HB=this.value;renderH2H(node);});
+    if(isBrawler){
+      node.querySelectorAll('[data-brawler-trigger]').forEach(function(button){
+        button.addEventListener('click',function(){
+          var picker=this.closest('.bsc-h2h-brawler-picker'),opened=picker.classList.contains('is-open');
+          node.querySelectorAll('.bsc-h2h-brawler-picker.is-open').forEach(function(item){item.classList.remove('is-open');});
+          if(!opened)picker.classList.add('is-open');
+        });
+      });
+      node.querySelectorAll('[data-brawler-search]').forEach(function(input){
+        input.addEventListener('input',function(){
+          var query=norm(this.value),picker=this.closest('.bsc-h2h-brawler-picker');
+          picker.querySelectorAll('[data-brawler-option]').forEach(function(option){
+            option.hidden=query&&!norm(option.textContent).includes(query);
+          });
+        });
+      });
+      node.querySelectorAll('[data-brawler-option]').forEach(function(option){
+        option.addEventListener('click',function(){
+          var side=this.getAttribute('data-brawler-option'),value=this.getAttribute('data-value');
+          if(side==='a')selectedH2HA=value;else selectedH2HB=value;
+          renderH2H(node);
+        });
+      });
+      node.addEventListener('click',function(event){
+        if(!event.target.closest('.bsc-h2h-brawler-picker')){
+          node.querySelectorAll('.bsc-h2h-brawler-picker.is-open').forEach(function(item){item.classList.remove('is-open');});
+        }
+      });
+    }
     if(!selectedH2HA||!selectedH2HB||selectedH2HA===selectedH2HB){node.querySelector('.bsc-analysis-screen').insertAdjacentHTML('beforeend','<div class="bsc-analysis-empty">Selecione dois '+(isBrawler?'Brawlers':isPlayer?'jogadores':'times')+' diferentes.</div>');return;}
     var aItem=list.find(function(x){return idOf(x)===selectedH2HA;})||{},bItem=list.find(function(x){return idOf(x)===selectedH2HB;})||{};
     var nameA=nameOf(aItem),nameB=nameOf(bItem);
