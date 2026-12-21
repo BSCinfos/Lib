@@ -553,12 +553,27 @@
     var request=++h2hRequest,result=d.createElement('div');result.className='bsc-h2h-result';
     result.innerHTML='<div class="bsc-analysis-empty">Calculando comparação…</div>';node.querySelector('.bsc-analysis-screen').appendChild(result);
     if(isBrawler){
+      var loadoutsPromise=typeof api.getMatcherinoBrawlerLoadouts==='function'
+        ?api.getMatcherinoBrawlerLoadouts(h2hOptions).catch(function(error){console.warn('[BSC H2H] Índice agregado de builds indisponível:',error);return [];})
+        :Promise.resolve([]);
       Promise.all([
         api.getBrawlerAnalysis(selectedH2HA,h2hOptions),
-        api.getBrawlerAnalysis(selectedH2HB,h2hOptions)
+        api.getBrawlerAnalysis(selectedH2HB,h2hOptions),
+        loadoutsPromise
       ]).then(function(pair){
         if(request!==h2hRequest||!node.isConnected)return;
-        var a=pair[0],b=pair[1];
+        var a=pair[0],b=pair[1],loadoutRecords=pair[2]||[];
+        function attachLoadouts(item){
+          if(!item)return item;
+          var record=loadoutRecords.find(function(x){return norm(x.brawler)===norm(item.brawler||item.name);});
+          var current=item.loadouts||{};
+          return Object.assign({},item,{loadouts:{
+            gadgets:(current.gadgets&&current.gadgets.length)?current.gadgets:(record&&record.gadgets||[]),
+            starPowers:(current.starPowers&&current.starPowers.length)?current.starPowers:(record&&record.starPowers||[]),
+            hypercharges:current.hypercharges||[]
+          }});
+        }
+        a=attachLoadouts(a);b=attachLoadouts(b);
         if(!a||!b){result.innerHTML='<div class="bsc-analysis-empty">Sem dados suficientes para comparar estes Brawlers.</div>';return;}
         var matchA=(a.matchups||[]).find(function(item){return norm(item.name)===norm(nameB);});
         var matchB=(b.matchups||[]).find(function(item){return norm(item.name)===norm(nameA);});
@@ -570,42 +585,61 @@
         };
         var metrics=function(item){
           var p=item.performance||{};
+          var kd=p.kdRatio;
+          if((kd===null||kd===undefined)&&Number(p.avgDeaths)>0&&p.avgKills!==null&&p.avgKills!==undefined){
+            kd=Number(p.avgKills)/Number(p.avgDeaths);
+          }
           return [
             {label:'PICKS',value:fmt(item.totalPicks)},
             {label:'WR%',value:percentText(item.winRate)},
             {label:'BR%',value:percentText(item.banRate)},
-            {label:'K/D',value:p.kdRatio==null?'—':Number(p.kdRatio).toFixed(2)},
-            {label:'DPS',value:p.avgDps==null?'—':Number(p.avgDps).toFixed(1)}
+            {label:'K/D',value:kd==null?'—':Number(kd).toFixed(2),samples:Number(p.kdSamples)||0},
+            {label:'DPS',value:p.avgDps==null?'—':Number(p.avgDps).toFixed(1),samples:Number(p.dpsSamples)||0}
           ];
         };
-        var buildIcons=function(example,owner){
-          if(!example)return '<small class="bsc-h2h-build-missing">Build sem registo neste confronto</small>';
-          var classApi=w.BSC_BRAWLER_CLASS;
-          if(!classApi||typeof classApi.abilityIconMarkup!=='function')return '';
-          return '<span class="bsc-h2h-build-icons">'+
-            (example.gadget?classApi.abilityIconMarkup(owner,example.gadget,'gadget','bsc-h2h-build-icon'):'')+
-            (example.starPower?classApi.abilityIconMarkup(owner,example.starPower,'starPower','bsc-h2h-build-icon'):'')+
-            '</span>';
+        var buildSection=function(item,owner){
+          var loadouts=item.loadouts||{},classApi=w.BSC_BRAWLER_CLASS;
+          function choiceGroup(title,items,kind){
+            var available=(items||[]).filter(function(choice){return choice&&choice.name&&Number(choice.uses)>0;});
+            var total=available.reduce(function(sum,choice){return sum+(Number(choice.uses)||0);},0);
+            var rows=available.slice(0,2).map(function(choice){
+              var icon='';
+              try{
+                if(classApi&&typeof classApi.abilityIconMarkup==='function'){
+                  icon=classApi.abilityIconMarkup(owner,choice.name,kind,'bsc-h2h-loadout-icon');
+                }
+              }catch(error){}
+              var share=total?Number(choice.uses)/total*100:0;
+              return '<div class="bsc-h2h-loadout-row">'+
+                '<span class="bsc-h2h-loadout-image">'+(icon||'<span class="bsc-h2h-loadout-fallback">'+(kind==='gadget'?'G':'SP')+'</span>')+'</span>'+
+                '<span class="bsc-h2h-loadout-name"><b>'+esc(choice.name)+'</b><small>'+fmt(choice.uses)+' usos</small></span>'+
+                '<strong>'+share.toFixed(1)+'%</strong></div>';
+            }).join('');
+            return '<section class="bsc-h2h-loadout-group"><h5>'+title+'</h5>'+
+              (rows||'<small class="bsc-h2h-loadout-empty">Sem registro de uso</small>')+'</section>';
+          }
+          return '<section class="bsc-h2h-brawler-loadouts"><header><strong>BUILDS MAIS UTILIZADAS</strong><small>Uso registrado nos relatórios disponíveis</small></header>'+
+            '<div class="bsc-h2h-loadout-grid">'+
+            choiceGroup('GADGETS',loadouts.gadgets,'gadget')+
+            choiceGroup('STAR POWERS',loadouts.starPowers,'starPower')+
+            '</div></section>';
         };
-        var entityCard=function(item,visual,opponentMatch,example){
+        var entityCard=function(item,visual,opponentMatch){
+          var owner=item.brawler||item.name;
           var values=metrics(item).map(function(metric){
-            return '<div><small>'+metric.label+'</small><b>'+metric.value+'</b></div>';
+            return '<div><small>'+metric.label+'</small><b>'+metric.value+'</b>'+
+              (metric.samples?'<em>'+fmt(metric.samples)+' relatórios</em>':'')+'</div>';
           }).join('');
           var games=opponentMatch?Number(opponentMatch.matches)||0:0;
           var wins=opponentMatch?Number(opponentMatch.wins)||0:0;
-          return '<article class="bsc-h2h-brawler-card"><header>'+visual+'<span><strong>'+esc(item.brawler||item.name)+'</strong><small>'+fmt(item.totalGames||0)+' partidas · '+fmt(games)+' confrontos contra o rival</small></span></header>'+
+          return '<article class="bsc-h2h-brawler-card"><header>'+visual+'<span><strong>'+esc(owner)+'</strong><small>'+fmt(item.totalGames||0)+' partidas · '+fmt(games)+' confrontos contra o rival</small></span></header>'+
             '<div class="bsc-h2h-brawler-metrics">'+values+'</div>'+
-            '<div class="bsc-h2h-brawler-duel"><span>CONFRONTO DIRETO</span><b>'+fmt(wins)+' vitórias · '+(opponentMatch?percentText(opponentMatch.winRate):'—')+' WR</b>'+buildIcons(example,item.brawler||item.name)+'</div></article>';
+            '<div class="bsc-h2h-brawler-duel"><span>CONFRONTO DIRETO</span><b>'+fmt(wins)+' vitórias · '+(opponentMatch?percentText(opponentMatch.winRate):'—')+' WR</b></div>'+
+            buildSection(item,owner)+'</article>';
         };
-        var winsA=Number(matchA&&matchA.wins)||0,winsB=Number(matchB&&matchB.wins)||0;
-        var winner= winsA>winsB ? nameA : winsB>winsA ? nameB : '';
-        var verdict=winner
-          ? '<strong class="bsc-h2h-brawler-verdict">'+esc(winner)+' tem mais vitórias no confronto direto ('+fmt(Math.max(winsA,winsB))+' × '+fmt(Math.min(winsA,winsB))+').</strong>'
-          : '<strong class="bsc-h2h-brawler-verdict">Sem vantagem comprovada: amostras empatadas ou insuficientes.</strong>';
         result.innerHTML='<section class="bsc-analysis-panel bsc-h2h-brawler-comparison"><header><div>'+iconA+'<strong>'+esc(nameA)+'</strong></div><b>VS</b><div>'+iconB+'<strong>'+esc(nameB)+'</strong></div></header>'+
-          verdict+
-          '<div class="bsc-h2h-brawler-grid">'+entityCard(a,iconA,matchA,sampleA)+entityCard(b,iconB,matchB,sampleB)+'</div>'+
-          '<p class="bsc-analysis-muted">K/D e DPS usam apenas relatórios públicos individuais disponíveis. Builds aparecem somente quando o relatório do confronto identifica Gadget ou Star Power.</p></section>';
+          '<div class="bsc-h2h-brawler-grid">'+entityCard(a,iconA,matchA)+entityCard(b,iconB,matchB)+'</div>'+
+          '<p class="bsc-analysis-muted">K/D e DPS utilizam relatórios individuais disponíveis. As porcentagens das builds são calculadas separadamente entre os Gadgets e Star Powers registrados.</p></section>';
         if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(result);
       }).catch(function(err){
         console.error('[BSC H2H Brawlers]',err);
