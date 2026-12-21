@@ -465,7 +465,13 @@ jobs:
                                   add_matchup_choice(group["_star_powers"], star_power, game_key, won)
                               if gadget and star_power:
                                   combo_key = gadget.lower() + "||" + star_power.lower()
-                                  add_matchup_choice(group["_builds"], combo_key, game_key, won)
+                                  combo = group["_builds"].setdefault(combo_key, {
+                                      "gadget": gadget, "star_power": star_power,
+                                      "games": set(), "wins": set(),
+                                  })
+                                  combo["games"].add(game_key)
+                                  if won:
+                                      combo["wins"].add(game_key)
 
           matchup_records = []
           for group in matchup_groups.values():
@@ -477,8 +483,7 @@ jobs:
                       record = {"uses": games, "wins": wins,
                                 "win_rate": round(wins / games * 100, 2) if games else 0}
                       if combo:
-                          gadget, star_power = item["name"].split("||", 1)
-                          record.update({"gadget": gadget, "star_power": star_power})
+                          record.update({"gadget": item["gadget"], "star_power": item["star_power"]})
                       else:
                           record["name"] = item["name"]
                       output.append(record)
