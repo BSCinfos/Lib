@@ -763,12 +763,12 @@
     "regiao": "EA",
     "jogadores": [
       {
-        "tag": "#8P29V29YQ",
-        "nome": "SEA|Satogori♪M9"
-      },
-      {
         "tag": "#PJ80QPVL2",
         "nome": "AXIS|Persia"
+      },
+      {
+        "tag": "#8P29V29YQ",
+        "nome": "SEA|Satogori♪M9"
       }
     ]
   },
