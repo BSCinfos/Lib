@@ -208,7 +208,7 @@
     ]
   },
   "#JCGGGQUP": {
-    "nome": "NeroOMG:0",
+    "nome": "NEuROse神経症",
     "id_time": "NX",
     "nome_time": "NOXIUM E-SPORTS",
     "regiao": "SA",
@@ -603,12 +603,12 @@
     "regiao": "EMEA",
     "jogadores": [
       {
-        "tag": "#8RVLRVYYP",
-        "nome": "Youtube: YeiYei"
-      },
-      {
         "tag": "#92VJ9V29V",
         "nome": "Yannic?"
+      },
+      {
+        "tag": "#8RVLRVYYP",
+        "nome": "Youtube: YeiYei"
       }
     ]
   },
