@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-proteger_dados.py — protege historico_bruto.csv e users.js no repositório público.
+proteger_dados.py — protege data/historico_bruto.csv e users.js no repositório público.
 
 COMO FUNCIONA
-  * historico_bruto.csv fica no repositório apenas CRIPTOGRAFADO (historico_bruto.enc, AES-256-GCM).
+  * data/historico_bruto.csv fica no repositório apenas CRIPTOGRAFADO (data/historico_bruto.enc, AES-256-GCM).
     O formato BSC2 compacta com gzip antes da criptografia; BSC1 antigo continua sendo lido.
   * users.js não guarda mais senhas: guarda só o hash (PBKDF2-SHA256, 200 mil iterações) e uma cópia
     da chave dos dados "embrulhada" com a senha de cada usuário. Ao entrar no site, o navegador
@@ -13,11 +13,11 @@ COMO FUNCIONA
 
 COMANDOS
   python proteger_dados.py chave                       gera uma chave nova (base64) para o Secret DATA_KEY
-  python proteger_dados.py criptografar                historico_bruto.csv -> historico_bruto.enc
-  python proteger_dados.py descriptografar             historico_bruto.enc -> historico_bruto.csv
-  python proteger_dados.py usuarios                    usuarios_senhas.json -> users.js
+  python proteger_dados.py criptografar                data/historico_bruto.csv -> data/historico_bruto.enc
+  python proteger_dados.py descriptografar             data/historico_bruto.enc -> data/historico_bruto.csv
+  python proteger_dados.py usuarios                    data/usuarios_senhas.json -> users.js
 
-A chave é lida da variável de ambiente DATA_KEY (nunca commite a chave nem usuarios_senhas.json).
+A chave é lida da variável de ambiente DATA_KEY (nunca commite a chave nem data/usuarios_senhas.json).
 """
 import argparse
 import base64
@@ -151,9 +151,9 @@ def cmd_usuarios(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--entrada", default="historico_bruto.csv")
-    p.add_argument("--saida", default="historico_bruto.enc")
-    p.add_argument("--usuarios", default="usuarios_senhas.json")
+    p.add_argument("--entrada", default="data/historico_bruto.csv")
+    p.add_argument("--saida", default="data/historico_bruto.enc")
+    p.add_argument("--usuarios", default="data/usuarios_senhas.json")
     p.add_argument("--saida-users", default="users.js")
     p.add_argument("--sem-teste", action="store_true")
     p.add_argument("comando", choices=["chave", "criptografar", "descriptografar", "usuarios"])

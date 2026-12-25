@@ -3,7 +3,7 @@
 ## 1. Apagar o Builds (o ZIP não consegue apagar arquivos)
 No terminal, na pasta do repositório:
 ```
-git rm builds.html builds.css builds.js builds_matcherino.json
+git rm builds.html builds.css builds.js data/builds_matcherino.json
 git commit -m "Remove Builds"
 git push origin main
 ```
@@ -20,10 +20,10 @@ O link BUILDS já saiu do menu.
 - O botão **Executar o bot agora** dispara o workflow na hora (precisa do token com Actions).
 
 ## 3. Bot e contador
-- O workflow agora acorda a cada 5 min e só lê quando chega o horário (`status_bot.json`), a cada 15 min, alternando as
+- O workflow agora acorda a cada 5 min e só lê quando chega o horário (`data/status_bot.json`), a cada 15 min, alternando as
   2 keys (cada key lê a cada 30 min). Isso reduz o atraso do agendamento do GitHub, que não é pontual.
-- O contador da página inicial lê o `status_bot.json` direto do GitHub e mostra o atraso se houver.
-- O `bot.yml` agora não usa mais o `estatisticas_finais.csv` (arquivo que você removeu).
+- O contador da página inicial lê o `data/status_bot.json` direto do GitHub e mostra o atraso se houver.
+- O `bot.yml` agora não usa mais o `data/estatisticas_finais.csv` (arquivo que você removeu).
 
 ## 4. Login com vídeo
 - O login já usava `logos_loop.mp4`; agora há também `logos_loop.webm` e uma imagem de reserva (`logos_loop_poster.jpg`),

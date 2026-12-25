@@ -9,7 +9,7 @@ function limparId(id) { return id.replace(/[^0-9a-zA-Z#]/g, '').toUpperCase(); }
 // ────────────────────────────────────────────────────────────────
 //  API DO BRAWL STARS (via proxy do servidor)
 //  A key NÃO pode chamar a API direto do navegador (CORS). Ela vai
-//  para o proxy /api/brawl que roda no backend (Cloudflare Workers).
+//  para o proxy /data/api/brawl que roda no backend (Cloudflare Workers).
 //  Aqui guardamos a key no navegador e consultamos perfil/battlelog.
 // ────────────────────────────────────────────────────────────────
 var CHAVE_KEY = 'bsc_vivo_key';
@@ -27,7 +27,7 @@ function keyAtual() {
 var BASE_PROXY = '';
 
 function testeUnicoId(id, key) {
-    return fetch(BASE_PROXY + '/api/brawl?type=profile&id=' + encodeURIComponent(id), {
+    return fetch(BASE_PROXY + '/data/api/brawl?type=profile&id=' + encodeURIComponent(id), {
         headers: { 'Authorization': 'Bearer ' + key }
     }).then(function (r) { return r.json(); }).then(function (j) {
         if (j.success && j.data && j.data.name) {

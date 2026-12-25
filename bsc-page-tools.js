@@ -3,7 +3,7 @@
 'use strict';
 var $=function(s,r){return (r||d).querySelector(s)}, esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var fmt=function(v){var n=Number(v);return Number.isFinite(n)?n.toLocaleString('pt-BR'):String(v==null?'0':v)};
-var KEY='bsc_page_favorites_v2',EVENTS='api/championships.json',period=7,events=[];
+var KEY='bsc_page_favorites_v2',EVENTS='data/api/championships.json',period=7,events=[];
 function favs(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
 function saveFavs(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}
 function isFav(type,id){return favs().some(function(x){return x.type===type&&String(x.id)===String(id)})}

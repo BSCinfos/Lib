@@ -15,7 +15,7 @@ from typing import Any
 BASE_NAME = "matcherino_player_stats"
 LEGACY_NAME = f"{BASE_NAME}.json"
 INDEX_NAME = f"{BASE_NAME}_index.json"
-DEFAULT_MAX_BYTES = 8 * 1024 * 1024
+DEFAULT_MAX_BYTES = 95 * 1024 * 1024
 SHARD_RE = re.compile(rf"^{re.escape(BASE_NAME)}(\d+)\.json$")
 
 

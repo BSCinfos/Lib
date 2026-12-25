@@ -468,8 +468,8 @@
     var base = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' +
       encodeURIComponent(repo) + '/contents/';
     var headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-    var encryptedUrl = base + 'times_privados.enc?ref=' + encodeURIComponent(branch);
-    var legacyUrl = base + 'times_privados.json?ref=' + encodeURIComponent(branch);
+    var encryptedUrl = base + 'data/times_privados.enc?ref=' + encodeURIComponent(branch);
+    var legacyUrl = base + 'data/times_privados.json?ref=' + encodeURIComponent(branch);
 
     function readLegacy() {
       return fetch(legacyUrl, { headers: headers }).then(function (response) {
@@ -477,7 +477,7 @@
         if (!response.ok) throw new Error('Não foi possível ler o registro de times privados (HTTP ' + response.status + ').');
         return response.json().then(function (info) {
           var parsed = JSON.parse(privateDecodeContent(info.content));
-          if (!parsed || !Array.isArray(parsed.times)) throw new Error('times_privados.json está em formato inválido.');
+          if (!parsed || !Array.isArray(parsed.times)) throw new Error('data/times_privados.json está em formato inválido.');
           // O SHA antigo nunca deve ser usado para substituir o arquivo .enc.
           return { registry: parsed, sha: null, legacySha: info.sha, legacy: true };
         });
@@ -486,11 +486,11 @@
 
     return fetch(encryptedUrl, { headers: headers }).then(function (response) {
       if (response.status === 404) return readLegacy();
-      if (!response.ok) throw new Error('Não foi possível ler times_privados.enc (HTTP ' + response.status + ').');
+      if (!response.ok) throw new Error('Não foi possível ler data/times_privados.enc (HTTP ' + response.status + ').');
       return response.json().then(function (info) {
         return privateDecryptRegistryContent(info.content).then(function (plain) {
           var parsed = JSON.parse(plain);
-          if (!parsed || !Array.isArray(parsed.times)) throw new Error('times_privados.enc está em formato inválido.');
+          if (!parsed || !Array.isArray(parsed.times)) throw new Error('data/times_privados.enc está em formato inválido.');
           return { registry: parsed, sha: info.sha, legacy: false };
         });
       });

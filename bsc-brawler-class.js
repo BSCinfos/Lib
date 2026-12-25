@@ -994,7 +994,7 @@
     if (dataPromise) return dataPromise;
     dataPromise = Promise.all([
       loadJson(API + '/v1/brawlers').catch(function () { return []; }),
-      loadJson('brawlapi_brawlers.json').catch(function () { return []; }),
+      loadJson('data/brawlapi_brawlers.json').catch(function () { return []; }),
       loadJson(API + '/game/csv_logic/characters').catch(function () { return {}; }),
       loadJson(API + '/game/csv_logic/skills').catch(function () { return {}; }),
       loadJson(API + '/game/csv_logic/class_archetypes').catch(function () { return {}; })

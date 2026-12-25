@@ -1,5 +1,5 @@
 /* Contagem regressiva da próxima leitura do bot (index.html).
-   Lê status_bot.json, gravado pelo gerador.py a cada execução:
+   Lê data/status_bot.json, gravado pelo gerador.py a cada execução:
    { "ultima_leitura": ISO-UTC, "proxima_leitura": ISO-UTC, "intervalo_minutos": 20, "chave": 1 }
    Sem o arquivo, estima pelo agendamento do workflow (execuções alinhadas ao relógio). */
 (function (w, d) {
@@ -42,13 +42,13 @@
   }
   // owner/repo vêm do endereço (usuario.github.io/Repo/). O raw do GitHub reflete o commit do bot sem esperar o Pages.
   var dono = (location.hostname || '').split('.')[0], repo = (location.pathname.split('/')[1] || '');
-  var RAW = (dono && repo && /github\.io$/.test(location.hostname)) ? 'https://raw.githubusercontent.com/' + dono + '/' + repo + '/main/status_bot.json' : null;
+  var RAW = (dono && repo && /github\.io$/.test(location.hostname)) ? 'https://raw.githubusercontent.com/' + dono + '/' + repo + '/main/data/status_bot.json' : null;
   function buscar(url) {
     return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
   function carregar() {
-    var p = RAW ? buscar(RAW).then(function (j) { return j || buscar('status_bot.json'); }) : buscar('status_bot.json');
+    var p = RAW ? buscar(RAW).then(function (j) { return j || buscar('data/status_bot.json'); }) : buscar('data/status_bot.json');
     p.then(function (j) { if (j) { status = j; definirAlvo(); } pintar(); });
   }
 

@@ -33,7 +33,7 @@
     <div class="bsc-tool-brand"><img src="bscinfos-holiday-logo.webp?v=20261220-logo3" alt="BSCinfos"><strong>BSCinfos</strong></div>
     <span class="tag">BSCINFOS · FERRAMENTA LOCAL NO NAVEGADOR</span>
     <h1>Criptografar novo histórico</h1>
-    <p>Selecione o <code>historico_bruto.csv</code> atualizado para gerar um <code>historico_bruto.enc</code> compatível com o leitor atual do site.</p>
+    <p>Selecione o <code>data/historico_bruto.csv</code> atualizado para gerar um <code>data/historico_bruto.enc</code> compatível com o leitor atual do site.</p>
 
     <div class="panel">
       <strong>Antes de começar</strong>
@@ -48,7 +48,7 @@
       <label for="csv">Arquivo CSV atualizado</label>
       <input id="csv" type="file" accept=".csv,text/csv">
       <p class="small" id="fileInfo">Nenhum arquivo selecionado.</p>
-      <button id="encrypt" type="button" disabled>Criptografar e baixar historico_bruto.enc</button>
+      <button id="encrypt" type="button" disabled>Criptografar e baixar data/historico_bruto.enc</button>
       <div id="status" role="status" aria-live="polite">Verificando a sessão...</div>
     </div>
 
@@ -95,7 +95,7 @@
       var header = sample.split(/\r?\n/, 1)[0].replace(/^\uFEFF/, '');
       var names = header.split(',').map(function (x) { return x.trim().replace(/^"|"$/g, ''); });
       if (names.indexOf('id_partida') === -1 || names.indexOf('regiao') === -1 || names.indexOf('data_adicao') === -1) {
-        throw new Error('O arquivo selecionado não parece ser o historico_bruto.csv esperado. Cabeçalhos obrigatórios: id_partida, regiao e data_adicao.');
+        throw new Error('O arquivo selecionado não parece ser o data/historico_bruto.csv esperado. Cabeçalhos obrigatórios: id_partida, regiao e data_adicao.');
       }
     }
     function downloadBytes(bytes) {
@@ -103,7 +103,7 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'historico_bruto.enc';
+      a.download = 'data/historico_bruto.enc';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -164,7 +164,7 @@
         if (toHex(originalHash) !== toHex(verifiedHash)) throw new Error('A verificação do conteúdo falhou. Nenhum arquivo foi baixado.');
 
         downloadBytes(output);
-        setStatus('Concluído e verificado. O arquivo historico_bruto.enc foi baixado. Substitua o arquivo de mesmo nome na raiz do repositório GitHub.\nSHA-256 do CSV: ' + toHex(originalHash), 'ok');
+        setStatus('Concluído e verificado. O arquivo data/historico_bruto.enc foi baixado. Substitua o arquivo de mesmo nome na raiz do repositório GitHub.\nSHA-256 do CSV: ' + toHex(originalHash), 'ok');
       } catch (e) {
         setStatus('Não foi possível gerar o .enc: ' + (e && e.message ? e.message : String(e)), 'err');
       } finally {

@@ -23,8 +23,8 @@ GAME_ID = 122
 ORG_ID = 1180
 PAGE_SIZE = 100
 MAX_PAGES = 20
-OUT_EVENTS = Path("api/matcherino_public.json")
-OUT_CATALOGS = Path("api/matcherino_catalogs.json")
+OUT_EVENTS = Path("data/api/matcherino_public.json")
+OUT_CATALOGS = Path("data/api/matcherino_catalogs.json")
 REGIONS = ("SA", "EMEA", "NA", "EA", "CN")
 
 

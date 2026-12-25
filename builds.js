@@ -1,5 +1,5 @@
 /* Armazenamento de builds de partidas do Matcherino (torneios Ouro e Prata).
-   Fonte pública: builds_matcherino.json (commitado no GitHub). O admin edita uma cópia de trabalho
+   Fonte pública: data/builds_matcherino.json (commitado no GitHub). O admin edita uma cópia de trabalho
    neste navegador e exporta o JSON para publicar. */
 (function (d) {
   'use strict';
@@ -131,9 +131,9 @@
       if (!r.ok) throw new Error('BrawlAPI HTTP ' + r.status);
       return r.json();
     }).catch(function () {
-      return fetch('brawlapi_brawlers.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return []; });
+      return fetch('data/brawlapi_brawlers.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return []; });
     }),
-    fetch('builds_matcherino.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { builds: [] }; })
+    fetch('data/builds_matcherino.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { builds: [] }; })
   ]).then(function (res) {
     catalogo = (Array.isArray(res[0]) ? res[0] : res[0].list || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     var remoto = (res[1] && res[1].builds) || [];

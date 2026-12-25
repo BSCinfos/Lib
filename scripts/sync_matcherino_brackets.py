@@ -20,22 +20,22 @@ import requests
 
 BASE = "https://matcherino.com"
 API = BASE + "/__api"
-EVENTS_FILE = Path("api/matcherino_public.json")
-CATALOG_FILE = Path("api/matcherino_catalogs.json")
-OUT = Path("api/matcherino_brackets.json")
-BANS_OUT = Path("api/matcherino_bracket_bans.json")
-PLAYER_STATS_OUT = Path("api/matcherino_player_stats.json")
-MAP_BRAWLER_STATS_OUT = Path("api/matcherino_map_brawler_stats.json")
-MAP_BANS_OUT = Path("api/matcherino_map_bans.json")
-TEAM_BANS_OUT = Path("api/matcherino_team_bans.json")
-DETAIL_DIR = Path("api/matcherino_bracket_details")
+EVENTS_FILE = Path("data/api/matcherino_public.json")
+CATALOG_FILE = Path("data/api/matcherino_catalogs.json")
+OUT = Path("data/api/matcherino_brackets.json")
+BANS_OUT = Path("data/api/matcherino_bracket_bans.json")
+PLAYER_STATS_OUT = Path("data/api/matcherino_player_stats.json")
+MAP_BRAWLER_STATS_OUT = Path("data/api/matcherino_map_brawler_stats.json")
+MAP_BANS_OUT = Path("data/api/matcherino_map_bans.json")
+TEAM_BANS_OUT = Path("data/api/matcherino_team_bans.json")
+DETAIL_DIR = Path("data/api/matcherino_bracket_details")
 MAX_EVENTS = 220
 ACTIVE_STATUSES = "ready,in-progress"
 CLOSED_RECENT_LIMIT = 100
 EVENT_PAGE_SIZE = 100
 SUMMARY_FILE = Path("/tmp/matcherino-region-summary.md")
-REGION_COUNTS_FILE = Path("api/matcherino_region_counts.json")
-TAGS_OUT = Path("api/matcherino_tournament_tags.json")
+REGION_COUNTS_FILE = Path("data/api/matcherino_region_counts.json")
+TAGS_OUT = Path("data/api/matcherino_tournament_tags.json")
 TIMEOUT = 22
 REGIONS = ("SA", "EMEA", "NA", "EA", "CN")
 HEADERS = {
@@ -1169,7 +1169,7 @@ def main():
     index_tournaments = []
     for event_id, tournament in result.items():
         detail = safe_value(dict(tournament))
-        detail["detail_url"] = "api/matcherino_bracket_details/" + str(event_id) + ".json"
+        detail["detail_url"] = "data/api/matcherino_bracket_details/" + str(event_id) + ".json"
         detail_path = DETAIL_DIR / (str(event_id) + ".json")
         temporary = detail_path.with_suffix(".json.tmp")
         temporary.write_text(

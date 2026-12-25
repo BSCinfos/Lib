@@ -346,7 +346,7 @@ function loadPrivateHistory(){
  });
 }
 function loadRosters(){
- return fetch('rosters.json?bsc_custom_team='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('rosters indisponível');return r.json();}).catch(function(){return {};});
+ return fetch('data/rosters.json?bsc_custom_team='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('rosters indisponível');return r.json();}).catch(function(){return {};});
 }
 function start(){
  var c=w.BSC_CUSTOM_TEAM_CONTEXT;if(!c||!c.container)return;

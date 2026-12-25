@@ -654,7 +654,7 @@
 
             // O espelho é servido pelo mesmo domínio do site, sem API pública do GitHub,
             // sem limite de requisições e sem dependência de CORS entre domínios.
-            const registryUrl = new URL("api/private_teams_registry.txt", document.baseURI);
+            const registryUrl = new URL("data/api/private_teams_registry.txt", document.baseURI);
             registryUrl.searchParams.set("v", String(Date.now()));
             const response = await fetch(registryUrl.toString(), {
                 cache: "no-store",

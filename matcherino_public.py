@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = "https://matcherino.com"
 LIST_URL = BASE + "/supercell?gameId=122"
-OUT = Path("api/matcherino_public.json")
+OUT = Path("data/api/matcherino_public.json")
 TIMEOUT = 25
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; BSCinfosPublicTournamentIndexer/1.0)",

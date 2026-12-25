@@ -1,4 +1,4 @@
-/* * MAPAS - BSCinfos * ------------------------------------------------------------ * Esta tela NÃO substitui nenhuma função do app.js. * Ela usa: * - ROTACAO_MAPAS já existente no app.js * - historico_bruto.csv já carregado pelo app.js * - _estatisticasPorSetCache, quando o app.js disponibilizar * - rosters.json/ROSTERS_AUTOMATICOS, quando disponível * * As estatísticas são contabilizadas por SET. * Um SET é formado por 2 ou 3 games do mesmo confronto, * no mesmo modo/mapa e com a mesma composição. */
+/* * MAPAS - BSCinfos * ------------------------------------------------------------ * Esta tela NÃO substitui nenhuma função do app.js. * Ela usa: * - ROTACAO_MAPAS já existente no app.js * - data/historico_bruto.csv já carregado pelo app.js * - _estatisticasPorSetCache, quando o app.js disponibilizar * - data/rosters.json/ROSTERS_AUTOMATICOS, quando disponível * * As estatísticas são contabilizadas por SET. * Um SET é formado por 2 ou 3 games do mesmo confronto, * no mesmo modo/mapa e com a mesma composição. */
 
 (function () {
   "use strict";
@@ -780,7 +780,7 @@
   function carregarMatcherinoBrawlerStats() {
     if (Array.isArray(matcherinoBrawlerStats)) return Promise.resolve(matcherinoBrawlerStats);
     if (!matcherinoBrawlerStatsPromise) {
-      matcherinoBrawlerStatsPromise = fetch("api/matcherino_player_brawler_stats.json?v=20261219-2", { cache: "no-cache" })
+      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261219-2", { cache: "no-cache" })
         .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
         .then((payload) => {
           matcherinoBrawlerStats = Array.isArray(payload && payload.records) ? payload.records : [];
@@ -798,7 +798,7 @@
   function carregarMatcherinoMapStats() {
     if (Array.isArray(matcherinoMapStats)) return Promise.resolve(matcherinoMapStats);
     if (!matcherinoMapStatsPromise) {
-      matcherinoMapStatsPromise = fetch("api/matcherino_map_brawler_stats.json?v=20261213", { cache: "no-store" })
+      matcherinoMapStatsPromise = fetch("data/api/matcherino_map_brawler_stats.json?v=20261213", { cache: "no-store" })
         .then((response) => {
           if (!response.ok) throw new Error("HTTP " + response.status);
           return response.json();

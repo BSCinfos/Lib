@@ -9,8 +9,8 @@ def read(path):
     except Exception:
         return {}
 
-events = read("api/matcherino_public.json")
-brackets = read("api/matcherino_brackets.json")
+events = read("data/api/matcherino_public.json")
+brackets = read("data/api/matcherino_brackets.json")
 regions = ("SA", "EMEA", "NA", "EA", "CN")
 event_counts = events.get("region_counts") or {}
 bracket_counts = brackets.get("region_counts") or {}

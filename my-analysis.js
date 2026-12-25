@@ -304,12 +304,12 @@
     }).join('') || '<div class="my-analysis-picker-empty">Nenhum Brawler encontrado.</div>';
   }
   function loadBrawlers() {
-    return fetch('brawlapi_brawlers.json', { cache: 'force-cache' }).then(function (response) {
+    return fetch('data/brawlapi_brawlers.json', { cache: 'force-cache' }).then(function (response) {
       if (!response.ok) throw new Error('Catálogo local HTTP ' + response.status);
       return response.json();
     }).catch(function (localError) {
       // Fallback para o RAW se a origem GitHub Pages estiver temporariamente limitada.
-      return fetch('https://raw.githubusercontent.com/BSCinfos/Lib/main/brawlapi_brawlers.json', { cache: 'force-cache' })
+      return fetch('https://raw.githubusercontent.com/BSCinfos/Lib/main/data/brawlapi_brawlers.json', { cache: 'force-cache' })
         .then(function (response) {
           if (!response.ok) throw localError;
           return response.json();
@@ -466,10 +466,10 @@
 
   function refreshMapRankingFromNetwork() {
     var urls = [
-      'map_rankings.json',
-      'api/map_rankings.json',
-      'https://raw.githubusercontent.com/BSCinfos/Lib/main/map_rankings.json',
-      'https://raw.githubusercontent.com/BSCinfos/Lib/main/api/map_rankings.json'
+      'data/map_rankings.json',
+      'data/api/map_rankings.json',
+      'https://raw.githubusercontent.com/BSCinfos/Lib/main/data/map_rankings.json',
+      'https://raw.githubusercontent.com/BSCinfos/Lib/main/data/api/map_rankings.json'
     ];
     var chain = Promise.reject(new Error('início'));
     urls.forEach(function (url) {

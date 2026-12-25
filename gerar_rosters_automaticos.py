@@ -6,9 +6,9 @@ from datetime import datetime
 
 import pandas as pd
 
-ARQUIVO_BRUTO = "historico_bruto.csv"
+ARQUIVO_BRUTO = "data/historico_bruto.csv"
 ARQUIVO_GERADOR = "gerador.py"
-ARQUIVO_ROSTERS = "rosters.json"
+ARQUIVO_ROSTERS = "data/rosters.json"
 TAMANHO_ROSTER = 3
 
 
@@ -44,7 +44,7 @@ def carregar_rosters_existentes():
         with open(ARQUIVO_ROSTERS, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:
-        print("Aviso: rosters.json inválido. Será recriado.")
+        print("Aviso: data/rosters.json inválido. Será recriado.")
         return {}
 
 

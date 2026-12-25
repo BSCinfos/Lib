@@ -43,7 +43,7 @@
   }
   function loadPhotos(){
     if(photoPromise)return photoPromise;
-    photoPromise=fetch('./api/player_photos.json?v=20261210-photo-isolation2',{cache:'force-cache'})
+    photoPromise=fetch('./data/api/player_photos.json?v=20261210-photo-isolation2',{cache:'force-cache'})
       .then(function(r){if(!r.ok)throw new Error('photos HTTP '+r.status);return r.json();})
       .then(function(j){
         photoMap={};photoNameMap={};

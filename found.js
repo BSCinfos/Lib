@@ -1,6 +1,6 @@
 const FOUND_STORAGE_KEY="bcsinfos_found_players_v2";
-const FOUND_DATA_URL="api/found_players.json";
-const FOUND_LEGACY_URL="api/rosters_auto.json";
+const FOUND_DATA_URL="data/api/found_players.json";
+const FOUND_LEGACY_URL="data/api/rosters_auto.json";
 const BRAWLIFY_ICON_BASE="https://cdn.brawlify.com/profile/";
 let foundDatabase=null;
 let foundRequest=0;

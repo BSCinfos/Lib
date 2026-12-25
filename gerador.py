@@ -17,7 +17,7 @@ from collections import Counter
 # Execuções por push/manual sem força respeitam o intervalo desde o início da última leitura.
 # Com duas chaves, alterna a chave a cada leitura.
 INTERVALO_LEITURA_MIN = int(os.getenv("INTERVALO_LEITURA_MIN", "20") or 20)
-ARQUIVO_STATUS_BOT = "status_bot.json"
+ARQUIVO_STATUS_BOT = "data/status_bot.json"
 INICIO_LEITURA_EPOCH = None
 CHAVES_API = [
     k for k in (
@@ -51,12 +51,12 @@ CHAVE_ATUAL_NUM, API_KEY = escolher_chave()
 PROXY_URL = "https://bsproxy.royaleapi.dev/v1"
 IP_FIXO_PROXY = "45.79.218.79"
 
-ARQUIVO_BRUTO = "historico_bruto.csv"
+ARQUIVO_BRUTO = "data/historico_bruto.csv"
 ARQUIVO_BANS = "bans_matcherino.csv"
-ARQUIVO_ROSTERS = "rosters.json"
+ARQUIVO_ROSTERS = "data/rosters.json"
 
-ARQUIVO_TIMES_PRIVADOS = "times_privados.json"
-ARQUIVO_HISTORICO_PRIVADOS = "historico_bruto_privados.csv"
+ARQUIVO_TIMES_PRIVADOS = "data/times_privados.json"
+ARQUIVO_HISTORICO_PRIVADOS = "data/historico_bruto_privados.csv"
 
 def carregar_times_privados():
     tags, times = {}, []
@@ -221,7 +221,7 @@ def salvar_relatorio_dados_privados(times, stats_jogadores=None, nicks_atuais=No
         except Exception as erro:
             print(f"[PRIVADOS] Aviso: não foi possível persistir os últimos contadores: {erro}")
 
-    destino = "relatorio_dados_privados.json"
+    destino = "data/relatorio_dados_privados.json"
     temporario = destino + ".tmp"
     with open(temporario, "w", encoding="utf-8") as arquivo:
         json.dump(relatorio, arquivo, ensure_ascii=False, indent=2)
@@ -382,7 +382,7 @@ def publicar_bans_publicos():
             registros_novos = []
 
         os.makedirs("api", exist_ok=True)
-        destino = "api/bans_battlelog.json"
+        destino = "data/api/bans_battlelog.json"
         temporario = destino + ".tmp"
 
         # O CSV de bans é produzido no runner e não fica versionado.
@@ -695,7 +695,7 @@ def atualizar_nicks_historicos(nicks_atuais):
 
 def atualizar_rosters_automaticos():
     """
-    Gera rosters.json SEM qualquer separação por data.
+    Gera data/rosters.json SEM qualquer separação por data.
 
     Estrutura:
     {
@@ -711,7 +711,7 @@ def atualizar_rosters_automaticos():
       }
     }
 
-    Para cada ID cadastrado em MAPEAMENTO_PLAYERS, lê o historico_bruto.csv,
+    Para cada ID cadastrado em MAPEAMENTO_PLAYERS, lê o data/historico_bruto.csv,
     encontra as partidas desse jogador e conta quais companheiros aparecem
     mais vezes no mesmo lado. Os dois mais frequentes viram o roster.
     """
@@ -998,7 +998,7 @@ def gerar_base_found():
         }
 
     os.makedirs("api", exist_ok=True)
-    destino = "api/found_players.json"
+    destino = "data/api/found_players.json"
     temporario = destino + ".tmp"
     with open(temporario, "w", encoding="utf-8") as arquivo:
         json.dump({

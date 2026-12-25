@@ -54,10 +54,10 @@ const ROTACAO_MAPAS = {
 // 2. ROSTER AUTOMÁTICO DO GERADOR.PY
 // --------------------------------------------------------
 // NÃO existe mais roster por ano/mês/data aqui.
-// A fonte oficial dos players é o rosters.json gerado pelo
+// A fonte oficial dos players é o data/rosters.json gerado pelo
 // gerador.py a partir do IGL cadastrado em MAPEAMENTO_PLAYERS.
 //
-// Cada registro do rosters.json tem:
+// Cada registro do data/rosters.json tem:
 //   IGL/principal -> nome, id_time, nome_time, regiao
 //   jogadores[]   -> os 2 companheiros encontrados no histórico
 //
@@ -163,7 +163,7 @@ function normalizarRostersAutomaticos(dados) {
 }
 
 async function carregarRostersAutomaticos() {
-    const fontes = ['rosters.json'];
+    const fontes = ['data/rosters.json'];
 
     for (const fonte of fontes) {
         try {
@@ -181,7 +181,7 @@ async function carregarRostersAutomaticos() {
                 return total + lista.length;
             }, 0);
 
-            if (quantidadeTimes === 0) throw new Error('nenhum time válido encontrado no rosters.json');
+            if (quantidadeTimes === 0) throw new Error('nenhum time válido encontrado no data/rosters.json');
 
             ROSTERS_AUTOMATICOS = normalizado;
             window.ROSTERS_AUTOMATICOS = normalizado;
@@ -195,7 +195,7 @@ async function carregarRostersAutomaticos() {
 
     ROSTERS_AUTOMATICOS = {};
     window.ROSTERS_AUTOMATICOS = {};
-    console.warn('[ROSTERS] rosters.json não pôde ser carregado. Nenhum roster automático foi criado.');
+    console.warn('[ROSTERS] data/rosters.json não pôde ser carregado. Nenhum roster automático foi criado.');
     return false;
 }
 
@@ -815,8 +815,8 @@ function carregarCSV() {
         // O feed grande do Matcherino é opcional para a primeira pintura.
         // Quando chega, atualiza as análises que dependem dele sem reiniciar a página.
         Promise.all([
-            lerJsonPublico('api/matcherino_map_bans.json?v=20261221-match-counts1', 12000),
-            lerJsonPublico('api/matcherino_team_bans.json', 12000)
+            lerJsonPublico('data/api/matcherino_map_bans.json?v=20261221-match-counts1', 12000),
+            lerJsonPublico('data/api/matcherino_team_bans.json', 12000)
         ]).then(function (feeds) {
             const mapFeed = feeds[0], teamFeed = feeds[1];
             window.BSC_MATCHERINO_MAP_BANS = mapFeed && Array.isArray(mapFeed.records) ? mapFeed.records : [];
@@ -840,7 +840,7 @@ function carregarCSV() {
         });
 
         // Bans do Battlelog também são carregados sem bloquear o conteúdo principal.
-        lerJsonPublico('api/bans_battlelog.json', 9000).then(function (battlelogData) {
+        lerJsonPublico('data/api/bans_battlelog.json', 9000).then(function (battlelogData) {
             const rows = battlelogData && Array.isArray(battlelogData.bans)
                 ? battlelogData.bans
                 : (battlelogData && Array.isArray(battlelogData.data) ? battlelogData.data : []);
@@ -1453,7 +1453,7 @@ function renderizarMeta() {
     // prévia ao BATTLELOG nem de um timeout do carregamento secundário.
     if ((!Array.isArray(window.BSC_MATCHERINO_MAP_BANS) || !window.BSC_MATCHERINO_MAP_BANS.length) &&
         !window.__BSC_META_MAP_BANS_LOADED && !window.__BSC_META_MAP_BANS_PROMISE) {
-        window.__BSC_META_MAP_BANS_PROMISE = fetch('api/matcherino_map_bans.json?v=20261221-match-counts1', { cache: 'no-cache' })
+        window.__BSC_META_MAP_BANS_PROMISE = fetch('data/api/matcherino_map_bans.json?v=20261221-match-counts1', { cache: 'no-cache' })
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.json();
@@ -3214,7 +3214,7 @@ function resumoVisualScrim(scrim) {
 var BSC_CHAMPIONSHIPS_CACHE = null;
 function carregarCampeonatosBSC(){
     if(BSC_CHAMPIONSHIPS_CACHE)return BSC_CHAMPIONSHIPS_CACHE;
-    BSC_CHAMPIONSHIPS_CACHE=fetch('api/championships.json?v=20261207',{cache:'force-cache'})
+    BSC_CHAMPIONSHIPS_CACHE=fetch('data/api/championships.json?v=20261207',{cache:'force-cache'})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .then(function(data){window.BSC_CHAMPIONSHIPS=Array.isArray(data.events)?data.events:[];if(Array.isArray(window.currentScrims))renderizarListaScrims(window.currentScrims);return window.BSC_CHAMPIONSHIPS;})
       .catch(function(e){console.warn('[BATTLELOG] Não foi possível carregar campeonatos:',e);window.BSC_CHAMPIONSHIPS=[];return [];});

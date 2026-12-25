@@ -58,19 +58,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/matcherino-generated
-          cp api/matcherino_brackets.json /tmp/matcherino-generated/
-          cp api/matcherino_public.json /tmp/matcherino-generated/
-          cp api/matcherino_bracket_bans.json /tmp/matcherino-generated/
-          cp api/matcherino_player_stats.json /tmp/matcherino-generated/
-          cp api/matcherino_map_brawler_stats.json /tmp/matcherino-generated/
-          cp api/matcherino_map_bans.json /tmp/matcherino-generated/
-          cp api/matcherino_team_bans.json /tmp/matcherino-generated/
-          cp api/matcherino_region_counts.json /tmp/matcherino-generated/
-          cp api/matcherino_catalogs.json /tmp/matcherino-generated/
-          cp api/matcherino_tournament_tags.json /tmp/matcherino-generated/
+          cp data/api/matcherino_brackets.json /tmp/matcherino-generated/
+          cp data/api/matcherino_public.json /tmp/matcherino-generated/
+          cp data/api/matcherino_bracket_bans.json /tmp/matcherino-generated/
+          cp data/api/matcherino_player_stats.json /tmp/matcherino-generated/
+          cp data/api/matcherino_map_brawler_stats.json /tmp/matcherino-generated/
+          cp data/api/matcherino_map_bans.json /tmp/matcherino-generated/
+          cp data/api/matcherino_team_bans.json /tmp/matcherino-generated/
+          cp data/api/matcherino_region_counts.json /tmp/matcherino-generated/
+          cp data/api/matcherino_catalogs.json /tmp/matcherino-generated/
+          cp data/api/matcherino_tournament_tags.json /tmp/matcherino-generated/
           mkdir -p /tmp/matcherino-generated/matcherino_bracket_details
-          if [ -d api/matcherino_bracket_details ]; then
-            cp -a api/matcherino_bracket_details/. /tmp/matcherino-generated/matcherino_bracket_details/
+          if [ -d data/api/matcherino_bracket_details ]; then
+            cp -a data/api/matcherino_bracket_details/. /tmp/matcherino-generated/matcherino_bracket_details/
           fi
 
       - name: Mesclar e publicar catálogo, detalhes e bans sem sobrescrever atualizações
@@ -85,18 +85,18 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
 
-            cp /tmp/matcherino-generated/matcherino_catalogs.json api/matcherino_catalogs.json
-            cp /tmp/matcherino-generated/matcherino_region_counts.json api/matcherino_region_counts.json
-            cp /tmp/matcherino-generated/matcherino_map_bans.json api/matcherino_map_bans.json
-            cp /tmp/matcherino-generated/matcherino_team_bans.json api/matcherino_team_bans.json
-            mkdir -p api/matcherino_bracket_details
-            cp -a /tmp/matcherino-generated/matcherino_bracket_details/. api/matcherino_bracket_details/
+            cp /tmp/matcherino-generated/matcherino_catalogs.json data/api/matcherino_catalogs.json
+            cp /tmp/matcherino-generated/matcherino_region_counts.json data/api/matcherino_region_counts.json
+            cp /tmp/matcherino-generated/matcherino_map_bans.json data/api/matcherino_map_bans.json
+            cp /tmp/matcherino-generated/matcherino_team_bans.json data/api/matcherino_team_bans.json
+            mkdir -p data/api/matcherino_bracket_details
+            cp -a /tmp/matcherino-generated/matcherino_bracket_details/. data/api/matcherino_bracket_details/
 
             python - <<'PY'
           import json
           from pathlib import Path
 
-          root = Path("api")
+          root = Path("data/api")
           generated = Path("/tmp/matcherino-generated")
 
           def read(path, fallback):
@@ -508,8 +508,8 @@ jobs:
                 str(len(merged_stats)) + " registros K/D/DPS.")
           PY
 
-            git add -A -- 'api/matcherino_player_stats*.json'
-            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_brawler_stats.json api/matcherino_brawler_matchups.json api/matcherino_map_brawler_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
+            git add -A -- 'data/api/matcherino_player_stats*.json'
+            git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_player_brawler_stats.json data/api/matcherino_brawler_matchups.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
               exit 0

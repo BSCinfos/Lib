@@ -53,17 +53,17 @@
         });
       };
       var loadLegacy=function(){
-        return fetchJson('api/matcherino_player_stats.json',2).then(function(payload){
+        return fetchJson('data/api/matcherino_player_stats.json',2).then(function(payload){
           return payload&&Array.isArray(payload.records)?payload.records:[];
         });
       };
-      matcherinoPromises[key]=fetchJson('api/matcherino_player_stats_index.json',2).then(function(index){
+      matcherinoPromises[key]=fetchJson('data/api/matcherino_player_stats_index.json',2).then(function(index){
         if(!index||!Array.isArray(index.files)||!index.files.length)return loadLegacy();
         var files=index.files.map(function(file){return String(file||'');});
         if(files.some(function(file){return !/^matcherino_player_stats\d+\.json$/.test(file);})){
           throw new Error('O índice de estatísticas Matcherino contém nomes de partes inválidos.');
         }
-        return Promise.all(files.map(function(file){return fetchJson('api/'+file,2);})).then(function(parts){
+        return Promise.all(files.map(function(file){return fetchJson('data/api/'+file,2);})).then(function(parts){
           var records=[];
           parts.forEach(function(part){
             if(!part||!Array.isArray(part.records))throw new Error('Uma parte das estatísticas Matcherino está inválida.');
@@ -88,10 +88,10 @@
     return matcherinoPromises[key];
   }
   function loadMatcherinoBrawlerSummary(){
-    return loadMatcherinoRecords('brawlerSummary','api/matcherino_player_brawler_stats.json','BSC_MATCHERINO_BRAWLER_STATS');
+    return loadMatcherinoRecords('brawlerSummary','data/api/matcherino_player_brawler_stats.json','BSC_MATCHERINO_BRAWLER_STATS');
   }
   function loadMatcherinoBrawlerMatchups(){
-    return loadMatcherinoRecords('brawlerMatchups','api/matcherino_brawler_matchups.json','BSC_MATCHERINO_BRAWLER_MATCHUPS');
+    return loadMatcherinoRecords('brawlerMatchups','data/api/matcherino_brawler_matchups.json','BSC_MATCHERINO_BRAWLER_MATCHUPS');
   }
   function matcherinoBrawlerMatchupBuilds(nameA,nameB,options){
     options=options||{};
@@ -146,18 +146,18 @@
     });
   }
   function loadMatcherinoMapStats(){
-    return loadMatcherinoRecords('mapStats','api/matcherino_map_brawler_stats.json','BSC_MATCHERINO_MAP_BRAWLER_STATS');
+    return loadMatcherinoRecords('mapStats','data/api/matcherino_map_brawler_stats.json','BSC_MATCHERINO_MAP_BRAWLER_STATS');
   }
   function loadMatcherinoMapBans(){
-    return loadMatcherinoRecords('mapBans','api/matcherino_map_bans.json','BSC_MATCHERINO_MAP_BANS');
+    return loadMatcherinoRecords('mapBans','data/api/matcherino_map_bans.json','BSC_MATCHERINO_MAP_BANS');
   }
   function loadMatcherinoTeamBans(){
-    return loadMatcherinoRecords('teamBans','api/matcherino_team_bans.json','BSC_MATCHERINO_TEAM_BANS');
+    return loadMatcherinoRecords('teamBans','data/api/matcherino_team_bans.json','BSC_MATCHERINO_TEAM_BANS');
   }
   function loadMatcherinoBuilds(){
     if(Array.isArray(w.BSC_MATCHERINO_BUILDS))return Promise.resolve(w.BSC_MATCHERINO_BUILDS);
     if(!matcherinoPromises.builds){
-      matcherinoPromises.builds=w.fetch('builds_matcherino.json',{cache:'force-cache'}).then(function(response){
+      matcherinoPromises.builds=w.fetch('data/builds_matcherino.json',{cache:'force-cache'}).then(function(response){
         if(!response.ok)throw new Error('HTTP '+response.status);
         return response.json();
       }).then(function(payload){
@@ -287,7 +287,7 @@
         addChoices(entry.gadgets,record.gadgets,record.mapa,record.modo);
         addChoices(entry.starPowers,record.star_powers,record.mapa,record.modo);
       });
-      // Builds publicadas manualmente no builds_matcherino.json são uma
+      // Builds publicadas manualmente no data/builds_matcherino.json são uma
       // segunda fonte. Quando não trazem mapa/modo, não inventamos esse contexto.
       builds.forEach(function(build){
         if(!build||!text(build.brawler))return;

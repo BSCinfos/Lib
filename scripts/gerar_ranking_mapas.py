@@ -11,8 +11,8 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-SOURCE = Path("historico_bruto.csv")
-DESTINATION = Path("api/map_rankings.json")
+SOURCE = Path("data/historico_bruto.csv")
+DESTINATION = Path("data/api/map_rankings.json")
 
 
 def main() -> None:
@@ -73,8 +73,8 @@ def main() -> None:
     DESTINATION.parent.mkdir(parents=True, exist_ok=True)
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
     DESTINATION.write_text(encoded, encoding="utf-8")
-    # Espelho na raiz para clientes do GitHub Pages com problemas ao servir /api/.
-    ROOT_MIRROR = Path("map_rankings.json")
+    # Espelho na raiz para clientes do GitHub Pages com problemas ao servir /data/api/.
+    ROOT_MIRROR = Path("data/map_rankings.json")
     ROOT_MIRROR.write_text(encoded, encoding="utf-8")
     print(
         f"[MAP RANKINGS] {payload['totalMatches']} partidas · "

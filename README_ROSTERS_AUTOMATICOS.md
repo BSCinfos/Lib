@@ -2,8 +2,8 @@
 
 ## Arquivos deste pacote
 
-- `app.js` — versão atualizada para carregar `rosters.json` em vez de manter os rosters dentro do JavaScript.
-- `gerar_rosters_automaticos.py` — gera os rosters automaticamente a partir de `gerador.py` + `historico_bruto.csv`.
+- `app.js` — versão atualizada para carregar `data/rosters.json` em vez de manter os rosters dentro do JavaScript.
+- `gerar_rosters_automaticos.py` — gera os rosters automaticamente a partir de `gerador.py` + `data/historico_bruto.csv`.
 
 ## Como funciona
 
@@ -16,7 +16,7 @@ Dentro de cada mês:
 3. escolhe os 2 parceiros mais frequentes;
 4. forma o roster com `âncora + 2 parceiros` (3 jogadores), mantendo compatibilidade com o sistema atual do BSCinfos;
 5. reinicia a contagem naturalmente no mês seguinte, porque cada mês é calculado separadamente;
-6. mantém o tier e o nome do time do `rosters.json` anterior quando encontrar o mesmo `id_time`.
+6. mantém o tier e o nome do time do `data/rosters.json` anterior quando encontrar o mesmo `id_time`.
 
 ## Executar
 
@@ -29,14 +29,14 @@ python gerar_rosters_automaticos.py
 O resultado é salvo diretamente em:
 
 ```text
-rosters.json
+data/rosters.json
 ```
 
-Depois basta fazer commit do `rosters.json` atualizado.
+Depois basta fazer commit do `data/rosters.json` atualizado.
 
 ## Importante
 
-O `app.js` atualizado já carrega `rosters.json` quando a página abre. Portanto, não é mais necessário editar manualmente um bloco gigante `ROSTERS_POR_DATA` dentro do `app.js`.
+O `app.js` atualizado já carrega `data/rosters.json` quando a página abre. Portanto, não é mais necessário editar manualmente um bloco gigante `ROSTERS_POR_DATA` dentro do `app.js`.
 
 O arquivo `gerador.py` continua sendo a fonte dos `id_time`, nomes, tags e regiões.
 

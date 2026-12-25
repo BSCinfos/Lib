@@ -63,7 +63,7 @@ Os bloqueios de 1, 24 ou 168 horas são aplicados no servidor. Sessões existent
 - O Apps Script valida a conta e guarda o cadastro na planilha privada com status PENDENTE.
 - O GitHub Actions consulta a fila a cada 5 minutos. Cadastros pendentes ignoram o intervalo de 20 minutos da leitura regular.
 - scripts/bridge_times_privados.py importa os times em times_privados.json.
-- gerador.py lê a tag cadastrada junto com os IDs públicos e separa a partida no histórico privado historico_bruto_privados.csv, publicado apenas como historico_bruto_privados.enc.
+- gerador.py lê a tag cadastrada junto com os IDs públicos e separa a partida no histórico privado data/historico_bruto_privados.csv, publicado apenas como historico_bruto_privados.enc.
 - Após publicar o resultado no repositório, o workflow marca a solicitação como PROCESSADO na planilha.
 - O painel ADMIN lê o registro central e o histórico privado descriptografado pelo sistema já existente.
 

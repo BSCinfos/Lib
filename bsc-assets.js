@@ -1,6 +1,6 @@
 /* BSCinfos — imagens de brawlers e mapas vindas da API pública Brawlify (api.brawlapi.com),
    com moldura por raridade em volta de cada brawler.
-   Ordem: catálogo local (brawlapi_brawlers.json) -> cache de 24h -> API ao vivo. Se a API falhar, as imagens
+   Ordem: catálogo local (data/brawlapi_brawlers.json) -> cache de 24h -> API ao vivo. Se a API falhar, as imagens
    locais continuam valendo. Não é usado no draft (a exportação da imagem precisa de arquivos locais). */
 (function (w, d) {
   'use strict';
@@ -187,7 +187,7 @@
 
   function iniciar() {
     var cache = lerCache();
-    var local = fetch('brawlapi_brawlers.json').then(function (r) { return r.json(); }).then(function (j) { ingestBrawlers(lista(j)); }).catch(function () {});
+    var local = fetch('data/brawlapi_brawlers.json').then(function (r) { return r.json(); }).then(function (j) { ingestBrawlers(lista(j)); }).catch(function () {});
     local.then(function () {
       if (cache) { Object.assign(B, cache.b || {}); Object.assign(M, cache.m || {}); Object.assign(G, cache.g || {}); }
       // Remove Buzz Lightyear even when an old localStorage cache still contains it.

@@ -212,8 +212,8 @@
 
   async function loadEvents() {
     const results = await Promise.all([
-      fetchMatcherinoJson('api/matcherino_brackets.json'),
-      fetchMatcherinoJson('api/matcherino_catalogs.json')
+      fetchMatcherinoJson('data/api/matcherino_brackets.json'),
+      fetchMatcherinoJson('data/api/matcherino_catalogs.json')
     ]);
     const bracketData = results[0] || {};
     matcherinoCatalogs = results[1] || matcherinoCatalogs;
@@ -240,7 +240,7 @@
     if (!/^\d+$/.test(id)) throw new Error('Identificador do torneio inválido: ' + id);
     if (matcherinoDetailCache.has(id)) return matcherinoDetailCache.get(id);
 
-    const detailUrl = event.detail_url || ('api/matcherino_bracket_details/' + id + '.json');
+    const detailUrl = String(event.detail_url || ('data/api/matcherino_bracket_details/' + id + '.json')).replace(/^(?:\.\/|\/)?api\//, 'data/api/');
     const pending = fetchMatcherinoJson(detailUrl).then(function (detail) {
       if (!detail || (detail.id != null && String(detail.id) !== id)) {
         throw new Error('O arquivo de detalhes não corresponde ao torneio ' + id + '.');

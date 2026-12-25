@@ -12,9 +12,9 @@ from typing import Any
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-PENDING_FILE = ROOT / "times_privados_pendentes.json"
-ACK_FILE = ROOT / "times_privados_confirmar.json"
-REGISTRY_FILE = ROOT / "times_privados.json"
+PENDING_FILE = ROOT / "data/times_privados_pendentes.json"
+ACK_FILE = ROOT / "data/times_privados_confirmar.json"
+REGISTRY_FILE = ROOT / "data/times_privados.json"
 ALL_TEAMS_FILE = ROOT / "times_privados_todos.json"
 
 
@@ -115,7 +115,7 @@ def importar() -> int:
     if REGISTRY_FILE.exists():
         registry = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
     if not isinstance(registry.get("times"), list):
-        raise RuntimeError("times_privados.json está inválido.")
+        raise RuntimeError("data/times_privados.json está inválido.")
 
     teams: list[dict[str, Any]] = registry["times"]
     existing_by_id = {

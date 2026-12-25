@@ -1,11 +1,11 @@
 /* Leitura do histórico protegido.
-   O arquivo publicado é historico_bruto.enc (AES-256-GCM). A chave é aberta no login
+   O arquivo publicado é data/historico_bruto.enc (AES-256-GCM). A chave é aberta no login
    (auth.js) e guardada só na sessão do navegador; o texto CSV permanece apenas em memória. */
 (function (w) {
   'use strict';
-  var ARQUIVO = 'historico_bruto.enc';
-  var ARQUIVO_PRIVADO = 'historico_bruto_privados.enc';
-  var ARQUIVO_LEGADO = 'historico_bruto.csv';
+  var ARQUIVO = 'data/historico_bruto.enc';
+  var ARQUIVO_PRIVADO = 'data/historico_bruto_privados.enc';
+  var ARQUIVO_LEGADO = 'data/historico_bruto.csv';
   // O arquivo criptografado é versionado e imutável entre atualizações.
   // Permite cache HTTP do navegador em vez de baixar ~25 MB a cada visita.
   var VERSAO_DADOS = '20261206-region-refresh1';
@@ -89,7 +89,7 @@
     // O manifesto é pequeno e muda só quando o histórico é republicado.
     // Se o domínio GitHub Pages for limitado, busca o mesmo arquivo no RAW.
     if (versoesCache) return versoesCache;
-    versoesCache = fetchJsonWithFallback('api/data_manifest.json')
+    versoesCache = fetchJsonWithFallback('data/api/data_manifest.json')
       .then(function (manifesto) {
         var publico = String(manifesto && manifesto.publico || '').trim();
         var privado = String(manifesto && manifesto.privado || '').trim();
@@ -99,7 +99,7 @@
         return { publico: publico, privado: privado };
       })
       .catch(function () {
-        return fetchJsonWithFallback('status_bot.json').then(function (status) {
+        return fetchJsonWithFallback('data/status_bot.json').then(function (status) {
           var versao = status && (status.ultima_leitura || status.updated_at || status.proxima_leitura);
           var fallback = versao ? encodeURIComponent(String(versao)) : VERSAO_DADOS + '-fallback';
           return { publico: fallback, privado: fallback };

@@ -495,8 +495,8 @@ let _cbsAposCSV = [];
 let _cacheDadosBrawlers = {};
 let _cacheDataRef = null;
 
-// O histórico agora é protegido (historico_bruto.enc) e lido via BSC_DADOS (bsc-dados.js).
-const _CSV_PATHS = ['historico_bruto.enc'];
+// O histórico agora é protegido (data/historico_bruto.enc) e lido via BSC_DADOS (bsc-dados.js).
+const _CSV_PATHS = ['data/historico_bruto.enc'];
 
 // Prioriza window.dadosFiltrados (publicado pelo app.js na mesma página).
 // Quando o draft.html roda sem o app.js, usa os dados processados localmente.

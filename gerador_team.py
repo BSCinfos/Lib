@@ -111,7 +111,7 @@ def minerar_dados_team():
         df_total['cat_list'] = df_total['categoria'].str.split('/')
         df_stats = df_total.explode('cat_list')
         
-        os.makedirs('api/stats_team', exist_ok=True)
+        os.makedirs('data/api/stats_team', exist_ok=True)
 
         def gerar_json_consolidado_team(df_input, path):
             consolidado = df_input.groupby(['modo', 'mapa', 'pick', 'ano', 'mes']).agg(
@@ -122,13 +122,13 @@ def minerar_dados_team():
             consolidado.to_json(path, orient='records', force_ascii=False)
 
         # Salva o geral apenas do seu time
-        gerar_json_consolidado_team(df_stats, 'api/stats_team/geral.json')
+        gerar_json_consolidado_team(df_stats, 'data/api/stats_team/geral.json')
 
         # Cria os JSONs individuais de subpastas ('player.json' e 'coach.json')
         for cat in df_stats['cat_list'].unique():
             if cat:
                 df_cat = df_stats[df_stats['cat_list'] == cat]
-                gerar_json_consolidado_team(df_cat, f"api/stats_team/{str(cat).lower()}.json")
+                gerar_json_consolidado_team(df_cat, f"data/api/stats_team/{str(cat).lower()}.json")
 
     print(f"\n✅ Concluído! Total de novas partidas do Team salvas: {total_novas}")
 

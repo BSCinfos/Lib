@@ -1,16 +1,16 @@
 # Dados em texto puro e segredos: NUNCA commitar
-historico_bruto.csv
-historico_bruto.csv.tmp
-usuarios_senhas.json
+data/historico_bruto.csv
+data/historico_bruto.csv.tmp
+data/usuarios_senhas.json
 SEGREDOS_NAO_COMMITAR.txt
 *.key
 __pycache__/
 
-historico_bruto_privados.csv
-historico_bruto_privados.csv.tmp
+data/historico_bruto_privados.csv
+data/historico_bruto_privados.csv.tmp
 
-times_privados.json
-times_privados.json.tmp
-times_privados_pendentes.json
-times_privados_confirmar.json
-relatorio_dados_privados.json
+data/times_privados.json
+data/times_privados.json.tmp
+data/times_privados_pendentes.json
+data/times_privados_confirmar.json
+data/relatorio_dados_privados.json
