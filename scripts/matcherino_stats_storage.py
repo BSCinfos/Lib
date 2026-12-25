@@ -113,6 +113,60 @@ def merge_matcherino_stats(old_rows: list[Any] | None,
     return list(merged.values())
 
 
+def cleanup_legacy_data_paths() -> dict[str, int]:
+    """Move/remove legacy top-level data paths after the canonical data/ copies exist.
+
+    This also cleans stale files left by older workflow runs that still wrote to
+    the former root/ and api/ locations. Existing canonical files always win.
+    """
+    moved = 0
+    removed = 0
+    data_root = Path("data")
+    data_api = data_root / "api"
+
+    # API payloads used to live in api/, while api/analytics-v1.js remains code.
+    legacy_api = Path("api")
+    if legacy_api.exists():
+        candidates = [
+            path for path in legacy_api.rglob("*")
+            if path.is_file() and path.suffix.lower() in {".json", ".csv", ".enc", ".txt"}
+        ]
+        for source in candidates:
+            target = data_api / source.relative_to(legacy_api)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists():
+                source.unlink()
+                removed += 1
+            else:
+                source.replace(target)
+                moved += 1
+        for directory in sorted(
+            (path for path in legacy_api.rglob("*") if path.is_dir()),
+            key=lambda path: len(path.parts),
+            reverse=True,
+        ):
+            try:
+                directory.rmdir()
+            except OSError:
+                pass
+
+    # Legacy root-level JSON/CSV/ENC files are data; source and documentation files
+    # use other extensions and are not touched.
+    for source in Path(".").iterdir():
+        if not source.is_file() or source.suffix.lower() not in {".json", ".csv", ".enc"}:
+            continue
+        target = data_root / source.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            source.unlink()
+            removed += 1
+        else:
+            source.replace(target)
+            moved += 1
+
+    return {"moved": moved, "removed_duplicates": removed}
+
+
 def write_matcherino_stats(api_dir: str | Path, payload: dict[str, Any],
                            max_bytes: int | None = None) -> dict[str, Any]:
     """Grava matcherino_player_stats1.json, ... e o índice que enumera as partes."""
@@ -218,5 +272,13 @@ def write_matcherino_stats(api_dir: str | Path, payload: dict[str, Any],
     legacy_path = api_dir / LEGACY_NAME
     if legacy_path.exists():
         legacy_path.unlink()
+
+    cleanup = cleanup_legacy_data_paths()
+    if cleanup["moved"] or cleanup["removed_duplicates"]:
+        print(
+            "[DATA] Caminhos antigos eliminados: "
+            f"{cleanup['moved']} movidos, "
+            f"{cleanup['removed_duplicates']} duplicados removidos."
+        )
 
     return manifest

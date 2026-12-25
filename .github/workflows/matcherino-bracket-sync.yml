@@ -510,6 +510,7 @@ jobs:
 
             git add -A -- 'data/api/matcherino_player_stats*.json'
             git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_player_brawler_stats.json data/api/matcherino_brawler_matchups.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
+            git add -A -- api '*.json' '*.csv' '*.enc' '*.txt'
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
               exit 0

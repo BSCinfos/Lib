@@ -579,6 +579,7 @@ jobs:
             # Não use git add data/api/: outros workflows publicam arquivos independentes nessa pasta.
             git add data/historico_bruto.enc data/historico_bruto_privados.enc data/rosters.json data/status_bot.json data/api/found_players.json data/api/private_teams_registry.txt data/api/data_manifest.json data/api/map_rankings.json data/map_rankings.json data/api/matcherino_public.json data/api/matcherino_catalogs.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_region_counts.json data/api/bans_battlelog.json data/api/matcherino_bracket_details/ data/times_privados.enc
             git add -A -- 'data/api/matcherino_player_stats*.json'
+            git add -A -- api '*.json' '*.csv' '*.enc' '*.txt'
 
             if git diff --cached --quiet; then
               echo "Nenhuma alteração nova após sincronizar com a main."
