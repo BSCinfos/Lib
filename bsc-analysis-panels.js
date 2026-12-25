@@ -567,7 +567,7 @@
         if(node.isConnected&&current==='head-to-head'&&selectedH2HType==='brawler'&&w.BSC_ASSETS&&typeof w.BSC_ASSETS.decorar==='function')w.BSC_ASSETS.decorar(node);
       });
     }
-    var sa=node.querySelector('[data-select="a"]'),sb=node.querySelector('[data-select="b"]);
+    var sa=node.querySelector('[data-select="a"]'),sb=node.querySelector('[data-select="b"]');
     if(sa)sa.value=selectedH2HA;if(sb)sb.value=selectedH2HB;
     node.querySelectorAll('[data-kind]').forEach(function(btn){btn.addEventListener('click',function(){selectedH2HType=btn.getAttribute('data-kind');selectedH2HA='';selectedH2HB='';renderH2H(node);});});
     node.querySelectorAll('[data-view]').forEach(function(btn){btn.addEventListener('click',function(){selectedH2HView=btn.getAttribute('data-view');renderH2H(node);});});
