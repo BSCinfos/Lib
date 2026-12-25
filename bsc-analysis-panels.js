@@ -265,11 +265,11 @@
     if(!safe)safe='unknow';
     return '<img class="bsc-player-team-logo" src="element/teams/'+safe+'.png" alt="'+esc(name||id)+'" title="'+esc(name||id)+'" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
   }
-  function brawlerPin(name){
+  function brawlerPin(name,extraClass){
     var src='';
     try{if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.pin==='function')src=w.BSC_ASSETS.pin(name);}catch(e){}
     if(!src)src='brawlers/'+norm(name)+'.png';
-    return '<img class="bsc-pin-image" data-brawler="'+esc(name)+'" src="'+esc(src)+'" alt="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
+    return '<img class="bsc-pin-image '+esc(extraClass||'')+'" data-brawler="'+esc(name)+'" src="'+esc(src)+'" alt="'+esc(name)+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">';
   }
   function modeIcon(mode){
     var src='';
@@ -558,7 +558,16 @@
       '<div class="bsc-analysis-controls bsc-analysis-team-selects"><label><span>'+(isPlayer?'Player A':isBrawler?'Brawler A':'Time A')+'</span>'+selectorA+'</label><label><span>'+(isPlayer?'Player B':isBrawler?'Brawler B':'Time B')+'</span>'+selectorB+'</label></div>'+
       '<div class="bsc-h2h-switch"><button type="button" data-view="direct" class="'+(selectedH2HView==='direct'?'is-active':'')+'">CONFRONTO ENTRE OS DOIS</button><button type="button" data-view="overall" class="'+(selectedH2HView==='overall'?'is-active':'')+'">DADOS GERAIS</button></div></div>';
     node.innerHTML=wrap('head-to-head',heading('Head to head','Selecione dois times, jogadores ou Brawlers para comparar.',controls));
-    var sa=node.querySelector('[data-select="a"]'),sb=node.querySelector('[data-select="b"]');
+    // Os seletores estão fora do nó de resultados; também precisam ser decorados
+    // para trocar imagens locais grandes por PINs quando o catálogo terminar de carregar.
+    if(w.BSC_ASSETS&&typeof w.BSC_ASSETS.decorar==='function')w.BSC_ASSETS.decorar(node);
+    if(!node.dataset.bscH2HAssetListener){
+      node.dataset.bscH2HAssetListener='1';
+      w.addEventListener('bsc-assets-ready',function(){
+        if(node.isConnected&&current==='head-to-head'&&selectedH2HType==='brawler'&&w.BSC_ASSETS&&typeof w.BSC_ASSETS.decorar==='function')w.BSC_ASSETS.decorar(node);
+      });
+    }
+    var sa=node.querySelector('[data-select="a"]'),sb=node.querySelector('[data-select="b"]);
     if(sa)sa.value=selectedH2HA;if(sb)sb.value=selectedH2HB;
     node.querySelectorAll('[data-kind]').forEach(function(btn){btn.addEventListener('click',function(){selectedH2HType=btn.getAttribute('data-kind');selectedH2HA='';selectedH2HB='';renderH2H(node);});});
     node.querySelectorAll('[data-view]').forEach(function(btn){btn.addEventListener('click',function(){selectedH2HView=btn.getAttribute('data-view');renderH2H(node);});});
