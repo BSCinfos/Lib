@@ -446,15 +446,8 @@ MAPEAMENTO_PLAYERS = {
         "#CPPV2PQG": {"id_time": "GDT", "nome_time": "GORDITOS", "regiao": "SA"},
         "#P8RQ90UY9": {"id_time": "ZTH", "nome_time": "ZHETIAN", "regiao": "SA"},
         "#R2LR2QLG": {"id_time": "RED", "nome_time": "RED CANIDS", "regiao": "SA"},
-        "#9Q22C88V8": {"id_time": "CB", "nome_time": "CRECHE BRAWL", "regiao": "SA"},
         "#GJPVYUQG": {"id_time": "QQQ", "nome_time": "QUIERO QUE QUE", "regiao": "SA"},
-        "#JCGGGQUP": {"id_time": "NX", "nome_time": "NOXIUM E-SPORTS", "regiao": "SA"},
-        "#YY9RY0UGC": {"id_time": "YX", "nome_time": "YRONIX", "regiao": "SA"},
         "#8RCCV9RLC": {"id_time": "RDC", "nome_time": "RADICAL", "regiao": "SA"},
-        "#C0LCP8P2": {"id_time": "FA", "nome_time": "F/A", "regiao": "SA"},
-        "#8LYVRR2U2": {"id_time": "PHX", "nome_time": "PHOENIX ACADEMY", "regiao": "SA"},
-        "#2YG2L9JYLV": {"id_time": "F/A", "nome_time": "MOTOROLOS F/A", "regiao": "SA"},
-
 # NA
         "#LVRRYPV": {"id_time": "KDS", "nome_time": "KDS", "regiao": "NA"},
         "#82RCQCVG": {"id_time": "TRB", "nome_time": "TRIBE GAMING", "regiao": "NA"},
