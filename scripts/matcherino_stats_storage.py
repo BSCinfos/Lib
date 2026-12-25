@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -166,6 +167,139 @@ def cleanup_legacy_data_paths() -> dict[str, int]:
 
     return {"moved": moved, "removed_duplicates": removed}
 
+
+
+def _brawler_slug(value: Any) -> str:
+    raw = unicodedata.normalize("NFD", str(value or "").strip())
+    ascii_name = raw.encode("ascii", "ignore").decode("ascii").lower()
+    return re.sub(r"[^a-z0-9]", "", ascii_name)
+
+
+def write_matcherino_brawler_matchups(
+    api_dir: str | Path,
+    records: list[dict[str, Any]],
+    max_bytes: int | None = None,
+) -> dict[str, Any]:
+    """Write one small matchup data file per Brawler plus a compact lookup index."""
+    api_dir = Path(api_dir)
+    api_dir.mkdir(parents=True, exist_ok=True)
+
+    if max_bytes is None:
+        try:
+            max_bytes = int(os.environ.get("BSC_MATCHERINO_STATS_MAX_BYTES", DEFAULT_MAX_BYTES))
+        except (TypeError, ValueError):
+            max_bytes = DEFAULT_MAX_BYTES
+    if max_bytes < 1024:
+        raise ValueError("BSC_MATCHERINO_STATS_MAX_BYTES deve ser de pelo menos 1024 bytes.")
+
+    updated_at = datetime.now(timezone.utc).isoformat()
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in records or []:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("brawler") or "").strip()
+        slug = _brawler_slug(name)
+        if not slug:
+            continue
+        group = grouped.setdefault(slug, {"name": name, "records": []})
+        group["records"].append(row)
+
+    index_brawlers: dict[str, Any] = {}
+    keep_files: set[str] = set()
+    total_written = 0
+
+    for slug, group in sorted(grouped.items()):
+        brawler_name = group["name"]
+        rows = group["records"]
+        template = {
+            "version": 1,
+            "updated_at": updated_at,
+            "brawler": brawler_name,
+            "part": 999999999,
+            "total_parts": 999999999,
+            "total_records": 999999999,
+            "records": [],
+        }
+        overhead = len(_json_bytes(template)) - len(b"[]")
+        encoded_rows = [
+            json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            for row in rows
+        ]
+
+        chunks: list[list[dict[str, Any]]] = []
+        current: list[dict[str, Any]] = []
+        used = overhead
+        for row, encoded in zip(rows, encoded_rows):
+            addition = len(encoded) + (1 if current else 0)
+            if current and used + addition > max_bytes:
+                chunks.append(current)
+                current = []
+                used = overhead
+                addition = len(encoded)
+            if used + addition > max_bytes:
+                raise ValueError(
+                    f"Um único registro de confronto de {brawler_name} excede "
+                    f"o limite por arquivo ({len(encoded) + overhead} > {max_bytes} bytes)."
+                )
+            current.append(row)
+            used += addition
+        if current or not chunks:
+            chunks.append(current)
+
+        filenames: list[str] = []
+        for part_number, chunk in enumerate(chunks, start=1):
+            suffix = "" if len(chunks) == 1 else f"_{part_number}"
+            filename = f"matcherino_brawler_matchups_{slug}{suffix}.json"
+            payload = {
+                "version": 1,
+                "updated_at": updated_at,
+                "brawler": brawler_name,
+                "part": part_number,
+                "total_parts": len(chunks),
+                "total_records": len(rows),
+                "records": chunk,
+            }
+            data = _json_bytes(payload)
+            if len(data) > max_bytes:
+                raise ValueError(
+                    f"O arquivo {filename} excedeu o limite: {len(data)} > {max_bytes} bytes."
+                )
+            target = api_dir / filename
+            temporary = target.with_suffix(target.suffix + ".tmp")
+            temporary.write_bytes(data)
+            temporary.replace(target)
+            filenames.append(filename)
+            keep_files.add(filename)
+            total_written += len(chunk)
+
+        index_brawlers[slug] = {
+            "name": brawler_name,
+            "files": filenames,
+            "total_records": len(rows),
+        }
+
+    index = {
+        "version": 1,
+        "updated_at": updated_at,
+        "source": "Matcherino public player reports · Brawler-vs-Brawler builds",
+        "total_records": total_written,
+        "total_brawlers": len(index_brawlers),
+        "brawlers": index_brawlers,
+    }
+    index_path = api_dir / "matcherino_brawler_matchups_index.json"
+    temporary_index = index_path.with_suffix(index_path.suffix + ".tmp")
+    temporary_index.write_bytes(_json_bytes(index))
+    temporary_index.replace(index_path)
+
+    # Remove versões antigas/partes excedentes somente depois que o índice novo está pronto.
+    for stale in api_dir.glob("matcherino_brawler_matchups_*.json"):
+        if stale.name != index_path.name and stale.name not in keep_files:
+            stale.unlink()
+    legacy = api_dir / "matcherino_brawler_matchups.json"
+    if legacy.exists():
+        legacy.unlink()
+
+    return index
 
 def write_matcherino_stats(api_dir: str | Path, payload: dict[str, Any],
                            max_bytes: int | None = None) -> dict[str, Any]:

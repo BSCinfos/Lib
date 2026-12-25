@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.7.0';
+  var VERSION='1.8.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var modeKey=function(v){var key=norm(v);return key==='brawlballv2'?'brawlball':key;};
   var text=function(v){return String(v==null?'':v).trim();};
@@ -90,12 +90,58 @@
   function loadMatcherinoBrawlerSummary(){
     return loadMatcherinoRecords('brawlerSummary','data/api/matcherino_player_brawler_stats.json','BSC_MATCHERINO_BRAWLER_STATS');
   }
-  function loadMatcherinoBrawlerMatchups(){
-    return loadMatcherinoRecords('brawlerMatchups','data/api/matcherino_brawler_matchups.json','BSC_MATCHERINO_BRAWLER_MATCHUPS');
+  function loadMatcherinoBrawlerMatchups(nameA,nameB){
+    var keys=unique([norm(nameA),norm(nameB)].filter(Boolean)).sort();
+    var cacheKey='brawlerMatchups:'+keys.join('|');
+    if(!matcherinoPromises[cacheKey]){
+      var fetchJson=function(path,remaining){
+        return w.fetch(path,{cache:'no-cache'}).then(function(response){
+          if(!response.ok)throw new Error('HTTP '+response.status+' em '+path);
+          return response.json();
+        }).catch(function(error){
+          if(remaining>0)return new Promise(function(resolve){setTimeout(resolve,350);}).then(function(){return fetchJson(path,remaining-1);});
+          throw error;
+        });
+      };
+      var loadLegacy=function(){
+        return fetchJson('data/api/matcherino_brawler_matchups.json',1).then(function(payload){
+          return payload&&Array.isArray(payload.records)?payload.records:[];
+        }).catch(function(){return [];});
+      };
+      matcherinoPromises[cacheKey]=fetchJson('data/api/matcherino_brawler_matchups_index.json',1).catch(function(){return null;}).then(function(index){
+        if(!index||!index.brawlers)return loadLegacy();
+        var files=[];
+        keys.forEach(function(key){
+          var entry=index.brawlers[key];
+          if(!entry||!Array.isArray(entry.files))return;
+          entry.files.forEach(function(file){
+            file=String(file||'');
+            if(!/^matcherino_brawler_matchups_[a-z0-9]+(?:_\d+)?\.json$/.test(file)){
+              throw new Error('O índice de confrontos Matcherino contém um nome de arquivo inválido.');
+            }
+            if(files.indexOf(file)<0)files.push(file);
+          });
+        });
+        if(!files.length)return [];
+        return Promise.all(files.map(function(file){return fetchJson('data/api/'+file,1);})).then(function(parts){
+          var records=[];
+          parts.forEach(function(part){
+            if(!part||!Array.isArray(part.records))throw new Error('Uma parte dos confrontos Matcherino está inválida.');
+            Array.prototype.push.apply(records,part.records);
+          });
+          return records;
+        });
+      }).catch(function(error){
+        matcherinoPromises[cacheKey]=null;
+        if(w.console&&console.warn)console.warn('[BSC MATCHERINO] Falha ao carregar confrontos dos Brawlers:',error);
+        throw error;
+      });
+    }
+    return matcherinoPromises[cacheKey];
   }
   function matcherinoBrawlerMatchupBuilds(nameA,nameB,options){
     options=options||{};
-    return loadMatcherinoBrawlerMatchups().then(function(records){
+    return loadMatcherinoBrawlerMatchups(nameA,nameB).then(function(records){
       var a=norm(nameA),b=norm(nameB),selectedRegion=String(options.region||region()).toUpperCase();
       var result={
         a:{matches:0,games:0,gadgets:Object.create(null),starPowers:Object.create(null),builds:Object.create(null)},

@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/matcherino-bracket-sync.yml'
       - 'scripts/sync_matcherino_brackets.py'
+      - 'scripts/matcherino_stats_storage.py'
       - 'app.js'
       - 'matcherino.js'
       - 'bsc-filtros.js'
@@ -32,7 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -49,6 +50,8 @@ jobs:
           node --check matcherino.js
           node --check bsc-filtros.js
           python -m py_compile scripts/sync_matcherino_brackets.py
+          python -m py_compile scripts/matcherino_stats_storage.py
+          node --check api/analytics-v1.js
 
       - name: Sincronizar eventos, brackets e bans
         run: python -u scripts/sync_matcherino_brackets.py
@@ -492,11 +495,12 @@ jobs:
               item["regiao"], item["modo"], item["mapa"], item["data_adicao"],
               item["brawler"], item["opponent"]
           ))
-          write(root / "matcherino_brawler_matchups.json", {
-              "version": 1, "updated_at": datetime.now(timezone.utc).isoformat(),
-              "source": "Matcherino public player reports · Brawler-vs-Brawler builds",
-              "total_records": len(matchup_records), "records": matchup_records,
-          })
+          from scripts.matcherino_stats_storage import write_matcherino_brawler_matchups
+          matchup_index = write_matcherino_brawler_matchups(root, matchup_records)
+          print(
+              f"[MATCHERINO][MATCHUPS] {matchup_index['total_records']} relações em "
+              f"{matchup_index['total_brawlers']} arquivos por Brawler."
+          )
 
           # O resumo por mapa é reconstruído pelo sincronizador a partir de todos
           # os detalhes históricos + atuais; publica somente quando vier completo.
@@ -508,8 +512,8 @@ jobs:
                 str(len(merged_stats)) + " registros K/D/DPS.")
           PY
 
-            git add -A -- 'data/api/matcherino_player_stats*.json'
-            git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_player_brawler_stats.json data/api/matcherino_brawler_matchups.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
+            git add -A -- 'data/api/matcherino_player_stats*.json' 'data/api/matcherino_brawler_matchups*.json'
+            git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_player_brawler_stats.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
             git add -A -- api '*.json' '*.csv' '*.enc' '*.txt'
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."

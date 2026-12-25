@@ -140,7 +140,15 @@ jobs:
 
       - name: Abrindo histórico privado protegido
         if: steps.gate.outputs.run == 'true'
-        run: python proteger_dados.py descriptografar --entrada data/historico_bruto_privados.csv --saida data/historico_bruto_privados.enc
+        shell: bash
+        run: |
+          mkdir -p data
+          if [ -s data/historico_bruto_privados.enc ]; then
+            python proteger_dados.py descriptografar --entrada data/historico_bruto_privados.csv --saida data/historico_bruto_privados.enc
+          else
+            echo "[PRIVADOS] Histórico criptografado ainda não existe; iniciando com CSV vazio."
+            printf '%s\n' 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time' > data/historico_bruto_privados.csv
+          fi
 
       - name: Abrindo registro de times privados protegido
         if: steps.gate.outputs.run == 'true'
@@ -173,17 +181,7 @@ jobs:
           echo "[AGENTE] Executando o Bot Minerador após validar o intervalo."
           python -u gerador.py --forcar
 
-      - name: Matcherino — buscar torneios em SA, EMEA, NA, EA e CN
-        if: steps.gate.outputs.run == 'true'
-        run: python scripts/sync_matcherino_events.py
-
-      - name: Matcherino — sincronizar brackets, confrontos, drafts e bans
-        if: steps.gate.outputs.run == 'true'
-        run: python scripts/sync_matcherino_brackets.py
-
-      - name: Matcherino — contagem de torneios por região
-        if: steps.gate.outputs.run == 'true'
-        run: python scripts/resumo_matcherino.py
+      # A sincronização Matcherino fica exclusivamente no workflow dedicado, evitando duas leituras simultâneas.
 
       - name: Rodando Dados Privados
         if: steps.gate.outputs.run == 'true'
@@ -349,7 +347,12 @@ jobs:
             # Abre as versões mais recentes dos históricos que já estão no GitHub.
             python proteger_dados.py descriptografar
             rm -f data/historico_bruto_privados.csv
-            python proteger_dados.py descriptografar --entrada data/historico_bruto_privados.csv --saida data/historico_bruto_privados.enc
+            if [ -s data/historico_bruto_privados.enc ]; then
+              python proteger_dados.py descriptografar --entrada data/historico_bruto_privados.csv --saida data/historico_bruto_privados.enc
+            else
+              echo "[PRIVADOS] Sem histórico privado remoto; mantendo base vazia."
+              printf '%s\\n' 'id_partida,regiao,id_players,name_players,pick,win,win_rate,modo,mapa,data_adicao,player_tag,player_name,id_time,nome_time,tipo,star_player_tag,star_player_name,owner_time' > data/historico_bruto_privados.csv
+            fi
             if [ -f data/times_privados.enc ]; then
               python proteger_dados.py descriptografar --entrada data/times_privados.json --saida data/times_privados.enc
             elif [ ! -f data/times_privados.json ]; then
@@ -374,7 +377,12 @@ jobs:
           if not gerado_path.exists():
               raise SystemExit("A cópia temporária do histórico gerado não existe.")
           if not historico_path.exists():
-              raise SystemExit("O histórico atual não pôde ser descriptografado.")
+              # O snapshot criado antes do reset contém a leitura completa deste ciclo.
+              # Use-o como base de recuperação em vez de encerrar a publicação.
+              historico_path.parent.mkdir(parents=True, exist_ok=True)
+              import shutil
+              shutil.copy2(gerado_path, historico_path)
+              print("[HISTÓRICO][RECUPERAÇÃO] CSV remoto ausente após descriptografia; usando o snapshot íntegro desta execução.")
 
           remoto = pd.read_csv(historico_path, dtype=str, keep_default_na=False)
           gerado = pd.read_csv(gerado_path, dtype=str, keep_default_na=False)

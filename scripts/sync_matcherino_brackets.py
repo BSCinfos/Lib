@@ -360,7 +360,7 @@ def fetch_discovered_events(session, catalog):
     }
 
     for category, status, sort, max_pages in (
-        ("active", ACTIVE_STATUSES, "startAt,desc", 20),
+        ("active", ACTIVE_STATUSES, "startAt,desc", 5),
         ("closed_recent", "closed", "startAt,desc", 1),
     ):
         first, page_count, item_count = fetch_event_page(session, 0, status, catalog, sort)
@@ -820,9 +820,29 @@ def main():
 
     # Reprocessa os brackets dos eventos ativos e dos encerrados mais recentes.
     tasks = []
+    cached_closed_skips = 0
     for event in discovered:
+        event_id = str(event.get("id") or "")
+        previous_detail = result.get(event_id, {})
+        cached_brackets = dict_records(previous_detail.get("brackets"))
         for bracket_id in event.get("bracket_ids") or []:
-            tasks.append((event, str(bracket_id)))
+            bracket_id = str(bracket_id)
+            # Eventos fechados com partidas já completas não mudam; evite baixar
+            # novamente o mesmo bracket a cada ciclo de 15 minutos.
+            if str(event.get("status") or "").lower() == "closed":
+                cached = next(
+                    (item for item in cached_brackets
+                     if str(item.get("bracket_id") or "") == bracket_id),
+                    None,
+                )
+                cached_matches = dict_records(cached.get("matches")) if cached else []
+                if cached_matches and all(
+                    bool(match.get("is_bye")) or bool(match.get("is_completed"))
+                    for match in cached_matches
+                ):
+                    cached_closed_skips += 1
+                    continue
+            tasks.append((event, bracket_id))
     tasks.sort(key=lambda pair: (
         0 if pair[0].get("status") == "in-progress" else
         1 if pair[0].get("status") == "ready" else 2,
@@ -846,7 +866,9 @@ def main():
 
     updated = set()
     errors = 0
-    with ThreadPoolExecutor(max_workers=5) as executor:
+    if cached_closed_skips:
+        print(f"[MATCHERINO][CACHE] {cached_closed_skips} brackets fechados e completos ignorados.")
+    with ThreadPoolExecutor(max_workers=8) as executor:
         futures = [executor.submit(worker, task) for task in tasks]
         for future in as_completed(futures):
             event, bracket_id, bracket, error = future.result()
