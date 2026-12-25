@@ -45,7 +45,7 @@ As análises por modo, tipo de partida e trio usam os jogos válidos no recorte 
 
 ## Índices compactos do Matcherino
 
-O arquivo bruto `api/matcherino_player_stats.json` pode ser muito grande. O fluxo `.github/workflows/matcherino-bracket-sync.yml` gera `api/matcherino_player_brawler_stats.json` a partir dele, agregando por região, modo, mapa, data e Brawler. Assim, os perfis normais não precisam baixar o arquivo bruto inteiro para montar as médias e equipamentos.
+O histórico bruto é armazenado em partes numeradas, como `api/matcherino_player_stats1.json`, `api/matcherino_player_stats2.json` e assim por diante. O índice `api/matcherino_player_stats_index.json` lista todas as partes e informa a quantidade total de registros. Cada parte tem limite padrão de 8 MiB (configurável por `BSC_MATCHERINO_STATS_MAX_BYTES`). Os workflows leem o índice, mesclam registros antigos e novos sem duplicar a mesma linha de partida/jogador e criam novas partes automaticamente quando necessário; o arquivo legado sem número é aceito durante a migração. O navegador carrega todas as partes pelo índice. O fluxo `.github/workflows/matcherino-bracket-sync.yml` gera `api/matcherino_player_brawler_stats.json` a partir do histórico combinado, agregando por região, modo, mapa, data e Brawler, sem exigir que os perfis baixem todos os relatórios individuais.
 
 O coletor grava `kills`, `deaths`, `damage`, `healing`, `damage_received`, `dps`, `duration`, `win`, `gadget` e `star_power` quando o relatório público fornece esses valores. O índice compacto inclui amostras separadas para cada métrica e conta K/D apenas quando kills e deaths estão presentes no mesmo registro.
 

@@ -214,34 +214,25 @@ jobs:
               "match_index": merged_ban_matches,
           })
 
-          # Estatísticas individuais são independentes dos detalhes completos.
-          old_stats = read(root / "matcherino_player_stats.json", {"records": []})
+          # Estatísticas individuais: lê as partes existentes e acrescenta a leitura nova.
+          from scripts.matcherino_stats_storage import (
+              read_matcherino_stats, merge_matcherino_stats, write_matcherino_stats
+          )
+          old_stats = read_matcherino_stats(root)
           new_stats = read(generated / "matcherino_player_stats.json", {"records": []})
-          def merge_player_stats(old_rows, new_rows):
-              # Atualizações recentes do mesmo jogo enriquecem o registro antigo
-              # sem criar duplicatas; campos não vazios da nova leitura prevalecem.
-              merged = {}
-              fields = ("id_partida", "game_number", "set_number", "tag", "brawler")
-              for row in list(old_rows or []) + list(new_rows or []):
-                  if not isinstance(row, dict):
-                      continue
-                  key = tuple(str(row.get(field) or "") for field in fields)
-                  if key not in merged:
-                      merged[key] = dict(row)
-                      continue
-                  for field, value in row.items():
-                      if value is not None and value != "":
-                          merged[key][field] = value
-              return list(merged.values())
-
-          merged_stats = merge_player_stats(
+          merged_stats = merge_matcherino_stats(
               old_stats.get("records"), new_stats.get("records")
           )
-          write(root / "matcherino_player_stats.json", {
+          stats_index = write_matcherino_stats(root, {
               **old_stats, **new_stats,
               "total_records": len(merged_stats),
               "records": merged_stats,
           })
+          print(
+              f"[MATCHERINO][STATS] {len(merged_stats)} registros em "
+              f"{stats_index['total_files']} arquivo(s), maior parte: "
+              f"{stats_index['largest_file_bytes']:,} bytes."
+          )
 
           # Índice compacto para BRAWLERS/META/MAPS. O navegador não baixa
           # o arquivo individual bruto de dezenas de MB para mostrar médias.
@@ -517,7 +508,8 @@ jobs:
                 str(len(merged_stats)) + " registros K/D/DPS.")
           PY
 
-            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_stats.json api/matcherino_player_brawler_stats.json api/matcherino_brawler_matchups.json api/matcherino_map_brawler_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
+            git add -A -- 'api/matcherino_player_stats*.json'
+            git add api/matcherino_catalogs.json api/matcherino_region_counts.json api/matcherino_public.json api/matcherino_brackets.json api/matcherino_bracket_bans.json api/matcherino_player_brawler_stats.json api/matcherino_brawler_matchups.json api/matcherino_map_brawler_stats.json api/matcherino_map_bans.json api/matcherino_team_bans.json api/matcherino_tournament_tags.json api/matcherino_bracket_details
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
               exit 0

@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.6.0';
+  var VERSION='1.7.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var modeKey=function(v){var key=norm(v);return key==='brawlballv2'?'brawlball':key;};
   var text=function(v){return String(v==null?'':v).trim();};
@@ -40,7 +40,52 @@
     return matcherinoPromises[key];
   }
   function loadMatcherinoPlayerStats(){
-    return loadMatcherinoRecords('players','api/matcherino_player_stats.json','BSC_MATCHERINO_PLAYER_STATS');
+    var key='players',globalName='BSC_MATCHERINO_PLAYER_STATS';
+    if(globalName&&Array.isArray(w[globalName])&&w[globalName].length)return Promise.resolve(w[globalName]);
+    if(!matcherinoPromises[key]){
+      var fetchJson=function(path,remaining){
+        return w.fetch(path,{cache:'no-cache'}).then(function(response){
+          if(!response.ok)throw new Error('HTTP '+response.status+' em '+path);
+          return response.json();
+        }).catch(function(error){
+          if(remaining>0)return new Promise(function(resolve){setTimeout(resolve,350);}).then(function(){return fetchJson(path,remaining-1);});
+          throw error;
+        });
+      };
+      var loadLegacy=function(){
+        return fetchJson('api/matcherino_player_stats.json',2).then(function(payload){
+          return payload&&Array.isArray(payload.records)?payload.records:[];
+        });
+      };
+      matcherinoPromises[key]=fetchJson('api/matcherino_player_stats_index.json',2).then(function(index){
+        if(!index||!Array.isArray(index.files)||!index.files.length)return loadLegacy();
+        var files=index.files.map(function(file){return String(file||'');});
+        if(files.some(function(file){return !/^matcherino_player_stats\d+\.json$/.test(file);})){
+          throw new Error('O índice de estatísticas Matcherino contém nomes de partes inválidos.');
+        }
+        return Promise.all(files.map(function(file){return fetchJson('api/'+file,2);})).then(function(parts){
+          var records=[];
+          parts.forEach(function(part){
+            if(!part||!Array.isArray(part.records))throw new Error('Uma parte das estatísticas Matcherino está inválida.');
+            Array.prototype.push.apply(records,part.records);
+          });
+          if(index.total_records!=null&&Number(index.total_records)!==records.length){
+            throw new Error('A quantidade de registros Matcherino não confere com o índice.');
+          }
+          return records;
+        });
+      },function(){
+        return loadLegacy();
+      }).then(function(records){
+        if(globalName)w[globalName]=records;
+        return records;
+      }).catch(function(error){
+        matcherinoPromises[key]=null;
+        if(w.console&&console.warn)console.warn('[BSC MATCHERINO] Falha ao carregar as partes de estatísticas:',error);
+        throw error;
+      });
+    }
+    return matcherinoPromises[key];
   }
   function loadMatcherinoBrawlerSummary(){
     return loadMatcherinoRecords('brawlerSummary','api/matcherino_player_brawler_stats.json','BSC_MATCHERINO_BRAWLER_STATS');
