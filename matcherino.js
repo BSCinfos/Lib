@@ -1023,9 +1023,24 @@ function install() {
       return matcherinoEventsPromise;
     }
 
+    function normalizeKind(kind) {
+      kind = String(kind || 'todos').toLowerCase();
+      return ['todos', 'scrim', 'tournament', 'matcherino'].indexOf(kind) >= 0 ? kind : 'todos';
+    }
+    // O estado do BSC_FILTROS é a fonte de verdade. Antes, os eventos
+    // data-ready/filters-applied liam o select legado (que podia continuar em
+    // "todos") e reativavam visualmente TODOS enquanto o filtro interno seguia
+    // em "tournament" ou "scrim".
+    function currentKind() {
+      if (window.BSC_FILTROS && typeof window.BSC_FILTROS.estado === 'function') {
+        const state = window.BSC_FILTROS.estado();
+        if (state && state.tipo) return normalizeKind(state.tipo);
+      }
+      return normalizeKind(typeSelect ? typeSelect.value : 'todos');
+    }
     function selectKind(kind) {
-      kind = ['todos', 'scrim', 'tournament', 'matcherino'].indexOf(String(kind || '').toLowerCase()) >= 0
-        ? String(kind || 'todos').toLowerCase() : 'todos';
+      kind = normalizeKind(kind);
+      if (typeSelect && typeSelect.value !== kind) typeSelect.value = kind;
       const showPanel = kind === 'matcherino' || kind === 'todos';
       panel.style.display = showPanel ? 'block' : 'none';
       list.style.display = kind === 'matcherino' ? 'none' : '';
@@ -1040,22 +1055,26 @@ function install() {
       if (showPanel) ensureEventsLoaded().catch(function () {});
     }
     function changeSource(kind) {
-      const visibleFilterType = $('bsc-f-type');
-      if (visibleFilterType) visibleFilterType.value = kind;
+      kind = normalizeKind(kind);
       if (typeSelect && !Array.from(typeSelect.options).some(option => option.value === kind)) {
         const option = document.createElement('option');
         option.value = kind;
         option.textContent = kind === 'matcherino' ? 'Matcherino' : kind;
         typeSelect.appendChild(option);
       }
+      // Atualiza o select legado ANTES de aplicar o filtro. A aplicação dispara
+      // filters-applied/data-ready sincronamente e não pode ler o valor antigo.
+      if (typeSelect) typeSelect.value = kind;
+      const visibleFilterType = $('bsc-f-type');
+      if (visibleFilterType) visibleFilterType.value = kind;
       if (window.BSC_FILTROS && typeof window.BSC_FILTROS.setType === 'function') {
         window.BSC_FILTROS.setType(kind);
       } else if (typeSelect) {
-        typeSelect.value = kind;
         typeSelect.dispatchEvent(new Event('change', { bubbles: true }));
       } else {
         selectKind(kind);
       }
+      selectKind(kind);
     }
     sourceTabs.addEventListener('click', function (event) {
       const button = event.target.closest('[data-battlelog-source]');
@@ -1063,20 +1082,26 @@ function install() {
       changeSource(button.getAttribute('data-battlelog-source'));
     });
     if (typeSelect) {
+      // Captura antes do onchange legado do HTML; assim o estado global é
+      // atualizado antes que processarDadosGlobais emita data-ready.
       typeSelect.addEventListener('change', function () {
-        selectKind(this.value);
-      });
+        const kind = normalizeKind(this.value);
+        if (window.BSC_FILTROS && typeof window.BSC_FILTROS.setType === 'function') {
+          window.BSC_FILTROS.setType(kind);
+        } else {
+          selectKind(kind);
+        }
+      }, true);
     }
-    // processarScrimesMD3 volta a mexer em display ao redesenhar a lista.
-    // Reaplica a origem ativa depois da conclusão de cada atualização do app.
+    // Reaplica sempre a origem que está realmente filtrando os dados.
     window.addEventListener('bscinfos:data-ready', function () {
-      selectKind(typeSelect ? typeSelect.value : 'todos');
+      selectKind(currentKind());
     });
     window.addEventListener('bscinfos:filters-applied', function () {
-      selectKind(typeSelect ? typeSelect.value : 'todos');
+      selectKind(currentKind());
     });
 
-    selectKind(typeSelect ? typeSelect.value : 'todos');
+    selectKind(currentKind());
     // O catálogo completo contém brackets, bans e índices grandes. Só o busca
     // quando a área SCRIMS realmente está aberta, nunca durante a navegação geral.
     if (typeof window.IntersectionObserver === 'function') {
