@@ -5,6 +5,7 @@
 (function () {
     'use strict';
     var SESSION_KEY = 'bsc_auth_user_v3';
+    var PRIVATE_TOKEN_KEY = 'bsc_private_session_token';
     var TRIAL_USED_KEY = 'bsc_trial_device_used';
     var TRIAL_MS = 30 * 60 * 1000;
     var SESSION_HOURS = 6;
@@ -15,7 +16,7 @@
     function readStored(key) {
         // A sessão é compartilhada entre abas: prioriza localStorage para que
         // uma aba antiga nunca sobrescreva uma sessão renovada em outra.
-        if (key === SESSION_KEY) {
+        if (key === SESSION_KEY || key === PRIVATE_TOKEN_KEY || key === 'bsc_dk') {
             try {
                 var persistent = localStorage.getItem(key);
                 if (persistent !== null && persistent !== '') return persistent;
@@ -29,8 +30,9 @@
     }
     function writeStored(key, value) {
         var saved = false;
-        try { sessionStorage.setItem(key, value); saved = true; } catch (e) {}
+        // Primeiro grava a fonte compartilhada; outra aba não deve manter um token antigo.
         try { localStorage.setItem(key, value); saved = true; } catch (e) {}
+        try { sessionStorage.setItem(key, value); saved = true; } catch (e) {}
         return saved;
     }
     function removeStored(key) {
@@ -62,7 +64,7 @@
             if (Date.now() >= effectiveExpiry) {
                 removeStored(SESSION_KEY);
                 removeStored('bsc_dk');
-                removeStored('bsc_private_session_token');
+                removeStored(PRIVATE_TOKEN_KEY);
                 var expiredPage = window.location.pathname.split('/').pop().toLowerCase();
                 if (expiredPage !== 'login.html' && expiredPage !== 'regioes.html') {
                     window.location.replace('login.html');
@@ -199,7 +201,7 @@
         var request = {};
         Object.keys(payload || {}).forEach(function (key) { request[key] = payload[key]; });
         if (request.action !== 'auth' && !request.token) {
-            request.token = readStored('bsc_private_session_token') || '';
+            request.token = readStored(PRIVATE_TOKEN_KEY) || '';
         }
         return privateApiRequest(request, timeoutMs);
     };
@@ -326,7 +328,7 @@
     window.BSC_LOGOUT = function () {
         removeStored(SESSION_KEY);
         removeStored(DK_KEY);
-        removeStored('bsc_private_session_token');
+        removeStored(PRIVATE_TOKEN_KEY);
         window.location.href = 'login.html';
     };
 
@@ -358,10 +360,10 @@
         if (document.visibilityState === 'visible') refreshSessionActivity();
     });
     window.addEventListener('storage', function (event) {
-        if (event.key !== SESSION_KEY) return;
+        if ([SESSION_KEY, PRIVATE_TOKEN_KEY, 'bsc_dk'].indexOf(event.key) < 0) return;
         try {
-            if (event.newValue) sessionStorage.setItem(SESSION_KEY, event.newValue);
-            else sessionStorage.removeItem(SESSION_KEY);
+            if (event.newValue) sessionStorage.setItem(event.key, event.newValue);
+            else sessionStorage.removeItem(event.key);
         } catch (e) {}
     });
 
@@ -382,7 +384,7 @@
             if (!lastActivity || Date.now() - lastActivity >= SESSION_HOURS * 3600000) {
                 removeStored(SESSION_KEY);
                 removeStored(DK_KEY);
-                removeStored('bsc_private_session_token');
+                removeStored(PRIVATE_TOKEN_KEY);
                 if (pagina !== 'login.html') window.location.replace('login.html');
                 return;
             }
@@ -411,7 +413,7 @@
                 if (sessaoEncerrada) {
                     removeStored(SESSION_KEY);
                     removeStored(DK_KEY);
-                    removeStored('bsc_private_session_token');
+                    removeStored(PRIVATE_TOKEN_KEY);
                     if (pagina !== 'login.html') window.location.replace('login.html');
                     return;
                 }
