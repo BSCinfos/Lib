@@ -82,7 +82,8 @@ function copiarJogadorRoster(jogador) {
     if (!tag) return null;
     return {
         tag,
-        nick: jogador.nick || jogador.nome || jogador.name || jogador.player_name || 'Player'
+        nick: jogador.nick || jogador.nome || jogador.name || jogador.player_name || 'Player',
+        stats_since: String(jogador.stats_since || jogador.statsSince || '').trim().slice(0, 10)
     };
 }
 
@@ -110,7 +111,8 @@ function normalizarRostersAutomaticos(dados) {
 
         const principal = copiarJogadorRoster({
             tag: registro.tag || registro.id || tagChave,
-            nome: registro.nome || registro.nick || registro.name || 'Player'
+            nome: registro.nome || registro.nick || registro.name || 'Player',
+            stats_since: registro.stats_since || registro.statsSince || ''
         });
         if (!principal) return;
 
@@ -815,7 +817,7 @@ function carregarCSV() {
         // O feed grande do Matcherino é opcional para a primeira pintura.
         // Quando chega, atualiza as análises que dependem dele sem reiniciar a página.
         Promise.all([
-            lerJsonPublico('data/api/matcherino_map_bans.json?v=20261221-match-counts1', 12000),
+            lerJsonPublico('data/api/matcherino_map_bans.json?v=20261226-md3-picks-bans-rosters1', 12000),
             lerJsonPublico('data/api/matcherino_team_bans.json', 12000)
         ]).then(function (feeds) {
             const mapFeed = feeds[0], teamFeed = feeds[1];
@@ -1453,7 +1455,7 @@ function renderizarMeta() {
     // prévia ao BATTLELOG nem de um timeout do carregamento secundário.
     if ((!Array.isArray(window.BSC_MATCHERINO_MAP_BANS) || !window.BSC_MATCHERINO_MAP_BANS.length) &&
         !window.__BSC_META_MAP_BANS_LOADED && !window.__BSC_META_MAP_BANS_PROMISE) {
-        window.__BSC_META_MAP_BANS_PROMISE = fetch('data/api/matcherino_map_bans.json?v=20261221-match-counts1', { cache: 'no-cache' })
+        window.__BSC_META_MAP_BANS_PROMISE = fetch('data/api/matcherino_map_bans.json?v=20261226-md3-picks-bans-rosters1', { cache: 'no-cache' })
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.json();
@@ -1589,11 +1591,11 @@ function renderizarMeta() {
                 const brawler = String(row.pick || '').trim().toUpperCase();
                 const teamId = String(row.id_time || side.id || '');
                 if (!brawler || !teamId) return;
-                const key = teamId + '|' + brawler;
+                const key = gameId + '|' + teamId + '|' + brawler;
                 if (!roundPicks.has(key)) roundPicks.set(key, {
                     brawler: brawler,
                     teamId: teamId,
-                    won: String(round.vencedor || '') === teamId
+                    won: parseInt(row.win, 10) === 1
                 });
             }));
         });
@@ -1649,7 +1651,8 @@ function renderizarMeta() {
         const sourceId = String(row.id_partida || '');
         if (!b || !mode || !sourceId) return;
         const matchId = gameToRoundId.get(sourceId) || sourceId;
-        const banKey = matchId + '|' + b;
+        const banTeam = String(row.id_time || row.nome_time || '').trim().toUpperCase();
+        const banKey = sourceId + '|' + banTeam + '|' + b;
         if (seenBattlelogBan.has(banKey)) return;
         seenBattlelogBan.add(banKey);
         addMetaDenominator(matchId, mode, map, row.tipo || 'scrim');
@@ -1695,9 +1698,10 @@ function renderizarMeta() {
                 const banMatches = Number.isFinite(Number(item.ban_matches))
                     ? Math.max(0, Number(item.ban_matches))
                     : Math.ceil(Math.max(0, Number(item.ban_games) || 0) / 3);
+                const banCount = Number.isFinite(Number(item.bans)) ? Math.max(0, Number(item.bans)) : banMatches;
                 if (!bMap[mode]) bMap[mode] = {};
                 if (!bMap[mode][map]) bMap[mode][map] = {};
-                bMap[mode][map][brawlerName] = (bMap[mode][map][brawlerName] || 0) + banMatches;
+                bMap[mode][map][brawlerName] = (bMap[mode][map][brawlerName] || 0) + banCount;
                 if (!jBMap[mode]) jBMap[mode] = {};
                 if (!jBMap[mode][map]) jBMap[mode][map] = new Set();
                 if (!jBByBrawlerMap[mode]) jBByBrawlerMap[mode] = {};
@@ -1712,7 +1716,7 @@ function renderizarMeta() {
                     jBByBrawlerAll[brawlerName].add(syntheticId);
                     jBT.add(syntheticId);
                 }
-                bAll[brawlerName] = (bAll[brawlerName] || 0) + banMatches;
+                bAll[brawlerName] = (bAll[brawlerName] || 0) + banCount;
             });
         });
     }
@@ -2609,8 +2613,17 @@ function renderizarDetalhesTime(time) {
     `;
 
 
+    const inicioEstatisticaRoster = value => {
+        const raw = String(value || '').trim();
+        if (!raw) return 0;
+        const iso = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+        if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])).getTime();
+        return parseDateBR(raw) || 0;
+    };
     time.jogadores.forEach(jogador => {
-        let pJ = partidasDoTime.filter(r => r.player_tag === jogador.tag), pT = pJ.length, bJ = {};
+        const since = inicioEstatisticaRoster(jogador.stats_since);
+        let pJ = partidasDoTime.filter(r => String(r.player_tag || '').trim().toUpperCase() === String(jogador.tag || '').trim().toUpperCase() &&
+            (!since || (parseDateBR(r.data_adicao) || 0) >= since)), pT = pJ.length, bJ = {};
         pJ.forEach(r => { let b = (r.pick||'').toUpperCase(); if(b) bJ[b] = (bJ[b] || 0) + 1; });
         let top5 = Object.entries(bJ).sort((a,b) => b[1] - a[1]).slice(0,5);
         let avatarJogador='';
