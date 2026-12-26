@@ -2481,9 +2481,12 @@ function renderizarDetalhesTime(time) {
         }
     }
     const mapaRegiaoTime = mapaRegioesDosTimes();
-    const teamRowsSource = Array.isArray(dadosRawFiltradosAvancados) && dadosRawFiltradosAvancados.length
-        ? dadosRawFiltradosAvancados
-        : (Array.isArray(dadosBrutos) ? dadosBrutos : dadosFiltrados);
+    // O roster e as estatísticas devem usar EXCLUSIVAMENTE as partidas do
+    // recorte atual. Um array vazio é um resultado válido dos filtros e não
+    // pode provocar fallback para o histórico completo.
+    const teamRowsSource = Array.isArray(window.dadosRawFiltradosAvancados)
+        ? window.dadosRawFiltradosAvancados
+        : [];
     let partidasDoTime = teamRowsSource.filter(r =>
         String(r.id_time || '').toUpperCase() === String(time.id_time || '').toUpperCase() &&
         (!time._regiao || regioesDaLinhaHistorico(r,mapaRegiaoTime).includes(String(time._regiao).toUpperCase()))
@@ -2672,28 +2675,60 @@ function renderizarDetalhesTime(time) {
             </div>
         </div>
         <div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque); margin-bottom:30px;"><h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">TOP 10 BRAWLERS DA EQUIPE</h3><div style="display:flex; flex-wrap:wrap; gap:10px;">${top10Time.length > 0 ? top10Time.map(([b, qtd]) => `<div style="background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave); display:flex; align-items:center; gap:10px;"><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-weight:bold; font-size:13px;">${b}</span><span style="color:var(--texto-secundario); font-size:12px; font-weight:bold;">(${qtd})</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:13px;">Sem dados suficientes no filtro.</span>'}</div></div>
-        <h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">JOGADORES (ROSTER OFICIAL)</h3><div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px;">
+        <h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">JOGADORES NO RECORTE ATUAL</h3><div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px;">
     `;
 
 
-    const inicioEstatisticaRoster = value => {
-        const raw = String(value || '').trim();
-        if (!raw) return 0;
-        const iso = raw.match(/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/);
-        if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])).getTime();
-        return parseDateBR(raw) || 0;
-    };
-    time.jogadores.forEach(jogador => {
-        const since = inicioEstatisticaRoster(jogador.stats_since);
-        let pJ = partidasDoTime.filter(r => String(r.player_tag || '').trim().toUpperCase() === String(jogador.tag || '').trim().toUpperCase() &&
-            (!since || (parseDateBR(r.data_adicao) || 0) >= since)), pT = pJ.length, bJ = {};
-        pJ.forEach(r => { let b = (r.pick||'').toUpperCase(); if(b) bJ[b] = (bJ[b] || 0) + 1; });
-        let top5 = Object.entries(bJ).sort((a,b) => b[1] - a[1]).slice(0,5);
-        let avatarJogador='';
-        try { avatarJogador=window.BSC_PLAYER_AVATAR?window.BSC_PLAYER_AVATAR(jogador.tag,jogador.nick):''; } catch (_) {}
-        if(!avatarJogador)avatarJogador='<span class="bsc-player-avatar-fallback">'+String(jogador.nick||'?').charAt(0).toUpperCase()+'</span>';
-        html += `<div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque);"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;"><span style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="bsc-team-player-photo" style="width:34px;height:34px;flex:0 0 34px;overflow:hidden;border-radius:50%;">${avatarJogador}</span><button type="button" class="bsc-team-player-link" data-player-tag="${encodeURIComponent(jogador.tag || "")}">${jogador.nick}</button></span><span style="font-size:10px; background:#000; padding:3px 6px; border-radius:4px; color:var(--texto-secundario);">${jogador.tag}</span></div><p style="color:var(--texto-secundario); font-size:12px; margin-bottom:20px; font-weight:bold;">Total de Picks: ${pT}</p><div style="display:flex; flex-direction:column; gap:8px;">${top5.length > 0 ? top5.map(([b, qtd], idx) => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave);"><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:900; color:var(--texto-secundario); font-size:11px;">#${idx+1}</span><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-size:13px; font-weight:bold;">${b}</span></div><span style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">${qtd}</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:12px;">Sem picks no filtro.</span>'}</div></div>`;
+    // Recalcula a composição com base nas partidas filtradas. Cada jogador
+    // é contado uma vez por partida; assim os três mais presentes no recorte
+    // atual formam o roster exibido, incluindo substituições históricas.
+    const rosterOficialPorTag = new Map(
+        (Array.isArray(time.jogadores) ? time.jogadores : [])
+            .map(j => [normalizarTagRoster(j && j.tag), j])
+            .filter(([tag]) => !!tag)
+    );
+    const presencasRoster = new Map();
+    partidasDoTime.forEach(row => {
+        const tag = normalizarTagRoster(row.player_tag || row.tag);
+        const gameId = String(row.id_partida || '').trim();
+        if (!tag || !gameId) return;
+        let item = presencasRoster.get(tag);
+        if (!item) {
+            item = { tag, nick: String(row.player_name || row.nick || '').trim(), games: new Set(), last: 0 };
+            presencasRoster.set(tag, item);
+        }
+        if (!item.nick) item.nick = String(row.player_name || row.nick || '').trim();
+        item.games.add(gameId);
+        item.last = Math.max(item.last, parseDateBR(row.data_adicao) || 0);
     });
+    const jogadoresRosterFiltrado = Array.from(presencasRoster.values())
+        .sort((a, b) => b.games.size - a.games.size || b.last - a.last || a.tag.localeCompare(b.tag))
+        .slice(0, 3)
+        .map(item => {
+            const oficial = rosterOficialPorTag.get(item.tag) || {};
+            return {
+                tag: item.tag,
+                nick: item.nick || oficial.nick || oficial.nome || item.tag
+            };
+        });
+
+    if (!jogadoresRosterFiltrado.length) {
+        html += '<div style="grid-column:1/-1;padding:22px;text-align:center;color:var(--texto-secundario);">Nenhum jogador encontrado para os filtros atuais.</div>';
+    } else {
+        jogadoresRosterFiltrado.forEach(jogador => {
+            const pJ = partidasDoTime.filter(r =>
+                normalizarTagRoster(r.player_tag || r.tag) === jogador.tag
+            );
+            const pT = pJ.length;
+            const bJ = {};
+            pJ.forEach(r => { const b = String(r.pick || '').toUpperCase(); if (b) bJ[b] = (bJ[b] || 0) + 1; });
+            const top5 = Object.entries(bJ).sort((a,b) => b[1] - a[1]).slice(0,5);
+            let avatarJogador = '';
+            try { avatarJogador = window.BSC_PLAYER_AVATAR ? window.BSC_PLAYER_AVATAR(jogador.tag, jogador.nick) : ''; } catch (_) {}
+            if (!avatarJogador) avatarJogador = '<span class="bsc-player-avatar-fallback">' + String(jogador.nick || '?').charAt(0).toUpperCase() + '</span>';
+            html += `<div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque);"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;"><span style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="bsc-team-player-photo" style="width:34px;height:34px;flex:0 0 34px;overflow:hidden;border-radius:50%;">${avatarJogador}</span><button type="button" class="bsc-team-player-link" data-player-tag="${encodeURIComponent(jogador.tag || "")}">${jogador.nick}</button></span><span style="font-size:10px; background:#000; padding:3px 6px; border-radius:4px; color:var(--texto-secundario);">${jogador.tag}</span></div><p style="color:var(--texto-secundario); font-size:12px; margin-bottom:20px; font-weight:bold;">Total de Picks: ${pT}</p><div style="display:flex; flex-direction:column; gap:8px;">${top5.length > 0 ? top5.map(([b, qtd], idx) => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave);"><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:900; color:var(--texto-secundario); font-size:11px;">#${idx+1}</span><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-size:13px; font-weight:bold;">${b}</span></div><span style="font-size:12px; color:var(--texto-secundario); font-weight:bold;">${qtd}</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:12px;">Sem picks no filtro.</span>'}</div></div>`;
+        });
+    }
     // Fecha a grade dos três jogadores antes de inserir as estatísticas.
     // Assim os jogadores ficam alinhados em uma linha e as abas ocupam a linha abaixo.
     html += `</div>`;
