@@ -254,31 +254,8 @@ def montar_rosters(mapeamento, partidas, rosters_existentes):
 
 
 def main():
-    if not os.path.exists(ARQUIVO_BRUTO):
-        raise FileNotFoundError(f"Arquivo não encontrado: {ARQUIVO_BRUTO}")
-    if not os.path.exists(ARQUIVO_GERADOR):
-        raise FileNotFoundError(f"Arquivo não encontrado: {ARQUIVO_GERADOR}")
-
-    print("Lendo MAPEAMENTO_PLAYERS de gerador.py...")
-    mapeamento = carregar_mapeamento_players()
-
-    print("Lendo historico_bruto.csv...")
-    df = pd.read_csv(ARQUIVO_BRUTO, dtype=str)
-    partidas = coletar_partidas(df)
-    rosters_existentes = carregar_rosters_existentes()
-    rosters, estatisticas = montar_rosters(mapeamento, partidas, rosters_existentes)
-
-    with open(ARQUIVO_ROSTERS, "w", encoding="utf-8") as f:
-        json.dump(rosters, f, ensure_ascii=False, indent=2)
-        f.write("\n")
-
-    print(f"Rosters salvos em {ARQUIVO_ROSTERS}")
-    print(f"Meses/time calculados: {len(estatisticas)}")
-
-    for ano, mes, regiao, id_time, nome, anchor, parceiros in estatisticas:
-        top = sorted(parceiros.items(), key=lambda x: (-x[1], x[0]))[:2]
-        texto = ", ".join(f"{tag} ({qtd})" for tag, qtd in top)
-        print(f"  {ano}-{mes} | {regiao} | {id_time} | âncora {anchor} | parceiros: {texto}")
+    import gerador
+    gerador.atualizar_rosters_automaticos()
 
 
 if __name__ == "__main__":
