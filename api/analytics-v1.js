@@ -3,7 +3,7 @@
    Não chama endpoints privados/não documentados de terceiros e não expõe chaves da Supercell. */
 (function(w){
   'use strict';
-  var VERSION='1.8.0';
+  var VERSION='1.9.0';
   var norm=function(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');};
   var modeKey=function(v){var key=norm(v);return key==='brawlballv2'?'brawlball':key;};
   var text=function(v){return String(v==null?'':v).trim();};
@@ -570,17 +570,31 @@
   }
   function meta(options){
     options=options||{};
-    var sets=buildSets(rows(options)),stats={},totalPicks=0,banStats={};
+    var sets=buildSets(rows(options)),stats={},totalPicks=0,banStats={},gameToSeries=new Map();
+    (Array.isArray(w.BSC_META_MD3_ROUNDS)?w.BSC_META_MD3_ROUNDS:[]).forEach(function(round,roundIndex){
+      var roundSets=Array.isArray(round.sets)?round.sets:[];
+      if(!roundSets.length)return;
+      var seriesId='battlelog-md3|'+roundSets.map(function(set){return String(set.id||'');}).join('|')+
+        '|'+String(round.tAId||'')+'|'+String(round.tBId||'')+'|'+roundIndex;
+      roundSets.forEach(function(set){if(set&&set.id)gameToSeries.set(String(set.id),seriesId);});
+    });
     sets.forEach(function(set){[set.teamA,set.teamB].forEach(function(team){team.rows.forEach(function(row){
       var name=text(row.pick);if(!name||norm(name)==='buzzlightyear')return;totalPicks++;
       var key=norm(name),o=stats[key]||(stats[key]={brawler:name,picks:0,wins:0,games:new Set()});
       o.picks++;if(n(row.win)===1)o.wins++;o.games.add(set.id);
     });});});
     var validIds=new Set(sets.map(function(set){return String(set.id);}));
-    banRows(options).forEach(function(row){var name=text(row.brawler_banido);if(!name||!row.id_partida||!validIds.has(String(row.id_partida)))return;
+    var seenBattlelogBanActions=new Set();
+    banRows(options).forEach(function(row){
+      var name=text(row.brawler_banido),gameId=text(row.id_partida);
+      if(!name||!gameId||!validIds.has(gameId))return;
       var key=norm(name),o=banStats[key]||(banStats[key]={brawler:name,bans:0,games:new Set(),matcherinoGames:0,matcherinoBans:0});
-      o.brawler=name;o.bans++;o.games.add(text(row.id_partida));});
-    var selectedRegion=String(options.region||region()).toUpperCase(),matcherinoTotalGames=0;
+      var teamKey=text(row.id_time||row.nome_time).toUpperCase();
+      var actionKey=gameId+'|'+teamKey+'|'+key;
+      if(!seenBattlelogBanActions.has(actionKey)){seenBattlelogBanActions.add(actionKey);o.bans++;}
+      o.brawler=name;o.games.add(gameToSeries.get(gameId)||gameId);
+    });
+    var selectedRegion=String(options.region||region()).toUpperCase(),matcherinoTotalMatches=0;
     var compactMapBans=matcherinoTypeAllowed(options)&&Array.isArray(w.BSC_MATCHERINO_MAP_BANS)?w.BSC_MATCHERINO_MAP_BANS:[];
     var hasAllBanAggregate=compactMapBans.some(function(record){return String(record.regiao||'').toUpperCase()==='ALL';});
     compactMapBans.forEach(function(record){
@@ -591,16 +605,18 @@
       if(options.to&&String(record.data_adicao||'')>String(options.to))return;
       if(options.mode&&modeKey(record.modo)!==modeKey(options.mode))return;
       if(options.map&&norm(record.mapa)!==norm(options.map))return;
-      matcherinoTotalGames+=Number(record.games)||0;
+      matcherinoTotalMatches+=Number(record.matches)||Math.ceil((Number(record.games)||0)/3);
       (record.brawlers||[]).forEach(function(item){
         var name=text(item.brawler);if(!name)return;
         var key=norm(name),o=banStats[key]||(banStats[key]={brawler:name,bans:0,games:new Set(),matcherinoGames:0,matcherinoBans:0});
         o.brawler=name;
-        var bans=Number(item.bans)||0,games=Number(item.ban_games)||0;
+        var bans=Number(item.bans)||0,games=Number(item.ban_matches);
+        if(!Number.isFinite(games))games=Math.ceil((Number(item.ban_games)||0)/3);
         o.bans+=bans;o.matcherinoBans+=bans;o.matcherinoGames+=games;
       });
     });
-    var banGameDenominator=sets.length+matcherinoTotalGames;
+    var battlelogSeriesCount=new Set(sets.map(function(set){return gameToSeries.get(String(set.id))||String(set.id);})).size;
+    var banGameDenominator=battlelogSeriesCount+matcherinoTotalMatches;
     var allKeys=Object.keys(stats),knownKeys=new Set(allKeys);
     Object.keys(banStats).forEach(function(key){if(!knownKeys.has(key)){knownKeys.add(key);allKeys.push(key);}});
     return allKeys.map(function(key){
