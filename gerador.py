@@ -435,18 +435,20 @@ MAPEAMENTO_PLAYERS = {
 #        "#TAG": {"id_time": "", "nome_time": "", "regiao": ""},
         
 # SA  
-        "#YGQYGCR": {"id_time": "BH", "nome_time": "BH ESPORTS", "regiao": "SA"},
+        "#PLLRJC2V": {"id_time": "BH", "nome_time": "BH ESPORTS", "regiao": "SA"},
+        "#YGQYGCR": {"id_time": "PML", "nome_time": "F/A PML", "regiao": "SA"},
         "#JQ8LLLY": {"id_time": "LOUD", "nome_time": "LOUD", "regiao": "SA"},
         "#JVRCVJ9Q": {"id_time": "OCX", "nome_time": "EX - OCX DIVISION", "regiao": "SA"},
         "#PJPL0QY9": {"id_time": "DZ", "nome_time": "DAYCARE ZERO", "regiao": "SA"},
         "#22PGQU98R": {"id_time": "ZRT", "nome_time": "ZURITA GANG", "regiao": "SA"},
         "#CQLR0Y80": {"id_time": "NS", "nome_time": "NINGUÉM SEGURA", "regiao": "SA"},
-        "#2GV09VJJP": {"id_time": "AL", "nome_time": "ACRE LOVERS", "regiao": "SA"},
+        "#2GV09VJJP": {"id_time": "AL", "nome_time": "F/A ACRE LOVERS", "regiao": "SA"},
         "#9QCJPL20": {"id_time": "OS", "nome_time": "EX - OLIMPO SQUAD", "regiao": "SA"},
         "#CPPV2PQG": {"id_time": "GDT", "nome_time": "GORDITOS", "regiao": "SA"},
         "#P8RQ90UY9": {"id_time": "ZTH", "nome_time": "ZHETIAN", "regiao": "SA"},
         "#R2LR2QLG": {"id_time": "RED", "nome_time": "RED CANIDS", "regiao": "SA"},
-        "#GJPVYUQG": {"id_time": "QQQ", "nome_time": "QUIERO QUE QUE", "regiao": "SA"},
+        "#GJPVYUQG": {"id_time": "QQQ", "nome_time": "F/A QUIERO QUE QUE", "regiao": "SA"},
+        "#89PVJG9R0": {"id_time": "SKC", "nome_time": "SKC SA", "regiao": "SA"},
 # NA
         "#LVRRYPV": {"id_time": "KDS", "nome_time": "KDS", "regiao": "NA"},
         "#82RCQCVG": {"id_time": "TRB", "nome_time": "TRIBE GAMING", "regiao": "NA"},
