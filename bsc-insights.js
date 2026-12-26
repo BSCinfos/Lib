@@ -239,15 +239,29 @@
     }
   };
 
-  function atualizar(rows, raw) {
-    var r = calc(rows || [], raw || rows || []);
-    Object.keys(render).forEach(function (id) {
-      var tela = d.getElementById(id); if (!tela) return;
+  var cacheRows = null, cacheRaw = null, cacheResult = null;
+  function atualizar(rows, raw, screenId) {
+    rows = rows || [];
+    raw = raw || rows;
+    // Reaproveita o cálculo quando a navegação só troca de tela; recalcula
+    // apenas quando o app.js publica novos arrays depois de um filtro.
+    if (rows !== cacheRows || raw !== cacheRaw || !cacheResult) {
+      cacheRows = rows;
+      cacheRaw = raw;
+      cacheResult = calc(rows, raw);
+    }
+    var ids = screenId ? [String(screenId)] : Object.keys(render).filter(function (id) {
+      var node = d.getElementById(id);
+      return node && node.classList.contains('tela-ativa');
+    });
+    ids.forEach(function (id) {
+      if (!render[id]) return;
+      var tela = d.getElementById(id); if (!tela || !tela.classList.contains('tela-ativa')) return;
       var box = tela.querySelector(':scope > .bsc-insights');
       if (!box) { box = d.createElement('div'); box.className = 'bsc-insights'; tela.insertBefore(box, tela.firstChild); }
-      box.innerHTML = render[id](r);
+      box.innerHTML = render[id](cacheResult);
+      if (w.BSC_ASSETS) w.BSC_ASSETS.decorar(box);
     });
-    if (w.BSC_ASSETS) w.BSC_ASSETS.decorar(d.body);
   }
   w.BSC_INSIGHTS = { atualizar: atualizar };
 })(window, document);

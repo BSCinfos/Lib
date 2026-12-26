@@ -135,7 +135,7 @@
  function open(){
   var s=ensureScreen();d.querySelectorAll('.tela-secao').forEach(function(x){x.classList.remove('tela-ativa');x.classList.add('tela-oculta');});
   s.classList.remove('tela-oculta');s.classList.add('tela-ativa');
-  ensureApi(function(){installClassFilter();render();});
+  ensureApi(function(){installClassFilter();}); // Tier List renderiza somente ao ser aberta.
  }
  function installNav(){
   d.querySelectorAll('.side-current-region').forEach(function(section){

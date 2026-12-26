@@ -173,6 +173,8 @@
     'use strict';
     var SESSION_KEY = 'bsc_auth_user_v3';
     var PRIVATE_TOKEN_KEY = 'bsc_private_session_token';
+    var RECOVERY_KEY = 'bsc_auth_user_recovery_v1';
+    var ACCESS_LOG_LAST_KEY = 'bsc_access_last_logged_at';
     var TRIAL_USED_KEY = 'bsc_trial_device_used';
     var TRIAL_MS = 30 * 60 * 1000;
     var SESSION_HOURS = 6;
@@ -183,17 +185,18 @@
     function readStored(key) {
         if (key === SESSION_KEY) {
             var candidates = [];
-            try {
-                var localRaw = localStorage.getItem(key);
-                if (localRaw) candidates.push({ raw: localRaw, source: 'local' });
-            } catch (e) {}
-            try {
-                var tabRaw = sessionStorage.getItem(key);
-                if (tabRaw && !candidates.some(function (x) { return x.raw === tabRaw; })) {
-                    candidates.push({ raw: tabRaw, source: 'tab' });
-                }
-            } catch (e) {}
-
+            function add(store, storageKey, source) {
+                try {
+                    var raw = store.getItem(storageKey);
+                    if (raw && !candidates.some(function (item) { return item.raw === raw; })) {
+                        candidates.push({ raw: raw, source: source });
+                    }
+                } catch (e) {}
+            }
+            add(localStorage, SESSION_KEY, 'local');
+            add(sessionStorage, SESSION_KEY, 'tab');
+            add(localStorage, RECOVERY_KEY, 'backup-local');
+            add(sessionStorage, RECOVERY_KEY, 'backup-tab');
             var now = Date.now();
             var valid = candidates.map(function (candidate) {
                 try {
@@ -202,32 +205,24 @@
                     var activity = Number(value.lastActivityAt || 0);
                     if (!activity && !value.isTrial) activity = Math.max(0, Number(value.exp) - SESSION_HOURS * 3600000);
                     var expiry = value.isTrial ? Number(value.exp) : activity + SESSION_HOURS * 3600000;
-                    return { raw:candidate.raw, source:candidate.source, activity:activity, active:expiry>now };
+                    return { raw: candidate.raw, source: candidate.source, activity: activity, active: expiry > now };
                 } catch (e) { return null; }
             }).filter(Boolean);
-
             if (!valid.length) return null;
-            valid.sort(function (a,b) {
+            valid.sort(function (a, b) {
                 if (a.active !== b.active) return a.active ? -1 : 1;
                 if (a.activity !== b.activity) return b.activity - a.activity;
                 return a.source === 'local' ? -1 : 1;
             });
             var freshest = valid[0].raw;
-            try { localStorage.setItem(key, freshest); } catch (e) {}
-            try { sessionStorage.setItem(key, freshest); } catch (e) {}
+            try { localStorage.setItem(SESSION_KEY, freshest); localStorage.setItem(RECOVERY_KEY, freshest); } catch (e) {}
+            try { sessionStorage.setItem(SESSION_KEY, freshest); sessionStorage.setItem(RECOVERY_KEY, freshest); } catch (e) {}
             return freshest;
         }
-
         if (key === PRIVATE_TOKEN_KEY || key === 'bsc_dk') {
-            try {
-                var persistent = localStorage.getItem(key);
-                if (persistent !== null && persistent !== '') return persistent;
-            } catch (e) {}
+            try { var persistent = localStorage.getItem(key); if (persistent !== null && persistent !== '') return persistent; } catch (e) {}
         }
-        try {
-            var value = sessionStorage.getItem(key);
-            if (value !== null && value !== '') return value;
-        } catch (e) {}
+        try { var value = sessionStorage.getItem(key); if (value !== null && value !== '') return value; } catch (e) {}
         try { return localStorage.getItem(key); } catch (e) { return null; }
     }
     function writeStored(key, value) {
@@ -240,6 +235,10 @@
     function removeStored(key) {
         try { sessionStorage.removeItem(key); } catch (e) {}
         try { localStorage.removeItem(key); } catch (e) {}
+        if (key === SESSION_KEY) {
+            try { sessionStorage.removeItem(RECOVERY_KEY); } catch (e) {}
+            try { localStorage.removeItem(RECOVERY_KEY); } catch (e) {}
+        }
     }
     function getSessao() {
         try {
@@ -276,7 +275,10 @@
     }
 
     function saveSession(obj) {
-        return writeStored(SESSION_KEY, JSON.stringify(obj));
+        var raw = JSON.stringify(obj);
+        var saved = writeStored(SESSION_KEY, raw);
+        writeStored(RECOVERY_KEY, raw);
+        return saved;
     }
 
     // ---------- criptografia (WebCrypto) ----------
@@ -475,21 +477,24 @@
         } catch (e) { return 's_' + Date.now().toString(36); }
     }
     function logAccess(kind) {
-        if (typeof window.BSC_PRIVATE_API_REQUEST !== 'function') return;
+        if (kind === 'page-exit' || typeof window.BSC_PRIVATE_API_REQUEST !== 'function') return;
         var session = null;
         try { session = JSON.parse(readStored(SESSION_KEY) || 'null'); } catch (e) {}
         if (!session) return;
+        var now = Date.now(), last = 0;
+        try { last = Number(localStorage.getItem(ACCESS_LOG_LAST_KEY) || 0); } catch (e) {}
+        if (last && now - last < 10 * 60 * 1000) return;
+        try { localStorage.setItem(ACCESS_LOG_LAST_KEY, String(now)); } catch (e) {}
         var page = (window.location.pathname.split('/').pop() || 'index.html') + window.location.search;
         window.BSC_PRIVATE_API_REQUEST({
             action: 'accessEvent',
             user: session.username || 'Convidado',
             page: page,
-            kind: kind || 'pageview',
+            kind: 'pageview',
             sessionId: accessSessionId()
         }, 12000).catch(function(){});
     }
     window.addEventListener('pageshow', function(){ logAccess('pageview'); });
-    window.addEventListener('pagehide', function(){ logAccess('page-exit'); });
 
     window.BSC_DATA_KEY = function () { return readStored(DK_KEY); };
 
@@ -548,7 +553,7 @@
         session.exp = now + SESSION_HOURS * 3600000;
         saveSession(session);
     }
-    ['pointerdown', 'keydown', 'touchstart', 'wheel', 'click', 'focus'].forEach(function (eventName) {
+    ['pointerdown', 'pointermove', 'mousemove', 'keydown', 'touchstart', 'wheel', 'scroll', 'click', 'focus'].forEach(function (eventName) {
         window.addEventListener(eventName, refreshSessionActivity, { passive: true });
     });
     // Navegação entre páginas e restauração pelo navegador também contam como
@@ -558,7 +563,7 @@
         if (document.visibilityState === 'visible') refreshSessionActivity();
     });
     window.addEventListener('storage', function (event) {
-        if ([SESSION_KEY, PRIVATE_TOKEN_KEY, 'bsc_dk'].indexOf(event.key) < 0) return;
+        if ([SESSION_KEY, RECOVERY_KEY, PRIVATE_TOKEN_KEY, 'bsc_dk'].indexOf(event.key) < 0) return;
         try {
             if (event.newValue) sessionStorage.setItem(event.key, event.newValue);
             else sessionStorage.removeItem(event.key);
@@ -636,13 +641,15 @@
                     return;
                 }
 
-                nextSessionCheckAt = Date.now() + 5 * 60 * 1000;
+                nextSessionCheckAt = Date.now() + 30 * 60 * 1000;
                 if (window.console && console.warn) console.warn('[BSC AUTH] Validação temporariamente indisponível; sessão mantida.', error);
             }).then(function () {
                 sessionCheckInFlight = false;
             });
         };
-        validateRemoteSession();
-        window.setInterval(validateRemoteSession, 60000);
+        // A conta já foi validada no login e os endpoints privados validam cada ação.
+        // Evita um POST/iframe em toda abertura de página; revalida no máximo a cada 30 min.
+        nextSessionCheckAt = Date.now() + 30 * 60 * 1000;
+        window.setInterval(validateRemoteSession, 30 * 60 * 1000);
     }
 })();

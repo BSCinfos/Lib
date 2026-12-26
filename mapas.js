@@ -1000,25 +1000,14 @@
   });
 
   function instalarIntegracaoComApp() {
-    /* * processarDadosGlobais já existe no app.js. * Envolvemos a função sem apagar a original. */
-    if (
-      typeof window.processarDadosGlobais === "function" &&
-      !window.__MAPAS_PROCESSAR_WRAPPED
-    ) {
-      const original = window.processarDadosGlobais;
-
-      window.processarDadosGlobais = function () {
-        const retorno = original.apply(this, arguments);
-
-        setTimeout(() => {
-          limparCacheEAtualizarMapas();
-        }, 0);
-
-        return retorno;
-      };
-
-      window.__MAPAS_PROCESSAR_WRAPPED = true;
-    }
+    if (window.__MAPAS_FILTER_LISTENER) return;
+    window.__MAPAS_FILTER_LISTENER = true;
+    // O app dispara este evento depois de concluir o novo processamento.
+    // Assim a tela MAPAS não redesenha usando dados antigos nem trabalha oculta.
+    window.addEventListener("bscinfos:filters-applied", function () {
+      const screen = document.getElementById("tela-mapas");
+      if (screen && screen.classList.contains("tela-ativa")) limparCacheEAtualizarMapas();
+    });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -1073,15 +1062,7 @@
         return;
       }
 
-      const menuMapas = event.target.closest?.(
-        "a[onclick*=\"mudarTela('mapas')\"]"
-      );
-
-      if (menuMapas) {
-        setTimeout(() => {
-          limparCacheEAtualizarMapas();
-        }, 50);
-      }
+      // A navegação de MAPAS dispara bscinfos:maps-screen-active; sem segundo redesenho.
     },
     true
   );

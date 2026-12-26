@@ -536,8 +536,8 @@ function criarPainelFiltrosAvancados() {
       window.BSC_META_CLASS_FILTER=e.target.value||'all';
       FILTROS_AVANCADOS.classe=window.BSC_META_CLASS_FILTER==='all'?'':window.BSC_META_CLASS_FILTER;
       atualizarContadorFiltros();
-      if(typeof renderizarMeta==='function')renderizarMeta();
-      if(window.BSC_TIER_LIST)window.BSC_TIER_LIST.render();
+      const metaScreen=document.getElementById('tela-meta');if(metaScreen&&metaScreen.classList.contains('tela-ativa')&&typeof renderizarMeta==='function')renderizarMeta();
+      const tierScreen=document.getElementById('tela-tierlist');if(tierScreen&&tierScreen.classList.contains('tela-ativa')&&window.BSC_TIER_LIST)window.BSC_TIER_LIST.render();
     });
     drawer.querySelector('#bsc-filter-clear').onclick=()=>{
       Object.keys(FILTROS_AVANCADOS).forEach(k=>FILTROS_AVANCADOS[k]='');
@@ -824,9 +824,8 @@ function carregarCSV() {
             window.__BSC_META_MAP_BANS_LOADED = mapFeedValid;
             if (window.__BSC_CSV_READY) {
                 const metaPanel = document.getElementById('conteudo-meta');
-                if (metaPanel && metaPanel.isConnected) {
-                    // Se o pedido principal falhou, renderizarMeta inicia o fallback
-                    // independente. Uma resposta nula nunca é tratada como feed vazio válido.
+                const metaScreen = document.getElementById('tela-meta');
+                if (metaPanel && metaPanel.isConnected && metaScreen && metaScreen.classList.contains('tela-ativa')) {
                     renderizarMeta();
                 }
             }
@@ -1370,18 +1369,32 @@ function processarDadosGlobaisAgora() {
     dadosFiltrados = estruturado.dadosCondensados;
     window.BSC_ALL_FILTERED_ROWS = dadosFiltrados;
 
-    renderizarMeta();
-    renderizarSidebarBrawlers();
-    if(brawlerSelecionado) renderizarDetalhesBrawler(brawlerSelecionado);
-    renderizarSidebarTimes();
-    if(timeSelecionado) renderizarDetalhesTime(timeSelecionado);
-    
-    processarScrimesMD3(estruturado.scrimsMD3);
+    // Guarda os últimos dados estruturados. Navegar entre telas usa esse
+    // resultado sem repetir o processamento pesado do histórico.
+    window.__BSC_LAST_SCRIMS_MD3 = estruturado.scrimsMD3;
+    window.__BSC_LAST_RAW_BATTLELOG = dadosRawBattlelog;
+    window.__BSC_LAST_RAW_FILTERED = dadosRaw;
 
-    // painéis de análise, Rostermania e listas com logo (usam os mesmos filtros das tabelas)
-    if (window.BSC_INSIGHTS) window.BSC_INSIGHTS.atualizar(dadosFiltrados, dadosRawBattlelog);
-    if (window.BSC_ROSTER) window.BSC_ROSTER.atualizar(dadosRaw);
-    if (window.BSC_SELECT) window.BSC_SELECT.atualizar();
+    // Atualiza somente a tela visível. Antes cada filtro reconstruía todas as telas.
+    const telaVisivel = document.querySelector('.tela-secao.tela-ativa');
+    const telaId = telaVisivel ? telaVisivel.id : 'tela-meta';
+    window.__BSC_ACTIVE_SCREEN = telaId;
+    if (telaId === 'tela-meta') {
+        renderizarMeta();
+    } else if (telaId === 'tela-brawlers') {
+        renderizarSidebarBrawlers();
+        if (brawlerSelecionado) renderizarDetalhesBrawler(brawlerSelecionado);
+    } else if (telaId === 'tela-times') {
+        renderizarSidebarTimes();
+        if (timeSelecionado) renderizarDetalhesTime(timeSelecionado);
+        if (window.BSC_ROSTER) window.BSC_ROSTER.atualizar(dadosRaw);
+    } else if (telaId === 'tela-scrims') {
+        processarScrimesMD3(estruturado.scrimsMD3);
+    }
+
+    if (window.BSC_INSIGHTS && ['tela-meta','tela-brawlers','tela-mapas','tela-times','tela-scrims'].includes(telaId)) {
+        window.BSC_INSIGHTS.atualizar(dadosFiltrados, dadosRawBattlelog, telaId);
+    }
 
     // Mantém os painéis analíticos sincronizados com os filtros e dados já processados.
     try {
@@ -1393,6 +1406,31 @@ function processarDadosGlobaisAgora() {
         console.warn("[BSC ANALYTICS] Não foi possível notificar a atualização dos dados.", error);
     }
 }
+
+// Renderiza uma tela sob demanda ao navegar sem mudar os filtros.
+window.BSC_RENDER_SCREEN = function (screen) {
+    if (!window.__BSC_CSV_READY) return;
+    const key = String(screen || '').replace(/^tela-/, '');
+    const id = 'tela-' + key;
+    window.__BSC_ACTIVE_SCREEN = id;
+    if (key === 'meta') {
+        renderizarMeta();
+    } else if (key === 'brawlers') {
+        renderizarSidebarBrawlers();
+        if (brawlerSelecionado) renderizarDetalhesBrawler(brawlerSelecionado);
+    } else if (key === 'times') {
+        renderizarSidebarTimes();
+        if (timeSelecionado) renderizarDetalhesTime(timeSelecionado);
+        if (window.BSC_ROSTER) window.BSC_ROSTER.atualizar(window.__BSC_LAST_RAW_FILTERED || []);
+    } else if (key === 'scrims') {
+        processarScrimesMD3(window.__BSC_LAST_SCRIMS_MD3 || []);
+    } else if (key === 'mapas') {
+        window.dispatchEvent(new CustomEvent('bscinfos:maps-screen-active'));
+    }
+    if (window.BSC_INSIGHTS && ['meta','brawlers','mapas','times','scrims'].includes(key)) {
+        window.BSC_INSIGHTS.atualizar(dadosFiltrados, window.__BSC_LAST_RAW_BATTLELOG || [], id);
+    }
+};
 
 // ==========================================
 // 5. TELA META
@@ -1477,7 +1515,8 @@ function renderizarMeta() {
                 const records = payload && Array.isArray(payload.records) ? payload.records : [];
                 window.BSC_MATCHERINO_MAP_BANS = records;
                 window.__BSC_META_MAP_BANS_LOADED = true;
-                if (records.length && container && container.isConnected) renderizarMeta();
+                const metaScreen = document.getElementById('tela-meta');
+                if (records.length && container && container.isConnected && metaScreen && metaScreen.classList.contains('tela-ativa')) renderizarMeta();
                 return records;
             })
             .catch(error => {
