@@ -819,11 +819,16 @@ function carregarCSV() {
         // Cada feed carrega de forma independente: falha no feed por time não
         // bloqueia o feed de bans por mapa utilizado diretamente pela META.
         lerJsonPublico('data/api/matcherino_map_bans.json?v=20261226-meta-ban-fix2', 15000).then(function (mapFeed) {
-            window.BSC_MATCHERINO_MAP_BANS = mapFeed && Array.isArray(mapFeed.records) ? mapFeed.records : [];
-            window.__BSC_META_MAP_BANS_LOADED = true;
-            if (window.__BSC_CSV_READY && window.BSC_MATCHERINO_MAP_BANS.length) {
+            const mapFeedValid = !!(mapFeed && Array.isArray(mapFeed.records));
+            window.BSC_MATCHERINO_MAP_BANS = mapFeedValid ? mapFeed.records : [];
+            window.__BSC_META_MAP_BANS_LOADED = mapFeedValid;
+            if (window.__BSC_CSV_READY) {
                 const metaPanel = document.getElementById('conteudo-meta');
-                if (metaPanel && metaPanel.isConnected) renderizarMeta();
+                if (metaPanel && metaPanel.isConnected) {
+                    // Se o pedido principal falhou, renderizarMeta inicia o fallback
+                    // independente. Uma resposta nula nunca é tratada como feed vazio válido.
+                    renderizarMeta();
+                }
             }
             window.dispatchEvent(new CustomEvent('bscinfos:matcherino-feed-ready'));
         });
