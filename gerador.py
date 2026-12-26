@@ -694,127 +694,248 @@ def atualizar_nicks_historicos(nicks_atuais):
 
 def atualizar_rosters_automaticos():
     """
-    Gera data/rosters.json SEM qualquer separação por data.
+    Atualiza o roster mensal usando sempre o player-chave cadastrado em
+    MAPEAMENTO_PLAYERS. Cada player tem sua própria data inicial de estatísticas.
 
-    Estrutura:
-    {
-      "#TAG_PRINCIPAL": {
-        "nome": "Nick do principal",
-        "id_time": "ID do time",
-        "nome_time": "Nome do time",
-        "regiao": "SA",
-        "jogadores": [
-          {"tag": "#TAG_2", "nome": "Nick 2"},
-          {"tag": "#TAG_3", "nome": "Nick 3"}
-        ]
-      }
-    }
+    Regras:
+      - dois parceiros permanecem: mantém as datas dos três jogadores;
+      - um parceiro permanece: mantém principal + parceiro que ficou; o novo
+        parceiro começa em 01 do mês atual;
+      - nenhum parceiro permanece: reinicia os três em 01 do mês atual.
 
-    Para cada ID cadastrado em MAPEAMENTO_PLAYERS, lê o data/historico_bruto.csv,
-    encontra as partidas desse jogador e conta quais companheiros aparecem
-    mais vezes no mesmo lado. Os dois mais frequentes viram o roster.
+    A seleção dos parceiros usa partidas válidas do mês corrente. Até haver
+    amostra suficiente, o último roster válido é preservado.
     """
-    saida = {}
+    def normalizar_tag_roster(valor):
+        tag = str(valor or "").strip().upper()
+        if not tag or tag.lower() == "nan":
+            return ""
+        return tag if tag.startswith("#") else "#" + tag
 
-    # Carrega o histórico completo depois da leitura do battlelog.
+    def data_iso(valor, fallback=""):
+        texto = str(valor or "").strip()
+        if not texto or texto.lower() == "nan":
+            return fallback
+        try:
+            parsed = pd.to_datetime(texto, dayfirst=True, errors="coerce")
+            if pd.isna(parsed):
+                return fallback
+            return parsed.strftime("%Y-%m-%d")
+        except Exception:
+            return fallback
+
+    agora = datetime.now(timezone(timedelta(hours=-3)))
+    mes_atual = agora.strftime("%Y-%m")
+    inicio_mes = agora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    inicio_mes_iso = inicio_mes.strftime("%Y-%m-%d")
+
+    rosters_existentes = {}
+    if os.path.exists(ARQUIVO_ROSTERS):
+        try:
+            with open(ARQUIVO_ROSTERS, "r", encoding="utf-8") as arquivo:
+                rosters_existentes = json.load(arquivo)
+            if not isinstance(rosters_existentes, dict):
+                rosters_existentes = {}
+        except Exception as erro:
+            raise RuntimeError(f"[ROSTERS] Não foi possível ler o roster anterior: {erro}")
+
     if os.path.exists(ARQUIVO_BRUTO):
         try:
             df = pd.read_csv(ARQUIVO_BRUTO, dtype=str).fillna("")
-        except Exception as e:
-            print(f"[ROSTERS] Erro ao ler {ARQUIVO_BRUTO}: {e}")
-            df = pd.DataFrame()
+        except Exception as erro:
+            raise RuntimeError(f"[ROSTERS] Não foi possível ler o histórico: {erro}")
     else:
         df = pd.DataFrame()
 
-    if not df.empty and "id_partida" in df.columns:
-        # Uma linha por jogador/partida é suficiente para reconstruir os 6 players.
-        partidas = {}
-        for pid, grupo in df.groupby("id_partida", sort=False):
-            linhas = grupo.drop_duplicates(subset=["player_tag"], keep="last")
-            if len(linhas) < 6:
+    if not df.empty and {"id_partida", "player_tag", "id_time"}.issubset(df.columns):
+        if "data_adicao" not in df.columns:
+            df["data_adicao"] = ""
+        if "player_name" not in df.columns:
+            df["player_name"] = ""
+        df["_roster_dt"] = pd.to_datetime(df["data_adicao"], dayfirst=True, errors="coerce")
+    else:
+        df = pd.DataFrame()
+
+    primeira_aparicao = {}
+    if not df.empty:
+        for tag_raw, grupo in df.groupby(df["player_tag"].astype(str).str.strip().str.upper(), sort=False):
+            tag = normalizar_tag_roster(tag_raw)
+            datas = grupo["_roster_dt"].dropna()
+            if tag and not datas.empty:
+                primeira_aparicao[tag] = datas.min().strftime("%Y-%m-%d")
+
+    parceiros_todos = {}
+    parceiros_mes = {}
+    nicks = {}
+    nick_principal = {}
+    if not df.empty:
+        for partida_id, grupo_original in df.groupby("id_partida", sort=False):
+            if not str(partida_id or "").strip():
+                continue
+            grupo = grupo_original.drop_duplicates(subset=["player_tag"], keep="last")
+            if len(grupo) != 6:
                 continue
 
-            # O gerador grava id_players/name_players completos em cada linha.
-            # Usamos a primeira linha disponível como fonte do roster da partida.
-            primeira = linhas.iloc[0]
-            ids_raw = str(primeira.get("id_players", ""))
-            names_raw = str(primeira.get("name_players", ""))
-            ids = [x.strip() for x in ids_raw.split(";") if x.strip()]
-            names = [x.strip() for x in names_raw.split(";")]
-            if len(ids) != 6:
-                ids = linhas["player_tag"].astype(str).tolist()[:6]
-                names = linhas["player_name"].astype(str).tolist()[:6]
-            if len(ids) != 6:
+            lados = {}
+            for _, linha in grupo.iterrows():
+                time_id = str(linha.get("id_time") or "").strip().upper()
+                tag = normalizar_tag_roster(linha.get("player_tag"))
+                if not time_id or not tag or time_id.startswith(("UNK", "OPONENTE_", "MIX_")):
+                    continue
+                lados.setdefault(time_id, {})[tag] = str(linha.get("player_name") or tag).strip() or tag
+            if len(lados) != 2 or any(len(players) != 3 for players in lados.values()):
                 continue
 
-            nome_por_tag = {}
-            for i, tag in enumerate(ids):
-                nome = names[i] if i < len(names) and names[i] else "Player"
-                nome_por_tag[tag] = nome
-
-            partidas[str(pid)] = (ids, nome_por_tag)
-
-        for tag_principal, info in MAPEAMENTO_PLAYERS.items():
-            companheiros = Counter()
-            nomes_companheiros = {}
-            nome_principal = ""
-
-            for ids, nome_por_tag in partidas.values():
-                if tag_principal not in ids:
+            datas = grupo["_roster_dt"].dropna()
+            mes_partida = datas.min().strftime("%Y-%m") if not datas.empty else ""
+            for tag_principal_raw in MAPEAMENTO_PLAYERS.keys():
+                tag_principal = normalizar_tag_roster(tag_principal_raw)
+                if not tag_principal:
+                    continue
+                lado_principal = next((players for players in lados.values() if tag_principal in players), None)
+                if not lado_principal:
                     continue
 
-                idx = ids.index(tag_principal)
-                inicio = 0 if idx < 3 else 3
-                fim = inicio + 3
-
-                nome_atual = nome_por_tag.get(tag_principal, "")
-                if nome_atual:
-                    nome_principal = nome_atual
-
-                for companheiro in ids[inicio:fim]:
+                registro = parceiros_todos.setdefault(tag_principal, Counter())
+                registro_mes = parceiros_mes.setdefault(tag_principal, Counter()) if mes_partida == mes_atual else None
+                nick_principal[tag_principal] = lado_principal.get(tag_principal, tag_principal)
+                for companheiro, nome in lado_principal.items():
+                    nicks[companheiro] = nome
                     if companheiro == tag_principal:
                         continue
-                    companheiros[companheiro] += 1
-                    nomes_companheiros[companheiro] = nome_por_tag.get(companheiro, "Player")
+                    registro[companheiro] += 1
+                    if registro_mes is not None:
+                        registro_mes[companheiro] += 1
 
-            top2 = companheiros.most_common(2)
-            jogadores = [
-                {"tag": tag, "nome": nomes_companheiros.get(tag, "Player")}
-                for tag, _ in top2
-            ]
+    saida = {}
+    relatorio = []
+    for tag_principal_raw, info in MAPEAMENTO_PLAYERS.items():
+        tag_principal = normalizar_tag_roster(tag_principal_raw)
+        if not tag_principal:
+            continue
+        antigo = rosters_existentes.get(tag_principal, {})
+        if not isinstance(antigo, dict):
+            antigo = {}
 
-            saida[tag_principal] = {
-                "nome": nome_principal or (str(tag_principal)),
-                "id_time": info.get("id_time", "UNK"),
-                "nome_time": info.get("nome_time", "Unknow"),
-                "regiao": info.get("regiao", "SA"),
-                "jogadores": jogadores
-            }
+        parceiros_antigos = []
+        for jogador in antigo.get("jogadores", []) if isinstance(antigo.get("jogadores"), list) else []:
+            tag = normalizar_tag_roster(jogador.get("tag") if isinstance(jogador, dict) else jogador)
+            if tag and tag != tag_principal and tag not in parceiros_antigos:
+                parceiros_antigos.append(tag)
+        parceiros_antigos = parceiros_antigos[:2]
 
-    # Mesmo que o histórico esteja vazio, mantém todos os IDs cadastrados no gerador.
-    for tag_principal, info in MAPEAMENTO_PLAYERS.items():
-        if tag_principal not in saida:
-            nome_fallback = str(tag_principal)
-            saida[tag_principal] = {
-                "nome": nome_fallback,
-                "id_time": info.get("id_time", "UNK"),
-                "nome_time": info.get("nome_time", "Unknow"),
-                "regiao": info.get("regiao", "SA"),
-                "jogadores": []
-            }
+        contagem_mes = parceiros_mes.get(tag_principal, Counter())
+        contagem_todos = parceiros_todos.get(tag_principal, Counter())
+        top_mes = [
+            tag for tag, quantidade in sorted(contagem_mes.items(), key=lambda item: (-item[1], item[0]))
+            if quantidade > 0
+        ][:2]
+        top_historico = [
+            tag for tag, quantidade in sorted(contagem_todos.items(), key=lambda item: (-item[1], item[0]))
+            if quantidade > 0
+        ][:2]
+
+        if len(top_mes) == 2:
+            parceiros_novos = top_mes
+        elif len(parceiros_antigos) == 2:
+            parceiros_novos = parceiros_antigos
+        else:
+            parceiros_novos = top_historico
+
+        if len(parceiros_novos) < 2:
+            if len(parceiros_antigos) == 2:
+                parceiros_novos = parceiros_antigos
+            else:
+                continue
+
+        antigo_por_tag = {}
+        for jogador in antigo.get("jogadores", []) if isinstance(antigo.get("jogadores"), list) else []:
+            if isinstance(jogador, dict):
+                tag = normalizar_tag_roster(jogador.get("tag"))
+                if tag:
+                    antigo_por_tag[tag] = jogador
+
+        if not parceiros_antigos:
+            stats_since_principal = inicio_mes_iso
+            stats_since_parceiros = {tag: inicio_mes_iso for tag in parceiros_novos}
+        else:
+            comuns = set(parceiros_antigos).intersection(parceiros_novos)
+            if len(comuns) == 2:
+                stats_since_principal = data_iso(
+                    antigo.get("stats_since"),
+                    primeira_aparicao.get(tag_principal, inicio_mes_iso)
+                )
+                stats_since_parceiros = {
+                    tag: data_iso(
+                        antigo_por_tag.get(tag, {}).get("stats_since"),
+                        primeira_aparicao.get(tag, inicio_mes_iso)
+                    )
+                    for tag in parceiros_novos
+                }
+            elif len(comuns) == 1:
+                parceiro_mantido = next(iter(comuns))
+                stats_since_principal = data_iso(
+                    antigo.get("stats_since"),
+                    primeira_aparicao.get(tag_principal, inicio_mes_iso)
+                )
+                stats_since_parceiros = {}
+                for tag in parceiros_novos:
+                    if tag == parceiro_mantido:
+                        stats_since_parceiros[tag] = data_iso(
+                            antigo_por_tag.get(tag, {}).get("stats_since"),
+                            primeira_aparicao.get(tag, inicio_mes_iso)
+                        )
+                    else:
+                        stats_since_parceiros[tag] = inicio_mes_iso
+            else:
+                stats_since_principal = inicio_mes_iso
+                stats_since_parceiros = {tag: inicio_mes_iso for tag in parceiros_novos}
+
+        nome_principal = (
+            nick_principal.get(tag_principal)
+            or str(antigo.get("nome") or info.get("nome") or tag_principal)
+        )
+        jogadores = []
+        for tag in parceiros_novos:
+            jogador_antigo = antigo_por_tag.get(tag, {})
+            jogadores.append({
+                "tag": tag,
+                "nome": nicks.get(tag) or str(jogador_antigo.get("nome") or jogador_antigo.get("nick") or tag),
+                "stats_since": stats_since_parceiros.get(tag, inicio_mes_iso),
+            })
+
+        entrada = {
+            "nome": nome_principal,
+            "id_time": str(info.get("id_time") or antigo.get("id_time") or "UNK").strip().upper(),
+            "nome_time": str(info.get("nome_time") or antigo.get("nome_time") or "Unknow").strip(),
+            "regiao": str(info.get("regiao") or antigo.get("regiao") or "SA").strip().upper(),
+            "stats_since": stats_since_principal,
+            "mes_referencia": mes_atual,
+            "jogadores": jogadores,
+            "contagem_mes": {tag: int(contagem_mes.get(tag, 0)) for tag in parceiros_novos},
+            "atualizado_em": agora.isoformat(),
+        }
+        saida[tag_principal] = entrada
+        relatorio.append((tag_principal, entrada["id_time"], parceiros_novos,
+                          int(contagem_mes.get(parceiros_novos[0], 0)),
+                          int(contagem_mes.get(parceiros_novos[1], 0))))
+
+    # Preserva cadastros antigos que não aparecem mais no mapeamento automático.
+    for tag_antiga, registro in rosters_existentes.items():
+        if str(tag_antiga).startswith("#") and tag_antiga not in saida and isinstance(registro, dict):
+            saida[tag_antiga] = registro
 
     caminho_tmp = ARQUIVO_ROSTERS + ".tmp"
-    with open(caminho_tmp, "w", encoding="utf-8") as f:
-        json.dump(saida, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+    with open(caminho_tmp, "w", encoding="utf-8") as arquivo:
+        json.dump(saida, arquivo, ensure_ascii=False, indent=2)
+        arquivo.write("\n")
     os.replace(caminho_tmp, ARQUIVO_ROSTERS)
 
-    total_com_roster = sum(1 for x in saida.values() if len(x.get("jogadores", [])) == 2)
-    print(f"[ROSTERS] Atualizado {ARQUIVO_ROSTERS}: {len(saida)} IDs principais; {total_com_roster} com 2 companheiros encontrados.")
-    for tag, item in saida.items():
-        comp = ", ".join(f"{j['nome']} ({j['tag']})" for j in item["jogadores"]) or "nenhum"
-        print(f"  {tag} | {item['nome']} | {item['id_time']} - {item['nome_time']} | companheiros: {comp}")
-
+    total_com_roster = sum(1 for item in saida.values() if isinstance(item, dict) and len(item.get("jogadores", [])) == 2)
+    print(f"[ROSTERS] {len(saida)} players-chave; {total_com_roster} com 2 parceiros. "
+          f"Referência mensal: {mes_atual}; início do mês: {inicio_mes_iso}.")
+    for tag, team_id, partners, c1, c2 in relatorio:
+        print(f"  {tag} | {team_id} | parceiros: {partners[0]} ({c1}) + {partners[1]} ({c2})")
 
 def diagnosticar_historico_por_regiao():
     """
