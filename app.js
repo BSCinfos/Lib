@@ -2708,7 +2708,8 @@ function renderizarDetalhesTime(time) {
             const oficial = rosterOficialPorTag.get(item.tag) || {};
             return {
                 tag: item.tag,
-                nick: item.nick || oficial.nick || oficial.nome || item.tag
+                nick: item.nick || oficial.nick || oficial.nome || item.tag,
+                stats_since: String(oficial.stats_since || oficial.statsSince || '').trim().slice(0, 10)
             };
         });
 
@@ -2716,8 +2717,14 @@ function renderizarDetalhesTime(time) {
         html += '<div style="grid-column:1/-1;padding:22px;text-align:center;color:var(--texto-secundario);">Nenhum jogador encontrado para os filtros atuais.</div>';
     } else {
         jogadoresRosterFiltrado.forEach(jogador => {
+            const sinceRaw = String(jogador.stats_since || '').trim();
+            const sinceIso = sinceRaw.match(/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/);
+            const since = sinceIso
+                ? new Date(Number(sinceIso[1]), Number(sinceIso[2]) - 1, Number(sinceIso[3])).getTime()
+                : (parseDateBR(sinceRaw) || 0);
             const pJ = partidasDoTime.filter(r =>
-                normalizarTagRoster(r.player_tag || r.tag) === jogador.tag
+                normalizarTagRoster(r.player_tag || r.tag) === jogador.tag &&
+                (!since || (parseDateBR(r.data_adicao) || 0) >= since)
             );
             const pT = pJ.length;
             const bJ = {};
