@@ -181,9 +181,44 @@
     // restaura/abre uma página em outro contexto. localStorage mantém a sessão
     // entre páginas e abas do mesmo site; sessionStorage continua como cópia rápida.
     function readStored(key) {
-        // A sessão é compartilhada entre abas: prioriza localStorage para que
-        // uma aba antiga nunca sobrescreva uma sessão renovada em outra.
-        if (key === SESSION_KEY || key === PRIVATE_TOKEN_KEY || key === 'bsc_dk') {
+        if (key === SESSION_KEY) {
+            var candidates = [];
+            try {
+                var localRaw = localStorage.getItem(key);
+                if (localRaw) candidates.push({ raw: localRaw, source: 'local' });
+            } catch (e) {}
+            try {
+                var tabRaw = sessionStorage.getItem(key);
+                if (tabRaw && !candidates.some(function (x) { return x.raw === tabRaw; })) {
+                    candidates.push({ raw: tabRaw, source: 'tab' });
+                }
+            } catch (e) {}
+
+            var now = Date.now();
+            var valid = candidates.map(function (candidate) {
+                try {
+                    var value = JSON.parse(candidate.raw);
+                    if (!value || !value.username || !Number(value.exp)) return null;
+                    var activity = Number(value.lastActivityAt || 0);
+                    if (!activity && !value.isTrial) activity = Math.max(0, Number(value.exp) - SESSION_HOURS * 3600000);
+                    var expiry = value.isTrial ? Number(value.exp) : activity + SESSION_HOURS * 3600000;
+                    return { raw:candidate.raw, source:candidate.source, activity:activity, active:expiry>now };
+                } catch (e) { return null; }
+            }).filter(Boolean);
+
+            if (!valid.length) return null;
+            valid.sort(function (a,b) {
+                if (a.active !== b.active) return a.active ? -1 : 1;
+                if (a.activity !== b.activity) return b.activity - a.activity;
+                return a.source === 'local' ? -1 : 1;
+            });
+            var freshest = valid[0].raw;
+            try { localStorage.setItem(key, freshest); } catch (e) {}
+            try { sessionStorage.setItem(key, freshest); } catch (e) {}
+            return freshest;
+        }
+
+        if (key === PRIVATE_TOKEN_KEY || key === 'bsc_dk') {
             try {
                 var persistent = localStorage.getItem(key);
                 if (persistent !== null && persistent !== '') return persistent;
@@ -232,10 +267,6 @@
                 removeStored(SESSION_KEY);
                 removeStored('bsc_dk');
                 removeStored(PRIVATE_TOKEN_KEY);
-                var expiredPage = window.location.pathname.split('/').pop().toLowerCase();
-                if (expiredPage !== 'login.html' && expiredPage !== 'regioes.html') {
-                    window.location.replace('login.html');
-                }
                 return null;
             }
             // Restaura a cópia da aba caso a sessão tenha vindo do armazenamento persistente.
@@ -574,18 +605,37 @@
                 nextSessionCheckAt = Date.now() + 5 * 60 * 1000;
             }).catch(function (error) {
                 var mensagem = String(error && error.message || '').toLowerCase();
-                // Só encerra a sessão quando o Apps Script confirma que ela expirou,
-                // foi revogada, a conta foi removida ou está bloqueada.
-                var sessaoEncerrada = /sess[aã]o privada (ausente|expirada|revogada)|conta foi removida|temporariamente bloqueada/.test(mensagem);
-                if (sessaoEncerrada) {
+                var contaBloqueadaOuRemovida = /conta foi removida|temporariamente bloqueada/.test(mensagem);
+                var tokenPrivadoExpirado = /sess[aã]o privada (ausente|expirada|revogada)/.test(mensagem);
+
+                if (contaBloqueadaOuRemovida) {
                     removeStored(SESSION_KEY);
                     removeStored(DK_KEY);
                     removeStored(PRIVATE_TOKEN_KEY);
                     if (pagina !== 'login.html') window.location.replace('login.html');
                     return;
                 }
-                // Falha de internet/Apps Script é temporária: mantém a sessão e
-                // aguarda antes de tentar novamente, evitando logout e rajadas.
+
+                if (tokenPrivadoExpirado) {
+                    // O token remoto pode expirar/revogar independentemente da sessão
+                    // local. Preserve a navegação enquanto a atividade local estiver
+                    // dentro das 6h; somente recursos privados precisam reautenticar.
+                    var sessaoLocal = getSessao();
+                    if (sessaoLocal && Date.now() - Number(sessaoLocal.lastActivityAt || 0) < SESSION_HOURS * 3600000) {
+                        sessaoLocal.serverManaged = false;
+                        sessaoLocal.serverSessionUnavailable = true;
+                        saveSession(sessaoLocal);
+                        nextSessionCheckAt = Date.now() + 15 * 60 * 1000;
+                        if (window.console && console.warn) console.warn('[BSC AUTH] Token remoto indisponível; sessão local preservada.', error);
+                        return;
+                    }
+                    removeStored(SESSION_KEY);
+                    removeStored(DK_KEY);
+                    removeStored(PRIVATE_TOKEN_KEY);
+                    if (pagina !== 'login.html') window.location.replace('login.html');
+                    return;
+                }
+
                 nextSessionCheckAt = Date.now() + 5 * 60 * 1000;
                 if (window.console && console.warn) console.warn('[BSC AUTH] Validação temporariamente indisponível; sessão mantida.', error);
             }).then(function () {

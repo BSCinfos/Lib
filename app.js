@@ -816,29 +816,27 @@ function carregarCSV() {
 
         // O feed grande do Matcherino é opcional para a primeira pintura.
         // Quando chega, atualiza as análises que dependem dele sem reiniciar a página.
-        Promise.all([
-            lerJsonPublico('data/api/matcherino_map_bans.json?v=20261226-md3-picks-bans-rosters1', 12000),
-            lerJsonPublico('data/api/matcherino_team_bans.json', 12000)
-        ]).then(function (feeds) {
-            const mapFeed = feeds[0], teamFeed = feeds[1];
+        // Cada feed carrega de forma independente: falha no feed por time não
+        // bloqueia o feed de bans por mapa utilizado diretamente pela META.
+        lerJsonPublico('data/api/matcherino_map_bans.json?v=20261226-meta-ban-fix2', 15000).then(function (mapFeed) {
             window.BSC_MATCHERINO_MAP_BANS = mapFeed && Array.isArray(mapFeed.records) ? mapFeed.records : [];
-            window.BSC_MATCHERINO_TEAM_BANS = teamFeed && Array.isArray(teamFeed.records) ? teamFeed.records : [];
-            // Apenas atualiza os painéis que usam estes resumos compactos.
-            // Não reprocessa o histórico inteiro de dezenas de milhares de linhas.
-            if (window.__BSC_CSV_READY) {
-                try {
-                    const metaPanel = document.getElementById('conteudo-meta');
-                    if (metaPanel && metaPanel.getClientRects().length) renderizarMeta();
-                    const teamPanel = document.getElementById('painel-info-time');
-                    if (typeof timeSelecionado !== 'undefined' && timeSelecionado &&
-                        teamPanel && teamPanel.getClientRects().length) {
-                        renderizarDetalhesTime(timeSelecionado);
-                    }
-                } catch (error) {
-                    console.warn('[BSC] Não foi possível atualizar os resumos Matcherino:', error);
-                }
+            window.__BSC_META_MAP_BANS_LOADED = true;
+            if (window.__BSC_CSV_READY && window.BSC_MATCHERINO_MAP_BANS.length) {
+                const metaPanel = document.getElementById('conteudo-meta');
+                if (metaPanel && metaPanel.isConnected) renderizarMeta();
             }
             window.dispatchEvent(new CustomEvent('bscinfos:matcherino-feed-ready'));
+        });
+
+        lerJsonPublico('data/api/matcherino_team_bans.json', 12000).then(function (teamFeed) {
+            window.BSC_MATCHERINO_TEAM_BANS = teamFeed && Array.isArray(teamFeed.records) ? teamFeed.records : [];
+            if (window.__BSC_CSV_READY && typeof timeSelecionado !== 'undefined' && timeSelecionado) {
+                const teamPanel = document.getElementById('painel-info-time');
+                if (teamPanel && teamPanel.getClientRects().length) {
+                    try { renderizarDetalhesTime(timeSelecionado); }
+                    catch (error) { console.warn('[BSC] Não foi possível atualizar os bans do time:', error); }
+                }
+            }
         });
 
         // Bans do Battlelog também são carregados sem bloquear o conteúdo principal.
@@ -1448,6 +1446,16 @@ function anoMesDosFiltros() {
     return { ano: null, mes: null };
 }
 
+function corWinRateMeta(valor) {
+    const wr = Math.max(0, Math.min(100, Number(valor) || 0));
+    if (wr >= 80.1) return '#07552f';
+    if (wr >= 50.1) return '#168347';
+    if (wr >= 35.1) return '#e4c52d';
+    if (wr >= 15.1) return '#e88724';
+    if (wr >= 5.1) return '#df4148';
+    return '#851b2b';
+}
+
 function renderizarMeta() {
     const container = document.getElementById('conteudo-meta');
     // O feed de bans compacto pode terminar de carregar depois do CSV.
@@ -1455,7 +1463,7 @@ function renderizarMeta() {
     // prévia ao BATTLELOG nem de um timeout do carregamento secundário.
     if ((!Array.isArray(window.BSC_MATCHERINO_MAP_BANS) || !window.BSC_MATCHERINO_MAP_BANS.length) &&
         !window.__BSC_META_MAP_BANS_LOADED && !window.__BSC_META_MAP_BANS_PROMISE) {
-        window.__BSC_META_MAP_BANS_PROMISE = fetch('data/api/matcherino_map_bans.json?v=20261226-md3-picks-bans-rosters1', { cache: 'no-cache' })
+        window.__BSC_META_MAP_BANS_PROMISE = fetch('data/api/matcherino_map_bans.json?v=20261226-meta-ban-fix2', { cache: 'no-cache' })
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.json();
@@ -1509,24 +1517,30 @@ function renderizarMeta() {
     // de mapa abaixo; não some novamente o match_index bruto nesta tabela.
 
     const filtrosMeta = window.FILTROS_AVANCADOS || {};
+    const estadoMeta = window.BSC_FILTROS && typeof window.BSC_FILTROS.estado === 'function'
+        ? window.BSC_FILTROS.estado()
+        : {};
     const tipoSelectMeta = document.getElementById('select-tipo');
-    const estadoFiltrosTipo = window.BSC_FILTROS && typeof window.BSC_FILTROS.estado === 'function'
-        ? window.BSC_FILTROS.estado().tipo
-        : '';
-    const filtroMetaTipo = String((tipoSelectMeta && tipoSelectMeta.value) || estadoFiltrosTipo || 'todos').toLowerCase();
+    // O painel lateral é a fonte de verdade; o select legado oculto pode estar desatualizado.
+    const filtroMetaTipo = String(estadoMeta.tipo || (tipoSelectMeta && tipoSelectMeta.value) || 'todos').toLowerCase();
     const filtroMetaTipoNorm = normalizarChave(filtroMetaTipo);
     const incluiMatcherino = ['todos','all','matcherino',''].includes(filtroMetaTipoNorm);
+    const metaDataExata = String(estadoMeta.data || filtrosMeta.data || '').slice(0, 10);
+    const metaDataInicio = String(estadoMeta.de || filtrosMeta.inicio || filtrosMeta.de || '').slice(0, 10);
+    const metaDataFim = String(estadoMeta.ate || filtrosMeta.fim || filtrosMeta.ate || '').slice(0, 10);
     const matcherinoDatePasses = function (value) {
         const day = String(value || '').slice(0, 10);
-        if (!day) return !(ano !== 'todos' || mes !== 'todos' || filtrosMeta.data || filtrosMeta.inicio || filtrosMeta.fim);
+        if (!day) return !(metaDataExata || metaDataInicio || metaDataFim || ano !== 'todos' || mes !== 'todos');
         if (ano !== 'todos' && day.slice(0, 4) !== String(ano)) return false;
         if (mes !== 'todos' && day.slice(5, 7) !== String(mes).padStart(2, '0')) return false;
-        if (filtrosMeta.data && day !== String(filtrosMeta.data)) return false;
-        if (filtrosMeta.inicio && day < String(filtrosMeta.inicio)) return false;
-        if (filtrosMeta.fim && day > String(filtrosMeta.fim)) return false;
+        if (metaDataExata && day !== metaDataExata) return false;
+        if (metaDataInicio && day < metaDataInicio) return false;
+        if (metaDataFim && day > metaDataFim) return false;
         return true;
     };
-    const regiaoMatcherino = String(_REGIAO === 'ALL' ? (filtrosMeta.regiao || 'ALL') : _REGIAO).toUpperCase();
+    const regiaoMatcherino = String(_REGIAO === 'ALL'
+        ? (estadoMeta.regiao || filtrosMeta.regiao || 'ALL')
+        : _REGIAO).toUpperCase();
     const brawlerEntraNaClasse = name =>
         selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function' ||
         classApi.classOf(name) === selectedClass;
@@ -1759,12 +1773,14 @@ function renderizarMeta() {
                     <tbody>
                         ${valid.map(([b, s]) => {
                             let bc = bNMap[b] || 0;
+                            let wrValue = s.picks ? (s.wins / s.picks * 100) : 0;
+                            let wrColor = corWinRateMeta(wrValue);
                             let banGames = jBByBrawlerMap[modeKeyReal] && jBByBrawlerMap[modeKeyReal][mapaKeyReal] && jBByBrawlerMap[modeKeyReal][mapaKeyReal][b]
                                 ? jBByBrawlerMap[modeKeyReal][mapaKeyReal][b].size : 0;
                             let brPct = tBM ? ((banGames / tJM) * 100).toFixed(1) : '0.0';
                             return `<tr>
                                 <td style="text-align:left; font-weight:bold; color:var(#898989); white-space:nowrap; padding:5px 8px;"><img src="brawlers/${formatImg(b)}.png" style="width:24px; vertical-align:middle; margin-right:5px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')">${b}</td>
-                                <td style="padding:5px 8px;">${s.picks}</td><td style="color: #46d98e; padding:5px 8px;">${(totalPicksTabela > 0 ? ((s.picks/totalPicksTabela)*100) : 0).toFixed(1)}%</td><td style="padding:5px 8px;">${s.wins}</td><td style="color: #00ff00; padding:5px 8px;"> ${(s.picks ? (s.wins/s.picks*100) : 0).toFixed(1)}%</td>
+                                <td style="padding:5px 8px;">${s.picks}</td><td style="color:#46d98e;padding:5px 8px;">${(totalPicksTabela > 0 ? ((s.picks/totalPicksTabela)*100) : 0).toFixed(1)}%</td><td style="padding:5px 8px;">${s.wins}</td><td class="meta-winrate-cell" style="color:${wrColor};font-weight:900;padding:5px 8px;">${wrValue.toFixed(1)}%</td>
                                 <td style="color:#898989; font-weight:bold; padding:5px 8px;">${bc}</td><td style="color:#ff0000; font-weight:bold; padding:5px 8px;">${brPct}%</td>
                             </tr>`;
                         }).join('')}
@@ -1825,7 +1841,8 @@ function renderizarMeta() {
                 const banGamesTop3 = top3.reduce((n,mapa) => n + Number(((((jBByBrawlerMap[real] || {})[mapa] || {})[b] || new Set()).size) || 0), 0);
                 const banRateTop3 = totalMatchesTop3 ? (banGamesTop3 / totalMatchesTop3 * 100) : 0;
                 const winRateTop3 = st.picks ? (st.wins / st.picks * 100) : 0;
-                return `<tr><td><img src="brawlers/${formatImg(b)}.png" alt="" onerror="this.style.display='none'"> ${b}</td><td>${st.picks}</td><td>${(totalPicksTop3 ? st.picks/totalPicksTop3*100 : 0).toFixed(1)}%</td><td>${st.wins}</td><td>${winRateTop3.toFixed(1)}%</td><td>${bansTop3}</td><td>${banRateTop3.toFixed(1)}%</td></tr>`;
+                const winRateColorTop3 = corWinRateMeta(winRateTop3);
+                return `<tr><td><img src="brawlers/${formatImg(b)}.png" alt="" onerror="this.style.display='none'"> ${b}</td><td>${st.picks}</td><td>${(totalPicksTop3 ? st.picks/totalPicksTop3*100 : 0).toFixed(1)}%</td><td>${st.wins}</td><td class="meta-winrate-cell" style="color:${winRateColorTop3};font-weight:900">${winRateTop3.toFixed(1)}%</td><td>${bansTop3}</td><td>${banRateTop3.toFixed(1)}%</td></tr>`;
             }).join('')}</tbody></table></div></section>`
             : '';
         html += `<div class="modo-card" onclick="toggleModoMeta('${cleanMode}')"><img src="element/modes/${cleanMode}.png" style="width:40px; margin-right:15px;" onerror="fallbackImagem(this,'element/modes/default.png')">${nome}</div><div id="modo-content-${cleanMode}" class="modo-section" style="display:none; padding:15px;"><div class="mapa-content" style="display:grid; grid-template-columns:repeat(3, minmax(300px, 1fr)); gap:15px; align-items:start;">${conteudoMapa}</div>${resumoModoHtml}</div>`;
@@ -1845,12 +1862,14 @@ function renderizarMeta() {
                 <tbody>
                     ${bAllVal.map(([b, s]) => {
                         let bc = bAll[b] || 0;
+                        let wrValue = s.picks ? (s.wins / s.picks * 100) : 0;
+                        let wrColor = corWinRateMeta(wrValue);
                         let banGames = jBByBrawlerAll[b] ? jBByBrawlerAll[b].size : 0;
                         let brPct = tPU > 0 ? ((banGames / tPU) * 100).toFixed(1) : '0.0';
                         let prPct = totalPicksAllMaps > 0 ? ((s.picks/totalPicksAllMaps)*100).toFixed(1) : '0.0';
                         return `<tr>
                             <td style="text-align:left; font-weight:bold; color:var(--winrate-color)"><img src="brawlers/${formatImg(b)}.png" style="width:28px; vertical-align:middle; margin-right:10px; border-radius:4px;" onerror="fallbackImagem(this,'brawlers/default.png')">${b}</td>
-                            <td>${s.picks}</td><td style="color:var(--texto-secundario);">${prPct}%</td><td>${s.wins}</td><td class="winrate-cell"> ${(s.picks ? (s.wins/s.picks*100) : 0).toFixed(1)}%</td><td style="color:#ff6876; font-weight:bold;">${bc}</td><td style="color:#ff6876; font-weight:bold;">${brPct}%</td>
+                            <td>${s.picks}</td><td style="color:var(--texto-secundario);">${prPct}%</td><td>${s.wins}</td><td class="meta-winrate-cell" style="color:${wrColor};font-weight:900">${wrValue.toFixed(1)}%</td><td style="color:#ff6876;font-weight:bold;">${bc}</td><td style="color:#ff6876; font-weight:bold;">${brPct}%</td>
                         </tr>`;
                     }).join('')}
                 </tbody>
