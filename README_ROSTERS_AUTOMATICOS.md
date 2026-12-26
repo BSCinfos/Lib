@@ -1,45 +1,24 @@
 # Roster automático mensal — BSCinfos
 
-## Arquivos deste pacote
+O `gerador.py` é a fonte de verdade dos rosters automáticos e atualiza `data/rosters.json` durante o Bot Minerador.
 
-- `app.js` — versão atualizada para carregar `data/rosters.json` em vez de manter os rosters dentro do JavaScript.
-- `gerar_rosters_automaticos.py` — gera os rosters automaticamente a partir de `gerador.py` + `data/historico_bruto.csv`.
+## Regra de atualização
 
-## Como funciona
+O player-chave permanece sendo a tag cadastrada em `MAPEAMENTO_PLAYERS`. Os dois parceiros são identificados pelas partidas válidas do mês corrente.
 
-Para cada `id_time` encontrado no `MAPEAMENTO_PLAYERS` do `gerador.py`, o script separa as partidas por `ano/mês`.
+Cada integrante do roster recebe um campo `stats_since`, usado pela página TIMES para contar os picks individuais desde a data em que aquele integrante passou a fazer parte da composição atual:
 
-Dentro de cada mês:
+- **Os dois parceiros permanecem:** mantém a data de início dos três jogadores e todo o histórico individual acumulado.
+- **Um parceiro permanece:** mantém o histórico do player-chave e do parceiro que ficou; o novo parceiro começa em `01/MM/AAAA` do mês corrente.
+- **Nenhum parceiro permanece:** reinicia a contagem dos três em `01/MM/AAAA` do mês corrente.
+- **Ainda não há dados suficientes no mês:** conserva o último roster válido, sem apagar jogadores nem contagens.
 
-1. identifica o jogador do time com mais aparições como jogador-âncora;
-2. procura os jogadores que mais aparecem nas mesmas partidas que essa âncora;
-3. escolhe os 2 parceiros mais frequentes;
-4. forma o roster com `âncora + 2 parceiros` (3 jogadores), mantendo compatibilidade com o sistema atual do BSCinfos;
-5. reinicia a contagem naturalmente no mês seguinte, porque cada mês é calculado separadamente;
-6. mantém o tier e o nome do time do `data/rosters.json` anterior quando encontrar o mesmo `id_time`.
+A comparação é feita por tag, não pelo nick, para que alterações de nome não reiniciem estatísticas. A seleção mensal também é preservada quando o mês acabou de começar e ainda não há duas substituições confirmadas, evitando troca prematura do roster.
 
-## Executar
-
-Na pasta raiz do repositório:
+O processo roda junto com o Bot Minerador e também pode ser executado manualmente com:
 
 ```bash
 python gerar_rosters_automaticos.py
 ```
 
-O resultado é salvo diretamente em:
-
-```text
-data/rosters.json
-```
-
-Depois basta fazer commit do `data/rosters.json` atualizado.
-
-## Importante
-
-O `app.js` atualizado já carrega `data/rosters.json` quando a página abre. Portanto, não é mais necessário editar manualmente um bloco gigante `ROSTERS_POR_DATA` dentro do `app.js`.
-
-O arquivo `gerador.py` continua sendo a fonte dos `id_time`, nomes, tags e regiões.
-
-### API_KEY
-
-Não foi colocado nenhum token/API key novo neste pacote. Mantenha a chave da API fora do controle de versão quando possível, preferencialmente usando variável de ambiente/secret.
+O resultado continua no formato consumido pelo `app.js`, em `data/rosters.json`.
