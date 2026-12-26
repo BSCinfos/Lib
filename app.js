@@ -2616,7 +2616,7 @@ function renderizarDetalhesTime(time) {
     const inicioEstatisticaRoster = value => {
         const raw = String(value || '').trim();
         if (!raw) return 0;
-        const iso = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+        const iso = raw.match(/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/);
         if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])).getTime();
         return parseDateBR(raw) || 0;
     };
