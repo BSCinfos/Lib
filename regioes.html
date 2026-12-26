@@ -2,6 +2,147 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
+    <script>
+    // Política global de imagens: no máximo 4 tentativas por URL (carga inicial + 3 retries).
+    // Instalada antes da criação das imagens no DOM e delegada para cobrir imagens dinâmicas.
+    (function (w, d) {
+        'use strict';
+        if (w.__BSC_IMAGE_RETRY_POLICY__) return;
+    
+        var MAX_ATTEMPTS = 4;
+        var states = new WeakMap();
+        var timers = new WeakMap();
+    
+        function retryUrl(source, attempt) {
+            try {
+                var url = new URL(source, d.baseURI);
+                if (url.protocol === 'data:' || url.protocol === 'blob:') return url.href;
+                url.searchParams.set('_bsc_image_retry', String(attempt));
+                return url.href;
+            } catch (e) {
+                return source + (source.indexOf('?') >= 0 ? '&' : '?') + '_bsc_image_retry=' + attempt;
+            }
+        }
+    
+        function cancelTimer(img) {
+            var timer = timers.get(img);
+            if (timer) w.clearTimeout(timer);
+            timers.delete(img);
+        }
+    
+        function markExhausted(img, state) {
+            state.failed = true;
+            cancelTimer(img);
+            img.dataset.bscImageAttempts = String(MAX_ATTEMPTS);
+            img.dataset.bscImageRetryExhausted = '1';
+            img.classList.add('bsc-image-retry-exhausted');
+            img.style.visibility = 'hidden';
+            img.setAttribute('aria-hidden', 'true');
+        }
+    
+        function stateFor(img) {
+            var state = states.get(img);
+            if (state) return state;
+    
+            var source = img.currentSrc || img.src || img.getAttribute('src') || '';
+            if (!source) return null;
+    
+            state = {
+                source: source,
+                sourceAttr: img.getAttribute('src') || '',
+                sourceSetAttr: img.getAttribute('srcset') || '',
+                appliedSrcAttr: '',
+                attempts: 1,
+                failed: false
+            };
+            states.set(img, state);
+            img.dataset.bscImageAttempts = '1';
+            return state;
+        }
+    
+        function retry(img) {
+            if (!img || img.tagName !== 'IMG') return;
+            var state = stateFor(img);
+            if (!state || state.failed) return;
+    
+            if (state.attempts >= MAX_ATTEMPTS) {
+                markExhausted(img, state);
+                return;
+            }
+    
+            var nextAttempt = state.attempts + 1;
+            var delay = nextAttempt === 2 ? 400 : (nextAttempt === 3 ? 1100 : 2400);
+            var nextSource = retryUrl(state.source, nextAttempt);
+            state.attempts = nextAttempt;
+            state.appliedSrcAttr = nextSource;
+            img.dataset.bscImageAttempts = String(nextAttempt);
+            cancelTimer(img);
+    
+            var timer = w.setTimeout(function () {
+                timers.delete(img);
+                if (states.get(img) !== state || state.failed || !img.isConnected) return;
+    
+                // Desativa srcset para repetir exatamente a variante que falhou.
+                // O MutationObserver reconhece esta alteração como retry, não como nova imagem.
+                img.removeAttribute('srcset');
+                img.src = nextSource;
+            }, delay);
+            timers.set(img, timer);
+        }
+    
+        d.addEventListener('error', function (event) {
+            var img = event.target;
+            if (!img || img.tagName !== 'IMG') return;
+    
+            // Bloqueia onerror antigos que trocavam a URL e iniciavam tentativas ilimitadas.
+            event.stopImmediatePropagation();
+            retry(img);
+        }, true);
+    
+        // Se um componente reutilizar o mesmo <img> com outra URL, começa uma nova
+        // contagem para essa nova imagem. As alterações feitas pelo próprio retry são ignoradas.
+        var observer = new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                var img = mutation.target;
+                if (!img || img.tagName !== 'IMG') return;
+                var state = states.get(img);
+                if (!state) return;
+    
+                var currentSrc = img.getAttribute('src') || '';
+                var currentSrcset = img.getAttribute('srcset') || '';
+                if (currentSrc === state.appliedSrcAttr && currentSrcset === '') return;
+    
+                if (currentSrc !== state.sourceAttr || currentSrcset !== state.sourceSetAttr) {
+                    cancelTimer(img);
+                    states.delete(img);
+                    delete img.dataset.bscImageAttempts;
+                    delete img.dataset.bscImageRetryExhausted;
+                    img.classList.remove('bsc-image-retry-exhausted');
+                    img.style.visibility = '';
+                    img.removeAttribute('aria-hidden');
+                }
+            });
+        });
+    
+        if (d.documentElement) {
+            observer.observe(d.documentElement, {
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['src', 'srcset']
+            });
+        }
+    
+        w.BSC_IMAGE_RETRY_POLICY__ = {
+            maxAttempts: MAX_ATTEMPTS,
+            attemptsFor: function (img) {
+                var state = img && states.get(img);
+                return state ? state.attempts : 0;
+            }
+        };
+    })(window, document);
+    
+    
+    </script>
     <link rel="icon" type="image/webp" href="bscinfos-holiday-logo.webp?v=20261220-logo3">
     <link rel="shortcut icon" href="bscinfos-holiday-logo.webp?v=20261220-logo3">
     <link rel="apple-touch-icon" href="bscinfos-holiday-logo.webp?v=20261220-logo3">
