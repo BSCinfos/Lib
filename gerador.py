@@ -435,7 +435,7 @@ MAPEAMENTO_PLAYERS = {
 #        "#TAG": {"id_time": "", "nome_time": "", "regiao": ""},
         
 # SA  
-        "#GVYLVUGR": {"id_time": "BH", "nome_time": "BH ESPORTS", "regiao": "SA"},
+        "#GGUQCG0G": {"id_time": "BH", "nome_time": "BH ESPORTS", "regiao": "SA"},
         "#YGQYGCR": {"id_time": "PML", "nome_time": "F/A PML", "regiao": "SA"},
         "#JQ8LLLY": {"id_time": "LOUD", "nome_time": "LOUD", "regiao": "SA"},
         "#JVRCVJ9Q": {"id_time": "OCX", "nome_time": "EX - OCX DIVISION", "regiao": "SA"},
