@@ -37,8 +37,6 @@
     } else {
         installNavbarLogos();
     }
-    var navbarObserver = new MutationObserver(installNavbarLogos);
-    if (d.documentElement) navbarObserver.observe(d.documentElement, { childList: true, subtree: true });
 
     function retryUrl(source, attempt) {
         try {
