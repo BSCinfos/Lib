@@ -9,7 +9,7 @@
  var metrics={
   pickRate:{label:'PickRate',short:'PR%',desc:'Picks do Brawler ÷ total de picks',limits:[2.5,1.8,1.3,.8,.4],unit:'%'},
   winRate:{label:'WinRate',short:'WR%',desc:'Vitórias ÷ picks do Brawler',limits:[60,57,54,51,48],unit:'%'},
-  banRate:{label:'BanRate',short:'BR%',desc:'Partidas em que o Brawler foi banido ÷ partidas válidas',limits:[3,2,1.5,.8,.3],unit:'%'}
+  banRate:{label:'BanRate',short:'BR%',desc:'Séries MD3 em que o Brawler foi banido ÷ séries válidas',limits:[3,2,1.5,.8,.3],unit:'%'}
  };
  function classApi(){return w.BSC_BRAWLER_CLASS;}
  function region(){return String(w.REGIAO_ATUAL||'ALL').toUpperCase();}
