@@ -11,7 +11,39 @@
     
         var MAX_ATTEMPTS = 4;
         var states = new WeakMap();
-        var timers = new WeakMap();
+            var timers = new WeakMap();
+        
+            // A logo da barra de navegação era um background-image em CSS, fora dos
+            // eventos de <img>. Converte-o em <img> para receber o mesmo limite de 4.
+            var brandImageStyle = d.createElement('style');
+            brandImageStyle.textContent =
+                '.navbar:before{content:none!important;display:none!important;background-image:none!important}' +
+                '.bsc-navbar-retry-logo{display:block!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;margin:0 10px 0 0!important;object-fit:contain!important}';
+            (d.head || d.documentElement).appendChild(brandImageStyle);
+        
+            function installNavbarLogos() {
+                d.querySelectorAll('.navbar').forEach(function (nav) {
+                    if (nav.querySelector('.bsc-navbar-retry-logo')) return;
+                    var logo = d.createElement('img');
+                    logo.className = 'bsc-navbar-retry-logo';
+                    logo.src = 'bscinfos-holiday-logo.webp?v=20261220-logo3';
+                    logo.alt = 'BSCinfos';
+                    logo.width = 38;
+                    logo.height = 38;
+                    logo.loading = 'eager';
+                    logo.decoding = 'async';
+                    nav.insertBefore(logo, nav.firstChild);
+                });
+            }
+        
+            if (d.readyState === 'loading') {
+                d.addEventListener('DOMContentLoaded', installNavbarLogos, { once: true });
+            } else {
+                installNavbarLogos();
+            }
+            var navbarObserver = new MutationObserver(installNavbarLogos);
+            if (d.documentElement) navbarObserver.observe(d.documentElement, { childList: true, subtree: true });
+        
     
         function retryUrl(source, attempt) {
             try {
