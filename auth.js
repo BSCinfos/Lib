@@ -128,7 +128,7 @@
         });
     }
 
-    w.BSC_IMAGE_RETRY_POLICY__ = {
+    w.__BSC_IMAGE_RETRY_POLICY__ = {
         maxAttempts: MAX_ATTEMPTS,
         attemptsFor: function (img) {
             var state = img && states.get(img);
