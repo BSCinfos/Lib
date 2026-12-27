@@ -948,7 +948,7 @@ function abrirModalSugestao(nomeBrawler, event) {
       <section class="draft-brawler-map-summary">
         <header>
           <img src="${urlRetratoBrawler(id)}" alt="${nomeBrawler}" onerror="this.onerror=null;this.src='${urlImagemBrawler(id)}'">
-          <div class="draft-brawler-summary-title"><strong>${nomeBrawler}</strong><span>${(metaMapa.className||'Classe não identificada')}</span></div>
+          <div class="draft-brawler-summary-title"><strong>${nomeBrawler}</strong><span><img class="draft-brawler-class-mini" src="element/classes/${classeSlugDraft(metaMapa.className||'')}${classeSlugDraft(metaMapa.className||'')==='support'?'.svg':'.png'}" alt="" onerror="this.style.display='none'"> ${(metaMapa.className||'Classe não identificada')}</span></div>
           <b class="draft-brawler-meta-badge" style="--badge-color:${statusMeta.color}">${statusMeta.label}</b>
         </header>
         <div class="draft-brawler-map-kpis">
@@ -1082,28 +1082,20 @@ function abrirModalSugestao(nomeBrawler, event) {
                 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px;">
                     ${dados.topMapas.map(renderMapaCard).join('') || '<p style="color:#475569;font-size:10px;">Sem dados</p>'}
                 </div>
-                <div style="font-size:12px;font-weight:800;color:#65d38f;margin-bottom:8px;padding-top:10px;border-top:1px solid #1e293b;">🤝 TOP 5 SINERGIAS</div>
-                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
-                    ${dados.sinergiasTop.length > 0
-                        ? dados.sinergiasTop.map(renderSinergiaCard).join('')
-                        : '<p style="color:#475569;font-size:10px;grid-column:span 5;">Sem dados</p>'}
-                </div>`}
+                <div style="font-size:12px;font-weight:800;color:#65d38f;margin-bottom:8px;padding-top:10px;border-top:1px solid #1e293b;">🤝 SINERGIAS NESTE MAPA</div>
+                ${metaMapa&&metaMapa.synergies.length?renderDraftMapStatRows(metaMapa.synergies,'synergy'):'<p style="color:#6e9278;font-size:10px;">Sem dados suficientes de sinergia neste mapa.</p>'}`}
             </div>
 
             <!-- DIREITA: Bom/Ruim Contra (scrollável internamente) -->
             <div style="overflow-y:auto;border-left:1px solid #1e293b;padding-left:10px;">
                 ${semDados ? `<p style="color:#64748b;font-size:11px;text-align:center;padding:20px 0;">Sem dados.</p>` : `
-                <div style="font-size:12px;font-weight:800;color:#4ade80;margin-bottom:7px;">✅ BOM CONTRA <span style="font-size:9px;color:#475569;font-weight:400;">(WR≥50%)</span></div>
+                <div style="font-size:11px;font-weight:900;color:#65d38f;margin-bottom:7px;">BRAWLERS QUE ESTE PICK COUNTERA NO MAPA</div>
                 <div style="margin-bottom:12px;">
-                    ${dados.countersTop.length > 0
-                        ? dados.countersTop.map(c => renderMatchupRow(c, true)).join('')
-                        : '<p style="color:#475569;font-size:10px;padding:3px 0;">Sem dados</p>'}
+                    ${metaMapa&&metaMapa.countersAgainst.length?renderDraftMapStatRows(metaMapa.countersAgainst,'counter'):'<p style="color:#6e9278;font-size:10px;padding:3px 0;">Sem dados por mapa.</p>'}
                 </div>
-                <div style="font-size:12px;font-weight:800;color:#f87171;margin-bottom:7px;padding-top:10px;border-top:1px solid #1e293b;">⚠️ RUIM CONTRA <span style="font-size:9px;color:#475569;font-weight:400;">(WR&lt;50%)</span></div>
+                <div style="font-size:11px;font-weight:900;color:#f27a7a;margin-bottom:7px;padding-top:10px;border-top:1px solid #1e293b;">BRAWLERS QUE COUNTERAM ESTE PICK</div>
                 <div>
-                    ${dados.counteradosTop.length > 0
-                        ? dados.counteradosTop.map(c => renderMatchupRow(c, false)).join('')
-                        : '<p style="color:#475569;font-size:10px;padding:3px 0;">Sem dados</p>'}
+                    ${metaMapa&&metaMapa.counteredBy.length?renderDraftMapStatRows(metaMapa.counteredBy,'countered'):'<p style="color:#6e9278;font-size:10px;padding:3px 0;">Sem dados por mapa.</p>'}
                 </div>`}
             </div>
 
