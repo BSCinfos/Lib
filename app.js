@@ -151,9 +151,7 @@ function normalizarRostersAutomaticos(dados) {
         dados = dados.ROSTERS_AUTOMATICOS;
     }
 
-    // Agrupa pelo ID DO TIME. Assim, se houver mais de um registro principal
-    // para o mesmo time, os jogadores continuam pertencendo ao mesmo time.
-    const timesPorId = new Map();
+    // Tags que aparecem como chave/principal no gerador nunca podem ser\n    // reutilizadas como companheiros de outro time.\n    const tagsPrincipais = new Set(Object.entries(dados).map(([tagChave, registro]) =>\n        normalizarTagRoster(registro && (registro.tag || registro.id || tagChave))\n    ).filter(Boolean));\n\n    // Agrupa pelo ID DO TIME. Assim, se houver mais de um registro principal\n    // para o mesmo time, os jogadores continuam pertencendo ao mesmo time.\n    const timesPorId = new Map();
 
     Object.entries(dados).forEach(([tagChave, registro]) => {
         if (!registro || typeof registro !== 'object') return;
@@ -188,9 +186,7 @@ function normalizarRostersAutomaticos(dados) {
         adicionarJogadorUnico(time.jogadores, principal);
 
         // Depois entram EXATAMENTE os companheiros calculados pelo gerador.py.
-        if (Array.isArray(registro.jogadores)) {
-            registro.jogadores.slice(0, 2).forEach(j => adicionarJogadorUnico(time.jogadores, j));
-        }
+        if (Array.isArray(registro.jogadores)) {\n            registro.jogadores.slice(0, 2).forEach(j => {\n                const tagCompanheiro = normalizarTagRoster(j && (j.tag || j.id || j.player_tag));\n                if (!tagCompanheiro || (tagsPrincipais.has(tagCompanheiro) && tagCompanheiro !== principal.tag)) return;\n                adicionarJogadorUnico(time.jogadores, j);\n            });\n        }
 
         // O roster oficial exibido pela tela TIMES é de no máximo 3 players.
         time.jogadores = time.jogadores.slice(0, 3);
@@ -2784,21 +2780,69 @@ function renderizarDetalhesTime(time) {
     `;
 
 
-    // Os cards sempre representam o roster oficial publicado em rosters.json.
-    // Os filtros alteram somente as estatísticas calculadas abaixo, nunca a
-    // identidade dos três integrantes nem a presença do jogador-chave.
-    const jogadoresRosterFiltrado = (Array.isArray(time.jogadores) ? time.jogadores : [])
-        .slice(0, 3)
-        .map(jogador => {
-            const tag = normalizarTagRoster(jogador && (jogador.tag || jogador.player_tag || jogador.id));
-            if (!tag) return null;
-            return {
-                tag,
-                nick: String(jogador.nick || jogador.nome || jogador.name || jogador.player_name || tag).trim(),
-                stats_since: String(jogador.stats_since || jogador.statsSince || '').trim().slice(0, 10)
-            };
-        })
-        .filter(Boolean);
+    // O primeiro integrante do gerador é sempre o principal (#).
+    // Os dois parceiros são recalculados com as partidas do recorte atual.
+    const rosterBase = Array.isArray(time.jogadores) ? time.jogadores : [];
+    const principalBase = rosterBase[0] || null;
+    const principalTagAtual = normalizarTagRoster(principalBase && (principalBase.tag || principalBase.player_tag || principalBase.id));
+    const principaisGlobais = new Set();
+    [window.ROSTERS_AUTOMATICOS, window.CONFIGURACAO_MANUAL_TIMES].forEach(root => {
+        if (!root || typeof root !== 'object') return;
+        Object.keys(root).forEach(reg => {
+            const tiers = root[reg] || {};
+            Object.keys(tiers).forEach(tier => {
+                (Array.isArray(tiers[tier]) ? tiers[tier] : []).forEach(teamEntry => {
+                    const first = Array.isArray(teamEntry && teamEntry.jogadores) ? teamEntry.jogadores[0] : null;
+                    const mainTag = normalizarTagRoster(first && (first.tag || first.player_tag || first.id));
+                    if (mainTag) principaisGlobais.add(mainTag);
+                });
+            });
+        });
+    });
+    const parceirosNoRecorte = new Map();
+    if (principalTagAtual) {
+        const jogosComPrincipal = new Map();
+        partidasDoTime.forEach(row => {
+            const gameId = String(row.id_partida || '').trim();
+            if (!gameId) return;
+            if (!jogosComPrincipal.has(gameId)) jogosComPrincipal.set(gameId, []);
+            jogosComPrincipal.get(gameId).push(row);
+        });
+        jogosComPrincipal.forEach(rowsDoJogo => {
+            if (!rowsDoJogo.some(row => normalizarTagRoster(row.player_tag || row.tag) === principalTagAtual)) return;
+            const vistosNoJogo = new Set();
+            rowsDoJogo.forEach(row => {
+                const tag = normalizarTagRoster(row.player_tag || row.tag);
+                if (!tag || tag === principalTagAtual || vistosNoJogo.has(tag) || principaisGlobais.has(tag)) return;
+                vistosNoJogo.add(tag);
+                const current = parceirosNoRecorte.get(tag) || {
+                    tag,
+                    nick: String(row.player_name || row.nome_jogador || tag).trim(),
+                    games: 0,
+                    firstSeen: parseDateBR(row.data_adicao) || 0
+                };
+                current.games++;
+                current.firstSeen = current.firstSeen ? Math.min(current.firstSeen, parseDateBR(row.data_adicao) || current.firstSeen) : (parseDateBR(row.data_adicao) || 0);
+                if (row.player_name) current.nick = String(row.player_name).trim();
+                parceirosNoRecorte.set(tag, current);
+            });
+        });
+    }
+    const principalDoTime = principalTagAtual ? {
+        tag: principalTagAtual,
+        nick: String(principalBase.nick || principalBase.nome || principalBase.name || principalBase.player_name || principalTagAtual).trim(),
+        stats_since: String(principalBase.stats_since || principalBase.statsSince || '').trim().slice(0, 10),
+        games: 0
+    } : null;
+    const melhoresParceiros = Array.from(parceirosNoRecorte.values())
+        .sort((a,b) => b.games - a.games || a.nick.localeCompare(b.nick))
+        .slice(0, 2);
+    const jogadoresRosterFiltrado = [principalDoTime].concat(melhoresParceiros).filter(Boolean);
+    const tagsRosterDoTime = new Set(jogadoresRosterFiltrado.map(player => player.tag));
+    // Estatísticas individuais seguem o jogador mesmo quando ele atuou por outro time.
+    const partidasDosJogadores = teamRowsSource.filter(row =>
+        tagsRosterDoTime.has(normalizarTagRoster(row.player_tag || row.tag))
+    );
 
     if (!jogadoresRosterFiltrado.length) {
         html += '<div style="grid-column:1/-1;padding:22px;text-align:center;color:var(--texto-secundario);">Nenhum jogador encontrado para os filtros atuais.</div>';
@@ -2809,9 +2853,8 @@ function renderizarDetalhesTime(time) {
             const since = sinceIso
                 ? new Date(Number(sinceIso[1]), Number(sinceIso[2]) - 1, Number(sinceIso[3])).getTime()
                 : (parseDateBR(sinceRaw) || 0);
-            const pJ = partidasDoTime.filter(r =>
-                normalizarTagRoster(r.player_tag || r.tag) === jogador.tag &&
-                (!since || (parseDateBR(r.data_adicao) || 0) >= since)
+            const pJ = partidasDosJogadores.filter(r =>
+                normalizarTagRoster(r.player_tag || r.tag) === jogador.tag
             );
             const pT = pJ.length;
             const bJ = {};
@@ -2908,7 +2951,10 @@ function renderizarDetalhesTime(time) {
         .sort((a,b) => melhores ? (b.pct-a.pct || b.played-a.played) : (a.pct-b.pct || b.played-a.played))
         .slice(0,5).map((x,i) => `<div class="team-map-row"><span class="team-map-name">${imgMapa(x.mapa)}<span>${i+1}. ${x.mapa}<small class="team-map-mode-logo" title="${x.modo}">${imgModo(x.modo)}</small></span></span><span>${x.played}</span><span>${x.wins}</span><span><b>${x.pct.toFixed(1)}%</b><i><em style="width:${x.pct}%"></em></i></span></div>`).join('') || '<p class="team-empty">Sem dados de mapas para os filtros atuais.</p>';
     // RECENT BATTLES: cinco scrims mais recentes do time, agrupadas por série.
-    const scrimsRecentesTime = (Array.isArray(window.currentScrims) ? window.currentScrims : [])
+    const scrimsParaRecentBattles = Array.isArray(window.__BSC_LAST_SCRIMS_MD3)
+        ? window.__BSC_LAST_SCRIMS_MD3
+        : (Array.isArray(window.currentScrims) ? window.currentScrims : []);
+    const scrimsRecentesTime = scrimsParaRecentBattles
         .filter(s => String(s.tAId) === String(time.id_time) || String(s.tBId) === String(time.id_time))
         .sort((a,b) => (Number(b.ultimoUpdate || b.inicio) || 0) - (Number(a.ultimoUpdate || a.inicio) || 0))
         .slice(0,5);
@@ -3030,6 +3076,8 @@ function renderizarDetalhesTime(time) {
     const teamNameKey = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
         .toLowerCase().replace(/[^a-z0-9]/g, '');
     const selectedTeamNameKey = teamNameKey(time.nome_time);
+    const nomesTimesDosJogadores = new Set(partidasDosJogadores.map(row => teamNameKey(row.nome_time)).filter(Boolean));
+    const idsTimesDosJogadores = new Set(partidasDosJogadores.map(row => String(row.id_time || '').toUpperCase()).filter(Boolean));
     const selectedTeamId = String(time.id_time || '').trim().toUpperCase();
     const teamBanType = document.getElementById('select-tipo') ? document.getElementById('select-tipo').value : 'todos';
     const teamBanTypeKey = String(teamBanType || 'todos').toLowerCase();
@@ -3041,12 +3089,19 @@ function renderizarDetalhesTime(time) {
         teamBanCounts[key].bans += Math.max(0, Number(countValue) || 0);
         (Array.isArray(mapsValue) ? mapsValue : []).forEach(map => { if (map) teamBanCounts[key].maps.add(String(map)); });
     };
+    const ladosDosJogadores = new Set(partidasDosJogadores.map(row =>
+        String(row.id_partida || '') + '|' + String(row.id_time || row.nome_time || '').toUpperCase()
+    ));
+    const bansIndividuaisVistos = new Set();
     (teamBanTypeKey === 'matcherino' ? [] : (Array.isArray(dadosBansFiltrados) ? dadosBansFiltrados : [])).forEach(row => {
-        if (String(row.id_time || '').toUpperCase() !== selectedTeamId &&
-            teamNameKey(row.nome_time) !== selectedTeamNameKey) return;
+        const sideKey = String(row.id_partida || '') + '|' + String(row.id_time || row.nome_time || '').toUpperCase();
+        if (!ladosDosJogadores.has(sideKey)) return;
         if (teamBanTypeKey === 'scrim' && !/scrim|amistos/i.test(String(row.tipo || ''))) return;
         if (['torneio','tournament'].includes(teamBanTypeKey) && !/torneio|tournament|matcherino/i.test(String(row.tipo || ''))) return;
         if (time._regiao && String(row.regiao || '').toUpperCase() !== String(time._regiao).toUpperCase()) return;
+        const actionKey = sideKey + '|' + String(row.brawler_banido || '').toUpperCase();
+        if (bansIndividuaisVistos.has(actionKey)) return;
+        bansIndividuaisVistos.add(actionKey);
         addTeamBan(row.brawler_banido, 1, row.mapa ? [row.mapa] : []);
     });
 
@@ -3064,12 +3119,10 @@ function renderizarDetalhesTime(time) {
 
     if (['todos', 'all', 'matcherino', 'torneio', 'tournament', ''].includes(teamBanTypeKey)) {
         (Array.isArray(window.BSC_MATCHERINO_TEAM_BANS) ? window.BSC_MATCHERINO_TEAM_BANS : []).forEach(record => {
-            const idMatches = selectedTeamId && String(record.id_time || '').toUpperCase() === selectedTeamId;
+            const recordId = String(record.id_time || '').toUpperCase();
             const recordNameKey = teamNameKey(record.nome_time);
-            const nameMatches = selectedTeamNameKey && recordNameKey &&
-                (recordNameKey === selectedTeamNameKey ||
-                 (Math.min(recordNameKey.length, selectedTeamNameKey.length) >= 4 &&
-                  (recordNameKey.indexOf(selectedTeamNameKey) >= 0 || selectedTeamNameKey.indexOf(recordNameKey) >= 0)));
+            const idMatches = recordId && idsTimesDosJogadores.has(recordId);
+            const nameMatches = recordNameKey && (nomesTimesDosJogadores.has(recordNameKey) || recordNameKey === selectedTeamNameKey);
             if (!idMatches && !nameMatches) return;
             const region = String(record.regiao || '').toUpperCase();
             const wantedRegion = String(time._regiao || _REGIAO || 'ALL').toUpperCase();
@@ -3089,17 +3142,23 @@ function renderizarDetalhesTime(time) {
     </section>`;
 
     // Sinergias e trios são reconstruídos pelos games do time no recorte ativo.
+    // Uma partida entra uma única vez por lado em que um integrante do roster atuou.
+    // Assim, os dados continuam acompanhando cada jogador quando ele muda de equipe.
+    const ladosElegiveisComps = new Set(partidasDosJogadores.map(row =>
+        String(row.id_partida || '').trim() + '|' + String(row.id_time || row.nome_time || '').toUpperCase()
+    ));
     const teamGamesForComps = new Map();
-    partidasDoTime.forEach(row => {
+    teamRowsSource.forEach(row => {
         const gameId = String(row.id_partida || '').trim();
+        const sideKey = gameId + '|' + String(row.id_time || row.nome_time || '').toUpperCase();
         const pick = String(row.pick || '').trim();
-        if (!gameId || !pick || /^BUZZ ?LIGHTYEAR$/i.test(pick)) return;
-        let game = teamGamesForComps.get(gameId);
+        if (!gameId || !pick || /^BUZZ ?LIGHTYEAR$/i.test(pick) || !ladosElegiveisComps.has(sideKey)) return;
+        let game = teamGamesForComps.get(sideKey);
         if (!game) {
             game = { picks: new Map(), mode: String(row.modo || 'Unknown'), map: String(row.mapa || 'Unknown'), wins: [] };
-            teamGamesForComps.set(gameId, game);
+            teamGamesForComps.set(sideKey, game);
         }
-        const key = String(pick).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const key = String(pick).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
         if (key && !game.picks.has(key)) game.picks.set(key, pick);
         if (String(row.win) === '1') game.wins.push(true);
         else if (String(row.win) === '0') game.wins.push(false);
