@@ -169,6 +169,7 @@
   }, true);
 
   function notificarAssetsReady() {
+    w.BSC_ASSETS_READY = true;
     try { w.dispatchEvent(new CustomEvent('bsc-assets-ready')); } catch (e) {}
   }
 
