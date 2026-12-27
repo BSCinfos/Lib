@@ -69,19 +69,22 @@
 
                 <div id="setup-modo" class="setup-step">
                     <h2 class="setup-title">SELECIONE O MODO</h2>
+                    <button type="button" class="setup-back-btn" id="btn-voltar-menu">← VOLTAR</button>
                     <div class="setup-grid modos-grid" id="grid-modos"></div>
                 </div>
 
                 <div id="setup-mapa" class="setup-step" style="display:none;">
                     <h2 class="setup-title">SELECIONE O MAPA</h2>
+                    <button type="button" class="setup-back-btn" id="btn-voltar-modo">← VOLTAR AO MODO</button>
                     <div class="setup-grid mapas-grid" id="grid-mapas"></div>
                 </div>
 
                 <div id="setup-lado" class="setup-step" style="display:none;">
-                    <h2 class="setup-title">QUEM COME\u00c7A? (FIRST PICK)</h2>
+                    <h2 class="setup-title">ORDEM DE PICK</h2>
+                    <button type="button" class="setup-back-btn" id="btn-voltar-mapa">← VOLTAR AO MAPA</button>
                     <div class="coin-toss-wrap">
-                        <img src="element/blueside.png" class="coin-toss-img" id="coin-blue" onclick="window.escolherLado('blue')" onerror="this.style.display='none'">
-                        <img src="element/redside.png" class="coin-toss-img" id="coin-red" onclick="window.escolherLado('red')" onerror="this.style.display='none'">
+                        <button type="button" class="coin-choice" onclick="window.escolherLado('blue')"><img src="element/blueside.png" class="coin-toss-img" id="coin-blue" alt="Azul começa"><span>AZUL · FIRST PICK</span></button>
+                        <button type="button" class="coin-choice" onclick="window.escolherLado('red')"><img src="element/redside.png" class="coin-toss-img" id="coin-red" alt="Vermelho começa"><span>VERMELHO · FIRST PICK</span></button>
                     </div>
                 </div>
 
@@ -110,14 +113,15 @@
                         </div>
 
                         <div class="map-stack">
-                            <img src="" alt="Modo" id="map-modo-icon" class="map-modo-top">
+                            <div class="map-order-row">
+                                <img src="" alt="Modo" id="map-modo-icon" class="map-modo-top">
+                                <div id="coin-topo" class="coin-topo" style="display:none;"><img id="coin-topo-img" src="" alt="Ordem de pick"></div>
+                            </div>
                             <div class="map-col">
                                 <span id="map-placeholder">SELECIONE O MAPA</span>
-                                <div id="coin-topo" class="coin-topo" style="display:none;">
-                                    <img id="coin-topo-img" src="" alt="side">
-                                </div>
                                 <img src="" alt="Mapa" id="map-img">
                                 <span id="map-nome-label"></span>
+                                <div id="planned-first-pick" class="planned-first-pick" hidden></div>
                             </div>
                             <div class="map-q-wrap" data-html2canvas-ignore="true">
                                 <button type="button" id="btn-map-ajuda" class="map-q-btn" aria-expanded="false" data-i18n-title="Melhores picks neste mapa" title="Melhores picks neste mapa">?</button>
@@ -187,7 +191,8 @@
 
     </div>
 
-    <script src="draft.js?v=20261217-thunder-frogs1"></script>
-    <script src="draft-menu.js?v=20261125"></script>
+    <script src="bsc-assets.js?v=20261227-draft-api-assets1"></script>
+    <script src="draft.js?v=20261227-draft-flow1"></script>
+    <script src="draft-menu.js?v=20261227-flow1"></script>
 </body>
 </html>
