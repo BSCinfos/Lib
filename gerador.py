@@ -501,6 +501,20 @@ MAPEAMENTO_PLAYERS = {
 
 }
 
+# Rosters oficiais confirmados manualmente. Essas composições têm prioridade
+# sobre a contagem automática de parceiros e não podem ser trocadas pelo bot.
+ROSTERS_OFICIAIS_FIXOS = {
+    "#GGUQCG0G": {
+        "nome": "KaioDog",
+        "stats_since": "2026-12-18",
+        "jogadores": [
+            {"tag": "#PLLRJC2V", "nome": "BH| Wesley"},
+            {"tag": "#GVYLVUGR", "nome": "RED| Jubileu"},
+        ],
+    },
+}
+
+
 def obter_fuso_brasilia():
     return timezone(timedelta(hours=-3))
 
@@ -837,7 +851,16 @@ def atualizar_rosters_automaticos():
             if quantidade > 0
         ][:2]
 
-        if len(top_mes) == 2:
+        roster_fixo = ROSTERS_OFICIAIS_FIXOS.get(tag_principal, {})
+        parceiros_fixos = [
+            normalizar_tag_roster(jogador.get("tag"))
+            for jogador in roster_fixo.get("jogadores", [])
+            if isinstance(jogador, dict) and normalizar_tag_roster(jogador.get("tag"))
+        ][:2]
+
+        if len(parceiros_fixos) == 2:
+            parceiros_novos = parceiros_fixos
+        elif len(top_mes) == 2:
             parceiros_novos = top_mes
         elif len(parceiros_antigos) == 2:
             parceiros_novos = parceiros_antigos
@@ -857,7 +880,11 @@ def atualizar_rosters_automaticos():
                 if tag:
                     antigo_por_tag[tag] = jogador
 
-        if not parceiros_antigos:
+        if len(parceiros_fixos) == 2:
+            data_inicio_fixo = data_iso(roster_fixo.get("stats_since"), inicio_mes_iso)
+            stats_since_principal = data_inicio_fixo
+            stats_since_parceiros = {tag: data_inicio_fixo for tag in parceiros_novos}
+        elif not parceiros_antigos:
             stats_since_principal = inicio_mes_iso
             stats_since_parceiros = {tag: inicio_mes_iso for tag in parceiros_novos}
         else:
@@ -893,8 +920,14 @@ def atualizar_rosters_automaticos():
                 stats_since_principal = inicio_mes_iso
                 stats_since_parceiros = {tag: inicio_mes_iso for tag in parceiros_novos}
 
+        nomes_fixos = {
+            normalizar_tag_roster(jogador.get("tag")): str(jogador.get("nome") or "").strip()
+            for jogador in roster_fixo.get("jogadores", [])
+            if isinstance(jogador, dict) and normalizar_tag_roster(jogador.get("tag"))
+        }
         nome_principal = (
-            nick_principal.get(tag_principal)
+            str(roster_fixo.get("nome") or "").strip()
+            or nick_principal.get(tag_principal)
             or str(antigo.get("nome") or info.get("nome") or tag_principal)
         )
         jogadores = []
@@ -902,7 +935,7 @@ def atualizar_rosters_automaticos():
             jogador_antigo = antigo_por_tag.get(tag, {})
             jogadores.append({
                 "tag": tag,
-                "nome": nicks.get(tag) or str(jogador_antigo.get("nome") or jogador_antigo.get("nick") or tag),
+                "nome": nomes_fixos.get(tag) or nicks.get(tag) or str(jogador_antigo.get("nome") or jogador_antigo.get("nick") or tag),
                 "stats_since": stats_since_parceiros.get(tag, inicio_mes_iso),
             })
 
