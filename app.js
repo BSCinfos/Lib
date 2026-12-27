@@ -1461,9 +1461,9 @@ function processarDadosGlobaisAgora() {
         renderizarSidebarBrawlers();
         if (brawlerSelecionado) renderizarDetalhesBrawler(brawlerSelecionado);
     } else if (telaId === 'tela-times') {
+        if (window.BSC_ROSTER) window.BSC_ROSTER.atualizar(dadosRaw);
         renderizarSidebarTimes();
         if (timeSelecionado) renderizarDetalhesTime(timeSelecionado);
-        if (window.BSC_ROSTER) window.BSC_ROSTER.atualizar(dadosRaw);
     } else if (telaId === 'tela-scrims') {
         processarScrimesMD3(estruturado.scrimsMD3);
     }
@@ -2851,7 +2851,16 @@ function renderizarDetalhesTime(time) {
     const melhoresParceiros = Array.from(parceirosNoRecorte.values())
         .sort((a,b) => b.games - a.games || a.nick.localeCompare(b.nick))
         .slice(0, 2);
-    const jogadoresRosterFiltrado = [principalDoTime].concat(melhoresParceiros).filter(Boolean);
+    const rosterPublicadoNaRostermania = window.BSC_ROSTER && typeof window.BSC_ROSTER.obterRoster === 'function'
+        ? window.BSC_ROSTER.obterRoster(time.id_time, time._regiao || time.regiao || _REGIAO)
+        : null;
+    const jogadoresRosterFiltrado = rosterPublicadoNaRostermania && Array.isArray(rosterPublicadoNaRostermania.jog)
+        ? rosterPublicadoNaRostermania.jog.slice(0, 3).map(player => ({
+            tag: normalizarTagRoster(player.tag),
+            nick: String(player.nome || player.nick || player.tag || '').trim(),
+            stats_since: ''
+        })).filter(player => player.tag)
+        : [principalDoTime].concat(melhoresParceiros).filter(Boolean);
     const tagsRosterDoTime = new Set(jogadoresRosterFiltrado.map(player => player.tag));
     // Estatísticas individuais seguem o jogador mesmo quando ele atuou por outro time.
     const partidasDosJogadores = teamRowsSource.filter(row =>
