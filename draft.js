@@ -585,6 +585,7 @@ const MAPAS_ALVO = {
     "Hot Zone": ["Ring of Fire", "Dueling Beetles", "Open Business"],
     "Gem Grab": ["Hard Rock Mine", "Double Swoosh", "Deathcap Trap", "Gem Fort", "Crystal Arcade"]
 };
+window.BSC_DRAFT_MAP_OPTIONS=MAPAS_ALVO;
 
 // =====================================================================================
 // CÁLCULO DINÂMICO — lê window.dadosBrutos (preenchido pelo app.js via PapaParse)
@@ -767,11 +768,44 @@ let timerInterval = null;
 // =====================================================================================
 function limparNome(nome) { return !nome ? "" : nome.toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
-// Ícone oficial do Brawler novo; os demais continuam usando os assets locais.
+// Usa os retratos e pins fornecidos pelo catálogo BrawlAPI/Brawlify.
 function urlImagemBrawler(id) {
-    const key = limparNome(id);
-    if (key === 'thunderfrogs') return 'https://cdn.brawlify.com/brawlers/emoji/16000111.png';
-    return 'brawlers/' + key + '.png';
+    const key=limparNome(id);
+    try {
+        const cls=window.BSC_BRAWLER_CLASS;
+        if(cls&&typeof cls.pin==='function'){
+            const pin=cls.pin(id);if(pin)return pin;
+        }
+        const assets=window.BSC_ASSETS;
+        if(assets&&typeof assets.pin==='function'){
+            const pin=assets.pin(id);if(pin)return pin;
+        }
+        if(assets&&typeof assets.brawler==='function'){
+            const item=assets.brawler(id);
+            if(item&&(item.pin||item.img))return item.pin||item.img;
+        }
+    }catch(_){}
+    if(key==='thunderfrogs')return 'https://cdn.brawlify.com/brawlers/emoji/16000111.png';
+    return 'https://cdn.brawlify.com/brawlers/emoji/'+encodeURIComponent(key)+'.png';
+}
+function urlRetratoBrawler(id) {
+    try {
+        const cls=window.BSC_BRAWLER_CLASS;
+        if(cls&&typeof cls.portrait==='function'){
+            const portrait=cls.portrait(id);if(portrait)return portrait;
+        }
+        const item=window.BSC_ASSETS&&window.BSC_ASSETS.brawler(id);
+        if(item&&item.img)return item.img;
+    }catch(_){}
+    return urlImagemBrawler(id);
+}
+function urlImagemMapa(name) {
+    try {const item=window.BSC_ASSETS&&window.BSC_ASSETS.mapa(name);if(item&&item.img)return item.img;}catch(_){}
+    return 'element/maps/'+limparNome(name)+'.png';
+}
+function urlImagemModo(name) {
+    try {if(window.BSC_ASSETS&&typeof window.BSC_ASSETS.modoUrl==='function')return window.BSC_ASSETS.modoUrl(name);}catch(_){}
+    return 'element/modes/'+limparNome(name)+'.png';
 }
 
 function criarConteudoSlot(nome, id) {
@@ -1013,20 +1047,24 @@ function iniciarSetup() {
     document.getElementById('setup-modo').style.display = 'block';
     document.getElementById('setup-mapa').style.display = 'none';
     document.getElementById('setup-lado').style.display = 'none';
+    const preset=window.BSC_DRAFT_MAP;
+    if(preset&&preset.mode&&preset.map){
+        window.BSC_DRAFT_MAP=null;
+        modoEscolhido=preset.mode;mapaEscolhido=preset.map;
+        popularGridModos();
+        window.escolherMapa(preset.map);
+        return;
+    }
     popularGridModos();
 }
 
 function popularGridModos() {
-    const grid = document.getElementById('grid-modos');
-    if (!grid) return;
-    grid.innerHTML = '';
-    Object.keys(MAPAS_ALVO).forEach(modo => {
-        const key = limparNome(modo);
-        const div = document.createElement('div');
-        div.className = 'modo-card';
-        div.title = modo;
-        div.innerHTML = `<img src="element/modes/${key}.png" onerror="this.src='element/modes/default.png'">`;
-        div.onclick = () => window.escolherModo(modo);
+    const grid=document.getElementById('grid-modos');if(!grid)return;
+    grid.innerHTML='';
+    Object.keys(MAPAS_ALVO).forEach(modo=>{
+        const div=document.createElement('div');div.className='modo-card';div.title=modo;
+        div.innerHTML=`<img src="${urlImagemModo(modo)}" alt="${modo}" onerror="this.onerror=null;this.src='element/modes/default.png'">`;
+        div.onclick=()=>window.escolherModo(modo);
         grid.appendChild(div);
     });
 }
@@ -1039,15 +1077,12 @@ window.escolherModo = function(modo) {
 };
 
 function popularGridMapas(modo) {
-    const grid = document.getElementById('grid-mapas');
-    if (!grid) return;
-    grid.innerHTML = '';
-    (MAPAS_ALVO[modo] || []).forEach(mapa => {
-        const key = limparNome(mapa);
-        const div = document.createElement('div');
-        div.className = 'mapa-card';
-        div.innerHTML = `<img src="element/maps/${key}.png" onerror="this.src='element/maps/default.png'"><span>${mapa}</span>`;
-        div.onclick = () => window.escolherMapa(mapa);
+    const grid=document.getElementById('grid-mapas');if(!grid)return;
+    grid.innerHTML='';
+    (MAPAS_ALVO[modo]||[]).forEach(mapa=>{
+        const div=document.createElement('div');div.className='mapa-card';
+        div.innerHTML=`<img src="${urlImagemMapa(mapa)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='element/maps/default.png'"><span>${mapa}</span>`;
+        div.onclick=()=>window.escolherMapa(mapa);
         grid.appendChild(div);
     });
 }
@@ -1058,14 +1093,13 @@ window.escolherMapa = function(mapa) {
     const modoIcon = document.getElementById('map-modo-icon');
     const placeholder = document.getElementById('map-placeholder');
     const nomeLabel = document.getElementById('map-nome-label');
-    const chaveMapa = limparNome(mapa), chaveModo = limparNome(modoEscolhido);
     if (mapImg) {
-        mapImg.src = `element/maps/${chaveMapa}.png`;
-        mapImg.style.display = 'block';
-        mapImg.onerror = function() { this.style.display = 'none'; if (placeholder) { placeholder.style.display = 'block'; placeholder.innerHTML = 'IMAGEM<br>NÃO<br>ENCONTRADA'; } };
+        mapImg.src=urlImagemMapa(mapa);
+        mapImg.style.display='block';
+        mapImg.onerror=function(){this.onerror=null;this.src='element/maps/default.png';};
     }
-    if (placeholder) placeholder.style.display = 'none';
-    if (modoIcon) { modoIcon.src = `element/modes/${chaveModo}.png`; modoIcon.style.display = 'block'; modoIcon.onerror = function() { this.style.display = 'none'; }; }
+    if (placeholder) placeholder.style.display='none';
+    if (modoIcon) {modoIcon.src=urlImagemModo(modoEscolhido);modoIcon.style.display='block';modoIcon.onerror=function(){this.onerror=null;this.src='element/modes/default.png';};}
     if (nomeLabel) { nomeLabel.innerText = mapa; nomeLabel.style.display = 'block'; }
     // vertical-layout só aparece depois de escolher o lado
     document.getElementById('setup-mapa').style.display = 'none';
@@ -1689,6 +1723,16 @@ function abrirAjudaMapa() {
         /* Labels do mapa */
         #map-nome-label { font-size: 17px !important; }
         #map-modo-icon  { width: 30px !important; height: 30px !important; }
+        .map-order-row { display:flex; align-items:center; justify-content:center; gap:10px; min-height:38px; }
+        .map-order-row .map-modo-top { display:block !important; width:34px !important; height:34px !important; }
+        .map-order-row .coin-topo { position:static !important; transform:none !important; display:flex; }
+        .map-order-row .coin-topo img { width:34px;height:34px; }
+        .planned-first-pick { position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:8px;background:#071a2dbb;border:1px solid #39a0ff;border-radius:10px;color:#9bcaff;font-size:9px;font-weight:900;pointer-events:none; }
+        .planned-first-pick[hidden] { display:none !important; }
+        .planned-first-pick img { width:76px;height:76px;object-fit:contain; }
+        .setup-back-btn { display:inline-flex;align-items:center;justify-content:center;margin:0 0 12px;padding:7px 12px;border:1px solid #28684a;border-radius:7px;background:#0a2c1d;color:#b7e5c7;font-weight:800;cursor:pointer; }
+        .setup-title,.analise-card h3 { color:#68d391 !important; }
+        .navbar a[style*="ff00ff"] { color:#68d391 !important; }
 
         /* Área do draft */
         .draft-board-capture { padding: 8px 10px 10px !important; gap: 6px !important; }
