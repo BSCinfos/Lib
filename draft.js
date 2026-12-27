@@ -1821,6 +1821,35 @@ function atualizarFirstPickPlanejado() {
     box.hidden=false;
 }
 
+let draftMatcherinoBanPromise=null;
+function carregarBansMatcherinoMapa() {
+    if(draftMatcherinoBanPromise)return draftMatcherinoBanPromise;
+    draftMatcherinoBanPromise=fetch('data/api/matcherino_map_bans.json?v=20261227-draft-bans1',{cache:'force-cache'})
+        .then(function(response){if(!response.ok)throw new Error('Bans Matcherino HTTP '+response.status);return response.json();})
+        .then(function(payload){return payload&&Array.isArray(payload.records)?payload.records:[];})
+        .catch(function(error){draftMatcherinoBanPromise=null;throw error;});
+    return draftMatcherinoBanPromise;
+}
+function agregarBansMatcherinoDoMapa(records) {
+    const modeKey=normalizarChaveDraft(modoEscolhido),mapKey=normalizarChaveDraft(mapaEscolhido);
+    const region=String(_DRAFT_REGIAO||'ALL').toUpperCase();
+    const totals=new Map();let games=0,matches=0,recordsUsed=0;
+    (records||[]).forEach(function(record){
+        if(normalizarChaveDraft(record.modo)!==modeKey||normalizarChaveDraft(record.mapa)!==mapKey)return;
+        if(region!=='ALL'&&String(record.regiao||'').toUpperCase()!==region)return;
+        recordsUsed++;games+=Number(record.games||0);matches+=Number(record.matches||0);
+        (Array.isArray(record.brawlers)?record.brawlers:[]).forEach(function(item){
+            const key=String(item.brawler||'').trim().toUpperCase();if(!key)return;
+            const total=totals.get(key)||{name:item.brawler,bans:0,banGames:0,banMatches:0};
+            total.bans+=Number(item.bans||0);
+            total.banGames+=Number(item.ban_games||0);
+            total.banMatches+=Number(item.ban_matches||0);
+            totals.set(key,total);
+        });
+    });
+    return {games:games,matches:matches,records:recordsUsed,brawlers:Array.from(totals.values()).sort((a,b)=>b.bans-a.bans||b.banMatches-a.banMatches).slice(0,12)};
+}
+
 function abrirAjudaMapa() {
     const btn=document.getElementById('btn-map-ajuda');if(!btn)return;
     const aberto=document.querySelector('.bd-pop');
@@ -1852,6 +1881,30 @@ function abrirAjudaMapa() {
             });
             body.appendChild(grid);return;
         }
+        if(key==='bans'){
+            body.innerHTML='<div class="bd-empty">Carregando bans Matcherino…</div>';
+            carregarBansMatcherinoMapa().then(function(records){
+                if(!pop.isConnected)return;
+                const result=agregarBansMatcherinoDoMapa(records);
+                body.innerHTML='';
+                if(!result.brawlers.length){body.innerHTML='<div class="bd-empty">Não há bans Matcherino publicados para este mapa, modo e região.</div>';return;}
+                const note=document.createElement('p');note.className='bd-note';
+                note.textContent='Fonte: Matcherino · '+result.matches+' partidas · '+result.games+' games · '+result.records+' registros agregados.';
+                body.appendChild(note);
+                const list=document.createElement('ul');list.className='bd-list';
+                result.brawlers.forEach(function(item,index){
+                    const li=document.createElement('li');
+                    li.innerHTML='<span class="bd-rank">'+(index+1)+'</span><img src="'+urlImagemBrawler(item.name)+'" alt=""><span>'+item.name+'</span><span class="bd-wr">'+item.bans+' bans</span><span class="bd-pk">'+item.banMatches+' partidas</span>';
+                    list.appendChild(li);
+                });
+                body.appendChild(list);
+            }).catch(function(error){
+                if(!pop.isConnected)return;
+                body.innerHTML='<div class="bd-empty">Não foi possível carregar os bans Matcherino agora.</div>';
+                console.warn('[BSC DRAFT] Bans Matcherino indisponíveis:',error);
+            });
+            return;
+        }
         const rows=info&&Array.isArray(info[key])?info[key]:[];
         if(!rows.length){body.innerHTML='<div class="bd-empty">Sem dados suficientes para este recorte.</div>';return;}
         const list=document.createElement('ul');list.className='bd-list';
@@ -1862,7 +1915,7 @@ function abrirAjudaMapa() {
         });
         body.appendChild(list);
     }
-    [['first','First Picks'],['last','Last Picks'],['top15','Top 15'],['myplan','Meus Presets']].forEach(([key,label])=>{
+    [['first','First Picks'],['last','Last Picks'],['top15','Top 15'],['bans','Bans Matcherino'],['myplan','Meus Presets']].forEach(([key,label])=>{
         const tab=document.createElement('button');tab.type='button';tab.dataset.k=key;tab.setAttribute('role','tab');tab.textContent=label;
         tab.addEventListener('click',()=>show(key));tabs.appendChild(tab);
     });
