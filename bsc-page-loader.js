@@ -93,9 +93,11 @@
       image.classList.contains('bsc-mode-icon')
     )) return true;
     var src = String(image.getAttribute('src') || '').toLowerCase();
-    return /(^|\\/)element\\/(teams|modes)\\//.test(src) ||
-      /(^|\\/)(teams|logos)\\//.test(src) ||
-      /cdn\\.brawlify\\.com\\/(gamemodes|teams)\\//.test(src);
+    return src.indexOf('element/teams/') >= 0 ||
+      src.indexOf('element/modes/') >= 0 ||
+      src.indexOf('/teams/') >= 0 ||
+      src.indexOf('/logos/') >= 0 ||
+      src.indexOf('/gamemodes/') >= 0;
   }
 
   function isTrackedImage(image) {
