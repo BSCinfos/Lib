@@ -145,6 +145,12 @@
     }).join('')+'</div>';
   }
   function atualizar(rows){ultimo=montarTimes(rows||[]);if(aberto)desenhar();}
+  function obterRoster(id,region){
+    var teamId=String(id||'').trim().toUpperCase(),wantedRegion=String(region||'').trim().toUpperCase();
+    return ultimo.find(function(team){
+      return String(team.id||'').toUpperCase()===teamId&&(!wantedRegion||wantedRegion==='ALL'||String(team.reg||'').toUpperCase()===wantedRegion);
+    })||null;
+  }
   function alternar(v){
     aberto=v;var cont=d.querySelector('#tela-times .times-container'),box=d.getElementById('rm-view'),bt=d.getElementById('rm-toggle');
     if(cont)cont.hidden=v;if(box)box.hidden=!v;
@@ -162,7 +168,7 @@
     if(d.querySelector('script[data-bsc-brawler-class]'))return;
     var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261206-api-profile1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
   }
-  w.BSC_ROSTER={atualizar:atualizar};
+  w.BSC_ROSTER={atualizar:atualizar,obterRoster:obterRoster};
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){montarBotao();carregarModuloClasses();});
   else{montarBotao();carregarModuloClasses();}
 })(window,document);
