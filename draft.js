@@ -1398,6 +1398,7 @@ function confirmarSelecao(nome, id, step) {
     atualizarEstadoRoster();
     atualizarFoco();
     avancarFaseAposPreenchimento();
+    atualizarFirstPickPlanejado();
     verificarFimDraft();
 }
 
@@ -1423,7 +1424,7 @@ window.resetDraft = function() {
     if (ip) ip.style.display = 'flex';
     const ra = document.getElementById('roster-area');
     if (ra) ra.style.display = 'flex';
-    buildOrder(); atualizarFoco(); window.atualizarMeta();
+    buildOrder(); atualizarFoco(); window.atualizarMeta(); atualizarFirstPickPlanejado();
 };
 
 // =====================================================================================
@@ -1645,59 +1646,105 @@ function calcularMelhoresPicksMapa(mapa, modo) {
     };
 }
 
-function abrirAjudaMapa() {
-    const btn = document.getElementById('btn-map-ajuda');
-    if (!btn) return;
-    const aberto = document.querySelector('.bd-pop');
-    if (aberto) { aberto.remove(); btn.setAttribute('aria-expanded', 'false'); return; }
-    const info = calcularMelhoresPicksMapa(mapaEscolhido, modoEscolhido);
-    const pop = document.createElement('div');
-    pop.className = 'bd-pop';
-    const regiao = _DRAFT_REGIAO;
-    const titulo = document.createElement('h4');
-    titulo.textContent = _T('Melhores picks neste mapa') + ' — ' + (mapaEscolhido || '') + ' · ' + regiao;
-    pop.appendChild(titulo);
-    const corpo = document.createElement('div');
-    if (!info) {
-        corpo.className = 'bd-empty';
-        corpo.textContent = _T('Sem dados para este mapa e região.');
-        pop.appendChild(corpo);
-    } else {
-        const abas = document.createElement('div'); abas.className = 'bd-tabs'; abas.setAttribute('role', 'tablist');
-        const mostrar = (chave) => {
-            abas.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === chave)));
-            corpo.innerHTML = '';
-            const ul = document.createElement('ul'); ul.className = 'bd-list';
-            (info[chave] || []).forEach((it, i) => {
-                const li = document.createElement('li');
-                const id = limparNome(it.nome);
-                li.innerHTML = `<span class="bd-rank">${i + 1}</span><img alt="" src="${urlImagemBrawler(id)}" onerror="this.style.visibility='hidden'"><span>${it.nome}</span><span class="bd-wr">${it.wr.toFixed(0)}%</span><span class="bd-pk">${it.picks}p</span>`;
-                ul.appendChild(li);
-            });
-            corpo.appendChild(ul);
-        };
-        [['first', 'First pick'], ['last', 'Last pick'], ['top15', 'Top 15']].forEach(([k, rot]) => {
-            const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'tab'); b.textContent = _T(rot);
-            b.addEventListener('click', () => mostrar(k)); abas.appendChild(b);
-        });
-        pop.appendChild(abas); pop.appendChild(corpo);
-        const nota = document.createElement('p'); nota.className = 'bd-note';
-        nota.textContent = info.partidas + ' · ' + _T('Estimativa a partir de winrate, pick rate e confrontos diretos.');
-        pop.appendChild(nota);
-        mostrar('first');
+function chaveModoMyAnalysis(mode) {
+    const key=normalizarChaveDraft(mode);
+    const aliases={brawlball:'brawlBall',gemgrab:'gemGrab',hotzone:'hotZone',heist:'heist',bounty:'bounty',knockout:'knockout'};
+    return aliases[key]||mode;
+}
+function obterPlanoMeuAnalise() {
+    try {
+        const user=String((typeof window.BSC_USER==='function'&&window.BSC_USER())||'guest').trim().toLowerCase();
+        const storageKey='bsc_my_analysis_v1_'+user.replace(/[^a-z0-9_-]/g,'_');
+        const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
+        const key=chaveModoMyAnalysis(modoEscolhido)+'::'+mapaEscolhido;
+        const analysis=saved&&saved.analyses&&saved.analyses[key];
+        if(!analysis)return null;
+        const phase=firstPick==='blue'?'first':'last';
+        const comps=analysis[phase]&&Array.isArray(analysis[phase].comps)?analysis[phase].comps:[];
+        return {phase:phase,comps:comps,key:key};
+    }catch(error){
+        console.warn('[BSC DRAFT] Não foi possível ler os presets pessoais:',error);
+        return null;
     }
+}
+function atualizarFirstPickPlanejado() {
+    const box=document.getElementById('planned-first-pick');if(!box)return;
+    const plan=obterPlanoMeuAnalise();
+    if(!plan||!plan.comps.length){box.hidden=true;box.innerHTML='';return;}
+    const firstAlreadyChosen=firstPick==='blue'?picksAzuis.length>0:picksVermelhos.length>0;
+    if(firstAlreadyChosen||draftFinalizado){box.hidden=true;box.innerHTML='';return;}
+    const used=new Set([].concat(bansBlueSel||[],bansRedSel||[]).map(limparNome));
+    const preset=plan.comps.find(function(comp){
+        const bans=Array.isArray(comp&&comp.bans)?comp.bans:[];
+        return bans.filter(function(name){return name&&used.has(limparNome(name));}).length>=2&&!!(comp&&comp.pick);
+    });
+    if(!preset){box.hidden=true;box.innerHTML='';return;}
+    box.innerHTML='<img src="'+urlImagemBrawler(preset.pick)+'" alt="'+String(preset.pick).replace(/"/g,'&quot;')+'"><span>'+plan.phase.toUpperCase()+' PLANEJADO</span>';
+    box.hidden=false;
+}
+
+function abrirAjudaMapa() {
+    const btn=document.getElementById('btn-map-ajuda');if(!btn)return;
+    const aberto=document.querySelector('.bd-pop');
+    if(aberto){aberto.remove();btn.setAttribute('aria-expanded','false');return;}
+    const info=calcularMelhoresPicksMapa(mapaEscolhido,modoEscolhido);
+    const plan=obterPlanoMeuAnalise();
+    const pop=document.createElement('div');pop.className='bd-pop';
+    const title=document.createElement('h4');
+    title.textContent='PICKS E PRESETS · '+(mapaEscolhido||'')+' · '+_DRAFT_REGIAO;
+    pop.appendChild(title);
+    const tabs=document.createElement('div');tabs.className='bd-tabs';tabs.setAttribute('role','tablist');
+    const body=document.createElement('div');
+    function show(key){
+        tabs.querySelectorAll('button').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.k===key)));
+        body.innerHTML='';
+        if(key==='myplan'){
+            if(!plan||!plan.comps.length){body.innerHTML='<div class="bd-empty">Nenhum preset salvo em MY ANALISYS para este mapa e modo.</div>';return;}
+            const note=document.createElement('p');note.className='bd-note';
+            note.textContent='Estratégia de '+(plan.phase==='first'?'FIRST PICK':'LAST PICK')+'. Seus presets salvos para este mapa.';
+            body.appendChild(note);
+            const grid=document.createElement('div');grid.className='bd-my-plans';
+            plan.comps.forEach((comp,index)=>{
+                const card=document.createElement('article');card.className='bd-my-plan-card';
+                const bans=Array.isArray(comp.bans)?comp.bans.filter(Boolean):[];
+                const banHtml=bans.map(name=>'<span><img src="'+urlImagemBrawler(name)+'" alt=""><small>'+name+'</small></span>').join('');
+                const pickHtml=comp.pick?'<div class="bd-plan-pick"><img src="'+urlImagemBrawler(comp.pick)+'" alt=""><strong>'+comp.pick+'</strong></div>':'<div class="bd-empty">Pick não definido</div>';
+                card.innerHTML='<header><strong>PRESET '+String(index+1).padStart(2,'0')+'</strong></header><div class="bd-plan-bans">'+(banHtml||'<small>Sem bans registrados</small>')+'</div>'+pickHtml;
+                grid.appendChild(card);
+            });
+            body.appendChild(grid);return;
+        }
+        const rows=info&&Array.isArray(info[key])?info[key]:[];
+        if(!rows.length){body.innerHTML='<div class="bd-empty">Sem dados suficientes para este recorte.</div>';return;}
+        const list=document.createElement('ul');list.className='bd-list';
+        rows.forEach((item,index)=>{
+            const li=document.createElement('li');
+            li.innerHTML='<span class="bd-rank">'+(index+1)+'</span><img alt="" src="'+urlImagemBrawler(item.nome)+'" onerror="this.style.visibility=\'hidden\'"><span>'+item.nome+'</span><span class="bd-wr">'+Number(item.wr||0).toFixed(0)+'%</span><span class="bd-pk">'+item.picks+'p</span>';
+            list.appendChild(li);
+        });
+        body.appendChild(list);
+    }
+    [['first','First Picks'],['last','Last Picks'],['top15','Top 15'],['myplan','Meus Presets']].forEach(([key,label])=>{
+        const tab=document.createElement('button');tab.type='button';tab.dataset.k=key;tab.setAttribute('role','tab');tab.textContent=label;
+        tab.addEventListener('click',()=>show(key));tabs.appendChild(tab);
+    });
+    pop.appendChild(tabs);pop.appendChild(body);
+    const note=document.createElement('p');note.className='bd-note';
+    note.textContent=(info?info.partidas+' partidas analisadas · ':'')+'Dados históricos do mapa e modo selecionados.';
+    pop.appendChild(note);
+    show(firstPick==='blue'?'first':'last');
     document.body.appendChild(pop);
-    const r = btn.getBoundingClientRect();
-    pop.style.top = Math.min(window.innerHeight - pop.offsetHeight - 10, r.bottom + 8) + 'px';
-    pop.style.left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, r.left + r.width / 2 - pop.offsetWidth / 2)) + 'px';
-    btn.setAttribute('aria-expanded', 'true');
-    const fechar = (e) => {
-        if (e.type === 'keydown' && e.key !== 'Escape') return;
-        if (e.type === 'click' && (pop.contains(e.target) || btn.contains(e.target))) return;
-        pop.remove(); btn.setAttribute('aria-expanded', 'false');
-        document.removeEventListener('click', fechar); document.removeEventListener('keydown', fechar);
+    const rect=btn.getBoundingClientRect();
+    pop.style.top=Math.min(window.innerHeight-pop.offsetHeight-10,rect.bottom+8)+'px';
+    pop.style.left=Math.max(8,Math.min(window.innerWidth-pop.offsetWidth-8,rect.left+rect.width/2-pop.offsetWidth/2))+'px';
+    btn.setAttribute('aria-expanded','true');
+    const close=(event)=>{
+        if(event.type==='keydown'&&event.key!=='Escape')return;
+        if(event.type==='click'&&(pop.contains(event.target)||btn.contains(event.target)))return;
+        pop.remove();btn.setAttribute('aria-expanded','false');
+        document.removeEventListener('click',close);document.removeEventListener('keydown',close);
     };
-    setTimeout(() => { document.addEventListener('click', fechar); document.addEventListener('keydown', fechar); }, 0);
+    setTimeout(()=>{document.addEventListener('click',close);document.addEventListener('keydown',close);},0);
 }
 
 // =====================================================================================
