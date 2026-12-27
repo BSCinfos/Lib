@@ -1,53 +1,53 @@
 {
-  "#GGUQCG0G": {
-    "nome": "KaioDog",
+  "#PLLRJC2V": {
+    "nome": "BH|ウェスリー",
     "id_time": "BH",
     "nome_time": "BH ESPORTS",
     "regiao": "SA",
-    "stats_since": "2026-12-18",
+    "stats_since": "2026-01-12",
     "mes_referencia": "2026-12",
     "jogadores": [
       {
-        "tag": "#PLLRJC2V",
-        "nome": "BH| Wesley",
-        "stats_since": "2026-12-18"
+        "tag": "#9CPYUCGQC",
+        "nome": "FX|IceCrow",
+        "stats_since": "2026-01-12"
       },
       {
-        "tag": "#GVYLVUGR",
-        "nome": "RED| Jubileu",
-        "stats_since": "2026-12-18"
+        "tag": "#9Q22C88V8",
+        "nome": "Bielz",
+        "stats_since": "2026-01-12"
       }
     ],
     "contagem_mes": {
-      "#PLLRJC2V": 0,
-      "#GVYLVUGR": 0
+      "#9CPYUCGQC": 25,
+      "#9Q22C88V8": 25
     },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
   },
-  "#YGQYGCR": {
-    "nome": "SoyDeKatia",
-    "id_time": "PML",
-    "nome_time": "F/A PML",
+  "#R2LR2QLG": {
+    "nome": "RED|Mohtep",
+    "id_time": "RED",
+    "nome_time": "RED CANIDS",
     "regiao": "SA",
-    "stats_since": "2026-12-01",
+    "stats_since": "2026-10-29",
     "mes_referencia": "2026-12",
     "jogadores": [
       {
-        "tag": "#CPPV2PQG",
-        "nome": "MeliodasGod🐐",
-        "stats_since": "2026-12-01"
+        "tag": "#JQ8L0YYL",
+        "nome": "RED|CAUEBR",
+        "stats_since": "2026-08-10"
       },
       {
-        "tag": "#80VLPJCCC",
-        "nome": "euamomirtilo",
-        "stats_since": "2026-12-01"
+        "tag": "#JVRCVJ9Q",
+        "nome": "Pekka Is Him",
+        "stats_since": "2026-01-12"
       }
     ],
     "contagem_mes": {
-      "#CPPV2PQG": 235,
-      "#80VLPJCCC": 175
+      "#JQ8L0YYL": 269,
+      "#JVRCVJ9Q": 253
     },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
   },
   "#JQ8LLLY": {
     "nome": "FireSukehiro",
@@ -60,7 +60,7 @@
       {
         "tag": "#2UQCCG92VG",
         "nome": "LipiFyer",
-        "stats_since": "2026-10-08"
+        "stats_since": "2026-08-10"
       },
       {
         "tag": "#QJULVGU",
@@ -72,12 +72,12 @@
       "#2UQCCG92VG": 291,
       "#QJULVGU": 258
     },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
   },
   "#JVRCVJ9Q": {
     "nome": "Pekka Is Him",
-    "id_time": "OCX",
-    "nome_time": "EX - OCX DIVISION",
+    "id_time": "TTPD",
+    "nome_time": "F/A TOPA TUDO POR DINHEIRO",
     "regiao": "SA",
     "stats_since": "2026-10-30",
     "mes_referencia": "2026-12",
@@ -90,14 +90,14 @@
       {
         "tag": "#JQ8L0YYL",
         "nome": "RED|CAUEBR",
-        "stats_since": "2026-10-08"
+        "stats_since": "2026-08-10"
       }
     ],
     "contagem_mes": {
       "#R2LR2QLG": 253,
       "#JQ8L0YYL": 223
     },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
   },
   "#PJPL0QY9": {
     "nome": "t6 hazzense!",
@@ -115,21 +115,21 @@
       {
         "tag": "#2VJPCP8GCP",
         "nome": "Day OwO",
-        "stats_since": "2026-12-01"
+        "stats_since": "2026-01-12"
       }
     ],
     "contagem_mes": {
       "#PU2QQLUVY": 126,
       "#2VJPCP8GCP": 64
     },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
   },
   "#22PGQU98R": {
     "nome": "Z1|Txdd",
     "id_time": "ZRT",
     "nome_time": "ZURITA GANG",
     "regiao": "SA",
-    "stats_since": "2026-11-05",
+    "stats_since": "2026-05-11",
     "mes_referencia": "2026-12",
     "jogadores": [
       {
@@ -140,14 +140,14 @@
       {
         "tag": "#2CJ0RCJ",
         "nome": "B4st",
-        "stats_since": "2026-12-01"
+        "stats_since": "2026-01-12"
       }
     ],
     "contagem_mes": {
       "#GJPVYUQG": 265,
       "#2CJ0RCJ": 257
     },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
   },
   "#CQLR0Y80": {
     "nome": "FX|Tufa",
@@ -172,37 +172,12 @@
       "#28VGUULP": 120,
       "#CUGVUYPG": 120
     },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#2GV09VJJP": {
-    "nome": "Fire Murilø:D",
-    "id_time": "AL",
-    "nome_time": "F/A ACRE LOVERS",
-    "regiao": "SA",
-    "stats_since": "2026-11-04",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#PLJ8VQY2C",
-        "nome": "SatisZin",
-        "stats_since": "2026-10-08"
-      },
-      {
-        "tag": "#2JGP0LYV2Q",
-        "nome": "RdzSukehiro",
-        "stats_since": "2026-10-29"
-      }
-    ],
-    "contagem_mes": {
-      "#PLJ8VQY2C": 194,
-      "#2JGP0LYV2Q": 92
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
   },
   "#9QCJPL20": {
     "nome": "Golden Yuzaki",
-    "id_time": "OS",
-    "nome_time": "EX - OLIMPO SQUAD",
+    "id_time": "TS",
+    "nome_time": "TEAM SOLID",
     "regiao": "SA",
     "stats_since": "2026-10-29",
     "mes_referencia": "2026-12",
@@ -222,7 +197,7 @@
       "#L9PQUV0YC": 0,
       "#YQLP8LP8": 0
     },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
   },
   "#CPPV2PQG": {
     "nome": "MeliodasGod🐐",
@@ -235,17 +210,1142 @@
       {
         "tag": "#YGQYGCR",
         "nome": "SoyDeKatia",
-        "stats_since": "2026-11-03"
+        "stats_since": "2026-03-11"
       },
       {
         "tag": "#80VLPJCCC",
         "nome": "euamomirtilo",
-        "stats_since": "2026-12-01"
+        "stats_since": "2026-01-12"
       }
     ],
     "contagem_mes": {
       "#YGQYGCR": 235,
       "#80VLPJCCC": 172
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#89PVJG9R0": {
+    "nome": "rhz",
+    "id_time": "KRU",
+    "nome_time": "KRU ESPORTS",
+    "regiao": "SA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#RCYQUJU0",
+        "nome": "YT: Exic_bs",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#PU2QQLUVY",
+        "nome": "t6 gonzalito!",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#RCYQUJU0": 33,
+      "#PU2QQLUVY": 30
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2GV09VJJP": {
+    "nome": "Fire Murilø:D",
+    "id_time": "AL",
+    "nome_time": "F/A ACRE LOVERS",
+    "regiao": "SA",
+    "stats_since": "2026-04-11",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#PLJ8VQY2C",
+        "nome": "SatisZin",
+        "stats_since": "2026-08-10"
+      },
+      {
+        "tag": "#2JGP0LYV2Q",
+        "nome": "RdzSukehiro",
+        "stats_since": "2026-10-29"
+      }
+    ],
+    "contagem_mes": {
+      "#PLJ8VQY2C": 194,
+      "#2JGP0LYV2Q": 92
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#YGQYGCR": {
+    "nome": "SoyDeKatia",
+    "id_time": "PML",
+    "nome_time": "F/A PML",
+    "regiao": "SA",
+    "stats_since": "2026-01-12",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#CPPV2PQG",
+        "nome": "MeliodasGod🐐",
+        "stats_since": "2026-01-12"
+      },
+      {
+        "tag": "#80VLPJCCC",
+        "nome": "euamomirtilo",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#CPPV2PQG": 235,
+      "#80VLPJCCC": 175
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#GJPVYUQG": {
+    "nome": "Deykon",
+    "id_time": "QQQ",
+    "nome_time": "F/A QUIERO QUE QUE",
+    "regiao": "SA",
+    "stats_since": "2026-10-30",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2CJ0RCJ",
+        "nome": "B4st",
+        "stats_since": "2026-06-11"
+      },
+      {
+        "tag": "#22PGQU98R",
+        "nome": "Z1|Txdd",
+        "stats_since": "2026-05-11"
+      }
+    ],
+    "contagem_mes": {
+      "#2CJ0RCJ": 348,
+      "#22PGQU98R": 265
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#9LVLYL2G": {
+    "nome": "𑣲⋆Bicho.' 💛",
+    "id_time": "67",
+    "nome_time": "F/A SIX SEVEN",
+    "regiao": "SA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#P8RQ90UY9",
+        "nome": "VitorKingBS👑",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#U0JVLJGG",
+        "nome": "Núbis",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#P8RQ90UY9": 19,
+      "#U0JVLJGG": 19
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#RVL0RPR9": {
+    "nome": "REI DO FUT 🔞",
+    "id_time": "RMK",
+    "nome_time": "F/A RMK",
+    "regiao": "SA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#22PGQU98R",
+        "nome": "Z1|Txdd",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#2QCCC29QV",
+        "nome": "𝑬𝒌𝒌𝒐 ⏳",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#22PGQU98R": 177,
+      "#2QCCC29QV": 145
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#LVRRYPV": {
+    "nome": "code: bobby",
+    "id_time": "KDS",
+    "nome_time": "KDS",
+    "regiao": "NA",
+    "stats_since": "2026-10-30",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#PL0GRVJRJ",
+        "nome": "愛Junnie🖤",
+        "stats_since": "2026-10-31"
+      },
+      {
+        "tag": "#QUYCVC2",
+        "nome": "code sans",
+        "stats_since": "2026-11-15"
+      }
+    ],
+    "contagem_mes": {
+      "#PL0GRVJRJ": 27,
+      "#QUYCVC2": 27
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#U9GC8G02": {
+    "nome": "TRB|R B M",
+    "id_time": "TRB",
+    "nome_time": "TRIBE GAMING",
+    "regiao": "NA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#82RCQCVG",
+        "nome": "Lxffy🌪️",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#QLCJGQUP",
+        "nome": "TRB|Diegogamer",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#82RCQCVG": 0,
+      "#QLCJGQUP": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#YUJ8PJ0LR": {
+    "nome": "TE|snoiy",
+    "id_time": "LVT",
+    "nome_time": "LEVIATAN",
+    "regiao": "NA",
+    "stats_since": "2026-10-31",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#PJPPY9LRC",
+        "nome": "TE|Memxn",
+        "stats_since": "2026-10-31"
+      },
+      {
+        "tag": "#8CRU0PQRQ",
+        "nome": "レグルス",
+        "stats_since": "2026-10-31"
+      }
+    ],
+    "contagem_mes": {
+      "#PJPPY9LRC": 94,
+      "#8CRU0PQRQ": 85
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#GCJCRVQ8": {
+    "nome": "tacos🎄˖ ࣪⊹",
+    "id_time": "AMN",
+    "nome_time": "AMNESIA",
+    "regiao": "NA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2Q028GQQP",
+        "nome": "Zeus",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#2V0Q0VQYJJ",
+        "nome": "diegofr#1🍥",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#2Q028GQQP": 54,
+      "#2V0Q0VQYJJ": 52
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#VPVLG2": {
+    "nome": "RZN|Tyrant",
+    "id_time": "HML",
+    "nome_time": "F/A HOMELESS",
+    "regiao": "NA",
+    "stats_since": "2026-10-29",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#20P2GP99",
+        "nome": "RZN | Ducky🐝",
+        "stats_since": "2026-12-10"
+      },
+      {
+        "tag": "#GJ2JY9L0Q",
+        "nome": "광대|ToxicAsher🤡",
+        "stats_since": "2026-11-21"
+      }
+    ],
+    "contagem_mes": {
+      "#20P2GP99": 64,
+      "#GJ2JY9L0Q": 64
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2Q028GQQP": {
+    "nome": "Zeus",
+    "id_time": "LGCY",
+    "nome_time": "LEGACY",
+    "regiao": "NA",
+    "stats_since": "2026-02-11",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#GCJCRVQ8",
+        "nome": "tacos🎄˖ ࣪⊹",
+        "stats_since": "2026-10-29"
+      },
+      {
+        "tag": "#2V0Q0VQYJJ",
+        "nome": "diegofr#1🍥",
+        "stats_since": "2026-10-30"
+      }
+    ],
+    "contagem_mes": {
+      "#GCJCRVQ8": 54,
+      "#2V0Q0VQYJJ": 52
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#8UL0U08V": {
+    "nome": "winq ˖᯽ ݁˖",
+    "id_time": "UTP",
+    "nome_time": "UTOPIA",
+    "regiao": "NA",
+    "stats_since": "2026-10-30",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#88PL8L2JC",
+        "nome": "RZN|David🐝",
+        "stats_since": "2026-10-30"
+      },
+      {
+        "tag": "#PL0GRVJRJ",
+        "nome": "愛Junnie🖤",
+        "stats_since": "2026-10-31"
+      }
+    ],
+    "contagem_mes": {
+      "#88PL8L2JC": 94,
+      "#PL0GRVJRJ": 94
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#990VQVPLY": {
+    "nome": "sxnnyy",
+    "id_time": "TWL",
+    "nome_time": "F/A TWILIGHT",
+    "regiao": "NA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2YYJYPCL",
+        "nome": "Tomzy",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#82R8C28JY",
+        "nome": "Mrt",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#2YYJYPCL": 5,
+      "#82R8C28JY": 5
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#P2808PRC": {
+    "nome": "FUT|Nob?",
+    "id_time": "FUT",
+    "nome_time": "FUT ESPORTS",
+    "regiao": "EMEA",
+    "stats_since": "2026-10-28",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2R0JLJJ9PP",
+        "nome": "FUT|Guesti",
+        "stats_since": "2026-10-28"
+      },
+      {
+        "tag": "#9PCV9L982",
+        "nome": "FUT|Angelboy",
+        "stats_since": "2026-10-28"
+      }
+    ],
+    "contagem_mes": {
+      "#2R0JLJJ9PP": 0,
+      "#9PCV9L982": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2VJCCCQGP": {
+    "nome": "NAVI|GeRo",
+    "id_time": "NAVI",
+    "nome_time": "NAVI",
+    "regiao": "EMEA",
+    "stats_since": "2026-10-30",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#22CL00PG0",
+        "nome": "NAVI|Nowy297",
+        "stats_since": "2026-10-30"
+      },
+      {
+        "tag": "#80PVPCC29",
+        "nome": "NAVI|Enraged",
+        "stats_since": "2026-10-30"
+      }
+    ],
+    "contagem_mes": {
+      "#22CL00PG0": 0,
+      "#80PVPCC29": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#8V92UYCJ": {
+    "nome": "HMB|Lukii",
+    "id_time": "HMB",
+    "nome_time": "HMBLE",
+    "regiao": "EMEA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#V89Y2GP0",
+        "nome": "HMB|BosS",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#YQUCCJ2",
+        "nome": "HMB|Symantec",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#V89Y2GP0": 0,
+      "#YQUCCJ2": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#29VRJU08C": {
+    "nome": "SK | Yoko",
+    "id_time": "SK",
+    "nome_time": "SK GAMING",
+    "regiao": "EMEA",
+    "stats_since": "2026-03-11",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#88Y8UGPG",
+        "nome": "TLF | Rup",
+        "stats_since": "2026-03-11"
+      },
+      {
+        "tag": "#2208QGGGL",
+        "nome": "CGN|Dompe",
+        "stats_since": "2026-10-27"
+      }
+    ],
+    "contagem_mes": {
+      "#88Y8UGPG": 0,
+      "#2208QGGGL": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#88Y8UGPG": {
+    "nome": "TLF | Rup",
+    "id_time": "MAD",
+    "nome_time": "F/A MADRID",
+    "regiao": "EMEA",
+    "stats_since": "2026-03-11",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2RQQ0VR99J",
+        "nome": "Yoko♟️",
+        "stats_since": "2026-08-12"
+      },
+      {
+        "tag": "#PLV89CGP",
+        "nome": "BIG|Salty🥥",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#2RQQ0VR99J": 168,
+      "#PLV89CGP": 77
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#PCPRPJV": {
+    "nome": "GuilleVGX👹",
+    "id_time": "TH",
+    "nome_time": "TEAM HERETICS",
+    "regiao": "EMEA",
+    "stats_since": "2026-01-12",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#8020PQL2JV",
+        "nome": "Coverzuwu",
+        "stats_since": "2026-01-12"
+      },
+      {
+        "tag": "#88Y8UGPG",
+        "nome": "TLF | Rup",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#8020PQL2JV": 71,
+      "#88Y8UGPG": 24
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2Q892QVU": {
+    "nome": "TTM|Maru",
+    "id_time": "TTM",
+    "nome_time": "REPLY TOTEM",
+    "regiao": "EMEA",
+    "stats_since": "2026-10-30",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#82RGU8PR",
+        "nome": "TTM|Maury",
+        "stats_since": "2026-10-30"
+      },
+      {
+        "tag": "#CJ9YRGGC",
+        "nome": "HK|Natrix",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#82RGU8PR": 72,
+      "#CJ9YRGGC": 25
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#9PQQ8GQQ": {
+    "nome": "NOVO | Filippo",
+    "id_time": "NOVO",
+    "nome_time": "NOVO ESPORTS",
+    "regiao": "EMEA",
+    "stats_since": "2026-01-11",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#90JCYPQU",
+        "nome": "NOVO | MeOw",
+        "stats_since": "2026-01-11"
+      },
+      {
+        "tag": "#Q22ULY9JY",
+        "nome": "TH|Marco",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#90JCYPQU": 23,
+      "#Q22ULY9JY": 23
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#PLV89CGP": {
+    "nome": "BIG|Salty🥥",
+    "id_time": "BIG",
+    "nome_time": "BIG",
+    "regiao": "EMEA",
+    "stats_since": "2026-10-30",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2RQQ0VR99J",
+        "nome": "Yoko♟️",
+        "stats_since": "2026-08-12"
+      },
+      {
+        "tag": "#88Y8UGPG",
+        "nome": "TLF | Rup",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#2RQQ0VR99J": 98,
+      "#88Y8UGPG": 77
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#8RVLRVYYP": {
+    "nome": "Youtube: YeiYei",
+    "id_time": "TLB",
+    "nome_time": "TALENTS LAB",
+    "regiao": "EMEA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2VQCL0LLCC",
+        "nome": "Agachi",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#8UR02QQL2",
+        "nome": "BC*|SanFire🔥",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#2VQCL0LLCC": 0,
+      "#8UR02QQL2": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#82GG2RLQG": {
+    "nome": "FUT|ZeyroX",
+    "id_time": "FUTA",
+    "nome_time": "FUT ACADEMY",
+    "regiao": "EMEA",
+    "stats_since": "2026-10-29",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2GV90L8YP",
+        "nome": "FUT|DeMaster",
+        "stats_since": "2026-10-29"
+      },
+      {
+        "tag": "#2LLRJGPVV8",
+        "nome": "FUT|Ferissa",
+        "stats_since": "2026-10-31"
+      }
+    ],
+    "contagem_mes": {
+      "#2GV90L8YP": 100,
+      "#2LLRJGPVV8": 100
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2YYJYPCL": {
+    "nome": "Tomzy",
+    "id_time": "KBP",
+    "nome_time": "F/A KEBAP",
+    "regiao": "EMEA",
+    "stats_since": "2026-03-11",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2LYJRC8V8Q",
+        "nome": "Ray092 Gear 5",
+        "stats_since": "2026-01-12"
+      },
+      {
+        "tag": "#92YGVR8C",
+        "nome": "Yuffy",
+        "stats_since": "2026-10-31"
+      }
+    ],
+    "contagem_mes": {
+      "#2LYJRC8V8Q": 123,
+      "#92YGVR8C": 123
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#LLV82LQPU": {
+    "nome": "fayelo",
+    "id_time": "REV",
+    "nome_time": "REVERSO HIVE",
+    "regiao": "EMEA",
+    "stats_since": "2026-10-24",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2Y20JR8CQ",
+        "nome": "papa ethan",
+        "stats_since": "2026-10-24"
+      },
+      {
+        "tag": "#2RR2RU8UL",
+        "nome": "Ćiro🩵",
+        "stats_since": "2026-02-12"
+      }
+    ],
+    "contagem_mes": {
+      "#2Y20JR8CQ": 196,
+      "#2RR2RU8UL": 151
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#20L88L2J": {
+    "nome": "Code: LeNain",
+    "id_time": "CGN",
+    "nome_time": "CGN",
+    "regiao": "EMEA",
+    "stats_since": "2026-10-28",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#Q808R2CV",
+        "nome": "CGN|Nes",
+        "stats_since": "2026-10-28"
+      },
+      {
+        "tag": "#2208QGGGL",
+        "nome": "CGN|Dompe",
+        "stats_since": "2026-10-27"
+      }
+    ],
+    "contagem_mes": {
+      "#Q808R2CV": 75,
+      "#2208QGGGL": 54
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2RR2RU8UL": {
+    "nome": "Ćiro🩵",
+    "id_time": "MZP",
+    "nome_time": "EX - METIZ SPORT",
+    "regiao": "EMEA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2Y20JR8CQ",
+        "nome": "papa ethan",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#LLV82LQPU",
+        "nome": "fayelo",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#2Y20JR8CQ": 151,
+      "#LLV82LQPU": 151
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#V888YPGU": {
+    "nome": "Mine",
+    "id_time": "CMM",
+    "nome_time": "F/A CMM",
+    "regiao": "EMEA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2Y822YJYJC",
+        "nome": "Decaii🧡",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#PLV89CGP",
+        "nome": "BIG|Salty🥥",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#2Y822YJYJC": 25,
+      "#PLV89CGP": 25
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#UR2UL8YR": {
+    "nome": "CR|Moya",
+    "id_time": "CR",
+    "nome_time": "CRAZY RACCOON",
+    "regiao": "EA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#20C0LL00",
+        "nome": "CR|Milkreo",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#J99YU9QY",
+        "nome": "くる",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#20C0LL00": 12,
+      "#J99YU9QY": 12
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#P90RJQ8C": {
+    "nome": "ぜーたしずく",
+    "id_time": "ZETA",
+    "nome_time": "ZETA DIVISION",
+    "regiao": "EA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2CJJJGUJ20",
+        "nome": "Ghost T0131",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#8Y98Q8U",
+        "nome": "Code Sitetampo",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#2CJJJGUJ20": 25,
+      "#8Y98Q8U": 25
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2P0V0CQQ2": {
+    "nome": "Naipishu😎",
+    "id_time": "SKCEA",
+    "nome_time": "EX - SKC EA",
+    "regiao": "EA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2282LR0YG",
+        "nome": "FL|Ken-G",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#LJ0288PRG",
+        "nome": "TERRY",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#2282LR0YG": 0,
+      "#LJ0288PRG": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2RQQ9PGC": {
+    "nome": "Sh!gemyon",
+    "id_time": "IGM",
+    "nome_time": "IGNUM",
+    "regiao": "EA",
+    "stats_since": "2026-11-28",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#99GGUPY2U",
+        "nome": "ZETA|Danmeshi",
+        "stats_since": "2026-01-11"
+      },
+      {
+        "tag": "#PJ80QPVL2",
+        "nome": "AXIS|Persia",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#99GGUPY2U": 52,
+      "#PJ80QPVL2": 52
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#LJ0288PRG": {
+    "nome": "TERRY",
+    "id_time": "RVL",
+    "nome_time": "RIVAL",
+    "regiao": "EA",
+    "stats_since": "2026-08-11",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#9VV8PQRU",
+        "nome": "Jake",
+        "stats_since": "2026-11-25"
+      },
+      {
+        "tag": "#8G982C80L",
+        "nome": "GonGon",
+        "stats_since": "2026-11-15"
+      }
+    ],
+    "contagem_mes": {
+      "#9VV8PQRU": 54,
+      "#8G982C80L": 52
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#29UGLJV2G": {
+    "nome": "れび",
+    "id_time": "RC",
+    "nome_time": "REJECT",
+    "regiao": "EA",
+    "stats_since": "2026-11-26",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#9ULYPV8",
+        "nome": "Tensai⋆천재",
+        "stats_since": "2026-10-30"
+      },
+      {
+        "tag": "#LJ0288PRG",
+        "nome": "TERRY",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#9ULYPV8": 6,
+      "#LJ0288PRG": 6
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#8Y2Y0GYYG": {
+    "nome": "FL|I see",
+    "id_time": "FL",
+    "nome_time": "FENNEL",
+    "regiao": "EA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#82PQUPGU0",
+        "nome": "RVL|Ryohei",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#J99YU9QY",
+        "nome": "くる",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#82PQUPGU0": 69,
+      "#J99YU9QY": 69
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#28VP0G808": {
+    "nome": "INS|Koga",
+    "id_time": "INS",
+    "nome_time": "INSOMNIA",
+    "regiao": "EA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#80YVJGRY",
+        "nome": "INS|Wahochi",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#CV9Y9VPP",
+        "nome": "ねおにゃみ",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#80YVJGRY": 32,
+      "#CV9Y9VPP": 32
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#99GGUPY2U": {
+    "nome": "ZETA|Danmeshi",
+    "id_time": "FZ",
+    "nome_time": "FRENZY",
+    "regiao": "EA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2RQQ9PGC",
+        "nome": "Sh!gemyon",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#PJ80QPVL2",
+        "nome": "AXIS|Persia",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#2RQQ9PGC": 52,
+      "#PJ80QPVL2": 27
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#L0PQLCLY": {
+    "nome": "Happy Giryun",
+    "id_time": "WWL",
+    "nome_time": "WWL",
+    "regiao": "EA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#8G982C80L",
+        "nome": "GonGon",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#9VV8PQRU",
+        "nome": "Jake",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {
+      "#8G982C80L": 25,
+      "#9VV8PQRU": 25
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#9ULYPV8": {
+    "nome": "Tensai⋆천재",
+    "id_time": "TAS",
+    "nome_time": "F/A TAS",
+    "regiao": "EA",
+    "stats_since": "2026-01-12",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#28PU0P9L0",
+        "nome": "FL|Achapi",
+        "stats_since": "2026-01-12"
+      },
+      {
+        "tag": "#8Y98Q8U",
+        "nome": "Code Sitetampo",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#28PU0P9L0": 12,
+      "#8Y98Q8U": 12
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#2QR09U8UJQ": {
+    "nome": "Engine",
+    "id_time": "TL",
+    "nome_time": "TOXIC LOTUS",
+    "regiao": "CN",
+    "stats_since": "2026-07-12",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#LQJJC9UY8",
+        "nome": "TOC",
+        "stats_since": "2026-12-14"
+      },
+      {
+        "tag": "#9JVCQJRCG",
+        "nome": "Whiteee",
+        "stats_since": "2026-12-14"
+      }
+    ],
+    "contagem_mes": {
+      "#LQJJC9UY8": 0,
+      "#9JVCQJRCG": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#8CQURRJJY": {
+    "nome": "RNTX | Sergeant",
+    "id_time": "RNTX",
+    "nome_time": "REVENANT",
+    "regiao": "CN",
+    "stats_since": "2026-10-16",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#8020PQL2JV",
+        "nome": "Coverzuwu",
+        "stats_since": "2026-08-12"
+      },
+      {
+        "tag": "#PCPRPJV",
+        "nome": "GuilleVGX👹",
+        "stats_since": "2026-01-12"
+      }
+    ],
+    "contagem_mes": {
+      "#8020PQL2JV": 24,
+      "#PCPRPJV": 24
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#9GGU9C9Y": {
+    "nome": "Trâshant 🦁",
+    "id_time": "SLG",
+    "nome_time": "SLG",
+    "regiao": "CN",
+    "stats_since": "2026-10-16",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#2CYGJL9G2U",
+        "nome": "Raw",
+        "stats_since": "2026-10-16"
+      },
+      {
+        "tag": "#PGUPVR0J",
+        "nome": "Ash 🦁",
+        "stats_since": "2026-10-16"
+      }
+    ],
+    "contagem_mes": {
+      "#2CYGJL9G2U": 0,
+      "#PGUPVR0J": 0
+    },
+    "atualizado_em": "2026-12-27T17:26:22.022568-03:00"
+  },
+  "#GGUQCG0G": {
+    "nome": "KaioDog",
+    "id_time": "BH",
+    "nome_time": "BH ESPORTS",
+    "regiao": "SA",
+    "stats_since": "2026-12-18",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#PLLRJC2V",
+        "nome": "BH| Wesley",
+        "stats_since": "2026-12-18"
+      },
+      {
+        "tag": "#GVYLVUGR",
+        "nome": "RED| Jubileu",
+        "stats_since": "2026-12-18"
+      }
+    ],
+    "contagem_mes": {
+      "#PLLRJC2V": 0,
+      "#GVYLVUGR": 0
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
@@ -274,106 +1374,6 @@
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
-  "#R2LR2QLG": {
-    "nome": "RED|Mohtep",
-    "id_time": "RED",
-    "nome_time": "RED CANIDS",
-    "regiao": "SA",
-    "stats_since": "2026-10-29",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#JQ8L0YYL",
-        "nome": "RED|CAUEBR",
-        "stats_since": "2026-10-08"
-      },
-      {
-        "tag": "#JVRCVJ9Q",
-        "nome": "Pekka Is Him",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#JQ8L0YYL": 269,
-      "#JVRCVJ9Q": 253
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#GJPVYUQG": {
-    "nome": "Deykon",
-    "id_time": "QQQ",
-    "nome_time": "F/A QUIERO QUE QUE",
-    "regiao": "SA",
-    "stats_since": "2026-10-30",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#2CJ0RCJ",
-        "nome": "B4st",
-        "stats_since": "2026-11-06"
-      },
-      {
-        "tag": "#22PGQU98R",
-        "nome": "Z1|Txdd",
-        "stats_since": "2026-11-05"
-      }
-    ],
-    "contagem_mes": {
-      "#2CJ0RCJ": 348,
-      "#22PGQU98R": 265
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#89PVJG9R0": {
-    "nome": "rhz",
-    "id_time": "SKC",
-    "nome_time": "SKC SA",
-    "regiao": "SA",
-    "stats_since": "2026-01-12",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#RCYQUJU0",
-        "nome": "YT: Exic_bs",
-        "stats_since": "2026-01-12"
-      },
-      {
-        "tag": "#PU2QQLUVY",
-        "nome": "t6 gonzalito!",
-        "stats_since": "2026-01-12"
-      }
-    ],
-    "contagem_mes": {
-      "#RCYQUJU0": 33,
-      "#PU2QQLUVY": 30
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#LVRRYPV": {
-    "nome": "code: bobby",
-    "id_time": "KDS",
-    "nome_time": "KDS",
-    "regiao": "NA",
-    "stats_since": "2026-10-30",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#PL0GRVJRJ",
-        "nome": "愛Junnie🖤",
-        "stats_since": "2026-10-31"
-      },
-      {
-        "tag": "#QUYCVC2",
-        "nome": "code sans",
-        "stats_since": "2026-11-15"
-      }
-    ],
-    "contagem_mes": {
-      "#PL0GRVJRJ": 27,
-      "#QUYCVC2": 27
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
   "#82RCQCVG": {
     "nome": "Lxffy🌪️",
     "id_time": "TRB",
@@ -396,106 +1396,6 @@
     "contagem_mes": {
       "#GCJCRVQ8": 45,
       "#2JLVRQ9": 43
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#YUJ8PJ0LR": {
-    "nome": "TE|snoiy",
-    "id_time": "TE",
-    "nome_time": "TEAM ELEKTROS",
-    "regiao": "NA",
-    "stats_since": "2026-10-31",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#PJPPY9LRC",
-        "nome": "TE|Memxn",
-        "stats_since": "2026-10-31"
-      },
-      {
-        "tag": "#8CRU0PQRQ",
-        "nome": "レグルス",
-        "stats_since": "2026-10-31"
-      }
-    ],
-    "contagem_mes": {
-      "#PJPPY9LRC": 94,
-      "#8CRU0PQRQ": 85
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#VPVLG2": {
-    "nome": "RZN|Tyrant",
-    "id_time": "HML",
-    "nome_time": "F/A HOMELESS",
-    "regiao": "NA",
-    "stats_since": "2026-10-29",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#20P2GP99",
-        "nome": "RZN | Ducky🐝",
-        "stats_since": "2026-10-12"
-      },
-      {
-        "tag": "#GJ2JY9L0Q",
-        "nome": "광대|ToxicAsher🤡",
-        "stats_since": "2026-11-21"
-      }
-    ],
-    "contagem_mes": {
-      "#20P2GP99": 64,
-      "#GJ2JY9L0Q": 64
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#2Q028GQQP": {
-    "nome": "Zeus",
-    "id_time": "LGCY",
-    "nome_time": "LEGACY",
-    "regiao": "NA",
-    "stats_since": "2026-11-02",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#GCJCRVQ8",
-        "nome": "tacos🎄˖ ࣪⊹",
-        "stats_since": "2026-10-29"
-      },
-      {
-        "tag": "#2V0Q0VQYJJ",
-        "nome": "diegofr#1🍥",
-        "stats_since": "2026-10-30"
-      }
-    ],
-    "contagem_mes": {
-      "#GCJCRVQ8": 54,
-      "#2V0Q0VQYJJ": 52
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#8UL0U08V": {
-    "nome": "winq ˖᯽ ݁˖",
-    "id_time": "UTP",
-    "nome_time": "UTOPIA",
-    "regiao": "NA",
-    "stats_since": "2026-10-30",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#88PL8L2JC",
-        "nome": "RZN|David🐝",
-        "stats_since": "2026-10-30"
-      },
-      {
-        "tag": "#PL0GRVJRJ",
-        "nome": "愛Junnie🖤",
-        "stats_since": "2026-10-31"
-      }
-    ],
-    "contagem_mes": {
-      "#88PL8L2JC": 94,
-      "#PL0GRVJRJ": 94
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
@@ -524,56 +1424,6 @@
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
-  "#P2808PRC": {
-    "nome": "FUT|Nob?",
-    "id_time": "FUT",
-    "nome_time": "FUT ESPORTS",
-    "regiao": "EMEA",
-    "stats_since": "2026-10-28",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#2R0JLJJ9PP",
-        "nome": "FUT|Guesti",
-        "stats_since": "2026-10-28"
-      },
-      {
-        "tag": "#9PCV9L982",
-        "nome": "FUT|Angelboy",
-        "stats_since": "2026-10-28"
-      }
-    ],
-    "contagem_mes": {
-      "#2R0JLJJ9PP": 0,
-      "#9PCV9L982": 0
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#2VJCCCQGP": {
-    "nome": "NAVI|GeRo",
-    "id_time": "NAVI",
-    "nome_time": "NAVI",
-    "regiao": "EMEA",
-    "stats_since": "2026-10-30",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#22CL00PG0",
-        "nome": "NAVI|Nowy297",
-        "stats_since": "2026-10-30"
-      },
-      {
-        "tag": "#80PVPCC29",
-        "nome": "NAVI|Enraged",
-        "stats_since": "2026-10-30"
-      }
-    ],
-    "contagem_mes": {
-      "#22CL00PG0": 0,
-      "#80PVPCC29": 0
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
   "#YQUCCJ2": {
     "nome": "HMB|Symantec",
     "id_time": "HMB",
@@ -596,56 +1446,6 @@
     "contagem_mes": {
       "#9LVUC2PY": 43,
       "#CJV2PJ0R": 43
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#29VRJU08C": {
-    "nome": "SK | Yoko",
-    "id_time": "SK",
-    "nome_time": "SK GAMING",
-    "regiao": "EMEA",
-    "stats_since": "2026-11-03",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#88Y8UGPG",
-        "nome": "TLF | Rup",
-        "stats_since": "2026-11-03"
-      },
-      {
-        "tag": "#2208QGGGL",
-        "nome": "CGN|Dompe",
-        "stats_since": "2026-10-27"
-      }
-    ],
-    "contagem_mes": {
-      "#88Y8UGPG": 0,
-      "#2208QGGGL": 0
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#88Y8UGPG": {
-    "nome": "TLF | Rup",
-    "id_time": "TLF",
-    "nome_time": "TLF",
-    "regiao": "EMEA",
-    "stats_since": "2026-11-03",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#2RQQ0VR99J",
-        "nome": "Yoko♟️",
-        "stats_since": "2026-12-08"
-      },
-      {
-        "tag": "#PLV89CGP",
-        "nome": "BIG|Salty🥥",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#2RQQ0VR99J": 168,
-      "#PLV89CGP": 77
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
@@ -674,106 +1474,6 @@
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
-  "#PCPRPJV": {
-    "nome": "GuilleVGX👹",
-    "id_time": "TH",
-    "nome_time": "TEAM HERETICS",
-    "regiao": "EMEA",
-    "stats_since": "2026-12-01",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#8020PQL2JV",
-        "nome": "Coverzuwu",
-        "stats_since": "2026-12-01"
-      },
-      {
-        "tag": "#88Y8UGPG",
-        "nome": "TLF | Rup",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#8020PQL2JV": 71,
-      "#88Y8UGPG": 24
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#2Q892QVU": {
-    "nome": "TTM|Maru",
-    "id_time": "TTM",
-    "nome_time": "REPLY TOTEM",
-    "regiao": "EMEA",
-    "stats_since": "2026-10-30",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#82RGU8PR",
-        "nome": "TTM|Maury",
-        "stats_since": "2026-10-30"
-      },
-      {
-        "tag": "#CJ9YRGGC",
-        "nome": "HK|Natrix",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#82RGU8PR": 72,
-      "#CJ9YRGGC": 25
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#9PQQ8GQQ": {
-    "nome": "NOVO | Filippo",
-    "id_time": "NOVO",
-    "nome_time": "NOVO ESPORTS",
-    "regiao": "EMEA",
-    "stats_since": "2026-11-01",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#90JCYPQU",
-        "nome": "NOVO | MeOw",
-        "stats_since": "2026-11-01"
-      },
-      {
-        "tag": "#Q22ULY9JY",
-        "nome": "TH|Marco",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#90JCYPQU": 23,
-      "#Q22ULY9JY": 23
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#PLV89CGP": {
-    "nome": "BIG|Salty🥥",
-    "id_time": "BIG",
-    "nome_time": "BIG",
-    "regiao": "EMEA",
-    "stats_since": "2026-10-30",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#2RQQ0VR99J",
-        "nome": "Yoko♟️",
-        "stats_since": "2026-12-08"
-      },
-      {
-        "tag": "#88Y8UGPG",
-        "nome": "TLF | Rup",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#2RQQ0VR99J": 98,
-      "#88Y8UGPG": 77
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
   "#8UR02QQL2": {
     "nome": "BC*|SanFire🔥",
     "id_time": "TLB",
@@ -796,131 +1496,6 @@
     "contagem_mes": {
       "#90CUVVL2R": 73,
       "#YY09UPQ9": 73
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#82GG2RLQG": {
-    "nome": "FUT|ZeyroX",
-    "id_time": "FUTA",
-    "nome_time": "FUT ACADEMY",
-    "regiao": "EMEA",
-    "stats_since": "2026-10-29",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#2GV90L8YP",
-        "nome": "FUT|DeMaster",
-        "stats_since": "2026-10-29"
-      },
-      {
-        "tag": "#2LLRJGPVV8",
-        "nome": "FUT|Ferissa",
-        "stats_since": "2026-10-31"
-      }
-    ],
-    "contagem_mes": {
-      "#2GV90L8YP": 100,
-      "#2LLRJGPVV8": 100
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#2YYJYPCL": {
-    "nome": "Tomzy",
-    "id_time": "KBP",
-    "nome_time": "F/A KEBAP",
-    "regiao": "EMEA",
-    "stats_since": "2026-11-03",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#2LYJRC8V8Q",
-        "nome": "Ray092 Gear 5",
-        "stats_since": "2026-12-01"
-      },
-      {
-        "tag": "#92YGVR8C",
-        "nome": "Yuffy",
-        "stats_since": "2026-10-31"
-      }
-    ],
-    "contagem_mes": {
-      "#2LYJRC8V8Q": 123,
-      "#92YGVR8C": 123
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#LLV82LQPU": {
-    "nome": "fayelo",
-    "id_time": "REV",
-    "nome_time": "REVERSO HIVE",
-    "regiao": "EMEA",
-    "stats_since": "2026-10-24",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#2Y20JR8CQ",
-        "nome": "papa ethan",
-        "stats_since": "2026-10-24"
-      },
-      {
-        "tag": "#2RR2RU8UL",
-        "nome": "Ćiro🩵",
-        "stats_since": "2026-12-02"
-      }
-    ],
-    "contagem_mes": {
-      "#2Y20JR8CQ": 196,
-      "#2RR2RU8UL": 151
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#20L88L2J": {
-    "nome": "Code: LeNain",
-    "id_time": "CGN",
-    "nome_time": "CGN",
-    "regiao": "EMEA",
-    "stats_since": "2026-10-28",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#Q808R2CV",
-        "nome": "CGN|Nes",
-        "stats_since": "2026-10-28"
-      },
-      {
-        "tag": "#2208QGGGL",
-        "nome": "CGN|Dompe",
-        "stats_since": "2026-10-27"
-      }
-    ],
-    "contagem_mes": {
-      "#Q808R2CV": 75,
-      "#2208QGGGL": 54
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#9ULYPV8": {
-    "nome": "Tensai⋆천재",
-    "id_time": "CR",
-    "nome_time": "CRAZY RACCOON",
-    "regiao": "EA",
-    "stats_since": "2026-12-01",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#28PU0P9L0",
-        "nome": "FL|Achapi",
-        "stats_since": "2026-12-01"
-      },
-      {
-        "tag": "#8Y98Q8U",
-        "nome": "Code Sitetampo",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#28PU0P9L0": 12,
-      "#8Y98Q8U": 12
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
@@ -974,56 +1549,6 @@
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
-  "#2RQQ9PGC": {
-    "nome": "Sh!gemyon",
-    "id_time": "IGM",
-    "nome_time": "IGNUM",
-    "regiao": "EA",
-    "stats_since": "2026-11-28",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#99GGUPY2U",
-        "nome": "ZETA|Danmeshi",
-        "stats_since": "2026-11-01"
-      },
-      {
-        "tag": "#PJ80QPVL2",
-        "nome": "AXIS|Persia",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#99GGUPY2U": 52,
-      "#PJ80QPVL2": 52
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#LJ0288PRG": {
-    "nome": "TERRY",
-    "id_time": "AXIS",
-    "nome_time": "AXIS",
-    "regiao": "EA",
-    "stats_since": "2026-11-08",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#9VV8PQRU",
-        "nome": "Jake",
-        "stats_since": "2026-11-25"
-      },
-      {
-        "tag": "#8G982C80L",
-        "nome": "GonGon",
-        "stats_since": "2026-11-15"
-      }
-    ],
-    "contagem_mes": {
-      "#9VV8PQRU": 54,
-      "#8G982C80L": 52
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
   "#82CJYJPG2": {
     "nome": "ゆたぴん",
     "id_time": "RVL",
@@ -1046,31 +1571,6 @@
     "contagem_mes": {
       "#PJ80QPVL2": 35,
       "#28PU0P9L0": 25
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#29UGLJV2G": {
-    "nome": "れび",
-    "id_time": "RC",
-    "nome_time": "REJECT",
-    "regiao": "EA",
-    "stats_since": "2026-11-26",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#9ULYPV8",
-        "nome": "Tensai⋆천재",
-        "stats_since": "2026-10-30"
-      },
-      {
-        "tag": "#LJ0288PRG",
-        "nome": "TERRY",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#9ULYPV8": 6,
-      "#LJ0288PRG": 6
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
@@ -1199,81 +1699,6 @@
     },
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
-  "#2QR09U8UJQ": {
-    "nome": "Engine",
-    "id_time": "TL",
-    "nome_time": "TOXIC LOTUS",
-    "regiao": "CN",
-    "stats_since": "2026-12-07",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#LQJJC9UY8",
-        "nome": "TOC",
-        "stats_since": "2026-12-14"
-      },
-      {
-        "tag": "#9JVCQJRCG",
-        "nome": "Whiteee",
-        "stats_since": "2026-12-14"
-      }
-    ],
-    "contagem_mes": {
-      "#LQJJC9UY8": 0,
-      "#9JVCQJRCG": 0
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#8CQURRJJY": {
-    "nome": "RNTX | Sergeant",
-    "id_time": "RNTX",
-    "nome_time": "REVENANT",
-    "regiao": "CN",
-    "stats_since": "2026-10-16",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#8020PQL2JV",
-        "nome": "Coverzuwu",
-        "stats_since": "2026-12-08"
-      },
-      {
-        "tag": "#PCPRPJV",
-        "nome": "GuilleVGX👹",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#8020PQL2JV": 24,
-      "#PCPRPJV": 24
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
-  "#9GGU9C9Y": {
-    "nome": "Trâshant 🦁",
-    "id_time": "SLG",
-    "nome_time": "SLG",
-    "regiao": "CN",
-    "stats_since": "2026-10-16",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#2CYGJL9G2U",
-        "nome": "Raw",
-        "stats_since": "2026-10-16"
-      },
-      {
-        "tag": "#PGUPVR0J",
-        "nome": "Ash 🦁",
-        "stats_since": "2026-10-16"
-      }
-    ],
-    "contagem_mes": {
-      "#2CYGJL9G2U": 0,
-      "#PGUPVR0J": 0
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
-  },
   "#GVYLVUGR": {
     "nome": "RED|Jubileubr",
     "id_time": "BH",
@@ -1298,31 +1723,6 @@
       "#JVRCVJ9Q": 77
     },
     "atualizado_em": "2026-12-26T20:17:24.515412-03:00"
-  },
-  "#PLLRJC2V": {
-    "nome": "BH|ウェスリー",
-    "id_time": "BH",
-    "nome_time": "BH ESPORTS",
-    "regiao": "SA",
-    "stats_since": "2026-12-01",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#9CPYUCGQC",
-        "nome": "FX|IceCrow",
-        "stats_since": "2026-12-01"
-      },
-      {
-        "tag": "#9Q22C88V8",
-        "nome": "Bielz",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#9CPYUCGQC": 25,
-      "#9Q22C88V8": 25
-    },
-    "atualizado_em": "2026-12-26T19:29:37.985523-03:00"
   },
   "#GVLRUG9Q": {
     "nome": "#GVLRUG9Q",
