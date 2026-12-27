@@ -1,7 +1,6 @@
-/* BSCinfos · carregamento progressivo.
-   A tela só espera os dados essenciais e, no máximo, um curto período pelas
-   imagens que já estão visíveis. Fotos remotas e imagens abaixo da dobra são
-   carregadas em segundo plano conforme necessário. */
+/* BSCinfos · carregamento de dados e imagens essenciais.
+   A interface só é liberada depois que os retratos de jogadores e os ícones
+   dos Brawlers visíveis carregam, ou esgotam as três tentativas disponíveis. */
 (function (w, d) {
   'use strict';
   if (w.__BSC_PAGE_LOADER_INSTALLED) return;
@@ -10,14 +9,25 @@
   var dataReady = !!w.__BSC_DATA_READY;
   var running = false;
   var finished = false;
+  var imageStates = new WeakMap();
+  var playerTasks = new WeakMap();
+  var assetObserver = null;
+  var quietTimer = null;
+  var scanQueued = false;
+  var resolveAssetWait = null;
   var overlay = d.createElement('div');
   overlay.id = 'bsc-page-loader';
   overlay.setAttribute('role', 'status');
   overlay.setAttribute('aria-live', 'polite');
-  overlay.innerHTML = '<div class="bsc-page-loader-card">' +
-    '<span class="bsc-page-loader-spinner" aria-hidden="true"></span>' +
-    '<strong>BSCINFOS</strong>' +
-    '<span class="bsc-page-loader-message">Preparando dados essenciais…</span></div>';
+  overlay.innerHTML =
+    '<div class="bsc-page-loader-card">' +
+      '<span class="bsc-page-loader-mark">' +
+        '<span class="bsc-page-loader-spinner" aria-hidden="true"></span>' +
+        '<img class="bsc-page-loader-logo" src="bscinfos-holiday-logo.webp?v=20261227-loader-logo1" alt="BSCinfos">' +
+      '</span>' +
+      '<strong>BSCINFOS</strong>' +
+      '<span class="bsc-page-loader-message">Preparando dados essenciais…</span>' +
+    '</div>';
 
   function attachOverlay() {
     if (d.body && !overlay.isConnected) d.body.appendChild(overlay);
@@ -29,52 +39,333 @@
     var node = overlay.querySelector('.bsc-page-loader-message');
     if (node) node.textContent = message;
   }
-  function isVisibleInViewport(image) {
-    if (!image || !image.isConnected || (image.closest && image.closest('.tela-oculta,[hidden]'))) return false;
-    var style = w.getComputedStyle ? w.getComputedStyle(image) : null;
+
+  function isVisibleInViewport(node) {
+    if (!node || !node.isConnected || (node.closest && node.closest('.tela-oculta,[hidden]'))) return false;
+    var style = w.getComputedStyle ? w.getComputedStyle(node) : null;
     if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
-    var rect = image.getBoundingClientRect();
+    var rect = node.getBoundingClientRect();
     var width = w.innerWidth || d.documentElement.clientWidth || 0;
     var height = w.innerHeight || d.documentElement.clientHeight || 0;
     return rect.width > 0 && rect.height > 0 &&
       rect.bottom >= 0 && rect.top <= height &&
       rect.right >= 0 && rect.left <= width;
   }
-  function waitForVisibleImage(image) {
-    if (!image || image.complete) return Promise.resolve();
+
+  function isPlayerImage(image) {
+    if (!image || !image.tagName || image.tagName !== 'IMG') return false;
+    if (image.classList && image.classList.contains('bsc-player-default-icon')) return false;
+    if (image.closest && image.closest('.bsc-player-photo-wrap,.scrim-player-photo-wrap,.bsc-player-avatar-remote,.team-battle-star-player')) return true;
+    var src = String(image.getAttribute('src') || '').toLowerCase();
+    return /corestats\.pro|brawltools\.net|cdn\.brawlify\.com\/profile\//i.test(src);
+  }
+
+  function isBrawlerImage(image) {
+    if (!image || !image.tagName || image.tagName !== 'IMG') return false;
+    if (image.classList && (
+      image.classList.contains('bsc-player-default-icon') ||
+      image.classList.contains('bsc-page-loader-logo')
+    )) return false;
+    if (image.hasAttribute('data-brawler')) return true;
+    if (image.classList && (
+      image.classList.contains('bsc-pin-image') ||
+      image.classList.contains('bsc-bf') ||
+      image.classList.contains('bsc-example-brawler-pin') ||
+      image.classList.contains('bscbc-brawler-logo') ||
+      image.classList.contains('bscbc-pin-small') ||
+      image.classList.contains('bscbc-profile-pin')
+    )) return true;
+    var src = String(image.getAttribute('src') || '').toLowerCase();
+    return /(^|\/)brawlers\//.test(src) || /cdn\.brawlify\.com\/brawlers\//.test(src);
+  }
+
+  function isTrackedImage(image) {
+    return isPlayerImage(image) || isBrawlerImage(image);
+  }
+
+  function completeState(state) {
+    if (!state || state.done) return;
+    state.done = true;
+    if (state.resolve) state.resolve();
+    scheduleScan();
+  }
+
+  function retryUrl(source, attempt) {
+    var value = String(source || '');
+    var hashIndex = value.indexOf('#');
+    var hash = hashIndex >= 0 ? value.slice(hashIndex) : '';
+    var clean = hashIndex >= 0 ? value.slice(0, hashIndex) : value;
+    return clean + (clean.indexOf('?') >= 0 ? '&' : '?') +
+      'bsc_loader_retry=' + attempt + '-' + Date.now() + hash;
+  }
+
+  function handleImageFailure(image, state, event) {
+    if (!state || state.done) return;
+    if (state.attempts < 3) {
+      if (event && typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+      state.attempts++;
+      state.src = retryUrl(state.original, state.attempts);
+      image.dataset.bscLoaderAttempts = String(state.attempts);
+      image.dataset.bscLoaderRetrying = '1';
+      image.loading = 'eager';
+      try { image.fetchPriority = 'high'; } catch (e) {}
+      image.setAttribute('src', state.src);
+      status('Tentativa ' + state.attempts + ' de 3 · carregando imagens de players e Brawlers…');
+      return;
+    }
+
+    image.dataset.bscLoaderAttempts = '3';
+    image.dataset.bscLoaderExhausted = '1';
+    completeState(state);
+    // Na terceira falha, os fallbacks já existentes no sistema podem executar.
+  }
+
+  function ensureImage(image) {
+    if (!isTrackedImage(image) || !isVisibleInViewport(image)) return null;
+    var source = String(image.getAttribute('src') || '').trim();
+    if (!source || /^data:/i.test(source) || source === '#') return null;
+    var old = imageStates.get(image);
+    if (old && old.src === source) {
+      if (!old.done && image.complete) {
+        if (image.naturalWidth > 0) completeState(old);
+        else w.setTimeout(function () {
+          if (!old.done && image.isConnected) handleImageFailure(image, old, null);
+        }, 0);
+      }
+      return old;
+    }
+    if (old && !old.done) completeState(old);
+
+    var resolve;
+    var state = {
+      original: source,
+      src: source,
+      attempts: 1,
+      done: false,
+      resolve: null,
+      promise: new Promise(function (done) { resolve = done; })
+    };
+    state.resolve = resolve;
+    imageStates.set(image, state);
+    image.dataset.bscLoaderAttempts = '1';
+    delete image.dataset.bscLoaderExhausted;
     image.loading = 'eager';
     image.decoding = 'async';
     try { image.fetchPriority = 'high'; } catch (e) {}
+
+    if (image.complete) {
+      if (image.naturalWidth > 0) completeState(state);
+      else w.setTimeout(function () {
+        if (!state.done && image.isConnected) handleImageFailure(image, state, null);
+      }, 0);
+    }
+    return state;
+  }
+
+  function onImageLoad(event) {
+    var image = event && event.target;
+    if (!isTrackedImage(image)) return;
+    var state = imageStates.get(image) || ensureImage(image);
+    if (state && image.naturalWidth > 0) completeState(state);
+  }
+
+  function onImageError(event) {
+    var image = event && event.target;
+    if (!isTrackedImage(image)) return;
+    var state = imageStates.get(image);
+    if (!state) {
+      // O erro pode acontecer antes da primeira varredura do MutationObserver.
+      var source = String(image.getAttribute('src') || '').trim();
+      if (!source) return;
+      var resolve;
+      state = {
+        original: source, src: source, attempts: 1, done: false, resolve: null,
+        promise: new Promise(function (done) { resolve = done; })
+      };
+      state.resolve = resolve;
+      imageStates.set(image, state);
+    }
+    handleImageFailure(image, state, event);
+  }
+
+  function hydratePendingPlayer(node) {
+    if (!node || !node.isConnected || node.dataset.bscPhotoFinished === '1') return Promise.resolve();
+    var existing = playerTasks.get(node);
+    if (existing) return existing;
+    if (typeof w.BSC_HYDRATE_PLAYER_PHOTOS !== 'function') return Promise.resolve();
+    var task = Promise.resolve(w.BSC_HYDRATE_PLAYER_PHOTOS(node, true)).catch(function (error) {
+      console.warn('[BSC LOADER] Falha ao resolver a foto do jogador:', error);
+    }).then(function () {
+      playerTasks.delete(node);
+      scheduleScan();
+    });
+    playerTasks.set(node, task);
+    return task;
+  }
+
+  function waitForReadySignal(flag, eventName, shouldWait) {
+    if (!shouldWait || w[flag]) return Promise.resolve();
     return new Promise(function (resolve) {
       var done = false;
-      var timer = w.setTimeout(finish, 850);
+      var timer = w.setTimeout(finish, 12000);
       function finish() {
         if (done) return;
         done = true;
         w.clearTimeout(timer);
-        image.removeEventListener('load', finish);
-        image.removeEventListener('error', finish);
+        w.removeEventListener(eventName, finish);
         resolve();
       }
-      image.addEventListener('load', finish, { once: true });
-      image.addEventListener('error', finish, { once: true });
-      if (image.complete) finish();
+      w.addEventListener(eventName, finish);
+      if (w[flag]) finish();
     });
   }
+
+  function scanAssets() {
+    var images = Array.prototype.slice.call(d.images).filter(function (image) {
+      return isTrackedImage(image) && isVisibleInViewport(image);
+    });
+    var imageStatesPending = [];
+    images.forEach(function (image) {
+      var state = ensureImage(image);
+      if (state && !state.done) imageStatesPending.push(state.promise);
+    });
+
+    var playerNodes = Array.prototype.slice.call(
+      d.querySelectorAll('.bsc-player-avatar-pending[data-bsc-remote-photo-tag]')
+    ).filter(isVisibleInViewport);
+    var playerPending = playerNodes.map(hydratePendingPlayer);
+
+    return {
+      imageCount: images.length,
+      pendingImages: imageStatesPending.length,
+      pendingPlayers: playerPending.length,
+      pending: imageStatesPending.concat(playerPending)
+    };
+  }
+
+  function scheduleScan() {
+    if (scanQueued || finished || !running) return;
+    scanQueued = true;
+    w.setTimeout(function () {
+      scanQueued = false;
+      if (resolveAssetWait) resolveAssetWait();
+    }, 0);
+  }
+
+  function waitForTrackedAssets() {
+    return new Promise(function (resolve) {
+      var settled = false;
+      var checkQueued = false;
+
+      function finish() {
+        if (settled) return;
+        settled = true;
+        if (quietTimer) w.clearTimeout(quietTimer);
+        if (assetObserver) assetObserver.disconnect();
+        d.removeEventListener('load', onImageLoad, true);
+        d.removeEventListener('error', onImageError, true);
+        w.removeEventListener('scroll', scheduleScan, true);
+        w.removeEventListener('resize', scheduleScan);
+        resolve();
+      }
+
+      function check() {
+        if (settled || checkQueued) return;
+        checkQueued = true;
+        w.setTimeout(function () {
+          checkQueued = false;
+          var result = scanAssets();
+          var total = result.imageCount;
+          var pending = result.pendingImages + result.pendingPlayers;
+          if (pending) {
+            if (quietTimer) { w.clearTimeout(quietTimer); quietTimer = null; }
+            status('Carregando ' + total + ' imagens de players e Brawlers · ' +
+              pending + ' aguardando até 3 tentativas…');
+            Promise.all(result.pending).then(check);
+          } else {
+            status('Imagens de players e Brawlers verificadas.');
+            if (quietTimer) w.clearTimeout(quietTimer);
+            quietTimer = w.setTimeout(function () {
+              quietTimer = null;
+              var latest = scanAssets();
+              if (latest.pendingImages || latest.pendingPlayers) check();
+              else finish();
+            }, 700);
+          }
+        }, 0);
+      }
+
+      resolveAssetWait = check;
+      d.addEventListener('load', onImageLoad, true);
+      d.addEventListener('error', onImageError, true);
+      w.addEventListener('scroll', scheduleScan, true);
+      w.addEventListener('resize', scheduleScan);
+      if (typeof MutationObserver === 'function') {
+        assetObserver = new MutationObserver(function (records) {
+          var relevant = false;
+          records.forEach(function (record) {
+            if (record.type === 'attributes') {
+              if (record.target && record.target.tagName === 'IMG' &&
+                  isTrackedImage(record.target)) {
+                ensureImage(record.target);
+                relevant = true;
+              } else if (record.attributeName === 'class' &&
+                  record.target && record.target.classList &&
+                  record.target.classList.contains('bsc-player-avatar-pending')) {
+                relevant = true;
+              }
+              return;
+            }
+            Array.prototype.forEach.call(record.addedNodes || [], function (node) {
+              if (!node || node.nodeType !== 1) return;
+              if (node.tagName === 'IMG' && isTrackedImage(node)) {
+                ensureImage(node);
+                relevant = true;
+              }
+              if (node.matches && node.matches('.bsc-player-avatar-pending[data-bsc-remote-photo-tag]')) relevant = true;
+              if (node.querySelectorAll) {
+                if (node.querySelector('img.bsc-pin-image,img.bsc-bf,img[data-brawler],.bsc-player-photo-wrap img,.scrim-player-photo-wrap img,.bsc-player-avatar-pending[data-bsc-remote-photo-tag]')) relevant = true;
+                Array.prototype.forEach.call(node.querySelectorAll('img'), function (image) {
+                  if (isTrackedImage(image)) ensureImage(image);
+                });
+              }
+            });
+          });
+          if (relevant) scheduleScan();
+        });
+        assetObserver.observe(d.body || d.documentElement, {
+          childList: true, subtree: true, attributes: true,
+          attributeFilter: ['src', 'class', 'data-bsc-photo-finished']
+        });
+      }
+      check();
+    });
+  }
+
   function hide() {
     if (finished) return;
     finished = true;
     overlay.classList.add('is-hidden');
     w.setTimeout(function () {
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-    }, 300);
+    }, 320);
   }
+
   function finishWhenReady() {
     if (running || finished || !dataReady) return;
     running = true;
-    status('Finalizando a tela…');
-    var visibleImages = Array.prototype.slice.call(d.images).filter(isVisibleInViewport);
-    Promise.all(visibleImages.map(waitForVisibleImage)).then(hide).catch(function () { hide(); });
+    status('Preparando as imagens de players e Brawlers…');
+    Promise.all([
+      waitForReadySignal('BSC_ASSETS_READY', 'bsc-assets-ready', !!w.BSC_ASSETS),
+      waitForReadySignal('BSC_PLAYER_PHOTOS_READY', 'bscinfos:player-photos-ready', !!w.BSC_ANALYSIS_PANELS)
+    ]).then(function () {
+      return waitForTrackedAssets();
+    }).then(hide).catch(function (error) {
+      console.error('[BSC LOADER] Não foi possível concluir a verificação de imagens:', error);
+      // Mantém a tela bloqueada até a fila de imagens resolver; não libera por timeout.
+      status('Concluindo as tentativas de carregamento das imagens…');
+      waitForTrackedAssets().then(hide);
+    });
   }
 
   w.addEventListener('bscinfos:data-ready', function () {
@@ -82,8 +373,6 @@
     finishWhenReady();
   });
 
-  // Se o histórico falhar, informa o usuário mesmo que o limite do overlay
-  // já tenha sido atingido. A navegação continua acessível.
   w.addEventListener('bscinfos:data-error', function (event) {
     var message = event && event.detail && event.detail.message
       ? event.detail.message
@@ -107,15 +396,9 @@
     }
     var target = notice.querySelector('.bsc-data-load-error-message');
     if (target) target.textContent = message;
+    dataReady = true;
+    finishWhenReady();
   });
-  if (dataReady) finishWhenReady();
 
-  // Não deixa um recurso remoto lento manter a página inteira bloqueada.
-  // Se o histórico falhar, o restante da interface continua acessível.
-  w.setTimeout(function () {
-    if (!finished) {
-      console.warn('[BSC LOADER] Liberando a interface após o limite de espera dos dados.');
-      hide();
-    }
-  }, 12000);
+  if (dataReady) finishWhenReady();
 })(window, document);
