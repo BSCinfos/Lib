@@ -380,3 +380,29 @@
   .my-analysis-map-art-wrap{min-height:0}
   .my-analysis-priority-grid{grid-template-columns:1fr}
 }
+
+
+/* MY ANALISYS — presets sob demanda e cores de ordem de pick */
+.my-analysis-tabs{background:#071b2c;border-bottom-color:#1c4567}
+.my-analysis-tab{background:#0d3150;color:#d8eaff;border-bottom:3px solid #1766a5}
+.my-analysis-tab + .my-analysis-tab{border-left:1px solid #1b4a70}
+.my-analysis-tab.active{background:#124a78;border-bottom-color:#43a4ff;color:#fff;box-shadow:inset 0 0 0 1px #2d84c9}
+.my-analysis-tab-number{width:38px;height:38px;flex:0 0 38px;background:#0b2740;border:1px solid #246b9f;border-radius:9px}
+.my-analysis-tab-number img{width:30px;height:30px;object-fit:contain}
+.my-analysis-tab.active .my-analysis-tab-number{background:#0b2740}
+.my-analysis-composition-head span{display:flex;align-items:center;gap:6px;color:#8fc8ff}
+.my-analysis-composition-side{width:22px;height:22px;object-fit:contain;vertical-align:middle}
+.my-analysis-slot{background:transparent!important;border:1px dashed #42627a!important;color:#8faabd;transition:background .14s,border-color .14s}
+.my-analysis-slot:hover{background:#0c2434!important;border-color:#5aa7d8!important}
+.my-analysis-slot.has-brawler{background:#0b1e2b!important;border-style:solid!important;border-color:#355c70!important}
+.my-analysis-slot-plus{font-size:25px;color:#9ac3db}
+.my-analysis-slot--ban .my-analysis-slot-plus{color:#ed4558}
+.my-analysis-main-pick .my-analysis-slot{min-height:122px}
+.my-analysis-main-pick .my-analysis-slot img{width:82px;height:82px}
+.my-analysis-main-pick .my-analysis-slot strong{font-size:10px}
+.my-analysis-ban-grid .my-analysis-slot{min-height:74px}
+.my-analysis-ban-grid .my-analysis-slot img{width:48px;height:48px}
+.my-analysis-add-preset{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:11px 14px;border:1px dashed #2879ad;border-radius:9px;background:#0b2740;color:#a9d8ff;font:900 10px/1 inherit;letter-spacing:.55px;cursor:pointer}
+.my-analysis-add-preset:hover{background:#103b5e;border-color:#55adf4;color:#fff}
+.my-analysis-add-preset span{font-size:19px;line-height:12px}
+@media(max-width:720px){.my-analysis-main-pick .my-analysis-slot{min-height:108px}.my-analysis-main-pick .my-analysis-slot img{width:72px;height:72px}}
