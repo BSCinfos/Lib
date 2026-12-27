@@ -81,6 +81,16 @@
     return isPlayerImage(image) || isBrawlerImage(image);
   }
 
+  function markPlayerImageLoaded(image) {
+    if (!isPlayerImage(image) || !image.closest) return;
+    var wrapper = image.closest('.bsc-player-photo-wrap,.scrim-player-photo-wrap');
+    if (!wrapper) return;
+    wrapper.classList.remove('photo-failed');
+    wrapper.classList.add('photo-loaded');
+    var fallback = wrapper.querySelector('.bsc-player-avatar-fallback,.scrim-player-initial,.bsc-player-initial');
+    if (fallback) fallback.remove();
+  }
+
   function completeState(state) {
     if (!state || state.done) return;
     state.done = true;
@@ -125,7 +135,7 @@
     var old = imageStates.get(image);
     if (old && old.src === source) {
       if (!old.done && image.complete) {
-        if (image.naturalWidth > 0) completeState(old);
+        if (image.naturalWidth > 0) { markPlayerImageLoaded(image); completeState(old); }
         else w.setTimeout(function () {
           if (!old.done && image.isConnected) handleImageFailure(image, old, null);
         }, 0);
@@ -152,7 +162,7 @@
     try { image.fetchPriority = 'high'; } catch (e) {}
 
     if (image.complete) {
-      if (image.naturalWidth > 0) completeState(state);
+      if (image.naturalWidth > 0) { markPlayerImageLoaded(image); completeState(state); }
       else w.setTimeout(function () {
         if (!state.done && image.isConnected) handleImageFailure(image, state, null);
       }, 0);
@@ -162,7 +172,7 @@
 
   function onImageLoad(event) {
     var image = event && event.target;
-    if (!isTrackedImage(image)) return;
+    if (!isTrackedImage(image) || !isVisibleOnPage(image)) return;
     var state = imageStates.get(image) || ensureImage(image);
     if (state && image.naturalWidth > 0) completeState(state);
   }
@@ -185,6 +195,11 @@
     }
     handleImageFailure(image, state, event);
   }
+
+  // Começa a observar antes do CSV terminar para não perder erros de imagens
+  // que sejam disparados enquanto os dados e os catálogos estão carregando.
+  w.addEventListener('load', onImageLoad, true);
+  w.addEventListener('error', onImageError, true);
 
   function hydratePendingPlayer(node) {
     if (!node || !node.isConnected || node.dataset.bscPhotoFinished === '1') return Promise.resolve();
@@ -296,10 +311,6 @@
       }
 
       resolveAssetWait = check;
-      // Window capture roda antes dos listeners de fallback do catálogo de assets
-      // registrados no document, evitando que um erro troque a URL antes da retry.
-      w.addEventListener('load', onImageLoad, true);
-      w.addEventListener('error', onImageError, true);
       w.addEventListener('scroll', scheduleScan, true);
       w.addEventListener('resize', scheduleScan);
       if (typeof MutationObserver === 'function') {
