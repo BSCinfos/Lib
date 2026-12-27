@@ -886,14 +886,10 @@ function calcularResumoBrawlerNoMapa(nomeBrawler) {
             if(!same){
                 const className=nomeClasseBrawlerDraft(pick);
                 if(className){
-                    const cls=classCountered[className]||(classCountered[className]={name:className,matches:0,wins:0});
-                    cls.matches++;if(ownWin)cls.wins++;
-                }
-            } else {
-                const className=nomeClasseBrawlerDraft(pick);
-                if(className){
                     const cls=classCounters[className]||(classCounters[className]={name:className,matches:0,wins:0});
                     cls.matches++;if(ownWin)cls.wins++;
+                    const clsAgainst=classCountered[className]||(classCountered[className]={name:className,matches:0,wins:0});
+                    clsAgainst.matches++;if(!ownWin)clsAgainst.wins++;
                 }
             }
         });
@@ -1518,6 +1514,7 @@ function atualizarFoco() {
 window.resetDraft = function() {
     currentStep = 0; selected = []; bansBlueSel = []; bansRedSel = [];
     picksVermelhos = []; picksAzuis = []; preSelected = null; draftFinalizado = false;
+    document.body.classList.remove('draft-finalizado');
     document.querySelectorAll('.slot').forEach(s => s.innerHTML = '');
     document.querySelectorAll('.brawler-icon').forEach(b => b.classList.remove('disabled', 'banned-blue', 'banned-red'));
     const af = document.getElementById('analise-final');
@@ -1544,20 +1541,6 @@ function verificarFimDraft() {
     setTimeout(mostrarAnaliseFinal, 500);
 }
 
-function calcularProbabilidadeVitoria() {
-    let pontosNosso = 0, pontosInimigo = 0;
-    picksAzuis.forEach(azul => {
-        picksVermelhos.forEach(verm => {
-            const dadosAzul = obterDadosBrawlerDinamico(azul);
-            const dadosVerm = obterDadosBrawlerDinamico(verm);
-            if (dadosAzul && dadosAzul.bomContra && dadosAzul.bomContra.some(c => c.toUpperCase() === verm.toUpperCase())) pontosNosso++;
-            if (dadosVerm && dadosVerm.bomContra && dadosVerm.bomContra.some(c => c.toUpperCase() === azul.toUpperCase())) pontosInimigo++;
-        });
-    });
-    let prob = 50 + (pontosNosso - pontosInimigo) * 5;
-    return Math.max(5, Math.min(95, prob));
-}
-
 function calcularPontosFracos() {
     return picksAzuis.filter(azul => {
         return picksVermelhos.some(verm => {
@@ -1580,81 +1563,132 @@ function sugerirMelhorTroca(brawlerAtual) {
     return candidatos[0] || null;
 }
 
-function mostrarAnaliseFinal() {
-    const ip = document.getElementById('info-panels');
-    if (ip) ip.style.display = 'none';
-    const ra = document.getElementById('roster-area');
-    if (ra) ra.style.display = 'none';
-
-    const prob = calcularProbabilidadeVitoria();
-    const fracos = calcularPontosFracos();
-
-    const picksEmRisco = picksAzuis.filter(p => {
-        return picksVermelhos.some(v => {
-            const dadosV = obterDadosBrawlerDinamico(v);
-            return dadosV && dadosV.bomContra && dadosV.bomContra.some(c => c.toUpperCase() === p.toUpperCase());
+function analisarDraftParaDerrota() {
+    const problemas=[];
+    const usados=new Set([].concat(picksAzuis,picksVermelhos).map(name=>String(name).toUpperCase()));
+    picksAzuis.forEach(function(pick){
+        const enemyCounters=picksVermelhos.filter(function(enemy){
+            const data=obterDadosBrawlerDinamico(enemy);
+            return data&&Array.isArray(data.bomContra)&&data.bomContra.some(function(name){return String(name).toUpperCase()===String(pick).toUpperCase();});
         });
+        const ownData=obterDadosBrawlerDinamico(pick);
+        const mapRows=_getDadosBrutos().filter(function(row){
+            return String(row.pick||'').trim().toUpperCase()===String(pick).toUpperCase()&&
+                normalizarChaveDraft(row.mapa)===normalizarChaveDraft(mapaEscolhido)&&
+                normalizarChaveDraft(row.modo)===normalizarChaveDraft(modoEscolhido);
+        });
+        const sample=mapRows.length;
+        const wins=mapRows.filter(row=>Number(row.win)===1).length;
+        const mapWR=sample?wins/sample*100:null;
+        if(enemyCounters.length){
+            const alternative=sugerirMelhorTroca(pick);
+            problemas.push({
+                type:'counter',pick:pick,enemy:enemyCounters,alternative:alternative,
+                message:'O adversário tinha respostas diretas para '+pick+'.'
+            });
+        }
+        if(sample>=3&&mapWR<45){
+            problemas.push({
+                type:'map',pick:pick,sample:sample,wr:mapWR,
+                alternative:sugerirMelhorTroca(pick),
+                message:pick+' teve desempenho baixo neste mapa na amostra disponível.'
+            });
+        }
     });
-
-    const painel = document.getElementById('analise-final');
-    painel.style.display = 'flex';
-    painel.innerHTML = `
-        <div class="analise-card">
-            <h3>PROBABILIDADE DE VITÓRIA (NOSSO TIME - AZUL)</h3>
-            <div class="winrate-bar-wrap"><div class="winrate-bar-fill" style="width:${prob}%;">${prob.toFixed(0)}%</div></div>
-        </div>
-
-        <div class="analise-card">
-            <h3>PONTOS FRACOS DO TIME</h3>
-            <ul class="analise-lista">
-                ${fracos.length > 0
-                    ? fracos.map(f => `<li>⚠️ <strong>${f}</strong> está em risco — o adversário tem brawlers que são bons contra ele.</li>`).join('')
-                    : '<li>✅ Nenhum ponto fraco crítico identificado nos confrontos diretos.</li>'}
-            </ul>
-        </div>
-
-        <div class="analise-card">
-            <h3>O QUE PODIA SER MELHOR</h3>
-            <ul class="analise-lista">
-                ${picksEmRisco.length > 0 ? picksEmRisco.map(p => {
-                    const sugestao = sugerirMelhorTroca(p);
-                    const idAtual = limparNome(p), idSugestao = sugestao ? limparNome(sugestao) : null;
-                    return `<li><div class="troca-sugestao"><img src="${urlImagemBrawler(idAtual)}" onerror="this.src='brawlers/default.png'"><span class="troca-x">X</span>${sugestao ? `<img src="${urlImagemBrawler(idSugestao)}" onerror="this.src='brawlers/default.png'">` : ''}</div><span>Trocar <strong>${p}</strong> ${sugestao ? `por <strong>${sugestao}</strong>` : ''} reduziria a exposição aos counters do adversário.</span></li>`;
-                }).join('') : '<li>✅ Nenhuma troca crítica necessária — draft sólido.</li>'}
-            </ul>
-        </div>
-
-        <div class="analise-card serie-card" id="serie-card"></div>
-
-        <div class="analise-card">
-            <h3>RESUMO DO DRAFT (MAPA + BANS + PICKS)</h3>
-            <div id="print-preview-holder" style="display:flex; justify-content:center;"></div>
-            <button class="btn-baixar-print" onclick="window.baixarImagemDraft()">⬇️ BAIXAR IMAGEM DO DRAFT</button>
-        </div>
-
-        <button class="btn-novo-draft" onclick="window.location.reload()">COMEÇAR NOVO DRAFT</button>
-    `;
-
-    if (window.BSCdraft) {
-        window.BSCdraft.renderSerieCard(document.getElementById('serie-card'), {
-            modo: modoEscolhido, mapa: mapaEscolhido, firstPick: firstPick,
-            picks: { blue: picksAzuis.slice(), red: picksVermelhos.slice() },
-            bans:  { blue: bansBlueSel.slice(), red: bansRedSel.slice() }
-        });
+    const topMap=calcularMetaMapa(mapaEscolhido,1,modoEscolhido).slice(0,6);
+    const bansTop=topMap.filter(item=>!usados.has(String(item.nome).toUpperCase())).slice(0,3);
+    return {issues:problemas,bansToReview:bansTop};
+}
+function registrarResultadoDraft(resultado) {
+    const resultBox=document.getElementById('draft-result-analysis');
+    const decision=document.getElementById('draft-result-choice');
+    if(!resultBox||!decision)return;
+    const game={
+        modo:modoEscolhido,mapa:mapaEscolhido,firstPick:firstPick,
+        picks:{blue:picksAzuis.slice(),red:picksVermelhos.slice()},
+        bans:{blue:bansBlueSel.slice(),red:bansRedSel.slice()},
+        outcome:resultado
+    };
+    let serie=null;
+    if(window.BSCdraft&&typeof window.BSCdraft.saveGame==='function')serie=window.BSCdraft.saveGame(game);
+    decision.hidden=true;
+    const isLoss=resultado==='loss';
+    const report=isLoss?analisarDraftParaDerrota():null;
+    let html='';
+    if(isLoss){
+        const issues=report.issues;
+        html+='<h3>ANÁLISE AUTOMÁTICA · O QUE PODE MELHORAR</h3>';
+        html+=issues.length?'<ul class="analise-lista">'+issues.map(function(issue){
+            const suggestion=issue.alternative?'<span class="draft-analysis-suggestion">Sugestão para testar: <strong>'+issue.alternative+'</strong>.</span>':'';
+            const context=issue.type==='counter'?'<small>Respostas inimigas: '+issue.enemy.join(', ')+'</small>':'<small>Mapa: '+mapaEscolhido+' · '+issue.sample+' picks · '+issue.wr.toFixed(1)+'% WR</small>';
+            return '<li><strong>'+issue.pick+'</strong> — '+issue.message+' '+context+' '+suggestion+'</li>';
+        }).join('')+'</ul>':'<p>Nenhum counter direto apareceu na amostra do mapa. Revise a execução, a ordem dos picks e a composição em conjunto.</p>';
+        if(report.bansToReview.length){
+            html+='<h4>BANS QUE VALE REVISAR EM PRÓXIMOS DRAFTS</h4><div class="draft-analysis-ban-suggestions">'+report.bansToReview.map(function(item){
+                return '<span><img src="'+urlImagemBrawler(item.nome)+'" alt=""><b>'+item.nome+'</b><small>'+item.picks+' picks · '+item.wr.toFixed(0)+'% WR</small></span>';
+            }).join('')+'</div>';
+        }
+    }else{
+        html+='<h3>ANÁLISE AUTOMÁTICA · PONTOS FORTES</h3><p>Resultado registrado como vitória. O draft será mantido no histórico para comparação de mapas, picks e bans.</p>';
+        const picks=calcularMetaMapa(mapaEscolhido,1,modoEscolhido).filter(item=>picksAzuis.some(name=>name.toUpperCase()===item.nome.toUpperCase())).slice(0,3);
+        if(picks.length)html+='<div class="draft-analysis-ban-suggestions">'+picks.map(item=>'<span><img src="'+urlImagemBrawler(item.nome)+'" alt=""><b>'+item.nome+'</b><small>'+item.picks+' picks · '+item.wr.toFixed(0)+'% WR</small></span>').join('')+'</div>';
     }
-
-    const original = document.getElementById('draft-board-capture');
-    const holder = document.getElementById('print-preview-holder');
-    if (original && holder) {
-        const clone = original.cloneNode(true);
-        clone.removeAttribute('id');
-        clone.style.transform = 'none';
-        clone.querySelectorAll('.slot-sugestao-btn, .pre-select-badge, .map-q-wrap').forEach(el => el.remove());
-        clone.style.transform = 'scale(0.85)';
-        clone.style.transformOrigin = 'top center';
-        holder.appendChild(clone);
+    resultBox.innerHTML=html;
+    resultBox.hidden=false;
+    const actions=document.getElementById('draft-result-actions');
+    if(actions){
+        const finished=!!(serie&&serie.finished);
+        actions.innerHTML='';
+        if(finished){
+            const done=document.createElement('span');done.className='draft-series-done';done.textContent='Série concluída.';
+            actions.appendChild(done);
+            const fresh=document.createElement('button');fresh.type='button';fresh.className='btn-novo-draft';fresh.textContent='COMEÇAR NOVO DRAFT';
+            fresh.onclick=function(){window.location.reload();};actions.appendChild(fresh);
+        }else{
+            const next=document.createElement('button');next.type='button';next.className='btn-novo-draft';next.textContent='PRÓXIMO MAPA';
+            next.onclick=function(){
+                if(window.BSCdraft&&typeof window.BSCdraft.continueSeries==='function')window.BSCdraft.continueSeries();
+                else window.location.reload();
+            };
+            actions.appendChild(next);
+        }
+        if(window.BSCdraft&&typeof window.BSCdraft.exportJSON==='function'){
+            const exportBtn=document.createElement('button');exportBtn.type='button';exportBtn.className='btn-baixar-print';exportBtn.textContent='EXPORTAR HISTÓRICO';
+            exportBtn.onclick=function(){window.BSCdraft.exportJSON();};actions.appendChild(exportBtn);
+        }
     }
 }
+function mostrarAnaliseFinal() {
+    const info=document.getElementById('info-panels');if(info)info.style.display='none';
+    const roster=document.getElementById('roster-area');if(roster)roster.style.display='none';
+    const panel=document.getElementById('analise-final');if(!panel)return;
+    panel.style.display='flex';
+    panel.innerHTML=`
+      <section class="analise-card draft-result-choice" id="draft-result-choice">
+        <h3>COMO FOI O RESULTADO DESTA PARTIDA?</h3>
+        <p>Registre vitória ou derrota para salvar o draft. Em caso de derrota, o sistema mostra pontos de melhoria com base nos dados do mapa e nos confrontos.</p>
+        <div class="draft-result-buttons">
+          <button type="button" class="draft-result-loss" onclick="registrarResultadoDraft('loss')">PERDEMOS</button>
+          <button type="button" class="draft-result-win" onclick="registrarResultadoDraft('win')">VENCEMOS</button>
+        </div>
+      </section>
+      <section class="analise-card" id="draft-result-analysis" hidden></section>
+      <section class="analise-card">
+        <h3>RESUMO DO DRAFT · ${modoEscolhido} / ${mapaEscolhido}</h3>
+        <div id="print-preview-holder" style="display:flex;justify-content:center;"></div>
+        <button class="btn-baixar-print" onclick="window.baixarImagemDraft()">⬇️ BAIXAR IMAGEM DO DRAFT</button>
+      </section>
+      <div id="draft-result-actions" class="draft-result-actions"></div>
+    `;
+    const original=document.getElementById('draft-board-capture');
+    const holder=document.getElementById('print-preview-holder');
+    if(original&&holder){
+        const clone=original.cloneNode(true);clone.removeAttribute('id');clone.style.transform='none';
+        clone.querySelectorAll('.slot-sugestao-btn,.pre-select-badge,.map-q-wrap,#planned-first-pick').forEach(el=>el.remove());
+        clone.style.transform='scale(.85)';clone.style.transformOrigin='top center';holder.appendChild(clone);
+    }
+}
+window.registrarResultadoDraft=registrarResultadoDraft;
 
 window.baixarImagemDraft = function() {
     const alvo = document.getElementById('draft-board-capture');
