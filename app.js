@@ -604,6 +604,24 @@ function criarPainelFiltrosAvancados() {
       const tipo=document.getElementById('select-tipo'); if(tipo){tipo.value='todos';tipo.dispatchEvent(new Event('change',{bubbles:true}));} const tipoPainel=document.getElementById('bsc-f-type');if(tipoPainel)tipoPainel.value='todos'; const classPainel=document.getElementById('bsc-f-class');if(classPainel)classPainel.value='all';window.BSC_META_CLASS_FILTER='all';
       atualizarContadorFiltros(); processarDadosGlobais();
     };
+
+    // Nas páginas de regiões (incluindo GERAL), inicia o recorte no primeiro
+    // dia do mês local. É um valor inicial comum, não uma regra permanente:
+    // apagar o campo ou usar LIMPAR FILTROS deixa a data realmente vazia.
+    const regioesComFiltroMensal = new Set(['SA','NA','EMEA','EA','CN','ALL']);
+    const regiaoDaPagina = String(window.REGIAO_ATUAL || '').trim().toUpperCase();
+    if (regioesComFiltroMensal.has(regiaoDaPagina) &&
+        !FILTROS_AVANCADOS.data && !FILTROS_AVANCADOS.inicio && !FILTROS_AVANCADOS.fim) {
+        const hojeLocal = new Date();
+        const primeiroDiaMes = [
+            hojeLocal.getFullYear(),
+            String(hojeLocal.getMonth() + 1).padStart(2, '0'),
+            '01'
+        ].join('-');
+        FILTROS_AVANCADOS.inicio = primeiroDiaMes;
+        document.getElementById('bsc-f-start').value = primeiroDiaMes;
+        atualizarContadorFiltros();
+    }
 }
 function dataISOdaLinha(row){
     const s=String(row.data_adicao||'').trim();
