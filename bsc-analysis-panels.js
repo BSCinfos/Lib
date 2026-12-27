@@ -151,22 +151,62 @@
     if(remotePhotoActive>=3||!remotePhotoQueue.length)return;
     var wait=Math.max(0,remotePhotoNextStart-Date.now());
     if(wait){setTimeout(pumpRemotePhotoQueue,wait);return;}
-    var task=remotePhotoQueue.shift();remotePhotoActive++;remotePhotoNextStart=Date.now()+160;
-    var controller=typeof w.AbortController==='function'?new w.AbortController():null;
-    var requestOptions={headers:{Accept:'application/json'},credentials:'omit',cache:'force-cache'};
-    if(controller)requestOptions.signal=controller.signal;
-    var timeoutId=w.setTimeout(function(){if(controller)controller.abort();},10000);
-    fetch('https://api.brawltools.net/players/'+encodeURIComponent(task.key),requestOptions)
-      .then(function(response){if(!response.ok)throw new Error('BrawlTools HTTP '+response.status);return response.json();})
-      .then(function(payload){
-        var image=playerImageUrlFrom(payload),iconId=playerIconIdFrom(payload);
-        if(!image&&iconId)image='https://cdn.brawlify.com/profile/'+iconId+'.png?v=1';
-        if(!image){remotePhotoCacheWrite(task.key,null,true);task.resolve(null);return;}
-        var record={name:task.name,image:image,source:'https://api.brawltools.net/player/'+encodeURIComponent(task.key),credit:iconId?'BrawlTools / Brawlify · ícone oficial do jogo':'BrawlTools · imagem de perfil',imageType:iconId?'game-profile-icon':'player-profile-image'};
-        photoMap[task.key]=record;remotePhotoCacheWrite(task.key,record,false);task.resolve(record);
-      })
-      .catch(function(error){console.warn('[BSC PLAYERS] Não foi possível resolver a tag '+task.key+' no BrawlTools:',error);task.resolve(null);})
-      .then(function(){w.clearTimeout(timeoutId);remotePhotoActive--;pumpRemotePhotoQueue();});
+    var task=remotePhotoQueue.shift();
+    remotePhotoActive++;
+    remotePhotoNextStart=Date.now()+160;
+    var completed=false;
+    function finish(record){
+      if(completed)return;
+      completed=true;
+      task.resolve(record||null);
+      remotePhotoActive=Math.max(0,remotePhotoActive-1);
+      pumpRemotePhotoQueue();
+    }
+    function requestAttempt(attempt){
+      var controller=typeof w.AbortController==='function'?new w.AbortController():null;
+      var requestOptions={
+        headers:{Accept:'application/json'},
+        credentials:'omit',
+        cache:attempt===1?'force-cache':'no-store'
+      };
+      if(controller)requestOptions.signal=controller.signal;
+      var timeoutId=w.setTimeout(function(){if(controller)controller.abort();},10000);
+      var endpoint='https://api.brawltools.net/players/'+encodeURIComponent(task.key);
+      if(attempt>1)endpoint+='?bsc_retry='+attempt;
+      fetch(endpoint,requestOptions)
+        .then(function(response){if(!response.ok)throw new Error('BrawlTools HTTP '+response.status);return response.json();})
+        .then(function(payload){
+          var image=playerImageUrlFrom(payload),iconId=playerIconIdFrom(payload);
+          if(!image&&iconId)image='https://cdn.brawlify.com/profile/'+iconId+'.png?v=1';
+          if(!image){
+            remotePhotoCacheWrite(task.key,null,true);
+            w.clearTimeout(timeoutId);
+            finish(null);
+            return;
+          }
+          var record={
+            name:task.name,image:image,
+            source:'https://api.brawltools.net/player/'+encodeURIComponent(task.key),
+            credit:iconId?'BrawlTools / Brawlify · ícone oficial do jogo':'BrawlTools · imagem de perfil',
+            imageType:iconId?'game-profile-icon':'player-profile-image'
+          };
+          photoMap[task.key]=record;
+          remotePhotoCacheWrite(task.key,record,false);
+          w.clearTimeout(timeoutId);
+          finish(record);
+        })
+        .catch(function(error){
+          w.clearTimeout(timeoutId);
+          if(attempt<3){
+            console.warn('[BSC PLAYERS] Tentativa '+attempt+'/3 falhou para '+task.key+'; tentando novamente.',error);
+            w.setTimeout(function(){requestAttempt(attempt+1);},350*attempt);
+            return;
+          }
+          console.warn('[BSC PLAYERS] As 3 tentativas de foto falharam para '+task.key+'.',error);
+          finish(null);
+        });
+    }
+    requestAttempt(1);
     if(remotePhotoQueue.length)setTimeout(pumpRemotePhotoQueue,160);
   }
   function markRemotePhotoUnavailable(node){
