@@ -209,11 +209,9 @@
     if (!shouldWait || w[flag]) return Promise.resolve();
     return new Promise(function (resolve) {
       var done = false;
-      var timer = w.setTimeout(finish, 12000);
       function finish() {
         if (done) return;
         done = true;
-        w.clearTimeout(timer);
         w.removeEventListener(eventName, finish);
         resolve();
       }
