@@ -41,6 +41,7 @@
   function emptyComposition() { return { bans: [null, null, null], pick: null }; }
   function emptyAnalysis() {
     return {
+      schemaVersion: 2,
       first: {
         comps: [emptyComposition()],
         priorities: [
@@ -60,7 +61,11 @@
       if(!analysis[phase]||typeof analysis[phase]!=='object')analysis[phase]={};
       var comps=Array.isArray(analysis[phase].comps)?analysis[phase].comps:[];
       if(!comps.length)comps=[emptyComposition()];
-      while(comps.length>1&&!compositionHasContent(comps[comps.length-1]))comps.pop();
+      // Migra somente o antigo padrão inicial (3 comps vazias). Presets vazios
+      // adicionados pelo usuário em versões atuais precisam sobreviver ao reload.
+      if(Number(analysis.schemaVersion||0)<2&&comps.length===3&&comps.every(function(comp){return !compositionHasContent(comp);})){
+        comps=[comps[0]||emptyComposition()];
+      }
       comps.forEach(function(comp,index){
         if(!comp||typeof comp!=='object')comps[index]=emptyComposition();
         else {
@@ -81,6 +86,7 @@
         comps:analysis.first.comps.map(function(_,index){return flags[index]!==false;})
       };
     });
+    analysis.schemaVersion=2;
     return analysis;
   }
   function addComposition(phase) {
