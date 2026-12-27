@@ -40,16 +40,14 @@
     if (node) node.textContent = message;
   }
 
-  function isVisibleInViewport(node) {
+  function isVisibleOnPage(node) {
     if (!node || !node.isConnected || (node.closest && node.closest('.tela-oculta,[hidden]'))) return false;
     var style = w.getComputedStyle ? w.getComputedStyle(node) : null;
     if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
     var rect = node.getBoundingClientRect();
-    var width = w.innerWidth || d.documentElement.clientWidth || 0;
-    var height = w.innerHeight || d.documentElement.clientHeight || 0;
-    return rect.width > 0 && rect.height > 0 &&
-      rect.bottom >= 0 && rect.top <= height &&
-      rect.right >= 0 && rect.left <= width;
+    // Inclui imagens abaixo da dobra, desde que façam parte da tela ativa.
+    // Telas e painéis ocultos continuam fora da fila de carregamento.
+    return rect.width > 0 && rect.height > 0;
   }
 
   function isPlayerImage(image) {
@@ -121,7 +119,7 @@
   }
 
   function ensureImage(image) {
-    if (!isTrackedImage(image) || !isVisibleInViewport(image)) return null;
+    if (!isTrackedImage(image) || !isVisibleOnPage(image)) return null;
     var source = String(image.getAttribute('src') || '').trim();
     if (!source || /^data:/i.test(source) || source === '#') return null;
     var old = imageStates.get(image);
@@ -192,7 +190,11 @@
     if (!node || !node.isConnected || node.dataset.bscPhotoFinished === '1') return Promise.resolve();
     var existing = playerTasks.get(node);
     if (existing) return existing;
-    if (typeof w.BSC_HYDRATE_PLAYER_PHOTOS !== 'function') return Promise.resolve();
+    if (typeof w.BSC_HYDRATE_PLAYER_PHOTOS !== 'function') {
+      node.classList.remove('bsc-player-avatar-pending');
+      node.dataset.bscPhotoFinished = '1';
+      return Promise.resolve();
+    }
     var task = Promise.resolve(w.BSC_HYDRATE_PLAYER_PHOTOS(node, true)).catch(function (error) {
       console.warn('[BSC LOADER] Falha ao resolver a foto do jogador:', error);
     }).then(function () {
@@ -232,7 +234,7 @@
 
     var playerNodes = Array.prototype.slice.call(
       d.querySelectorAll('.bsc-player-avatar-pending[data-bsc-remote-photo-tag]')
-    ).filter(isVisibleInViewport);
+    ).filter(isVisibleOnPage);
     var playerPending = playerNodes.map(hydratePendingPlayer);
 
     return {
