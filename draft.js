@@ -1804,7 +1804,9 @@ function atualizarFirstPickPlanejado() {
     if(!plan||!plan.comps.length){box.hidden=true;box.innerHTML='';return;}
     const firstAlreadyChosen=firstPick==='blue'?picksAzuis.length>0:picksVermelhos.length>0;
     if(firstAlreadyChosen||draftFinalizado){box.hidden=true;box.innerHTML='';return;}
-    const used=new Set([].concat(bansBlueSel||[],bansRedSel||[]).map(limparNome));
+    // Só contam os bans do próprio lado que está seguindo o preset.
+    const bansDoNossoLado=firstPick==='blue'?(bansBlueSel||[]):(bansRedSel||[]);
+    const used=new Set(bansDoNossoLado.map(limparNome));
     const preset=plan.comps.find(function(comp){
         const bans=Array.isArray(comp&&comp.bans)?comp.bans:[];
         return bans.filter(function(name){return name&&used.has(limparNome(name));}).length>=2&&!!(comp&&comp.pick);
