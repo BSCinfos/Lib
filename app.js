@@ -2707,43 +2707,25 @@ function renderizarDetalhesTime(time) {
             </div>
         </div>
         <div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque); margin-bottom:30px;"><h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">TOP 10 BRAWLERS DA EQUIPE</h3><div style="display:flex; flex-wrap:wrap; gap:10px;">${top10Time.length > 0 ? top10Time.map(([b, qtd]) => `<div style="background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave); display:flex; align-items:center; gap:10px;"><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-weight:bold; font-size:13px;">${b}</span><span style="color:var(--texto-secundario); font-size:12px; font-weight:bold;">(${qtd})</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:13px;">Sem dados suficientes no filtro.</span>'}</div></div>
-        <h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">JOGADORES NO RECORTE ATUAL</h3><div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px;">
+        <h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">ROSTER OFICIAL — ESTATÍSTICAS NO RECORTE ATUAL</h3><div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px;">
     `;
 
 
-    // Recalcula a composição com base nas partidas filtradas. Cada jogador
-    // é contado uma vez por partida; assim os três mais presentes no recorte
-    // atual formam o roster exibido, incluindo substituições históricas.
-    const rosterOficialPorTag = new Map(
-        (Array.isArray(time.jogadores) ? time.jogadores : [])
-            .map(j => [normalizarTagRoster(j && j.tag), j])
-            .filter(([tag]) => !!tag)
-    );
-    const presencasRoster = new Map();
-    partidasDoTime.forEach(row => {
-        const tag = normalizarTagRoster(row.player_tag || row.tag);
-        const gameId = String(row.id_partida || '').trim();
-        if (!tag || !gameId) return;
-        let item = presencasRoster.get(tag);
-        if (!item) {
-            item = { tag, nick: String(row.player_name || row.nick || '').trim(), games: new Set(), last: 0 };
-            presencasRoster.set(tag, item);
-        }
-        if (!item.nick) item.nick = String(row.player_name || row.nick || '').trim();
-        item.games.add(gameId);
-        item.last = Math.max(item.last, parseDateBR(row.data_adicao) || 0);
-    });
-    const jogadoresRosterFiltrado = Array.from(presencasRoster.values())
-        .sort((a, b) => b.games.size - a.games.size || b.last - a.last || a.tag.localeCompare(b.tag))
+    // Os cards sempre representam o roster oficial publicado em rosters.json.
+    // Os filtros alteram somente as estatísticas calculadas abaixo, nunca a
+    // identidade dos três integrantes nem a presença do jogador-chave.
+    const jogadoresRosterFiltrado = (Array.isArray(time.jogadores) ? time.jogadores : [])
         .slice(0, 3)
-        .map(item => {
-            const oficial = rosterOficialPorTag.get(item.tag) || {};
+        .map(jogador => {
+            const tag = normalizarTagRoster(jogador && (jogador.tag || jogador.player_tag || jogador.id));
+            if (!tag) return null;
             return {
-                tag: item.tag,
-                nick: item.nick || oficial.nick || oficial.nome || item.tag,
-                stats_since: String(oficial.stats_since || oficial.statsSince || '').trim().slice(0, 10)
+                tag,
+                nick: String(jogador.nick || jogador.nome || jogador.name || jogador.player_name || tag).trim(),
+                stats_since: String(jogador.stats_since || jogador.statsSince || '').trim().slice(0, 10)
             };
-        });
+        })
+        .filter(Boolean);
 
     if (!jogadoresRosterFiltrado.length) {
         html += '<div style="grid-column:1/-1;padding:22px;text-align:center;color:var(--texto-secundario);">Nenhum jogador encontrado para os filtros atuais.</div>';
