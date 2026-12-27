@@ -264,8 +264,8 @@
         settled = true;
         if (quietTimer) w.clearTimeout(quietTimer);
         if (assetObserver) assetObserver.disconnect();
-        d.removeEventListener('load', onImageLoad, true);
-        d.removeEventListener('error', onImageError, true);
+        w.removeEventListener('load', onImageLoad, true);
+        w.removeEventListener('error', onImageError, true);
         w.removeEventListener('scroll', scheduleScan, true);
         w.removeEventListener('resize', scheduleScan);
         resolve();
@@ -298,8 +298,10 @@
       }
 
       resolveAssetWait = check;
-      d.addEventListener('load', onImageLoad, true);
-      d.addEventListener('error', onImageError, true);
+      // Window capture roda antes dos listeners de fallback do catálogo de assets
+      // registrados no document, evitando que um erro troque a URL antes da retry.
+      w.addEventListener('load', onImageLoad, true);
+      w.addEventListener('error', onImageError, true);
       w.addEventListener('scroll', scheduleScan, true);
       w.addEventListener('resize', scheduleScan);
       if (typeof MutationObserver === 'function') {
