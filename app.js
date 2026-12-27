@@ -11,6 +11,9 @@ let cacheDetalhesBrawlerHtml = new Map();
 let _timesDesconhecidosProcessados = false;
 let _historicoPartidasFonte = null;
 let _historicoPartidasIndex = null;
+// Índices por referência de array: trocar de filtro/tela não deve reagrupar o mesmo histórico.
+const _historicoIndicesPorFonte = new WeakMap();
+const _historicoMetadadosPorFonte = new WeakMap();
 
 window.__BSC_CSV_READY = false;
 // O catálogo completo Matcherino agora carrega sob demanda na tela SCRIMS.
@@ -694,50 +697,91 @@ window.BSC_REGION = (function(){
     };
 })();
 function obterIndiceHistoricoPorPartida(rows){
-    if (_historicoPartidasFonte === rows && _historicoPartidasIndex) return _historicoPartidasIndex;
-    const porId = new Map();
-    (rows || []).forEach(function(row){
-        const id = row && row.id_partida;
-        if (!id) return;
-        if (!porId.has(id)) porId.set(id, []);
-        porId.get(id).push(row);
-    });
-    _historicoPartidasFonte = rows;
-    _historicoPartidasIndex = porId;
+    if(!Array.isArray(rows))return new Map();
+    const cached=_historicoIndicesPorFonte.get(rows);
+    if(cached){
+        if(rows===dadosBrutos){_historicoPartidasFonte=rows;_historicoPartidasIndex=cached;}
+        return cached;
+    }
+    const porId=new Map();
+    for(let i=0;i<rows.length;i++){
+        const row=rows[i],id=row&&row.id_partida;
+        if(!id)continue;
+        let grupo=porId.get(id);
+        if(!grupo){grupo=[];porId.set(id,grupo);}
+        grupo.push(row);
+    }
+    _historicoIndicesPorFonte.set(rows,porId);
+    if(rows===dadosBrutos){_historicoPartidasFonte=rows;_historicoPartidasIndex=porId;}
     return porId;
+}
+function obterMetadadosPartidas(rows,porId){
+    if(!Array.isArray(rows))return new Map();
+    const cached=_historicoMetadadosPorFonte.get(rows);
+    if(cached)return cached;
+    porId=porId||obterIndiceHistoricoPorPartida(rows);
+    const metadados=new Map();
+    porId.forEach((grupo,id)=>{
+        const sample=grupo[0]||{};
+        const nomesTimes=new Set(),nomesPlayers=new Set(),modos=new Set(),mapas=new Set(),tipos=new Set();
+        for(let i=0;i<grupo.length;i++){
+            const row=grupo[i]||{};
+            const nomeTime=String(row.nome_time||'').trim();
+            const nomePlayer=String(row.player_name||'').trim();
+            const modo=String(row.modo||'').trim();
+            const mapa=String(row.mapa||'').trim();
+            const tipo=String(row.tipo||'').toLowerCase();
+            if(nomeTime)nomesTimes.add(nomeTime);
+            if(nomePlayer)nomesPlayers.add(nomePlayer);
+            if(modo)modos.add(modo);
+            if(mapa)mapas.add(mapa);
+            if(tipo)tipos.add(tipo);
+        }
+        const idTexto=String(id);
+        metadados.set(id,{
+            date:dataISOdaLinha(sample),
+            setKey:chaveSetFiltro(grupo),
+            nomesTimes:nomesTimes,
+            nomesPlayers:nomesPlayers,
+            modos:modos,
+            mapas:mapas,
+            tipos:tipos,
+            matcherino:idTexto.toLowerCase().indexOf('mtcr_')===0||tipos.has('matcherino')
+        });
+    });
+    _historicoMetadadosPorFonte.set(rows,metadados);
+    return metadados;
 }
 function obterIdsPartidasFiltradas(mapaTimes){
     const porId=obterIndiceHistoricoPorPartida(dadosBrutos);
-    const f=FILTROS_AVANCADOS, idsSet=new Set();
-    mapaTimes = mapaTimes || mapaRegioesDosTimes();
+    const metadados=obterMetadadosPartidas(dadosBrutos,porId);
+    const f=FILTROS_AVANCADOS;
+    mapaTimes=mapaTimes||mapaRegioesDosTimes();
     const regiaoPagina=String(_REGIAO||'SA').toUpperCase();
     // Em páginas regionais, a região da página é obrigatória. Em ALL, o
     // filtro de região pode restringir o conjunto; sem ele, todas entram.
     const regiaoObrigatoria=regiaoPagina==='ALL'?(String(f.regiao||'').toUpperCase()):regiaoPagina;
-    if(f.set){porId.forEach((rows,id)=>{if(chaveSetFiltro(rows)===f.set)idsSet.add(id);});}
-    const tipo=document.getElementById('select-tipo')?.value||'todos';
+    const tipo=String(document.getElementById('select-tipo')?.value||'todos').toLowerCase();
+    const tipoExtra=tipo!=='todos'&&tipo!=='matcherino'&&tipo!=='tournament'?tipo:'';
     const ids=new Set();
-    porId.forEach((rows,id)=>{
-      const sample=rows[0]||{}, date=dataISOdaLinha(sample);
-      const tem=(field,val)=>!val||rows.some(r=>String(r[field]||'').trim()===val);
-      if(f.data&&date!==f.data)return;
-      if(f.inicio&&(!date||date<f.inicio))return;
-      if(f.fim&&(!date||date>f.fim))return;
-      if(regiaoObrigatoria && !partidaNoEscopoRegional(rows,regiaoObrigatoria,mapaTimes))return;
-      if(regiaoPagina!=='ALL' && f.regiao && String(f.regiao).toUpperCase()!==regiaoPagina)return;
-      if(f.time&&!tem('nome_time',f.time))return;
-      if(f.player&&!tem('player_name',f.player))return;
-      if(f.modo&&!tem('modo',f.modo))return;
-      if(f.mapa&&!tem('mapa',f.mapa))return;
-      if(f.game&&id!==f.game)return;
-      if(f.set&&!idsSet.has(id))return;
-      const ehMatcherino = String(id).toLowerCase().indexOf('mtcr_') === 0 ||
-        rows.some(r => String(r.tipo || '').toLowerCase() === 'matcherino');
-      if (tipo === 'matcherino' && !ehMatcherino) return;
-      if (tipo === 'tournament' && (ehMatcherino || !rows.some(r => String(r.tipo || '').toLowerCase() === 'tournament'))) return;
-      if (tipo !== 'todos' && tipo !== 'matcherino' && tipo !== 'tournament' &&
-          !rows.some(r => String(r.tipo || '').toLowerCase() === String(tipo).toLowerCase())) return;
-      ids.add(id);
+    porId.forEach((grupo,id)=>{
+        const meta=metadados.get(id);
+        if(!meta)return;
+        if(f.data&&meta.date!==f.data)return;
+        if(f.inicio&&(!meta.date||meta.date<f.inicio))return;
+        if(f.fim&&(!meta.date||meta.date>f.fim))return;
+        if(regiaoObrigatoria&&!partidaNoEscopoRegional(grupo,regiaoObrigatoria,mapaTimes))return;
+        if(regiaoPagina!=='ALL'&&f.regiao&&String(f.regiao).toUpperCase()!==regiaoPagina)return;
+        if(f.time&&!meta.nomesTimes.has(String(f.time).trim()))return;
+        if(f.player&&!meta.nomesPlayers.has(String(f.player).trim()))return;
+        if(f.modo&&!meta.modos.has(String(f.modo).trim()))return;
+        if(f.mapa&&!meta.mapas.has(String(f.mapa).trim()))return;
+        if(f.game&&id!==f.game)return;
+        if(f.set&&meta.setKey!==f.set)return;
+        if(tipo==='matcherino'&&!meta.matcherino)return;
+        if(tipo==='tournament'&&(meta.matcherino||!meta.tipos.has('tournament')))return;
+        if(tipoExtra&&!meta.tipos.has(tipoExtra))return;
+        ids.add(id);
     });
     return ids;
 }
@@ -2371,9 +2415,23 @@ function renderizarSidebarTimes() {
     sidebar.innerHTML='';
     const linhasAtivas=Array.isArray(dadosFiltrados)?dadosFiltrados:[];
     const mapaTimesAtivos=mapaRegioesDosTimes();
-    const idsAtivos=new Set(linhasAtivas.map(r=>String(r.id_time||'').toUpperCase()).filter(Boolean));
+
+    // Uma única passagem pelas partidas constrói o índice usado por todos os times.
+    const regioesAtivasPorId=new Map();
+    linhasAtivas.forEach(row=>{
+        const id=String(row.id_time||'').toUpperCase();
+        if(!id)return;
+        let regioes=regioesAtivasPorId.get(id);
+        if(!regioes){regioes=new Set();regioesAtivasPorId.set(id,regioes);}
+        regioesDaLinhaHistorico(row,mapaTimesAtivos).forEach(regiao=>regioes.add(String(regiao).toUpperCase()));
+    });
+    const idsAtivos=new Set(regioesAtivasPorId.keys());
     const regiaoFiltro=String((FILTROS_AVANCADOS&&FILTROS_AVANCADOS.regiao)||'').toUpperCase();
     const regiaoEscopo=_REGIAO==='ALL'?(regiaoFiltro||'ALL'):_REGIAO;
+    const timeEstaAtivoNaRegiao=(id,regiao)=>{
+        const regioes=regioesAtivasPorId.get(String(id||'').toUpperCase());
+        return !!regioes&&(regioes.has(String(regiao||'').toUpperCase())||regiao==='ALL');
+    };
     let timesRegiao={};
 
     if(regiaoEscopo==='ALL'){
@@ -2383,11 +2441,7 @@ function renderizarSidebarTimes() {
                 CONFIGURACAO_MANUAL_TIMES[reg][tier].forEach(t=>{
                     const id=String(t.id_time||'').toUpperCase();
                     const regTime=String(t.regiao||reg).toUpperCase();
-                    const existeNaRegiao=linhasAtivas.some(row=>
-                        String(row.id_time||'').toUpperCase()===id &&
-                        regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(regTime)
-                    );
-                    if(idsAtivos.has(id)&&existeNaRegiao&&
+                    if(idsAtivos.has(id)&&timeEstaAtivoNaRegiao(id,regTime)&&
                        !timesRegiao[tier].some(e=>String(e.id_time).toUpperCase()===id&&String(e._regiao||e.regiao||'').toUpperCase()===regTime)){
                         timesRegiao[tier].push(Object.assign({},t,{_regiao:regTime}));
                     }
@@ -2399,10 +2453,7 @@ function renderizarSidebarTimes() {
         for(let tier in origem){
             const lista=(origem[tier]||[]).filter(t=>{
                 const id=String(t.id_time||'').toUpperCase();
-                return idsAtivos.has(id)&&linhasAtivas.some(row=>
-                    String(row.id_time||'').toUpperCase()===id &&
-                    regioesDaLinhaHistorico(row,mapaTimesAtivos).includes(regiaoEscopo)
-                );
+                return idsAtivos.has(id)&&timeEstaAtivoNaRegiao(id,regiaoEscopo);
             });
             if(lista.length)timesRegiao[tier]=lista.map(t=>Object.assign({},t,{_regiao:regiaoEscopo}));
         }
@@ -2415,8 +2466,8 @@ function renderizarSidebarTimes() {
         timesRegiao[tier].forEach(t=>{
             totalTimes++;
             const id=String(t.id_time||'').toUpperCase(), region=String(t._regiao||t.regiao||regiaoEscopo).toUpperCase();
-            if(timeSelecionado &&
-               String(timeSelecionado.id_time||'').toUpperCase()===id &&
+            if(timeSelecionado&&
+               String(timeSelecionado.id_time||'').toUpperCase()===id&&
                String(timeSelecionado._regiao||timeSelecionado.regiao||region).toUpperCase()===region){
                 timeSelecionado=t;
                 selecionadoVisivel=true;
@@ -2759,20 +2810,28 @@ function renderizarDetalhesTime(time) {
     // Painel de desempenho do time: modos, mapas e partidas recentes.
     // Cada id_partida distinto é contado uma única vez para evitar duplicar sets pelos picks dos jogadores.
     const partidasUnicas = new Map();
+    const indicePartidasDoRecorte = obterIndiceHistoricoPorPartida(dadosFiltrados);
+    const idTimeAtual = String(time.id_time || '');
     partidasDoTime.forEach(r => {
         const id = String(r.id_partida || '');
         if (!id || partidasUnicas.has(id)) return;
-        const grupo = (typeof dadosFiltrados !== 'undefined' ? dadosFiltrados : []).filter(x => String(x.id_partida || '') === id);
-        const doTime = grupo.filter(x => String(x.id_time) === String(time.id_time));
+        // Busca o grupo da partida no índice, sem filtrar todo o histórico para cada jogo.
+        const grupo = indicePartidasDoRecorte.get(id) || [];
+        const doTime = [], adversarios = [];
+        for(let i=0;i<grupo.length;i++){
+            const row=grupo[i];
+            if(String(row.id_time||'')===idTimeAtual)doTime.push(row);
+            else adversarios.push(row);
+        }
         if (!doTime.length) return;
-        const win = Number(doTime[0].win) === 1 || String(doTime[0].win).toLowerCase() === 'true';
-        const modo = String(doTime[0].modo || 'Desconhecido');
-        const mapa = String(doTime[0].mapa || 'Desconhecido');
-        const data = parseDateBR(doTime[0].data_adicao) || 0;
-        const adversarios = grupo.filter(x => String(x.id_time) !== String(time.id_time));
+        const primeiraLinhaTime = doTime[0];
+        const win = Number(primeiraLinhaTime.win) === 1 || String(primeiraLinhaTime.win).toLowerCase() === 'true';
+        const modo = String(primeiraLinhaTime.modo || 'Desconhecido');
+        const mapa = String(primeiraLinhaTime.mapa || 'Desconhecido');
+        const data = parseDateBR(primeiraLinhaTime.data_adicao) || 0;
         const registroAdversario = adversarios[0] || {};
         const nomeAdversario = registroAdversario.nome_time || 'Adversário não identificado';
-        const idAdversario = registroAdversario.id_time || ''; 
+        const idAdversario = registroAdversario.id_time || '';
         const picksTime = [...new Set(doTime.map(x => String(x.pick || '').trim().toUpperCase()).filter(Boolean))].slice(0, 3);
         const picksAdversario = [...new Set(adversarios.map(x => String(x.pick || '').trim().toUpperCase()).filter(Boolean))].slice(0, 3);
         partidasUnicas.set(id, { id, win, modo, mapa, data, nomeAdversario, idAdversario, picksTime, picksAdversario });
