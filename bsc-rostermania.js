@@ -60,40 +60,77 @@
     var parsed=Date.parse(raw);return Number.isFinite(parsed)?parsed:0;
   }
   function montarTimes(rows){
-    var regAtiva=regiaoAtiva(),mapaTimes=regioesPorTime(),candidatos=Object.create(null),teamInfo=Object.create(null);
+    var regAtiva=regiaoAtiva(),mapaTimes=regioesPorTime(),teamDefs=Object.create(null),principaisGlobais=new Set();
+    [w.ROSTERS_AUTOMATICOS,w.CONFIGURACAO_MANUAL_TIMES].forEach(function(root){
+      if(!root||typeof root!=='object')return;
+      Object.keys(root).forEach(function(reg){
+        var tiers=root[reg]||{};
+        Object.keys(tiers).forEach(function(tier){
+          (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
+            var id=String(team&&team.id_time||'').trim().toUpperCase();
+            var region=String(team&&team.regiao||reg).toUpperCase();
+            var players=Array.isArray(team&&team.jogadores)?team.jogadores:[];
+            var main=players[0]||null,mainTag=String(main&&(main.tag||main.player_tag||main.id)||'').trim().toUpperCase();
+            if(!id||!mainTag)return;
+            principaisGlobais.add(mainTag);
+            if(regAtiva!=='ALL'&&region!==regAtiva)return;
+            var key=region+'::'+id;
+            if(!teamDefs[key])teamDefs[key]={
+              id:id,nome:String(team.nome_time||team.nome||team.name||id),reg:region,
+              mainTag:mainTag,mainName:String(main.nick||main.nome||main.name||main.player_name||mainTag),
+              games:new Set(),partners:Object.create(null)
+            };
+          });
+        });
+      });
+    });
+    var matches=Object.create(null);
     (rows||[]).forEach(function(r){
       if(!pertenceRegiaoDaPagina(r,regAtiva,mapaTimes))return;
       var id=String(r.id_time||'').trim().toUpperCase(),tag=String(r.player_tag||'').trim().toUpperCase();
       var gameId=String(r.id_partida||'').trim();
       if(!id||!tag||!gameId||desconhecido(id,r.nome_time))return;
-      var regs=regioesDaLinha(r,mapaTimes);
-      var regKey=regAtiva==='ALL'?(regs[0]||String(r.regiao||'OUTRA').split('/')[0]||'OUTRA'):regAtiva;
+      var regions=regioesDaLinha(r,mapaTimes);
+      var regKey=regAtiva==='ALL'?(regions[0]||String(r.regiao||'OUTRA').split('/')[0]||'OUTRA'):regAtiva;
       var teamKey=regKey+'::'+id;
-      var info=teamInfo[teamKey]||(teamInfo[teamKey]={id:id,nome:r.nome_time||id,reg:regKey,games:new Set(),players:Object.create(null)});
-      info.nome=r.nome_time||info.nome;info.games.add(gameId);
-      var player=info.players[tag]||(info.players[tag]={tag:tag,nome:r.player_name||tag,games:new Set(),last:0});
-      player.nome=r.player_name||player.nome;player.games.add(gameId);
-      player.last=Math.max(player.last,timestampDaLinha(r.data_adicao));
-      var membershipKey=tag;
-      if(!candidatos[membershipKey])candidatos[membershipKey]=Object.create(null);
-      var membership=candidatos[membershipKey][teamKey]||(candidatos[membershipKey][teamKey]={teamKey:teamKey,id:id,nome:info.nome,reg:regKey,games:new Set(),last:0});
-      membership.games.add(gameId);membership.last=Math.max(membership.last,timestampDaLinha(r.data_adicao));
+      var def=teamDefs[teamKey];if(!def)return;
+      var matchKey=teamKey+'::'+gameId;
+      var group=matches[matchKey]||(matches[matchKey]={teamKey:teamKey,gameId:gameId,players:Object.create(null)});
+      if(!group.players[tag])group.players[tag]={tag:tag,nome:String(r.player_name||tag)};
+      else if(r.player_name)group.players[tag].nome=String(r.player_name);
+    });
+    Object.keys(matches).forEach(function(matchKey){
+      var match=matches[matchKey],team=teamDefs[match.teamKey];
+      if(!team||!match.players[team.mainTag])return;
+      team.games.add(match.gameId);
+      Object.keys(match.players).forEach(function(tag){
+        if(tag===team.mainTag||principaisGlobais.has(tag))return;
+        var player=match.players[tag],entry=team.partners[tag]||(team.partners[tag]={tag:tag,nome:player.nome,games:0,last:0});
+        entry.games++;
+        if(player.nome)entry.nome=player.nome;
+      });
     });
     var teamForPlayer=Object.create(null);
-    Object.keys(candidatos).forEach(function(tag){
-      var eligible=Object.keys(candidatos[tag]).map(function(key){return candidatos[tag][key];})
-        .filter(function(item){return item.games.size>=5;})
-        .sort(function(a,b){return b.last-a.last||b.games.size-a.games.size;});
-      if(eligible.length)teamForPlayer[tag]=eligible[0].teamKey;
+    Object.keys(teamDefs).forEach(function(key){
+      var team=teamDefs[key];
+      Object.keys(team.partners).forEach(function(tag){
+        var item=team.partners[tag],current=teamForPlayer[tag];
+        if(!current||item.games>current.games||(item.games===current.games&&team.id.localeCompare(current.id)<0)){
+          teamForPlayer[tag]={teamKey:key,games:item.games,id:team.id};
+        }
+      });
     });
     var output=[];
-    Object.keys(teamInfo).forEach(function(key){
-      var team=teamInfo[key],players=Object.keys(team.players).map(function(tag){return team.players[tag];})
-        .filter(function(player){return teamForPlayer[player.tag]===key;})
-        .sort(function(a,b){return b.games.size-a.games.size||a.nome.localeCompare(b.nome);})
-        .slice(0,3)
-        .map(function(player){return {nome:player.nome,n:player.games.size};});
-      if(!players.length)return;
+    Object.keys(teamDefs).forEach(function(key){
+      var team=teamDefs[key];
+      if(!team.games.size)return;
+      var partners=Object.keys(team.partners).map(function(tag){return team.partners[tag];})
+        .filter(function(player){return teamForPlayer[player.tag]&&teamForPlayer[player.tag].teamKey===key;})
+        .sort(function(a,b){return b.games-a.games||a.nome.localeCompare(b.nome);})
+        .slice(0,2);
+      var players=[{nome:team.mainName,tag:team.mainTag,n:team.games.size}].concat(partners.map(function(player){
+        return {nome:player.nome,tag:player.tag,n:player.games};
+      }));
       output.push({id:team.id,nome:team.nome,reg:team.reg,games:team.games.size,jog:players});
     });
     return output.sort(function(a,b){return b.games-a.games||a.nome.localeCompare(b.nome);});
@@ -108,6 +145,12 @@
     }).join('')+'</div>';
   }
   function atualizar(rows){ultimo=montarTimes(rows||[]);if(aberto)desenhar();}
+  function obterRoster(id,region){
+    var teamId=String(id||'').trim().toUpperCase(),wantedRegion=String(region||'').trim().toUpperCase();
+    return ultimo.find(function(team){
+      return String(team.id||'').toUpperCase()===teamId&&(!wantedRegion||wantedRegion==='ALL'||String(team.reg||'').toUpperCase()===wantedRegion);
+    })||null;
+  }
   function alternar(v){
     aberto=v;var cont=d.querySelector('#tela-times .times-container'),box=d.getElementById('rm-view'),bt=d.getElementById('rm-toggle');
     if(cont)cont.hidden=v;if(box)box.hidden=!v;
@@ -125,7 +168,7 @@
     if(d.querySelector('script[data-bsc-brawler-class]'))return;
     var s=d.createElement('script');s.src='bsc-brawler-class.js?v=20261206-api-profile1';s.defer=true;s.dataset.bscBrawlerClass='1';d.head.appendChild(s);
   }
-  w.BSC_ROSTER={atualizar:atualizar};
+  w.BSC_ROSTER={atualizar:atualizar,obterRoster:obterRoster};
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){montarBotao();carregarModuloClasses();});
   else{montarBotao();carregarModuloClasses();}
 })(window,document);
