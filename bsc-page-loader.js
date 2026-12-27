@@ -224,7 +224,7 @@
 
   function scanAssets() {
     var images = Array.prototype.slice.call(d.images).filter(function (image) {
-      return isTrackedImage(image) && isVisibleInViewport(image);
+      return isTrackedImage(image) && isVisibleOnPage(image);
     });
     var imageStatesPending = [];
     images.forEach(function (image) {
