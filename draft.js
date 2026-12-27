@@ -786,7 +786,7 @@ function urlImagemBrawler(id) {
         }
     }catch(_){}
     if(key==='thunderfrogs')return 'https://cdn.brawlify.com/brawlers/emoji/16000111.png';
-    return 'https://cdn.brawlify.com/brawlers/emoji/'+encodeURIComponent(key)+'.png';
+    return 'brawlers/'+key+'.png';
 }
 function urlRetratoBrawler(id) {
     try {
@@ -849,7 +849,8 @@ function renderDraftMapStatRows(items, kind) {
 function renderDraftMapClassRows(items) {
     if(!items||!items.length)return '<p class="draft-map-empty">Sem amostra suficiente.</p>';
     return items.slice(0,5).map(function(item){
-        return '<div class="draft-map-class-row"><span><img src="element/classes/'+classeSlugDraft(item.name)+'.png" alt="" onerror="this.style.display=\'none\'"><strong>'+item.name+'</strong></span><small>'+item.matches+' jogos</small><b>'+item.winRate.toFixed(0)+'% WR</b></div>';
+        const slug=classeSlugDraft(item.name),icon='element/classes/'+slug+(slug==='support'?'.svg':'.png');
+        return '<div class="draft-map-class-row"><span><img src="'+icon+'" alt="" onerror="this.style.display=\'none\'"><strong>'+item.name+'</strong></span><small>'+item.matches+' jogos</small><b>'+item.winRate.toFixed(0)+'% WR</b></div>';
     }).join('');
 }
 function calcularResumoBrawlerNoMapa(nomeBrawler) {
@@ -1077,11 +1078,11 @@ function abrirModalSugestao(nomeBrawler, event) {
             <!-- CENTRO: stats no mapa + TOP 3 Mapas + Sinergias (scrollável internamente) -->
             <div style="overflow-y:auto;padding-right:6px;">
                 ${semDados ? `<p style="color:#64748b;font-size:12px;text-align:center;padding:20px 0;">Sem partidas registradas.</p>` : `
-                <div style="font-size:12px;font-weight:800;color:#a78bfa;margin-bottom:8px;">🗺️ TOP 3 MAPAS</div>
+                <div style="font-size:12px;font-weight:800;color:#65d38f;margin-bottom:8px;">🗺️ TOP 3 MAPAS</div>
                 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px;">
                     ${dados.topMapas.map(renderMapaCard).join('') || '<p style="color:#475569;font-size:10px;">Sem dados</p>'}
                 </div>
-                <div style="font-size:12px;font-weight:800;color:#c084fc;margin-bottom:8px;padding-top:10px;border-top:1px solid #1e293b;">🤝 TOP 5 SINERGIAS</div>
+                <div style="font-size:12px;font-weight:800;color:#65d38f;margin-bottom:8px;padding-top:10px;border-top:1px solid #1e293b;">🤝 TOP 5 SINERGIAS</div>
                 <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
                     ${dados.sinergiasTop.length > 0
                         ? dados.sinergiasTop.map(renderSinergiaCard).join('')
@@ -2007,6 +2008,21 @@ function inicializarSistema() {
     });
     const btnAjuda = document.getElementById('btn-map-ajuda');
     if (btnAjuda) btnAjuda.addEventListener('click', abrirAjudaMapa);
+    const atualizarAssetsDraft=function(){
+        if(window.BSC_ASSETS&&typeof window.BSC_ASSETS.decorar==='function'){
+            const roster=document.getElementById('roster');if(roster)window.BSC_ASSETS.decorar(roster);
+        }
+        if(!draftIniciado){
+            if(document.getElementById('setup-modo')&&document.getElementById('setup-modo').style.display!=='none')popularGridModos();
+            if(document.getElementById('setup-mapa')&&document.getElementById('setup-mapa').style.display!=='none'&&modoEscolhido)popularGridMapas(modoEscolhido);
+        }
+        if(mapaEscolhido){
+            const mapImg=document.getElementById('map-img');if(mapImg)mapImg.src=urlImagemMapa(mapaEscolhido);
+            const modeImg=document.getElementById('map-modo-icon');if(modeImg)modeImg.src=urlImagemModo(modoEscolhido);
+        }
+    };
+    window.addEventListener('bsc-assets-ready',atualizarAssetsDraft);
+    atualizarAssetsDraft();
     window.addEventListener('resize', () => ajustarTabuleiro());
     const searchInput = document.getElementById('search');
     if (searchInput) { searchInput.removeAttribute('oninput'); searchInput.addEventListener('input', window.filtrar); }
