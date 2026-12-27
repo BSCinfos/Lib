@@ -26,6 +26,7 @@ function obterMetadadosFiltroLinha(row){
     const id=String(row.id_partida||'').toLowerCase();
     const type=String(row.tipo||'');
     const meta={
+        hasDate:!!row.data_adicao,
         year:isoParts?isoParts[1]:brParts?brParts[3]:'',
         month:isoParts?isoParts[2]:brParts?brParts[2].padStart(2,'0'):'',
         day:isoParts?isoParts[3]:brParts?brParts[1].padStart(2,'0'):'',
@@ -1363,9 +1364,11 @@ function processarDadosGlobaisAgora() {
     const diaFiltro=String(dia).padStart(2,'0');
     let filterFn = row => {
         const meta=obterMetadadosFiltroLinha(row);
-        if(ano!=='todos'&&meta.year!==ano)return false;
-        if(mes!=='todos'&&meta.month!==mesFiltro)return false;
-        if(dia!=='todos'&&meta.day!==diaFiltro)return false;
+        if(meta.hasDate){
+            if(ano!=='todos'&&meta.year!==ano)return false;
+            if(mes!=='todos'&&meta.month!==mesFiltro)return false;
+            if(dia!=='todos'&&meta.day!==diaFiltro)return false;
+        }
         if(tipo==='matcherino'&&!meta.isMatcherino)return false;
         if(tipo==='tournament'&&!meta.isTournament)return false;
         if(tipo!=='todos'&&tipo!=='matcherino'&&tipo!=='tournament'&&meta.type!==tipo)return false;
