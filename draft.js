@@ -1626,17 +1626,20 @@ function registrarResultadoDraft(resultado) {
         html+='<h3>ANÁLISE AUTOMÁTICA · O QUE PODE MELHORAR</h3>';
         html+=issues.length?'<ul class="analise-lista">'+issues.map(function(issue){
             const suggestion=issue.alternative?'<span class="draft-analysis-suggestion">Sugestão para testar: <strong>'+issue.alternative+'</strong>.</span>':'';
-            const context=issue.type==='counter'?'<small>Respostas inimigas: '+issue.enemy.join(', ')+'</small>':'<small>Mapa: '+mapaEscolhido+' · '+issue.sample+' picks · '+issue.wr.toFixed(1)+'% WR</small>';
+            const context=issue.type==='counter'
+                ? '<small>Time '+issue.side+' · Respostas inimigas: '+issue.enemy.join(', ')+'</small>'
+                : '<small>Time '+issue.side+' · Mapa: '+mapaEscolhido+' · '+issue.sample+' picks · '+issue.wr.toFixed(1)+'% WR</small>';
             return '<li><strong>'+issue.pick+'</strong> — '+issue.message+' '+context+' '+suggestion+'</li>';
         }).join('')+'</ul>':'<p>Nenhum counter direto apareceu na amostra do mapa. Revise a execução, a ordem dos picks e a composição em conjunto.</p>';
         if(report.picksToReview.length){
-            html+='<h4>BANS QUE VALE REVISAR EM PRÓXIMOS DRAFTS</h4><div class="draft-analysis-ban-suggestions">'+report.picksToReview.map(function(item){
+            html+='<h4>PICKS DE ALTA PRESENÇA PARA AVALIAR NOS PRÓXIMOS BANS</h4><div class="draft-analysis-ban-suggestions">'+report.picksToReview.map(function(item){
                 return '<span><img src="'+urlImagemBrawler(item.nome)+'" alt=""><b>'+item.nome+'</b><small>'+item.picks+' picks · '+item.wr.toFixed(0)+'% WR</small></span>';
             }).join('')+'</div>';
         }
     }else{
         html+='<h3>ANÁLISE AUTOMÁTICA · PONTOS FORTES</h3><p>Resultado registrado como vitória. O draft será mantido no histórico para comparação de mapas, picks e bans.</p>';
-        const picks=calcularMetaMapa(mapaEscolhido,1,modoEscolhido).filter(item=>picksAzuis.some(name=>name.toUpperCase()===item.nome.toUpperCase())).slice(0,3);
+        const picksFeitos=new Set([].concat(picksAzuis||[],picksVermelhos||[]).map(name=>String(name).toUpperCase()));
+        const picks=calcularMetaMapa(mapaEscolhido,1,modoEscolhido).filter(item=>picksFeitos.has(String(item.nome).toUpperCase())).slice(0,3);
         if(picks.length)html+='<div class="draft-analysis-ban-suggestions">'+picks.map(item=>'<span><img src="'+urlImagemBrawler(item.nome)+'" alt=""><b>'+item.nome+'</b><small>'+item.picks+' picks · '+item.wr.toFixed(0)+'% WR</small></span>').join('')+'</div>';
     }
     resultBox.innerHTML=html;
