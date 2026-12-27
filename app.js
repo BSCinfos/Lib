@@ -14,6 +14,51 @@ let _historicoPartidasIndex = null;
 // Índices por referência de array: trocar de filtro/tela não deve reagrupar o mesmo histórico.
 const _historicoIndicesPorFonte = new WeakMap();
 const _historicoMetadadosPorFonte = new WeakMap();
+const _bscFiltroMetadadosPorLinha = new WeakMap();
+
+function obterMetadadosFiltroLinha(row){
+    if(!row||typeof row!=='object')return {year:'',month:'',day:'',isMatcherino:false,isTournament:false,type:''};
+    const cached=_bscFiltroMetadadosPorLinha.get(row);
+    if(cached)return cached;
+    const rawDate=String(row.data_adicao||'').split(' ')[0];
+    const isoParts=rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const brParts=rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    const id=String(row.id_partida||'').toLowerCase();
+    const type=String(row.tipo||'');
+    const meta={
+        year:isoParts?isoParts[1]:brParts?brParts[3]:'',
+        month:isoParts?isoParts[2]:brParts?brParts[2].padStart(2,'0'):'',
+        day:isoParts?isoParts[3]:brParts?brParts[1].padStart(2,'0'):'',
+        isMatcherino:type==='matcherino'||id.startsWith('mtcr_'),
+        isTournament:type==='tournament'&&!id.startsWith('mtcr_'),
+        type:type
+    };
+    _bscFiltroMetadadosPorLinha.set(row,meta);
+    return meta;
+}
+
+function obterMatcherinoMatchesNormalizadas(source){
+    source=Array.isArray(source)?source:[];
+    if(window.__BSC_MATCHERINO_MATCHES_SOURCE===source&&Array.isArray(window.__BSC_MATCHERINO_MATCHES_NORMALIZED)){
+        return window.__BSC_MATCHERINO_MATCHES_NORMALIZED;
+    }
+    const normalized=source.map(function(row){
+        const copy=Object.assign({},row);
+        const rawDate=String(copy.data_adicao||'');
+        if(rawDate&&rawDate.indexOf('/')<0){
+            const date=new Date(rawDate);
+            if(!Number.isNaN(date.getTime())){
+                const pad=value=>String(value).padStart(2,'0');
+                copy.data_adicao=pad(date.getDate())+'/'+pad(date.getMonth()+1)+'/'+date.getFullYear()+' '+pad(date.getHours())+':'+pad(date.getMinutes());
+            }
+        }
+        copy.tipo='matcherino';
+        return copy;
+    });
+    window.__BSC_MATCHERINO_MATCHES_SOURCE=source;
+    window.__BSC_MATCHERINO_MATCHES_NORMALIZED=normalized;
+    return normalized;
+}
 
 window.__BSC_CSV_READY = false;
 // O catálogo completo Matcherino agora carrega sob demanda na tela SCRIMS.
@@ -1314,29 +1359,17 @@ function processarDadosGlobaisAgora() {
     const dia = document.getElementById('select-dia') ? document.getElementById('select-dia').value : 'todos';
     const tipo = document.getElementById('select-tipo') ? document.getElementById('select-tipo').value : 'todos';
 
+    const mesFiltro=String(mes).padStart(2,'0');
+    const diaFiltro=String(dia).padStart(2,'0');
     let filterFn = row => {
-        let mA = true, mM = true, mD = true, mT = true;
-        if(row.data_adicao) {
-            const rawDate = String(row.data_adicao).split(' ')[0];
-            const isoParts = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-            const brParts = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-            const year = isoParts ? isoParts[1] : brParts ? brParts[3] : '';
-            const month = isoParts ? isoParts[2] : brParts ? brParts[2].padStart(2, '0') : '';
-            const dayValue = isoParts ? isoParts[3] : brParts ? brParts[1].padStart(2, '0') : '';
-            if(ano !== 'todos') mA = year === ano;
-            if(mes !== 'todos') mM = month === String(mes).padStart(2, '0');
-            if(dia !== 'todos') mD = dayValue === String(dia).padStart(2, '0');
-        }
-        if (tipo === 'matcherino') {
-            const matchId = String(row.id_partida || '').toLowerCase();
-            mT = row.tipo === 'matcherino' || matchId.startsWith('mtcr_');
-        } else if (tipo === 'tournament') {
-            const matchId = String(row.id_partida || '').toLowerCase();
-            mT = row.tipo === 'tournament' && !matchId.startsWith('mtcr_');
-        } else if (tipo !== 'todos') {
-            mT = (row.tipo === tipo);
-        }
-        return mA && mM && mD && mT;
+        const meta=obterMetadadosFiltroLinha(row);
+        if(ano!=='todos'&&meta.year!==ano)return false;
+        if(mes!=='todos'&&meta.month!==mesFiltro)return false;
+        if(dia!=='todos'&&meta.day!==diaFiltro)return false;
+        if(tipo==='matcherino'&&!meta.isMatcherino)return false;
+        if(tipo==='tournament'&&!meta.isTournament)return false;
+        if(tipo!=='todos'&&tipo!=='matcherino'&&tipo!=='tournament'&&meta.type!==tipo)return false;
+        return true;
     };
 
     // Mantém a mesma regra regional usada para selecionar as partidas.
@@ -1380,21 +1413,7 @@ function processarDadosGlobaisAgora() {
 
     // Índice de TODOS os confrontos Matcherino, inclusive os que não reportaram bans.
     // Será usado como denominador de BanRate, evitando superestimar jogos com ban.
-    const matcherinoMatchesFiltradas = (Array.isArray(window.BSC_MATCHERINO_MATCHES) ? window.BSC_MATCHERINO_MATCHES : [])
-        .map(function (row) {
-            const copy = Object.assign({}, row);
-            const rawDate = String(copy.data_adicao || '');
-            if (rawDate && rawDate.indexOf('/') < 0) {
-                const date = new Date(rawDate);
-                if (!Number.isNaN(date.getTime())) {
-                    const pad = value => String(value).padStart(2, '0');
-                    copy.data_adicao = pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' +
-                        date.getFullYear() + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
-                }
-            }
-            copy.tipo = 'matcherino';
-            return copy;
-        })
+    const matcherinoMatchesFiltradas = obterMatcherinoMatchesNormalizadas(window.BSC_MATCHERINO_MATCHES)
         .filter(function (row) {
             const rowRegion = String(row.regiao || '').toUpperCase();
             if (regiaoObrigatoria && regiaoObrigatoria !== 'ALL' && rowRegion !== regiaoObrigatoria) return false;
