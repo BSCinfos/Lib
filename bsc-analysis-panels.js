@@ -357,9 +357,6 @@
     if(!box||!api||typeof api.getPlayerProfile!=='function')return;
     box.innerHTML='<div class="bsc-analysis-empty">Carregando histórico do jogador sem bloquear a navegação…</div>';
     api.getPlayerProfile(target).then(function(profile){
-      if(profile&&profile.matches)return profile;
-      return api.getPlayerProfile(target,{filtered:false,region:analysisRegion()}).then(function(full){return full||profile;});
-    }).then(function(profile){
       if(request!==playerRequest||selectedPlayerTag!==target||!box.isConnected)return;
       if(!profile||!profile.matches){box.innerHTML='<div class="bsc-analysis-empty">Não encontrei partidas deste jogador na região selecionada.</div>';return;}
       box.innerHTML=playerProfileMarkup(profile);
@@ -382,7 +379,7 @@
   }
   function renderPlayers(node){
     var api=API(),data=api?api.getPlayers():[];
-    if(api&&(!Array.isArray(data)||!data.length))data=api.getPlayers({filtered:false,region:analysisRegion()});
+    if(!Array.isArray(data))data=[];
     var query=norm(playerQuery),filtered=data.filter(function(x){return !query||norm(x.name).indexOf(query)>=0||norm(x.tag).indexOf(query)>=0;});
     var totalPicks=filtered.reduce(function(a,x){return a+x.picks;},0);
     // As tabelas resumidas de bans e mapas foram removidas daqui; o histórico
