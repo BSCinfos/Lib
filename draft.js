@@ -1557,40 +1557,53 @@ function sugerirMelhorTroca(brawlerAtual) {
 }
 
 function analisarDraftParaDerrota() {
-    const problemas=[];
-    const usados=new Set([].concat(picksAzuis,picksVermelhos).map(name=>String(name).toUpperCase()));
-    picksAzuis.forEach(function(pick){
-        const enemyCounters=picksVermelhos.filter(function(enemy){
-            const data=obterDadosBrawlerDinamico(enemy);
-            return data&&Array.isArray(data.bomContra)&&data.bomContra.some(function(name){return String(name).toUpperCase()===String(pick).toUpperCase();});
-        });
-        const ownData=obterDadosBrawlerDinamico(pick);
-        const mapRows=_getDadosBrutos().filter(function(row){
-            return String(row.pick||'').trim().toUpperCase()===String(pick).toUpperCase()&&
-                normalizarChaveDraft(row.mapa)===normalizarChaveDraft(mapaEscolhido)&&
-                normalizarChaveDraft(row.modo)===normalizarChaveDraft(modoEscolhido);
-        });
-        const sample=mapRows.length;
-        const wins=mapRows.filter(row=>Number(row.win)===1).length;
-        const mapWR=sample?wins/sample*100:null;
-        if(enemyCounters.length){
-            const alternative=sugerirMelhorTroca(pick);
-            problemas.push({
-                type:'counter',pick:pick,enemy:enemyCounters,alternative:alternative,
-                message:'O adversário tinha respostas diretas para '+pick+'.'
+    const issues=[];
+    const allPicks=new Set([].concat(picksAzuis||[],picksVermelhos||[]).map(name=>String(name).toUpperCase()));
+    const picksPorLado=[
+        {side:'Azul',picks:picksAzuis||[],enemies:picksVermelhos||[]},
+        {side:'Vermelho',picks:picksVermelhos||[],enemies:picksAzuis||[]}
+    ];
+    const region=String(_DRAFT_REGIAO||'ALL').toUpperCase();
+    picksPorLado.forEach(function(team){
+        team.picks.forEach(function(pick){
+            const enemyCounters=team.enemies.filter(function(enemy){
+                const data=obterDadosBrawlerDinamico(enemy);
+                return data&&Array.isArray(data.bomContra)&&data.bomContra.some(function(name){
+                    return String(name).toUpperCase()===String(pick).toUpperCase();
+                });
             });
-        }
-        if(sample>=3&&mapWR<45){
-            problemas.push({
-                type:'map',pick:pick,sample:sample,wr:mapWR,
-                alternative:sugerirMelhorTroca(pick),
-                message:pick+' teve desempenho baixo neste mapa na amostra disponível.'
+            const mapRows=_getDadosBrutos().filter(function(row){
+                if(String(row.pick||'').trim().toUpperCase()!==String(pick).toUpperCase())return false;
+                if(normalizarChaveDraft(row.mapa)!==normalizarChaveDraft(mapaEscolhido)||
+                   normalizarChaveDraft(row.modo)!==normalizarChaveDraft(modoEscolhido))return false;
+                if(region!=='ALL'){
+                    const regions=String(row.regiao||'').toUpperCase().split(/[\/|,;\s]+/);
+                    if(regions.indexOf(region)<0)return false;
+                }
+                return true;
             });
-        }
+            const sample=mapRows.length;
+            const wins=mapRows.filter(row=>Number(row.win)===1).length;
+            const mapWR=sample?wins/sample*100:null;
+            if(enemyCounters.length){
+                issues.push({
+                    type:'counter',side:team.side,pick:pick,enemy:enemyCounters,
+                    alternative:sugerirMelhorTroca(pick),
+                    message:'O lado '+team.side+' utilizou '+pick+' contra respostas que podem pressioná-lo.'
+                });
+            }
+            if(sample>=3&&mapWR<45){
+                issues.push({
+                    type:'map',side:team.side,pick:pick,sample:sample,wr:mapWR,
+                    alternative:sugerirMelhorTroca(pick),
+                    message:pick+' tem desempenho baixo neste mapa na amostra disponível.'
+                });
+            }
+        });
     });
     const topMap=calcularMetaMapa(mapaEscolhido,1,modoEscolhido).slice(0,6);
-    const bansTop=topMap.filter(item=>!usados.has(String(item.nome).toUpperCase())).slice(0,3);
-    return {issues:problemas,bansToReview:bansTop};
+    const picksToReview=topMap.filter(item=>!allPicks.has(String(item.nome).toUpperCase())).slice(0,3);
+    return {issues:issues,picksToReview:picksToReview};
 }
 function registrarResultadoDraft(resultado) {
     const resultBox=document.getElementById('draft-result-analysis');
@@ -1616,8 +1629,8 @@ function registrarResultadoDraft(resultado) {
             const context=issue.type==='counter'?'<small>Respostas inimigas: '+issue.enemy.join(', ')+'</small>':'<small>Mapa: '+mapaEscolhido+' · '+issue.sample+' picks · '+issue.wr.toFixed(1)+'% WR</small>';
             return '<li><strong>'+issue.pick+'</strong> — '+issue.message+' '+context+' '+suggestion+'</li>';
         }).join('')+'</ul>':'<p>Nenhum counter direto apareceu na amostra do mapa. Revise a execução, a ordem dos picks e a composição em conjunto.</p>';
-        if(report.bansToReview.length){
-            html+='<h4>BANS QUE VALE REVISAR EM PRÓXIMOS DRAFTS</h4><div class="draft-analysis-ban-suggestions">'+report.bansToReview.map(function(item){
+        if(report.picksToReview.length){
+            html+='<h4>BANS QUE VALE REVISAR EM PRÓXIMOS DRAFTS</h4><div class="draft-analysis-ban-suggestions">'+report.picksToReview.map(function(item){
                 return '<span><img src="'+urlImagemBrawler(item.nome)+'" alt=""><b>'+item.nome+'</b><small>'+item.picks+' picks · '+item.wr.toFixed(0)+'% WR</small></span>';
             }).join('')+'</div>';
         }
