@@ -559,3 +559,6 @@ html[data-platform="mobile"] .draft-board-capture {
  .draft-brawler-map-summary>header>img{width:50px;height:50px}
  .draft-result-buttons button{width:100%}
 }
+
+
+.draft-brawler-class-mini{width:17px;height:17px;object-fit:contain;vertical-align:middle;margin-right:4px}
