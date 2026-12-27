@@ -1,28 +1,28 @@
 {
   "#GGUQCG0G": {
-    "nome": "LOUD|KaioDog",
+    "nome": "KaioDog",
     "id_time": "BH",
     "nome_time": "BH ESPORTS",
     "regiao": "SA",
-    "stats_since": "2026-01-12",
+    "stats_since": "2026-12-18",
     "mes_referencia": "2026-12",
     "jogadores": [
       {
-        "tag": "#80VLPJCCC",
-        "nome": "euamomirtilo",
-        "stats_since": "2026-01-12"
+        "tag": "#PLLRJC2V",
+        "nome": "BH| Wesley",
+        "stats_since": "2026-12-18"
       },
       {
-        "tag": "#9Q22C88V8",
-        "nome": "Bielz",
-        "stats_since": "2026-01-12"
+        "tag": "#GVYLVUGR",
+        "nome": "RED| Jubileu",
+        "stats_since": "2026-12-18"
       }
     ],
     "contagem_mes": {
-      "#80VLPJCCC": 36,
-      "#9Q22C88V8": 36
+      "#PLLRJC2V": 0,
+      "#GVYLVUGR": 0
     },
-    "atualizado_em": "2026-12-26T21:05:21.258102-03:00"
+    "atualizado_em": "2026-12-27T01:43:25.671Z"
   },
   "#YGQYGCR": {
     "nome": "SoyDeKatia",
