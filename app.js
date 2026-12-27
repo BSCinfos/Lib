@@ -151,7 +151,15 @@ function normalizarRostersAutomaticos(dados) {
         dados = dados.ROSTERS_AUTOMATICOS;
     }
 
-    // Tags que aparecem como chave/principal no gerador nunca podem ser\n    // reutilizadas como companheiros de outro time.\n    const tagsPrincipais = new Set(Object.entries(dados).map(([tagChave, registro]) =>\n        normalizarTagRoster(registro && (registro.tag || registro.id || tagChave))\n    ).filter(Boolean));\n\n    // Agrupa pelo ID DO TIME. Assim, se houver mais de um registro principal\n    // para o mesmo time, os jogadores continuam pertencendo ao mesmo time.\n    const timesPorId = new Map();
+    // Tags que aparecem como chave/principal no gerador nunca podem ser
+    // reutilizadas como companheiros de outro time.
+    const tagsPrincipais = new Set(Object.entries(dados).map(([tagChave, registro]) =>
+        normalizarTagRoster(registro && (registro.tag || registro.id || tagChave))
+    ).filter(Boolean));
+
+    // Agrupa pelo ID DO TIME. Assim, se houver mais de um registro principal
+    // para o mesmo time, os jogadores continuam pertencendo ao mesmo time.
+    const timesPorId = new Map();
 
     Object.entries(dados).forEach(([tagChave, registro]) => {
         if (!registro || typeof registro !== 'object') return;
@@ -186,7 +194,13 @@ function normalizarRostersAutomaticos(dados) {
         adicionarJogadorUnico(time.jogadores, principal);
 
         // Depois entram EXATAMENTE os companheiros calculados pelo gerador.py.
-        if (Array.isArray(registro.jogadores)) {\n            registro.jogadores.slice(0, 2).forEach(j => {\n                const tagCompanheiro = normalizarTagRoster(j && (j.tag || j.id || j.player_tag));\n                if (!tagCompanheiro || (tagsPrincipais.has(tagCompanheiro) && tagCompanheiro !== principal.tag)) return;\n                adicionarJogadorUnico(time.jogadores, j);\n            });\n        }
+        if (Array.isArray(registro.jogadores)) {
+            registro.jogadores.slice(0, 2).forEach(j => {
+                const tagCompanheiro = normalizarTagRoster(j && (j.tag || j.id || j.player_tag));
+                if (!tagCompanheiro || (tagsPrincipais.has(tagCompanheiro) && tagCompanheiro !== principal.tag)) return;
+                adicionarJogadorUnico(time.jogadores, j);
+            });
+        }
 
         // O roster oficial exibido pela tela TIMES é de no máximo 3 players.
         time.jogadores = time.jogadores.slice(0, 3);
