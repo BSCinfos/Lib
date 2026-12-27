@@ -1051,6 +1051,9 @@ function iniciarSetup() {
     if(preset&&preset.mode&&preset.map){
         window.BSC_DRAFT_MAP=null;
         modoEscolhido=preset.mode;mapaEscolhido=preset.map;
+        document.getElementById('setup-modo').style.display='none';
+        document.getElementById('setup-mapa').style.display='block';
+        document.getElementById('setup-lado').style.display='none';
         popularGridModos();
         window.escolherMapa(preset.map);
         return;
@@ -1747,6 +1750,23 @@ function abrirAjudaMapa() {
 function inicializarSistema() {
     gerarRoster();
     document.getElementById('btn-iniciar-draft').addEventListener('click', () => { if (window.BSCdraft) window.BSCdraft.open(); else iniciarSetup(); });
+    const voltarMenu=document.getElementById('btn-voltar-menu');
+    if(voltarMenu)voltarMenu.addEventListener('click',()=>{
+        document.getElementById('setup-overlay').style.display='none';
+        if(window.BSCdraft&&typeof window.BSCdraft.openTypeFlow==='function')window.BSCdraft.openTypeFlow();
+        else document.getElementById('tc-iniciar').style.display='block';
+    });
+    const voltarModo=document.getElementById('btn-voltar-modo');
+    if(voltarModo)voltarModo.addEventListener('click',()=>{
+        document.getElementById('setup-mapa').style.display='none';
+        document.getElementById('setup-modo').style.display='block';
+    });
+    const voltarMapa=document.getElementById('btn-voltar-mapa');
+    if(voltarMapa)voltarMapa.addEventListener('click',()=>{
+        document.getElementById('setup-lado').style.display='none';
+        document.getElementById('setup-mapa').style.display='block';
+        const vertical=document.getElementById('vertical-layout');if(vertical)vertical.style.display='none';
+    });
     const btnAjuda = document.getElementById('btn-map-ajuda');
     if (btnAjuda) btnAjuda.addEventListener('click', abrirAjudaMapa);
     window.addEventListener('resize', () => ajustarTabuleiro());
