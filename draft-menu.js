@@ -54,7 +54,9 @@
       var a=h('a',{href:URL.createObjectURL(blob),download:'bscdraft_series.json'});a.click();
       setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
     },
-    open:function(){openFlow();}
+    open:function(){openFlow();},
+    openTypeFlow:function(){stepType();},
+    continueSeries:function(){var current=load().current;if(current&&!current.finished)comecarDraft(current);}
   };
 
   /* ---------- modal ---------- */
