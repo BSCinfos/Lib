@@ -26,7 +26,7 @@
         '<img class="bsc-page-loader-logo" src="bscinfos-holiday-logo.webp?v=20261227-loader-logo1" alt="BSCinfos">' +
       '</span>' +
       '<strong>BSCINFOS</strong>' +
-      '<span class="bsc-page-loader-message">Preparando dados essenciais…</span>' +
+      '<span class="bsc-page-loader-message">Carregando tabelas</span>' +
     '</div>';
 
   function attachOverlay() {
@@ -77,8 +77,31 @@
     return /(^|\/)brawlers\//.test(src) || /cdn\.brawlify\.com\/brawlers\//.test(src);
   }
 
+  function isLogoImage(image) {
+    if (!image || !image.tagName || image.tagName !== 'IMG') return false;
+    if (image.classList && (
+      image.classList.contains('bsc-player-default-icon') ||
+      image.classList.contains('bsc-page-loader-logo')
+    )) return false;
+    if (image.classList && (
+      image.classList.contains('bsc-player-team-logo') ||
+      image.classList.contains('bsc-brawler-example-team-logo') ||
+      image.classList.contains('bsc-team-logo') ||
+      image.classList.contains('team-logo') ||
+      image.classList.contains('team-logo-img') ||
+      image.classList.contains('bsc-meta-icon') ||
+      image.classList.contains('bsc-mode-icon')
+    )) return true;
+    var src = String(image.getAttribute('src') || '').toLowerCase();
+    return src.indexOf('element/teams/') >= 0 ||
+      src.indexOf('element/modes/') >= 0 ||
+      src.indexOf('/teams/') >= 0 ||
+      src.indexOf('/logos/') >= 0 ||
+      src.indexOf('/gamemodes/') >= 0;
+  }
+
   function isTrackedImage(image) {
-    return isPlayerImage(image) || isBrawlerImage(image);
+    return isPlayerImage(image) || isBrawlerImage(image) || isLogoImage(image);
   }
 
   function markPlayerImageLoaded(image) {
@@ -118,7 +141,6 @@
       image.loading = 'eager';
       try { image.fetchPriority = 'high'; } catch (e) {}
       image.setAttribute('src', state.src);
-      status('Tentativa ' + state.attempts + ' de 3 · carregando imagens de players e Brawlers…');
       return;
     }
 
@@ -239,10 +261,13 @@
     var images = Array.prototype.slice.call(d.images).filter(function (image) {
       return isTrackedImage(image) && isVisibleOnPage(image);
     });
-    var imageStatesPending = [];
+    var pendingPhotoImages = [];
+    var pendingLogoImages = [];
     images.forEach(function (image) {
       var state = ensureImage(image);
-      if (state && !state.done) imageStatesPending.push(state.promise);
+      if (!state || state.done) return;
+      if (isPlayerImage(image)) pendingPhotoImages.push(state.promise);
+      else pendingLogoImages.push(state.promise);
     });
 
     var playerNodes = Array.prototype.slice.call(
@@ -252,9 +277,10 @@
 
     return {
       imageCount: images.length,
-      pendingImages: imageStatesPending.length,
-      pendingPlayers: playerPending.length,
-      pending: imageStatesPending.concat(playerPending)
+      pendingPhotoImages: pendingPhotoImages,
+      pendingLogoImages: pendingLogoImages,
+      pendingPlayers: playerPending,
+      pending: pendingPhotoImages.concat(pendingLogoImages, playerPending)
     };
   }
 
@@ -290,22 +316,35 @@
         w.setTimeout(function () {
           checkQueued = false;
           var result = scanAssets();
-          var total = result.imageCount;
-          var pending = result.pendingImages + result.pendingPlayers;
+          var pending = result.pending.length;
+          var playersReady = !w.BSC_ANALYSIS_PANELS || !!w.BSC_PLAYER_PHOTOS_READY;
+
+          if (!playersReady) {
+            status('Carregando players');
+          } else if (result.pendingPlayers.length || result.pendingPhotoImages.length) {
+            status('Carregando fotos');
+          } else if (!w.BSC_ASSETS || !w.BSC_ASSETS_READY || result.pendingLogoImages.length) {
+            status('Carregando logos');
+          } else if (pending) {
+            status('Carregando dados');
+          } else {
+            status('Aguarde...');
+          }
+
           if (pending) {
             if (quietTimer) { w.clearTimeout(quietTimer); quietTimer = null; }
-            status('Carregando ' + total + ' imagens de players e Brawlers · ' +
-              pending + ' aguardando até 3 tentativas…');
             Promise.all(result.pending).then(check);
           } else {
-            status('Imagens de players e Brawlers verificadas.');
             if (quietTimer) w.clearTimeout(quietTimer);
             quietTimer = w.setTimeout(function () {
               quietTimer = null;
               var latest = scanAssets();
-              if (latest.pendingImages || latest.pendingPlayers) check();
-              else finish();
-            }, 700);
+              if (latest.pending.length) check();
+              else {
+                status('Aguarde...');
+                finish();
+              }
+            }, 650);
           }
         }, 0);
       }
@@ -337,7 +376,7 @@
               }
               if (node.matches && node.matches('.bsc-player-avatar-pending[data-bsc-remote-photo-tag]')) relevant = true;
               if (node.querySelectorAll) {
-                if (node.querySelector('img.bsc-pin-image,img.bsc-bf,img[data-brawler],.bsc-player-photo-wrap img,.scrim-player-photo-wrap img,.bsc-player-avatar-pending[data-bsc-remote-photo-tag]')) relevant = true;
+                if (node.querySelector('img.bsc-pin-image,img.bsc-bf,img[data-brawler],img.team-logo,img.team-logo-img,img.bsc-player-team-logo,.bsc-player-photo-wrap img,.scrim-player-photo-wrap img,.bsc-player-avatar-pending[data-bsc-remote-photo-tag]')) relevant = true;
                 Array.prototype.forEach.call(node.querySelectorAll('img'), function (image) {
                   if (isTrackedImage(image)) ensureImage(image);
                 });
@@ -364,25 +403,40 @@
     }, 320);
   }
 
+  var dataStageTimer = w.setTimeout(function () {
+    if (!dataReady && !finished) status('Carregando dados');
+  }, 550);
+
   function finishWhenReady() {
     if (running || finished || !dataReady) return;
     running = true;
-    status('Preparando as imagens de players e Brawlers…');
+    w.clearTimeout(dataStageTimer);
+    status('Carregando players');
+
     Promise.all([
-      waitForReadySignal('BSC_ASSETS_READY', 'bsc-assets-ready', !!w.BSC_ASSETS),
       waitForReadySignal('BSC_PLAYER_PHOTOS_READY', 'bscinfos:player-photos-ready', !!w.BSC_ANALYSIS_PANELS)
+        .then(function () { status('Carregando fotos'); }),
+      waitForReadySignal('BSC_ASSETS_READY', 'bsc-assets-ready', !!w.BSC_ASSETS)
     ]).then(function () {
+      status('Carregando logos');
       return waitForTrackedAssets();
-    }).then(hide).catch(function (error) {
+    }).then(function () {
+      status('Aguarde...');
+      w.setTimeout(hide, 550);
+    }).catch(function (error) {
       console.error('[BSC LOADER] Não foi possível concluir a verificação de imagens:', error);
-      // Mantém a tela bloqueada até a fila de imagens resolver; não libera por timeout.
-      status('Concluindo as tentativas de carregamento das imagens…');
-      waitForTrackedAssets().then(hide);
+      status('Aguarde...');
+      waitForTrackedAssets().then(function () {
+        status('Aguarde...');
+        w.setTimeout(hide, 550);
+      });
     });
   }
 
   w.addEventListener('bscinfos:data-ready', function () {
     dataReady = true;
+    w.clearTimeout(dataStageTimer);
+    status('Carregando players');
     finishWhenReady();
   });
 
