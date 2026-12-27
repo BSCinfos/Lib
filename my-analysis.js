@@ -9,6 +9,16 @@
   // Snapshot gerado pelo Bot Minerador: a tela abre sem esperar a rede.
   var EMBEDDED_MAP_RANKING = {"version":1,"totalMatches":13927,"modes":[{"name":"brawlBall","total":2852,"topMaps":[{"name":"Pinhole Punt","games":1049},{"name":"Triple Dribble","games":948},{"name":"Beach Ball","games":426}]},{"name":"gemGrab","total":2514,"topMaps":[{"name":"Hard Rock Mine","games":1034},{"name":"Crystal Arcade","games":761},{"name":"Deathcap Trap","games":597}]},{"name":"hotZone","total":2224,"topMaps":[{"name":"Ring of Fire","games":890},{"name":"Open Business","games":723},{"name":"Dueling Beetles","games":605}]},{"name":"bounty","total":2197,"topMaps":[{"name":"Hideout","games":818},{"name":"Layer Cake","games":743},{"name":"Dry Season","games":463}]},{"name":"heist","total":2122,"topMaps":[{"name":"Kaboom Canyon","games":710},{"name":"Safe Zone","games":704},{"name":"Hot Potato","games":626}]},{"name":"knockout","total":1949,"topMaps":[{"name":"Out in the Open","games":699},{"name":"Goldarm Gulch","games":599},{"name":"Belle's Rock","games":531}]},{"name":"brawlBallV2","total":41,"topMaps":[{"name":"Impossible Arena","games":37},{"name":"Midfield Madness","games":4}]},{"name":"deathmatch","total":15,"topMaps":[{"name":"Deathmatch","games":3},{"name":"Palette Hangout","games":3},{"name":"Twentyfive to Two","games":3}]},{"name":"airHockey","total":5,"topMaps":[{"name":"Bouncy Bowl","games":3},{"name":"Cabin Fever","games":2}]},{"name":"basketBrawl","total":5,"topMaps":[{"name":"Turnover","games":5}]},{"name":"cooking","total":3,"topMaps":[{"name":"Turbine Terrace","games":3}]}]};
 
+  var MAIN_MODE_ORDER = ['brawlball','gemgrab','hotzone','heist','bounty','knockout'];
+  var MAIN_MODE_NAMES = {
+    brawlball:'brawlBall', gemgrab:'gemGrab', hotzone:'hotZone',
+    heist:'heist', bounty:'bounty', knockout:'knockout'
+  };
+  function mainModeKey(value) {
+    var key=norm(value);
+    return MAIN_MODE_ORDER.indexOf(key)>=0?key:'';
+  }
+
   var state = {
     rows: [], modes: [], selectedMode: '', selectedMap: '', selectedMapKey: '',
     tab: 'first', brawlers: [], brawlerByName: Object.create(null),
@@ -32,14 +42,55 @@
   function emptyAnalysis() {
     return {
       first: {
-        comps: [emptyComposition(), emptyComposition(), emptyComposition()],
+        comps: [emptyComposition()],
         priorities: [
-          { brawler: null, comps: [true, true, true] },
-          { brawler: null, comps: [true, true, true] }
+          { brawler: null, comps: [true] },
+          { brawler: null, comps: [true] }
         ]
       },
-      last: { comps: [emptyComposition(), emptyComposition(), emptyComposition()] }
+      last: { comps: [emptyComposition()] }
     };
+  }
+  function compositionHasContent(comp) {
+    return !!(comp && (comp.pick || (Array.isArray(comp.bans) && comp.bans.some(Boolean))));
+  }
+  function normalizeAnalysis(value) {
+    var analysis=value&&typeof value==='object'?value:emptyAnalysis();
+    ['first','last'].forEach(function(phase){
+      if(!analysis[phase]||typeof analysis[phase]!=='object')analysis[phase]={};
+      var comps=Array.isArray(analysis[phase].comps)?analysis[phase].comps:[];
+      if(!comps.length)comps=[emptyComposition()];
+      while(comps.length>1&&!compositionHasContent(comps[comps.length-1]))comps.pop();
+      comps.forEach(function(comp,index){
+        if(!comp||typeof comp!=='object')comps[index]=emptyComposition();
+        else {
+          if(!Array.isArray(comp.bans))comp.bans=[null,null,null];
+          comp.bans=[comp.bans[0]||null,comp.bans[1]||null,comp.bans[2]||null];
+          if(!Object.prototype.hasOwnProperty.call(comp,'pick'))comp.pick=null;
+        }
+      });
+      analysis[phase].comps=comps;
+    });
+    if(!Array.isArray(analysis.first.priorities))analysis.first.priorities=[];
+    while(analysis.first.priorities.length<2)analysis.first.priorities.push({brawler:null,comps:[]});
+    analysis.first.priorities=analysis.first.priorities.slice(0,2).map(function(priority){
+      priority=priority&&typeof priority==='object'?priority:{};
+      var flags=Array.isArray(priority.comps)?priority.comps:[];
+      return {
+        brawler:priority.brawler||null,
+        comps:analysis.first.comps.map(function(_,index){return flags[index]!==false;})
+      };
+    });
+    return analysis;
+  }
+  function addComposition(phase) {
+    var analysis=currentAnalysis();
+    if(!analysis[phase])return;
+    if(analysis[phase].comps.length>=12){status('Limite de 12 presets por estratégia.');return;}
+    analysis[phase].comps.push(emptyComposition());
+    if(phase==='first')analysis.first.priorities.forEach(function(item){item.comps.push(true);});
+    persist(true);
+    renderEditor();
   }
   function mapKey(mode, map) { return String(mode) + '::' + String(map); }
   function currentAnalysis() {
@@ -67,7 +118,10 @@
       var raw = w.localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       var saved = JSON.parse(raw);
-      if (saved && saved.analyses && typeof saved.analyses === 'object') state.analyses = saved.analyses;
+      if (saved && saved.analyses && typeof saved.analyses === 'object') {
+        state.analyses = saved.analyses;
+        Object.keys(state.analyses).forEach(function(key){state.analyses[key]=normalizeAnalysis(state.analyses[key]);});
+      }
       if (saved && saved.mapUpdatedAt && typeof saved.mapUpdatedAt === 'object') state.mapUpdatedAt = saved.mapUpdatedAt;
       state.selectedMapKey = saved && saved.selectedMapKey || '';
     } catch (e) { console.warn('[MY ANALISYS] Dados salvos inválidos; iniciando plano vazio.', e); }
@@ -111,24 +165,24 @@
     (rows || []).forEach(function (row) {
       var id = String(row && row.id_partida || '').trim();
       var mode = String(row && row.modo || '').trim();
+      var modeKey = mainModeKey(mode);
       var map = String(row && row.mapa || '').trim();
-      if (!id || !mode || !map || /^(desconhecido|unknown|none)$/i.test(map)) return;
+      if (!id || !modeKey || !map || /^(desconhecido|unknown|none)$/i.test(map)) return;
       if (seen[id]) return;
       seen[id] = true;
-      if (!grouped[mode]) grouped[mode] = { name: mode, total: 0, maps: Object.create(null) };
-      var group = grouped[mode];
+      if (!grouped[modeKey]) grouped[modeKey] = { name: MAIN_MODE_NAMES[modeKey], total: 0, maps: Object.create(null) };
+      var group = grouped[modeKey];
       group.total++;
       var key = norm(map);
       if (!group.maps[key]) group.maps[key] = { name: map, games: 0 };
       group.maps[key].games++;
     });
-    return Object.keys(grouped).map(function (mode) {
-      var group = grouped[mode];
-      group.topMaps = Object.keys(group.maps).map(function (key) { return group.maps[key]; })
-        .sort(function (a, b) { return b.games - a.games || a.name.localeCompare(b.name); }).slice(0, 3);
+    return MAIN_MODE_ORDER.map(function(modeKey){
+      var group=grouped[modeKey];if(!group)return null;
+      group.topMaps=Object.keys(group.maps).map(function(key){return group.maps[key];})
+        .sort(function(a,b){return b.games-a.games||a.name.localeCompare(b.name);}).slice(0,3);
       return group;
-    }).filter(function (group) { return group.topMaps.length > 0; })
-      .sort(function (a, b) { return b.total - a.total || a.name.localeCompare(b.name); });
+    }).filter(function(group){return !!group&&group.topMaps.length>0;});
   }
   function ensureSelection() {
     if (!state.modes.length) return;
@@ -197,40 +251,40 @@
   }
   function renderComposition(phase, comp, index) {
     var label = phase === 'first' ? 'FIRST PICK' : 'LAST PICK';
-    var pickLabel = phase === 'first' ? 'FIRST PICK' : 'PRETENSÃO DE LAST PICK';
+    var pickLabel = phase === 'first' ? 'FIRST PICK' : 'LAST PICK';
     var slotPrefix = phase + ':' + index + ':';
-    return '<article class="my-analysis-composition"><header class="my-analysis-composition-head"><strong>COMPOSIÇÃO 0' + (index + 1) + '</strong><span>' + label + '</span></header>' +
+    var sideImage=phase==='first'?'element/blueside.png':'element/redside.png';
+    return '<article class="my-analysis-composition"><header class="my-analysis-composition-head"><strong>PRESET 0' + (index + 1) + '</strong><span><img class="my-analysis-composition-side" src="' + sideImage + '" alt=""> ' + label + '</span></header>' +
       '<span class="my-analysis-slot-label">3 BANS</span><div class="my-analysis-ban-grid">' +
       comp.bans.map(function (ban, banIndex) { return renderSlot(slotPrefix + 'ban:' + banIndex, ban, 'Ban ' + (banIndex + 1)); }).join('') +
       '</div><span class="my-analysis-slot-label">' + pickLabel + '</span><div class="my-analysis-main-pick">' +
       renderSlot(slotPrefix + 'pick', comp.pick, pickLabel) + '</div></article>';
   }
-  function renderPriorities(priorities) {
-    return '<section class="my-analysis-priorities"><header class="my-analysis-priorities-header"><div><h3>DUAS PRIORIDADES DE FIRST PICK</h3><p>Escolha dois Brawlers que possam entrar em pelo menos duas das três composições.</p></div></header>' +
+  function renderPriorities(priorities, compCount) {
+    return '<section class="my-analysis-priorities"><header class="my-analysis-priorities-header"><div><h3>DUAS PRIORIDADES DE FIRST PICK</h3><p>Defina opções que deseja priorizar ao abrir o draft.</p></div></header>' +
       '<div class="my-analysis-priority-grid">' + priorities.map(function (priority, index) {
         return '<article class="my-analysis-priority"><div><span class="my-analysis-priority-label">PRIORIDADE 0' + (index + 1) + '</span>' +
           renderSlot('priority:' + index + ':brawler', priority.brawler, 'Pick prioritário ' + (index + 1)) + '</div>' +
-          '<div class="my-analysis-compat"><small>COMPATÍVEL COM</small><div class="my-analysis-compat-options">' +
-          priority.comps.map(function (checked, compIndex) {
+          '<div class="my-analysis-compat"><small>PRESETS COMPATÍVEIS</small><div class="my-analysis-compat-options">' +
+          Array.from({length:compCount},function(_,compIndex){
             return '<label><input type="checkbox" data-action="compat" data-priority="' + index + '" data-comp="' + compIndex + '" ' +
-              (checked ? 'checked' : '') + '> Comp. ' + (compIndex + 1) + '</label>';
-          }).join('') + '</div><span class="my-analysis-compat-hint">Marque no mínimo 2 composições.</span></div></article>';
+              (priority.comps[compIndex] ? 'checked' : '') + '> Preset ' + (compIndex + 1) + '</label>';
+          }).join('') + '</div></div></article>';
       }).join('') + '</div></section>';
   }
   function renderEditor() {
     var analysis = currentAnalysis();
     var host = $('myAnalysisEditor');
-    if (state.tab === 'first') {
-      host.innerHTML = '<div class="my-analysis-editor-title"><div><h3>PLANOS DE FIRST PICK</h3><p>Monte três respostas possíveis para o mesmo mapa.</p></div></div>' +
-        '<div class="my-analysis-compositions">' + analysis.first.comps.map(function (comp, index) {
-          return renderComposition('first', comp, index);
-        }).join('') + '</div>' + renderPriorities(analysis.first.priorities);
-    } else {
-      host.innerHTML = '<div class="my-analysis-editor-title"><div><h3>PLANOS DE LAST PICK</h3><p>Defina os três bans e a escolha que pretende guardar para o último pick.</p></div></div>' +
-        '<div class="my-analysis-compositions">' + analysis.last.comps.map(function (comp, index) {
-          return renderComposition('last', comp, index);
-        }).join('') + '</div>';
-    }
+    var phase=state.tab==='first'?'first':'last';
+    var comps=analysis[phase].comps;
+    var title=phase==='first'?'PLANOS DE FIRST PICK':'PLANOS DE LAST PICK';
+    var description=phase==='first'?'Registre um preset de bans e First Pick. Adicione outros cenários quando precisar.':'Registre um preset de bans e Last Pick. Adicione outros cenários quando precisar.';
+    host.innerHTML = '<div class="my-analysis-editor-title"><div><h3>' + title + '</h3><p>' + description + '</p></div></div>' +
+      '<div class="my-analysis-compositions">' + comps.map(function(comp,index){
+        return renderComposition(phase,comp,index);
+      }).join('') + '</div>' +
+      '<button type="button" class="my-analysis-add-preset" data-action="add-composition" data-phase="' + phase + '"><span>＋</span> ADICIONAR ' + (phase==='first'?'FIRST PICK':'LAST PICK') + '</button>' +
+      (phase==='first'?renderPriorities(analysis.first.priorities,comps.length):'');
   }
   function renderTabs() {
     d.querySelectorAll('.my-analysis-tab').forEach(function (button) {
@@ -411,17 +465,29 @@
   }
 
   function normalizeMapRanking(payload) {
-    var source = payload && Array.isArray(payload.modes) ? payload.modes : [];
-    return source.map(function (mode) {
-      var maps = Array.isArray(mode.topMaps) ? mode.topMaps : (Array.isArray(mode.maps) ? mode.maps : []);
-      return {
-        name: String(mode.name || '').trim(),
-        total: Number(mode.total || 0),
-        topMaps: maps.map(function (map) {
-          return { name: String(map.name || '').trim(), games: Number(map.games || 0) };
-        }).filter(function (map) { return map.name && map.games > 0; }).slice(0, 3)
-      };
-    }).filter(function (mode) { return mode.name && mode.topMaps.length; });
+    var source=payload&&Array.isArray(payload.modes)?payload.modes:[];
+    var grouped=Object.create(null);
+    source.forEach(function(mode){
+      var key=mainModeKey(mode&&mode.name);
+      if(!key)return;
+      var maps=Array.isArray(mode.topMaps)?mode.topMaps:(Array.isArray(mode.maps)?mode.maps:[]);
+      var target=grouped[key]||(grouped[key]={name:MAIN_MODE_NAMES[key],total:0,maps:Object.create(null)});
+      target.total+=Number(mode.total||0);
+      maps.forEach(function(map){
+        var name=String(map&&map.name||'').trim(),games=Number(map&&map.games||0);
+        if(!name||games<=0)return;
+        var mapKey=norm(name);
+        if(!target.maps[mapKey])target.maps[mapKey]={name:name,games:0};
+        target.maps[mapKey].games+=games;
+      });
+    });
+    return MAIN_MODE_ORDER.map(function(key){
+      var item=grouped[key];if(!item)return null;
+      item.topMaps=Object.keys(item.maps).map(function(mapKey){return item.maps[mapKey];})
+        .sort(function(a,b){return b.games-a.games||a.name.localeCompare(b.name);}).slice(0,3);
+      delete item.maps;
+      return item;
+    }).filter(function(item){return !!item&&item.topMaps.length>0;});
   }
 
   function usePreparedRanking(payload) {
@@ -579,7 +645,7 @@
         var remoteStamp = Date.parse(item.updatedAt || '') || 0;
         var localStamp = Number(state.mapUpdatedAt[key] || 0);
         if (remoteStamp >= localStamp) {
-          state.analyses[key] = item.analysis;
+          state.analyses[key] = normalizeAnalysis(item.analysis);
           state.mapUpdatedAt[key] = remoteStamp || Date.now();
         } else {
           localNewer.push(key);
@@ -617,6 +683,7 @@
     var action = button.dataset.action;
     if (action === 'mode') changeMode(button.dataset.mode);
     else if (action === 'map') changeMap(button.dataset.map);
+    else if (action === 'add-composition') addComposition(button.dataset.phase);
     else if (action === 'pick') openPicker(button.dataset.slot);
     else if (action === 'clear') {
       event.stopPropagation();
@@ -633,9 +700,10 @@
       var priority = analysis.first.priorities[Number(target.dataset.priority)];
       var compIndex = Number(target.dataset.comp);
       var selected = priority.comps.filter(Boolean).length;
-      if (!target.checked && selected <= 2) {
+      var minimum = Math.min(1, priority.comps.length);
+      if (!target.checked && selected <= minimum) {
         target.checked = true;
-        status('Cada prioridade precisa servir a pelo menos 2 comps');
+        status('Mantenha pelo menos um preset compatível.');
         return;
       }
       priority.comps[compIndex] = target.checked;
