@@ -90,3 +90,15 @@ body.bd-export .map-q-wrap { display:none !important; }
 .bd-opt:hover,.bd-opt:focus-visible{border-color:#38b66d}
 .bd-btn:hover{border-color:#38b66d;color:#b8edcc}
 .bd-opt.bd-region{min-height:72px}
+
+
+/* Popover de estratégia pessoal do MY ANALISYS */
+.bd-my-plans{display:grid;gap:8px}
+.bd-my-plan-card{padding:9px;border:1px solid var(--bd-line);border-radius:9px;background:var(--bd-card)}
+.bd-my-plan-card>header{margin-bottom:7px;color:var(--bd-green,#56c987);font-size:10px}
+.bd-plan-bans{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.bd-plan-bans>span{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid var(--bd-line);border-radius:6px}
+.bd-plan-bans img{width:26px;height:26px;object-fit:contain}
+.bd-plan-bans small{font-size:8px;color:var(--bd-muted)}
+.bd-plan-pick{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border:1px solid #2b75aa;border-radius:7px;background:#0b2d47;color:#b8dfff;font-size:10px;font-weight:900}
+.bd-plan-pick img{width:48px;height:48px;object-fit:contain}
