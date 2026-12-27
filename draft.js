@@ -824,6 +824,101 @@ function obterDadosBrawler(nome) {
 // =====================================================================================
 // MODAL DE SUGESTÃO — formato idêntico ao geral.html (P, PR%, W/L, WR%, Top Mapas)
 // =====================================================================================
+function classeSlugDraft(name) {
+    const key=normalizarChaveDraft(name);
+    if(key.includes('artillery'))return 'artillery';
+    if(key.includes('assassin'))return 'assassin';
+    if(key.includes('controller'))return 'controller';
+    if(key.includes('marksman')||key.includes('sharpshooter'))return 'marksmen';
+    if(key.includes('support'))return 'support';
+    if(key.includes('tank'))return 'tank';
+    if(key.includes('damage'))return 'damage';
+    return 'damage';
+}
+function nomeClasseBrawlerDraft(name) {
+    try {const b=window.BSC_ASSETS&&window.BSC_ASSETS.brawler(name);if(b&&b.cls)return b.cls;}catch(_){}
+    return '';
+}
+function renderDraftMapStatRows(items, kind) {
+    if(!items||!items.length)return '<p class="draft-map-empty">Sem amostra suficiente.</p>';
+    return items.slice(0,5).map(function(item){
+        const image=urlImagemBrawler(item.name);
+        return '<div class="draft-map-stat-row"><span><img src="'+image+'" alt="" loading="lazy"><strong>'+item.name+'</strong></span><small>'+item.matches+' jogos</small><b>'+item.winRate.toFixed(0)+'% WR</b></div>';
+    }).join('');
+}
+function renderDraftMapClassRows(items) {
+    if(!items||!items.length)return '<p class="draft-map-empty">Sem amostra suficiente.</p>';
+    return items.slice(0,5).map(function(item){
+        return '<div class="draft-map-class-row"><span><img src="element/classes/'+classeSlugDraft(item.name)+'.png" alt="" onerror="this.style.display=\'none\'"><strong>'+item.name+'</strong></span><small>'+item.matches+' jogos</small><b>'+item.winRate.toFixed(0)+'% WR</b></div>';
+    }).join('');
+}
+function calcularResumoBrawlerNoMapa(nomeBrawler) {
+    const nome=String(nomeBrawler||'').toUpperCase();
+    const mapKey=normalizarChaveDraft(mapaEscolhido),modeKey=normalizarChaveDraft(modoEscolhido);
+    const data=_getDadosBrutos().filter(function(row){
+        if(normalizarChaveDraft(row.mapa)!==mapKey||normalizarChaveDraft(row.modo)!==modeKey)return false;
+        if(_DRAFT_REGIAO&&_DRAFT_REGIAO!=='ALL'){
+            const regions=String(row.regiao||'').toUpperCase().split(/[\/|,;\s]+/);
+            if(regions.indexOf(String(_DRAFT_REGIAO).toUpperCase())<0)return false;
+        }
+        return true;
+    });
+    if(!data.length)return null;
+    const games=new Map();
+    data.forEach(function(row){const id=String(row.id_partida||'');if(!id)return;if(!games.has(id))games.set(id,[]);games.get(id).push(row);});
+    const counters={},countered={},synergies={},classCounters={},classCountered={};
+    let appearances=0,wins=0;
+    games.forEach(function(rows){
+        const target=rows.find(r=>String(r.pick||'').trim().toUpperCase()===nome);
+        if(!target)return;
+        appearances++;
+        const team=String(target.id_time||'');
+        const ownWin=Number(target.win)===1;
+        if(ownWin)wins++;
+        rows.forEach(function(row){
+            const pick=String(row.pick||'').trim();
+            const pickKey=pick.toUpperCase();
+            if(!pick||pickKey===nome)return;
+            const same=String(row.id_time||'')===team;
+            const bucket=same?synergies:counters;
+            const item=bucket[pickKey]||(bucket[pickKey]={name:pick,matches:0,wins:0});
+            item.matches++;if(ownWin)item.wins++;
+            if(!same){
+                const className=nomeClasseBrawlerDraft(pick);
+                if(className){
+                    const cls=classCountered[className]||(classCountered[className]={name:className,matches:0,wins:0});
+                    cls.matches++;if(ownWin)cls.wins++;
+                }
+            } else {
+                const className=nomeClasseBrawlerDraft(pick);
+                if(className){
+                    const cls=classCounters[className]||(classCounters[className]={name:className,matches:0,wins:0});
+                    cls.matches++;if(ownWin)cls.wins++;
+                }
+            }
+        });
+        rows.filter(r=>String(r.id_time||'')!==team).forEach(function(row){
+            const pick=String(row.pick||'').trim().toUpperCase();if(!pick)return;
+            const item=countered[pick]||(countered[pick]={name:row.pick,matches:0,wins:0});
+            item.matches++;if(!ownWin)item.wins++;
+        });
+    });
+    if(!appearances)return null;
+    const total=games.size||1;
+    const convert=map=>Object.keys(map).map(key=>{
+        const item=map[key];return {name:item.name,matches:item.matches,wins:item.wins,winRate:item.matches?item.wins/item.matches*100:0};
+    }).sort((a,b)=>b.matches-a.matches||b.winRate-a.winRate);
+    const ranked=calcularMetaMapa(mapaEscolhido,1,modoEscolhido);
+    const rankIndex=ranked.findIndex(x=>String(x.nome).toUpperCase()===nome);
+    const className=nomeClasseBrawlerDraft(nomeBrawler);
+    return {
+        games:appearances,wins:wins,winRate:wins/appearances*100,pickRate:appearances/total*100,
+        rank:rankIndex>=0?rankIndex+1:999,className:className,
+        countersAgainst:convert(counters),counteredBy:convert(countered),
+        synergies:convert(synergies),classCounters:convert(classCounters),classCounteredBy:convert(classCountered)
+    };
+}
+
 function abrirModalSugestao(nomeBrawler, event) {
     if (event) event.stopPropagation();
 
@@ -842,29 +937,38 @@ function abrirModalSugestao(nomeBrawler, event) {
 
     const dados = calcularDadosBrawler(nomeBrawler);
 
-    // Stats deste brawler no mapa atual
-    let statsMapaHTML = '';
-    if (mapaEscolhido) {
-        const raw = _getDadosBrutos();
-        const brawlerUpper = nomeBrawler.toUpperCase();
-        const noMapa = raw.filter(r =>
-            (r.pick || '').trim().toUpperCase() === brawlerUpper &&
-            normalizarChaveDraft((r.mapa || '')) === normalizarChaveDraft(mapaEscolhido)
-        );
-        if (noMapa.length > 0) {
-            const mp = noMapa.length;
-            const mw = noMapa.filter(r => parseInt(r.win) === 1).length;
-            const mwr = ((mw / mp) * 100).toFixed(1);
-            const corWR = parseFloat(mwr) >= 50 ? '#4ade80' : '#f87171';
-            statsMapaHTML = `
-            <div style="background:#0f172a; border-radius:8px; padding:8px 14px; margin-bottom:14px; font-size:12px; font-weight:700; display:flex; gap:18px; align-items:center; flex-wrap:wrap;">
-                <span style="color:#94a3b8;">📍 <strong style="color:#fff">${mapaEscolhido}</strong></span>
-                <span style="color:#94a3b8;">P: <strong style="color:#fff">${mp}</strong></span>
-                <span style="color:#94a3b8;">W: <strong style="color:#fff">${mw}</strong></span>
-                <span style="color:#94a3b8;">WR: <strong style="color:${corWR}">${mwr}%</strong></span>
-            </div>`;
-        }
-    }
+    // Estatísticas de matchup e classe calculadas somente para o modo e mapa escolhidos.
+    const resumoMapaBrawler = calcularResumoBrawlerNoMapa(nomeBrawler);
+    const metaMapa = resumoMapaBrawler;
+    const statusMeta = !metaMapa || metaMapa.games < 5
+        ? {label:'MEDIANO',color:'#eab308'}
+        : (metaMapa.rank <= 3 && metaMapa.winRate >= 52
+            ? {label:'META',color:'#38a8ff'}
+            : (metaMapa.winRate >= 52
+                ? {label:'BOM',color:'#35c46a'}
+                : (metaMapa.winRate < 45 ? {label:'RUIM',color:'#ef4444'} : {label:'MEDIANO',color:'#eab308'})));
+    const statsMapaHTML = metaMapa ? `
+      <section class="draft-brawler-map-summary">
+        <header>
+          <img src="${urlRetratoBrawler(id)}" alt="${nomeBrawler}" onerror="this.onerror=null;this.src='${urlImagemBrawler(id)}'">
+          <div class="draft-brawler-summary-title"><strong>${nomeBrawler}</strong><span>${(metaMapa.className||'Classe não identificada')}</span></div>
+          <b class="draft-brawler-meta-badge" style="--badge-color:${statusMeta.color}">${statusMeta.label}</b>
+        </header>
+        <div class="draft-brawler-map-kpis">
+          <span><small>GAMES</small><b>${metaMapa.games}</b></span>
+          <span><small>VITÓRIAS</small><b>${metaMapa.wins}</b></span>
+          <span><small>WIN RATE</small><b>${metaMapa.winRate.toFixed(1)}%</b></span>
+          <span><small>PICK RATE</small><b>${metaMapa.pickRate.toFixed(1)}%</b></span>
+        </div>
+        <div class="draft-brawler-map-matchups">
+          <div><h4>COUNTERS NO MAPA</h4>${renderDraftMapStatRows(metaMapa.countersAgainst,'counter')}</div>
+          <div><h4>BOAS RESPOSTAS</h4>${renderDraftMapStatRows(metaMapa.counteredBy,'countered')}</div>
+          <div><h4>CLASSES QUE COUNTERA</h4>${renderDraftMapClassRows(metaMapa.classCounters)}</div>
+          <div><h4>CLASSES QUE COUNTERAM</h4>${renderDraftMapClassRows(metaMapa.classCounteredBy)}</div>
+          <div class="draft-brawler-synergies"><h4>SINERGIAS NO MAPA</h4>${renderDraftMapStatRows(metaMapa.synergies,'synergy')}</div>
+        </div>
+      </section>` : `
+      <section class="draft-brawler-map-summary"><header><img src="${urlRetratoBrawler(id)}" alt="" onerror="this.onerror=null;this.src='${urlImagemBrawler(id)}'"><div class="draft-brawler-summary-title"><strong>${nomeBrawler}</strong><span>Sem amostra suficiente neste mapa</span></div><b class="draft-brawler-meta-badge" style="--badge-color:#eab308">MEDIANO</b></header><p>Não há partidas suficientes para classificar o desempenho neste mapa.</p></section>`;
 
     // Helper: linha de matchup (estilo synergy-item do geral.html)
     const renderMatchupRow = (c, isWin) => {
@@ -910,7 +1014,7 @@ function abrirModalSugestao(nomeBrawler, event) {
         const corWR = parseFloat(mwr) >= 50 ? '#4ade80' : '#f87171';
         return `
         <div style="background:#0f172a; padding:10px; border-radius:8px; border:1px solid #1e293b; text-align:center;">
-            <img src="element/maps/${mId}.png" onerror="this.style.display='none'" style="width:100%; height:56px; object-fit:cover; border-radius:5px; margin-bottom:6px;">
+            <img src="${urlImagemMapa(m)}" onerror="this.onerror=null;this.src='element/maps/default.png'" style="width:100%; height:56px; object-fit:cover; border-radius:5px; margin-bottom:6px;">
             <div style="font-weight:900; font-size:11px; margin-bottom:5px; color:#e2e8f0;">${m}</div>
             <div style="font-size:10px; color:#64748b; font-weight:700;">P: ${s.picks} | PR: ${((s.picks / dados.totalPicks) * 100).toFixed(1)}%</div>
             <div style="font-size:10px; font-weight:700; margin-top:2px;">W: <span style="color:#fff">${s.wins}</span> | <span style="color:${corWR}">WR: ${mwr}%</span></div>
@@ -951,7 +1055,7 @@ function abrirModalSugestao(nomeBrawler, event) {
 
         <!-- HEADER -->
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #334155;flex-shrink:0;">
-            <img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'" style="width:50px;height:50px;border-radius:10px;object-fit:cover;border:2px solid #60a5fa;">
+            <img src="${urlRetratoBrawler(id)}" onerror="this.onerror=null;this.src='${urlImagemBrawler(id)}'" style="width:58px;height:58px;border-radius:10px;object-fit:cover;border:2px solid #60a5fa;">
             <div>
                 <div style="font-size:18px;font-weight:900;color:#fff;">${nomeBrawler}</div>
                 ${dados
@@ -960,6 +1064,7 @@ function abrirModalSugestao(nomeBrawler, event) {
             </div>
         </div>
 
+        ${statsMapaHTML}
         <!-- 3 COLUNAS — ocupam todo o espaço restante sem scroll externo -->
         <div style="display:grid;grid-template-columns:190px 1fr 210px;gap:12px;flex:1;min-height:0;">
 
@@ -975,7 +1080,6 @@ function abrirModalSugestao(nomeBrawler, event) {
 
             <!-- CENTRO: stats no mapa + TOP 3 Mapas + Sinergias (scrollável internamente) -->
             <div style="overflow-y:auto;padding-right:6px;">
-                ${statsMapaHTML}
                 ${semDados ? `<p style="color:#64748b;font-size:12px;text-align:center;padding:20px 0;">Sem partidas registradas.</p>` : `
                 <div style="font-size:12px;font-weight:800;color:#a78bfa;margin-bottom:8px;">🗺️ TOP 3 MAPAS</div>
                 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px;">
