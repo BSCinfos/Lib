@@ -76,3 +76,17 @@ body.bd-export .map-q-wrap { display:none !important; }
 
 @media (prefers-reduced-motion:reduce) { .bd-opt, .bd-start-hint img { transition:none; } .bd-opt:hover { transform:none; } }
 @media (max-width:560px) { .bd-brand { font-size:20px; } .bd-brand img { height:30px; } .bd-panel { padding:20px; } }
+
+
+/* DRAFT — seleção de torneio/mapas e tema competitivo verde */
+.bd-brand{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.bd-start-hint{background:transparent!important;box-shadow:none!important}
+.bd-head{background:transparent!important}
+.bd-region{display:flex!important;flex-direction:row!important;justify-content:center;gap:10px}
+.bd-region-icon{width:32px!important;height:32px!important;object-fit:contain}
+.bd-map-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+.bd-map-option img{width:100%!important;height:86px!important;object-fit:cover!important;border-radius:7px}
+.bd-panel h2,.bd-panel .bd-sub{color:#d9f5e5}
+.bd-opt:hover,.bd-opt:focus-visible{border-color:#38b66d}
+.bd-btn:hover{border-color:#38b66d;color:#b8edcc}
+.bd-opt.bd-region{min-height:72px}
