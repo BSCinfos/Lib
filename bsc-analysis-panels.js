@@ -185,7 +185,7 @@
       var fallback=wrapper.querySelector('.bsc-player-avatar-fallback');if(fallback)fallback.remove();
     };
     img.onerror=function(){wrapper.classList.add('photo-failed');};
-    var fallback=d.createElement('span');fallback.className='bsc-player-avatar-fallback';fallback.textContent=(name.trim().charAt(0)||'?').toUpperCase();
+    var fallback=d.createElement('span');fallback.className='bsc-player-avatar-fallback';fallback.innerHTML='<img class="bsc-player-default-icon" src="element/players/default-user.svg" alt="">';
     wrapper.appendChild(img);wrapper.appendChild(fallback);wrapper.dataset.bscPhotoFinished='1';
     node.parentNode.replaceChild(wrapper,node);
   }
@@ -239,13 +239,13 @@
     var photo=photoFor(tag,name),size=large?'bsc-player-avatar-large':'bsc-player-avatar';
     var blocked=photoBlocked(tag);
     var pekkaClass=photoTag(tag)==='JVRCVJ9Q'?' bsc-player-photo-pekka':'',tufaClass=photoTag(tag)==='CQLR0Y80'?' bsc-player-photo-tufa':'';
-    var initial=esc((name||tag||'?').trim().charAt(0).toUpperCase());
-    var fallback='<span class="'+size+' bsc-player-avatar-fallback'+(blocked?'':' bsc-player-avatar-pending')+'"'+(blocked?'':' data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name||tag)+'"')+'>'+initial+'</span>';
+    var fallbackIcon='<img class="bsc-player-default-icon" src="element/players/default-user.svg" alt="">';
+    var fallback='<span class="'+size+' bsc-player-avatar-fallback'+(blocked?'':' bsc-player-avatar-pending')+'"'+(blocked?'':' data-bsc-remote-photo-tag="'+esc(tag)+'" data-bsc-remote-photo-name="'+esc(name||tag)+'"')+'>'+fallbackIcon+'</span>';
     if(!blocked)scheduleRemotePhotoHydration();
     if(!photo||!photo.image){
       return photo&&photo.source?'<a class="bsc-player-photo-source-link" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer" title="Ver perfil do jogador">'+fallback+'</a>':fallback;
     }
-    var loadedFallback='<span class="bsc-player-avatar-fallback">'+initial+'</span>';
+    var loadedFallback='<span class="bsc-player-avatar-fallback"><img class="bsc-player-default-icon" src="element/players/default-user.svg" alt=""></span>';
     return '<span class="'+size+' bsc-player-photo-wrap '+pekkaClass+' '+tufaClass+'"><img src="'+esc(photo.image)+'" alt="'+esc(name||tag)+'" title="'+esc(photo.credit||'Foto de jogador')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'photo-loaded\');var f=this.parentNode.querySelector(\'.bsc-player-avatar-fallback\');if(f)f.remove()" onerror="this.parentNode.classList.add(\'photo-failed\')">'+loadedFallback+'</span>'
   }
   w.BSC_PLAYER_AVATAR=function(tag,name){return playerAvatar(tag,name,false);};
@@ -311,12 +311,28 @@
     }).join('');
     return '<section class="bsc-analysis-panel bsc-player-panel-wide bsc-player-class-analytics"><h3>USO POR CLASSE</h3><div class="bsc-player-class-chart-grid"><div class="bsc-player-class-radar"><h4>RADAR DE CLASSES</h4><svg viewBox="0 0 300 270" role="img" aria-label="Distribuição de picks por classe">'+grid+axes+'<polygon points="'+values+'" fill="rgba(84,150,255,.22)" stroke="#68aaff" stroke-width="2"/><circle cx="'+cx+'" cy="'+cy+'" r="2.5" fill="#68aaff"/>'+labels+'</svg></div><div class="bsc-player-class-bars"><h4>PICKS E WIN RATE POR CLASSE</h4>'+bars+'</div></div></section>';
   }
+  function playerPerformanceMarkup(p){
+    var performance=p.performance||{},top=Array.isArray(p.topPicks)?p.topPicks:[];
+    var principal=top[0]||null,third=top[2]||null;
+    var kd=performance.kd===null||performance.kd===undefined?'—':Number(performance.kd).toFixed(2);
+    var dps=performance.dps===null||performance.dps===undefined?'—':Math.round(Number(performance.dps)).toLocaleString('pt-BR');
+    function pickCard(item,label,muted){
+      if(!item)return '<article class="bsc-player-main-pick-card is-empty"><h4>'+label+'</h4><span>Sem dados suficientes</span></article>';
+      return '<article class="bsc-player-main-pick-card'+(muted?' is-muted':'')+'"><h4>'+label+'</h4><div class="bsc-player-main-pick-brawler">'+brawlerPin(item.brawler,muted?'bsc-player-brawler-muted':'')+'<strong>'+esc(item.brawler)+'</strong></div><div class="bsc-player-main-pick-stats"><span><small>PR%</small><b>'+pct(item.pickRate)+'</b></span><span><small>WR%</small><b>'+pct(item.winRate)+'</b></span><span><small>BR%</small><b>'+pct(item.banRate||0)+'</b></span></div></article>';
+    }
+    return '<section class="bsc-analysis-panel bsc-player-panel-wide bsc-player-performance-panel"><h3>DESEMPENHO INDIVIDUAL</h3><div class="bsc-player-performance-kpis">'+
+      '<div><small>K/D</small><b>'+kd+'</b><span>'+fmt(performance.kdSamples||0)+' amostras</span></div>'+
+      '<div><small>DPS</small><b>'+dps+'</b><span>'+fmt(performance.dpsSamples||0)+' amostras</span></div>'+
+      '<div><small>WR%</small><b>'+pct(p.winRate)+'</b><span>'+fmt(p.games)+' partidas</span></div></div>'+
+      '<div class="bsc-player-main-picks-grid">'+pickCard(principal,'PRINCIPAL PICK',false)+pickCard(third,'PRINCIPAL 3',true)+'</div>'+
+      '<div class="bsc-player-ban-summary"><strong>BR% DOS PICKS PRINCIPAIS</strong><span>'+(principal?pct(principal.banRate||0)+' · '+esc(principal.brawler):'Sem bans associados aos picks')+'</span></div></section>';
+  }
   function playerProfileMarkup(p){
     var photo=photoFor(p.tag);
     var photoCredit=photo&&photo.source?'<a class="bsc-player-photo-credit" href="'+esc(photo.source)+'" target="_blank" rel="noopener noreferrer">Fonte da foto ↗</a>':'';
     var photoLookup=!photo?'<div class="bsc-player-photo-lookup"><small>Imagem ainda não cadastrada:</small> <a href="https://liquipedia.net/brawlstars/Special:Search?search='+encodeURIComponent(p.name||p.tag)+'" target="_blank" rel="noopener noreferrer">Liquipedia</a><a href="https://www.flickr.com/search/?text='+encodeURIComponent((p.name||p.tag)+' Brawl Stars')+'" target="_blank" rel="noopener noreferrer">Flickr</a></div>':'';
     var picks=(p.topPicks||[]).map(function(x,i){
-      return '<div class="bsc-player-pick-row"><span class="bsc-player-pick-rank">'+(i+1)+'</span>'+brawlerPin(x.brawler)+'<strong>'+esc(x.brawler)+'</strong><span>'+pct(x.pickRate)+' PR</span><span>'+fmt(x.picks)+' picks</span><b>'+pct(x.winRate)+' WR</b></div>';
+      return '<div class="bsc-player-pick-row"><span class="bsc-player-pick-rank">'+(i+1)+'</span>'+brawlerPin(x.brawler)+'<strong>'+esc(x.brawler)+'</strong><span>'+pct(x.pickRate)+' PR</span><span>'+fmt(x.picks)+' picks</span><b>'+pct(x.winRate)+' WR</b><small>'+pct(x.banRate||0)+' BR</small></div>';
     }).join('')||'<div class="bsc-analysis-empty">Sem picks registrados no filtro atual.</div>';
     var teams=(p.previousTeams||[]).map(function(x){return teamLogo(x.id,x.name);}).join('')||'<span class="bsc-analysis-muted">Sem histórico de equipes.</span>';
     var partners=(p.recentPartners||[]).map(function(x){return '<span class="bsc-player-partner">'+playerAvatar(x.tag,x.name||x.tag,false)+'<span>'+esc(x.name||x.tag)+'<small>'+esc(x.tag)+'</small></span></span>';}).join('')||'<span class="bsc-analysis-muted">Sem parceiros identificados na última partida.</span>';
@@ -325,11 +341,11 @@
     var last=p.lastMatch;
     var lastRoster=function(team){return '<div class="bsc-player-last-roster">'+(Array.isArray(team&&team.players)?team.players.slice(0,3).map(function(player){var tag=typeof player==='string'?player:(player.tag||player.player_tag||'');var name=typeof player==='string'?player:(player.name||player.player_name||tag);return playerAvatar(tag,name,false);}).join(''):'')+'</div>';};
     var lastHtml=last?'<div class="bsc-player-last-match"><div class="bsc-player-last-teams"><div>'+teamLogo(last.teamA.id,last.teamA.name)+'<strong>'+esc(last.teamA.name)+'</strong>'+lastRoster(last.teamA)+'</div><b>VS</b><div>'+teamLogo(last.teamB.id,last.teamB.name)+'<strong>'+esc(last.teamB.name)+'</strong>'+lastRoster(last.teamB)+'</div></div><div class="bsc-player-last-meta">'+modeIcon(last.mode)+'<span>'+esc(last.mode)+'</span><span>·</span><span>'+esc(last.map)+'</span><span>·</span><span>'+esc(dateText(last.date))+'</span>'+(last.brawler?'<span class="bsc-player-last-brawler" title="'+esc(last.brawler)+'">'+brawlerPin(last.brawler)+'</span>':'')+'</div><div class="bsc-player-last-result '+(last.won?'is-win':'is-loss')+'">'+(last.won?'VITÓRIA':'DERROTA')+'</div></div>':'<div class="bsc-analysis-empty">Nenhuma partida encontrada.</div>';
-    var mapHistoryMarkup=(p.mapHistory||[]).slice(0,8).map(function(x,index){
+    var mapHistoryMarkup=(p.mapHistory||[]).slice(0,3).map(function(x,index){
       return '<div class="bsc-player-pick-row bsc-player-map-history-row"><span class="bsc-player-pick-rank">'+(index+1)+'</span><span class="bsc-player-map-context">'+modeIcon(x.mode)+'<strong title="'+esc(x.map)+'">'+esc(x.map)+'</strong></span><span>'+fmt(x.games)+' games</span><b>'+pct(x.winRate)+' WR</b></div>';
     }).join('')||'<div class="bsc-analysis-empty">Sem mapas registrados no filtro atual.</div>';
     return '<section class="bsc-player-profile"><header class="bsc-player-profile-head">'+playerAvatar(p.tag,p.name,true)+'<div><span class="bsc-analysis-eyebrow">Player profile</span><h3>'+esc(p.name)+'</h3><p>'+esc(p.tag)+'</p>'+photoCredit+photoLookup+'</div><div class="bsc-player-profile-kpis"><div><b>'+fmt(p.games)+'</b><small>games</small></div><div><b>'+fmt(p.wins)+'</b><small>vitórias</small></div><div><b>'+pct(p.winRate)+'</b><small>win rate</small></div><div><b>'+pct(p.starrRate||0)+'</b><small>Starr Rate · '+fmt(p.starrGames||0)+' games</small></div><div><b>'+fmt(p.totalPicks)+'</b><small>picks</small></div></div></header>'+
-      '<div class="bsc-player-profile-grid">'+playerClassAnalyticsMarkup(p)+'<section class="bsc-analysis-panel bsc-player-panel-wide"><h3>TOP 5 PICKS</h3>'+picks+'</section>'+'<section class="bsc-analysis-panel bsc-player-panel-wide"><h3>MAPAS MAIS JOGADOS</h3>'+mapHistoryMarkup+'</section>'+
+      '<div class="bsc-player-profile-grid">'+playerPerformanceMarkup(p)+playerClassAnalyticsMarkup(p)+'<section class="bsc-analysis-panel bsc-player-panel-wide"><h3>TOP 5 PICKS</h3>'+picks+'</section>'+'<section class="bsc-analysis-panel bsc-player-panel-wide"><h3>MAPAS MAIS JOGADOS</h3>'+mapHistoryMarkup+'</section>'+
       '<section class="bsc-analysis-panel"><h3>TIMES ANTERIORES</h3><div class="bsc-player-team-history">'+teams+'</div><small class="bsc-player-hint">Passe o cursor sobre a logo para ver o nome do time.</small></section>'+
       '<section class="bsc-analysis-panel"><h3>PARCEIROS MAIS RECENTES</h3><div class="bsc-player-partners">'+partners+'</div></section>'+
       '<div class="bsc-player-last-duo-grid"><section class="bsc-analysis-panel"><h3>MELHORES TEAMMATES</h3>'+bestDuo+'</section>'+
