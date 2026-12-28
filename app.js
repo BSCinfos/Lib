@@ -1011,55 +1011,110 @@ function carregarCSV() {
 }
 
 function processarTimesDesconhecidos(dados) {
-    let regAlvo = _REGIAO === "ALL" ? "ALL" : _REGIAO;
+    const regAlvo = _REGIAO === "ALL" ? "ALL" : _REGIAO;
     if (!CONFIGURACAO_MANUAL_TIMES[regAlvo]) CONFIGURACAO_MANUAL_TIMES[regAlvo] = {};
     CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"] = [];
 
     const mapUNK = new Map();
+    const principaisUsados = new Set();
     let counter = 1;
-    let pMap = {};
+    const partidas = new Map();
 
-    dados.forEach(r => {
-        if(!pMap[r.id_partida]) pMap[r.id_partida] = { tagsA: [], tagsB: [], tA: null, tB: null };
-        if(pMap[r.id_partida].tagsA.length < 3 && (pMap[r.id_partida].tA === null || pMap[r.id_partida].tA === r.id_time)) {
-            pMap[r.id_partida].tagsA.push(r.player_tag); pMap[r.id_partida].tA = r.id_time;
+    // Principais dos times já cadastrados não podem virar o nome principal
+    // de outro time desconhecido.
+    [ROSTERS_AUTOMATICOS, CONFIGURACAO_MANUAL_TIMES].forEach(root => {
+        if (!root || typeof root !== "object") return;
+        Object.keys(root).forEach(reg => {
+            const tiers = root[reg] || {};
+            Object.keys(tiers).forEach(tier => {
+                (Array.isArray(tiers[tier]) ? tiers[tier] : []).forEach(team => {
+                    if (bscTimeEhDesconhecido(team, tier)) return;
+                    const main = Array.isArray(team.jogadores) ? team.jogadores[0] : null;
+                    const tag = normalizarTagRoster(main && (main.tag || main.player_tag || main.id));
+                    if (tag) principaisUsados.add(tag);
+                });
+            });
+        });
+    });
+
+    (dados || []).forEach(row => {
+        const gameId = String(row && row.id_partida || "").trim();
+        if (!gameId) return;
+        if (!partidas.has(gameId)) partidas.set(gameId, { tagsA: [], tagsB: [], tA: null, tB: null });
+        const game = partidas.get(gameId);
+        if (game.tagsA.length < 3 && (game.tA === null || game.tA === row.id_time)) {
+            game.tagsA.push(row.player_tag);
+            game.tA = row.id_time;
         } else {
-            pMap[r.id_partida].tagsB.push(r.player_tag); pMap[r.id_partida].tB = r.id_time;
+            game.tagsB.push(row.player_tag);
+            game.tB = row.id_time;
         }
     });
 
-    dados.forEach(linha => {
-        let isKnown = encontrarTimePorRoster([linha.player_tag]);
-        if (!isKnown && linha.id_players && linha.name_players && linha.player_tag) {
-            const ids = linha.id_players.split(';'), names = linha.name_players.split(';');
-            const pIdx = ids.indexOf(linha.player_tag);
-            if (pIdx !== -1) {
-                const sIdx = pIdx < 3 ? 0 : 3;
-                const tTags = ids.slice(sIdx, sIdx + 3), tNames = names.slice(sIdx, sIdx + 3);
-                if (tTags.length === 3 && !tTags.includes("None") && !tTags.includes("")) {
-                    let teamReg = encontrarTimePorRoster(tTags);
-                    if (teamReg) {
-                        linha.id_time = teamReg.id; linha.nome_time = teamReg.nome;
-                    } else {
-                        let opTags = (sIdx < 3) ? pMap[linha.id_partida].tagsB : pMap[linha.id_partida].tagsA;
-                        let opTeam = encontrarTimePorRoster(opTags);
-                        if (opTeam && (_REGIAO === "ALL" || opTeam.regiao === _REGIAO)) {
-                            const sig = tTags.slice().sort().join('_');
-                            if (!mapUNK.has(sig)) {
-                                const nId = `UNK${counter}`, nName = `Unknow ${counter}`;
-                                mapUNK.set(sig, { id: nId, nome: nName });
-                                CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"].push({
-                                    id_time: nId, nome_time: nName, is_unknown: true,
-                                    jogadores: [ { nick: tNames[0], tag: tTags[0] }, { nick: tNames[1], tag: tTags[1] }, { nick: tNames[2], tag: tTags[2] } ]
-                                });
-                                counter++;
-                            }
-                            const gen = mapUNK.get(sig);
-                            linha.id_time = gen.id; linha.nome_time = gen.nome;
-                        }
-                    }
-                }
-            }
+    (dados || []).forEach(linha => {
+        const tagLinha = normalizarTagRoster(linha && linha.player_tag);
+        const isKnown = encontrarTimePorRoster([tagLinha]);
+        if (isKnown || !linha || !linha.id_players || !linha.name_players || !tagLinha) return;
+
+        const ids = String(linha.id_players).split(";").map(normalizarTagRoster);
+        const names = String(linha.name_players).split(";");
+        const pIdx = ids.indexOf(tagLinha);
+        if (pIdx < 0) return;
+
+        const startIndex = pIdx < 3 ? 0 : 3;
+        const sideTags = ids.slice(startIndex, startIndex + 3);
+        const sideNames = names.slice(startIndex, startIndex + 3);
+        if (sideTags.length !== 3 || sideTags.some(tag => !tag)) return;
+
+        const teamReg = encontrarTimePorRoster(sideTags);
+        if (teamReg) {
+            linha.id_time = teamReg.id;
+            linha.nome_time = teamReg.nome;
+            return;
+        }
+
+        const game = partidas.get(String(linha.id_partida || "").trim());
+        if (!game) return;
+        const opponentTags = startIndex < 3 ? game.tagsB : game.tagsA;
+        const opponentTeam = encontrarTimePorRoster(opponentTags);
+        if (!opponentTeam || (_REGIAO !== "ALL" && opponentTeam.regiao !== _REGIAO)) return;
+
+        const signature = sideTags.slice().sort().join("_");
+        if (!mapUNK.has(signature)) {
+            // Escolhe um principal ainda não usado em outro time. A ordem do
+            // roster é preservada para que o nick e os dois parceiros fiquem juntos.
+            const anchorIndex = sideTags.findIndex(tag => !principaisUsados.has(tag));
+            if (anchorIndex < 0) return;
+
+            const order = [anchorIndex, 0, 1, 2].filter((index, position, values) =>
+                values.indexOf(index) === position
+            );
+            const players = order.map(index => ({
+                tag: sideTags[index],
+                nick: String(sideNames[index] || sideTags[index]).trim() || sideTags[index]
+            }));
+            const anchorTag = players[0].tag;
+            const teamId = "UNK" + counter;
+            const teamName = players[0].nick + " +2";
+            const team = {
+                id_time: teamId,
+                nome_time: teamName,
+                regiao: String(opponentTeam.regiao || _REGIAO || "SA").toUpperCase(),
+                is_unknown: true,
+                tier: "TIER ?",
+                jogadores: players
+            };
+
+            principaisUsados.add(anchorTag);
+            mapUNK.set(signature, { id: teamId, nome: teamName, regiao: team.regiao });
+            CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"].push(team);
+            counter++;
+        }
+
+        const unknownTeam = mapUNK.get(signature);
+        if (unknownTeam) {
+            linha.id_time = unknownTeam.id;
+            linha.nome_time = unknownTeam.nome;
         }
     });
 }
