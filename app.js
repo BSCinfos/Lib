@@ -142,6 +142,14 @@ function bscTimeEhDesconhecido(time, tier) {
         /^(?:time\s+)?(?:unknow|unknown|desconhecid[oa])\b/i.test(name);
 }
 
+function bscNomeTimeVisivel(time, fallback) {
+    const item = time || {};
+    if (!bscAdminPodeVerTimesDesconhecidos() && bscTimeEhDesconhecido(item)) {
+        return fallback || 'Adversário';
+    }
+    return String(item.nome_time || item.nome || fallback || 'Equipe não identificada').trim();
+}
+
 function copiarJogadorRoster(jogador) {
     if (!jogador || typeof jogador !== 'object') return null;
     const tag = normalizarTagRoster(jogador.tag || jogador.id || jogador.player_tag);
@@ -700,7 +708,7 @@ function atualizarOpcoesFiltrosAvancados(){
     const games=[...porId.entries()].map(([id,rs])=>({id,rs})).sort((a,b)=>dataISOdaLinha(b.rs[0]).localeCompare(dataISOdaLinha(a.rs[0]))).slice(0,500);
     const gameEl=document.getElementById('bsc-f-game'), setEl=document.getElementById('bsc-f-set');
     const setMap=new Map(); games.forEach(g=>{const k=chaveSetFiltro(g.rs);if(!setMap.has(k))setMap.set(k,[]);setMap.get(k).push(g.id);});
-    const gameLabel=g=>{const r=g.rs[0]||{};return (dataISOdaLinha(r)||'Sem data')+' · '+(r.modo||'?')+' / '+(r.mapa||'?')+' · '+(r.nome_time||r.id_time||'?')+' · '+String(g.id).slice(0,24);};
+    const gameLabel=g=>{const r=g.rs[0]||{};return (dataISOdaLinha(r)||'Sem data')+' · '+(r.modo||'?')+' / '+(r.mapa||'?')+' · '+bscNomeTimeVisivel(r,'?')+' · '+String(g.id).slice(0,24);};
     gameEl.innerHTML='<option value="">Todos os games</option>'+games.map(g=>'<option value="'+String(g.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+gameLabel(g).replace(/</g,'&lt;')+'</option>').join('');
     if(games.some(g=>g.id===FILTROS_AVANCADOS.game))gameEl.value=FILTROS_AVANCADOS.game;else FILTROS_AVANCADOS.game='';
     const sets=[...setMap.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
@@ -2252,10 +2260,11 @@ function renderizarDetalhesBrawler(brawler) {
                 : avatar;
         };
         const sideMarkup = (name, id, players) => {
+            const visibleName = bscNomeTimeVisivel({id_time: id, nome_time: name}, 'Adversário');
             const safeId = String(id || '').replace(/[^a-z0-9_-]/gi, '');
             const logo = '<img class="bsc-brawler-example-team-logo" src="element/teams/' + safeId.toLowerCase() + '.png" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">';
             const roster = (players || []).slice(0, 3).map(photoAvatar).join('');
-            return '<div class="bsc-brawler-example-side">' + logo + '<strong>' + esc(name || 'Equipe não identificada') + '</strong>' +
+            return '<div class="bsc-brawler-example-side">' + logo + '<strong>' + esc(visibleName) + '</strong>' +
                 '<div class="bsc-brawler-example-roster">' + (roster || '<small>Players não identificados</small>') + '</div></div>';
         };
         const exemplosUnicos = [];
@@ -3021,7 +3030,7 @@ function renderizarDetalhesTime(time) {
         const mapa = String(primeiraLinhaTime.mapa || 'Desconhecido');
         const data = parseDateBR(primeiraLinhaTime.data_adicao) || 0;
         const registroAdversario = adversarios[0] || {};
-        const nomeAdversario = registroAdversario.nome_time || 'Adversário não identificado';
+        const nomeAdversario = bscNomeTimeVisivel(registroAdversario, 'Adversário não identificado');
         const idAdversario = registroAdversario.id_time || '';
         const picksTime = [...new Set(doTime.map(x => String(x.pick || '').trim().toUpperCase()).filter(Boolean))].slice(0, 3);
         const picksAdversario = [...new Set(adversarios.map(x => String(x.pick || '').trim().toUpperCase()).filter(Boolean))].slice(0, 3);
@@ -3100,7 +3109,8 @@ function renderizarDetalhesTime(time) {
         const meuPicks = meuTimeA ? picksA : picksB;
         const advPicks = meuTimeA ? picksB : picksA;
         const adversarioId = meuTimeA ? scrim.tBId : scrim.tAId;
-        const adversarioNome = meuTimeA ? scrim.tBNome : scrim.tANome;
+        const adversarioNomeRaw = meuTimeA ? scrim.tBNome : scrim.tANome;
+        const adversarioNome = bscNomeTimeVisivel({id_time: adversarioId, nome_time: adversarioNomeRaw}, 'Adversário');
         const picksHtml = arr => (arr || []).length ? arr.map(b=>'<img class="bsc-pin-image" data-brawler="'+String(b).replace(/["<>]/g,'')+'" src="'+urlPinBrawler(b)+'" alt="'+String(b).replace(/["<>]/g,'')+'" title="'+String(b).replace(/["<>]/g,'')+'" style="width:29px;height:29px;object-fit:contain" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">').join('') : '<small>Sem picks</small>';
         const rowsA=Array.isArray(primeiroSet.t0Full)?primeiroSet.t0Full:[];
         const rowsB=Array.isArray(primeiroSet.t1Full)?primeiroSet.t1Full:[];
@@ -3141,7 +3151,8 @@ function renderizarDetalhesTime(time) {
     const recentRows = scrimsRecentesTime.map((scrim, index) => {
         const meuTimeA = String(scrim.tAId) === String(time.id_time);
         const adversarioId = meuTimeA ? scrim.tBId : scrim.tAId;
-        const adversarioNome = meuTimeA ? scrim.tBNome : scrim.tANome;
+        const adversarioNomeRaw = meuTimeA ? scrim.tBNome : scrim.tANome;
+        const adversarioNome = bscNomeTimeVisivel({id_time: adversarioId, nome_time: adversarioNomeRaw}, 'Adversário');
         const meuScore = meuTimeA ? Number(scrim.scoreA || 0) : Number(scrim.scoreB || 0);
         const advScore = meuTimeA ? Number(scrim.scoreB || 0) : Number(scrim.scoreA || 0);
         const jogosDaScrim = [...(scrim.roundsMD3 || [])].sort((a,b) =>
@@ -4715,14 +4726,17 @@ function renderizarDetalhesMapa(modo, mapa) {
                 if(win) statsSinergias[par].wins++;
             });
 
-            // --- Times ---
-            if(!statsTimes[idTime]) statsTimes[idTime] = { nome: dadosTime.timeNome, matches: 0, wins: 0 };
-            statsTimes[idTime].matches++;
-            if(win) statsTimes[idTime].wins++;
+            // --- Times: desconhecidos só entram na lista do ADMIN ---
+            if (bscAdminPodeVerTimesDesconhecidos() ||
+                !bscTimeEhDesconhecido({id_time: idTime, nome_time: dadosTime.timeNome})) {
+                if(!statsTimes[idTime]) statsTimes[idTime] = { nome: dadosTime.timeNome, matches: 0, wins: 0 };
+                statsTimes[idTime].matches++;
+                if(win) statsTimes[idTime].wins++;
 
-            // --- Histórico de Comps do Time (Para o click) ---
-            if(!historicoTimes[idTime]) historicoTimes[idTime] = [];
-            historicoTimes[idTime].push({ comp: brawlersOrdenados, win: win, data: parseDateBR(dadosTime.data) || 0 });
+                // --- Histórico de Comps do Time (Para o click) ---
+                if(!historicoTimes[idTime]) historicoTimes[idTime] = [];
+                historicoTimes[idTime].push({ comp: brawlersOrdenados, win: win, data: parseDateBR(dadosTime.data) || 0 });
+            }
         });
     });
 
