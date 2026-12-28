@@ -809,7 +809,7 @@ function urlImagemModo(name) {
 }
 
 function criarConteudoSlot(nome, id) {
-    return `<div class="slot-assets"><img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="slot-fallback-text">${nome}</div></div>`;
+    return `<div class="slot-assets"><img class="draft-slot-brawler-portrait" src="${urlRetratoBrawler(id)}" onerror="this.onerror=null;this.src='${urlImagemBrawler(id)}';"><div class="slot-fallback-text">${nome}</div></div>`;
 }
 
 // Busca os dados do brawler: primeiro tenta dinâmico (dadosBrutos), depois cai no vazio
