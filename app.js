@@ -3506,6 +3506,8 @@ window.registrarTimeCustom = function(idAntigo) {
             exportBox.style.display = 'block';
             exportBox.innerHTML = '<div style="background:rgba(15,185,100,.08);border:1px solid var(--borda-suave);border-radius:8px;padding:15px;"><strong>Roster salvo.</strong><p>O gerador vai usar estes 3 jogadores na próxima leitura do bot.</p></div>';
         }
+        // Reprocessa o histórico para associar imediatamente as partidas ao ID oficial.
+        _timesDesconhecidosProcessados = false;
         processarDadosGlobais();
         renderizarSidebarTimes();
         let novoSelecionado = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].find(t => t.id_time === registeredId);
