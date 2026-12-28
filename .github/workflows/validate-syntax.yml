@@ -33,4 +33,4 @@ jobs:
           node --check app.js
           node --check bsc-rostermania.js
           node --check bsc-i18n.js
-          node --check apps-script/Code.gs
+          node --check < apps-script/Code.gs
