@@ -2651,7 +2651,7 @@ function renderizarDetalhesTime(time) {
         : partidasTimeHistoricoCompleto;
     let logoUrl = teamLogoUrl(time.id_time);
 
-    if (time.id_time.startsWith("UNK")) {
+    if (bscTimeEhDesconhecido(time, time && time.tier)) {
         let tiersDisponiveis = obterTiersDisponiveis();
         if(painel) painel.innerHTML = `<div style="background:var(--bg-cards); padding:30px; border-radius:12px; border:2px dashed var(--accent-purple);">
             <div style="display:flex; align-items:center; gap:15px; margin-bottom:20px;">
