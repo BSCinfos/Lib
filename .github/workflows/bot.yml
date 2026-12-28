@@ -24,6 +24,8 @@ on:
       - 'proteger_dados.py'
       - 'data/times_privados.json'
       - 'scripts/bridge_times_privados.py'
+      - 'scripts/bridge_rosters_publicos.py'
+      - 'apps-script/Code.gs'
       - 'scripts/sync_matcherino_events.py'
       - 'scripts/sync_matcherino_brackets.py'
       - 'scripts/matcherino_stats_storage.py'
@@ -173,6 +175,10 @@ jobs:
       - name: Reconciliar cadastro completo de times privados
         if: steps.gate.outputs.run == 'true'
         run: python scripts/bridge_times_privados.py importar
+
+      - name: Sincronizar rosters públicos cadastrados pelo ADMIN
+        if: steps.gate.outputs.run == 'true'
+        run: python scripts/bridge_rosters_publicos.py
 
       - name: Rodando o Gerador (Bot Minerador)
         if: steps.gate.outputs.run == 'true'
@@ -585,7 +591,7 @@ jobs:
           PY
 
             # Não use git add data/api/: outros workflows publicam arquivos independentes nessa pasta.
-            git add data/historico_bruto.enc data/historico_bruto_privados.enc data/rosters.json data/status_bot.json data/api/found_players.json data/api/private_teams_registry.txt data/api/data_manifest.json data/api/map_rankings.json data/map_rankings.json data/api/matcherino_public.json data/api/matcherino_catalogs.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_region_counts.json data/api/bans_battlelog.json data/api/matcherino_bracket_details/ data/times_privados.enc
+            git add data/historico_bruto.enc data/historico_bruto_privados.enc data/rosters.json data/rosters_registrados.json data/status_bot.json data/api/found_players.json data/api/private_teams_registry.txt data/api/data_manifest.json data/api/map_rankings.json data/map_rankings.json data/api/matcherino_public.json data/api/matcherino_catalogs.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_region_counts.json data/api/bans_battlelog.json data/api/matcherino_bracket_details/ data/times_privados.enc
             git add -A -- 'data/api/matcherino_player_stats*.json'
             git add -A -- api '*.json' '*.csv' '*.enc' '*.txt'
 
