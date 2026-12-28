@@ -174,7 +174,7 @@ function normalizarRostersAutomaticos(dados) {
         const idOriginal = String(registro.id_time || '').trim().toUpperCase();
         const nomeOriginal = String(registro.nome_time || '').trim();
         const idDesconhecido = !idOriginal || idOriginal.startsWith('UNK') || idOriginal.startsWith('OPONENTE_');
-        const nomeDesconhecido = !nomeOriginal || /^(?:time\\s+)?(?:desconhecid[oa]|unknown|unknow)(?:\\s+t?\\d+)?$/i.test(nomeOriginal);
+        const nomeDesconhecido = !nomeOriginal || /^(?:time\s+)?(?:desconhecid[oa]|unknown|unknow)(?:\s+t?\d+)?$/i.test(nomeOriginal);
         // Sem ID/nome real, cada principal recebe uma identidade própria: não agrupa todos os UNK num time só.
         const idTime = idDesconhecido || nomeDesconhecido ? 'PLAYER_' + principal.tag : idOriginal;
         const nomeTime = idDesconhecido || nomeDesconhecido ? (principal.nick || principal.nome || 'Player') + ' +2' : nomeOriginal;
