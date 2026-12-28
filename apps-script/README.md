@@ -67,6 +67,24 @@ Os bloqueios de 1, 24 ou 168 horas são aplicados no servidor. Sessões existent
 - Após publicar o resultado no repositório, o workflow marca a solicitação como PROCESSADO na planilha.
 - O painel ADMIN lê o registro central e o histórico privado descriptografado pelo sistema já existente.
 
+## 6. Assistente L.I.B (somente ADMIN)
+
+O botão flutuante da L.I.B aparece apenas quando a sessão atual é a conta ADMIN (o teste grátis não recebe acesso). A interface envia os números disponíveis na Analytics API do BSCinfos para o Apps Script. O servidor valida novamente a sessão ADMIN antes de chamar o modelo. As conversas não são gravadas no histórico do site.
+
+### Configurar a IA
+
+1. Gere uma chave no [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Abra o projeto do Apps Script vinculado a este repositório.
+3. Entre em **Configurações do projeto → Propriedades do script** e adicione:
+   - Nome: **LIB_AI_API_KEY**
+   - Valor: sua chave da Gemini API.
+4. Opcionalmente, adicione **LIB_AI_MODEL** com o identificador de outro modelo compatível. Sem essa propriedade, a L.I.B usa **gemini-3.8-flash**.
+5. Atualize o arquivo Code.gs com a versão deste repositório, salve e abra **Implantar → Gerenciar implantações → Editar → Nova versão → Implantar**. Mantenha a mesma URL /exec que já está em auth.js.
+
+A chave fica somente nas propriedades privadas do Apps Script. **Não** coloque a chave em platform.js, lib-ai-chat.js, arquivos do GitHub ou mensagens. O chat não responderá até a propriedade ser configurada e a nova versão do Web App ser publicada.
+
+A L.I.B cria cartões com ícones e gráficos de barras dentro da conversa quando solicitados. Os ícones são carregados dos assets locais do BSCinfos. Se a Analytics API não estiver carregada na página atual, a assistente informa que não há números disponíveis em vez de inventá-los.
+
 ## Observações
 
 - O leitor usa a tag âncora para descobrir partidas e os outros jogadores do mesmo lado. O roster atual é atualizado a partir das partidas mais recentes.

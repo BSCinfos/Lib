@@ -1043,8 +1043,18 @@
         if (!document.querySelector(".bsc-social-footer")) {
             const footer=document.createElement("footer");
             footer.className="bsc-social-footer";
-            footer.innerHTML = window.BSC_FOOTER_HTML();
+            footer.innerHTML = typeof window.BSC_FOOTER_HTML === "function" ? window.BSC_FOOTER_HTML() : "";
             document.body.appendChild(footer);
+        }
+
+        // L.I.B é carregada somente para a sessão ADMIN real (nunca para o teste grátis).
+        const libUser = String(window.BSC_USER && window.BSC_USER() || "").trim().toLowerCase();
+        const libIsAdmin = libUser === "admin" && !(window.BSC_IS_TRIAL && window.BSC_IS_TRIAL());
+        if (libIsAdmin && !document.querySelector("script[data-lib-ai-chat]")) {
+            const libScript = document.createElement("script");
+            libScript.src = "lib-ai-chat.js?v=20261228-admin1";
+            libScript.dataset.libAiChat = "1";
+            document.body.appendChild(libScript);
         }
 
         function updateState(open, save = true) {
