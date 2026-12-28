@@ -862,6 +862,53 @@
     'Meta':['Meta','Meta','Meta','Meta','Meta','Meta','メタ']
   });
 
+
+  Object.assign(SHORT_PT, {
+    'Transmissão OBS — slots com "?" e cronômetro (print 2)':'Transmissão OBS com slots e cronômetro.',
+    '+ IV de 12 bytes + AES-256-GCM, igual ao formato esperado pelo':'IV de 12 bytes + AES-256-GCM.',
+    'Abra esta ferramenta pela mesma origem do site:':'Abra pelo site.',
+    'que cria uma aba separada sincronizada, pronta para capturar no OBS.':'Abre uma aba sincronizada para o OBS.',
+    'atualizado para gerar um':'atualizado para gerar o arquivo protegido.',
+    'Digite a tag para consultar o perfil atual, o Rank, as vitórias 3x3 e o ícone de perfil.':'Digite a tag para ver o perfil.',
+    'Dados comunitários: BrawlTools · Ícones: Brawlify · dados oficiais disponíveis por proxy seguro.':'Fontes: BrawlTools e Brawlify.'
+  });
+  Object.assign(ROWS, {
+    '— partidas registradas':['— partidas registadas','— matches recorded','— matches recorded','— partidas registradas','— matchs enregistrés','— Matches gespeichert','— 試合記録'],
+    'BUSCAR...':['PESQUISAR…','SEARCH…','SEARCH…','BUSCAR…','RECHERCHER…','SUCHEN…','検索…'],
+    'Mapa selecionado':['Mapa selecionado','Selected map','Selected map','Mapa seleccionado','Carte sélectionnée','Ausgewählte Karte','選択中のマップ'],
+    'MÊS':['MÊS','MONTH','MONTH','MES','MOIS','MONAT','月'],
+    'MY':['MEU','MY','MY','MI','MON','MEIN','マイ'],
+    'OUTROS ▼':['OUTROS','OTHER','OTHER','OTROS','AUTRES','WEITERE','その他'],
+    'Ordem de pick':['Ordem de pick','Pick order','Pick order','Orden de pick','Ordre de pick','Pick-Reihenfolge','ピック順'],
+    'REGIÃO':['REGIÃO','REGION','REGION','REGIÓN','RÉGION','REGION','地域'],
+    'Tipo de estratégia':['Tipo de estratégia','Strategy type','Strategy type','Tipo de estrategia','Type de stratégie','Strategietyp','戦略タイプ'],
+    'TÍTULO DA ATUALIZAÇÃO':['TÍTULO DA NOTA','UPDATE TITLE','UPDATE TITLE','TÍTULO DE LA NOTA','TITRE DE LA NOTE','UPDATE-TITEL','更新タイトル'],
+    'Login — BSCinfos':['Login — BSCinfos','BSCinfos Login','BSCinfos Login','Login — BSCinfos','Connexion — BSCinfos','BSCinfos Login','BSCinfos ログイン'],
+    'Transmissão OBS — slots com "?" e cronômetro (print 2)':['Transmissão OBS com slots e cronômetro','OBS broadcast with slots and timer','OBS broadcast with slots and timer','Transmisión OBS con espacios y cronómetro','Diffusion OBS avec slots et chronomètre','OBS-Übertragung mit Slots und Timer','OBS配信（枠とタイマー）'],
+    '+ IV de 12 bytes + AES-256-GCM, igual ao formato esperado pelo':['IV de 12 bytes + AES-256-GCM.','12-byte IV + AES-256-GCM, as required by','12-byte IV + AES-256-GCM, as required by','IV de 12 bytes + AES-256-GCM, como requiere','IV de 12 octets + AES-256-GCM, conforme à','12-Byte-IV + AES-256-GCM, wie benötigt von','12バイトIV + AES-256-GCM。'],
+    'que cria uma aba separada sincronizada, pronta para capturar no OBS.':['Abre uma aba sincronizada para o OBS.','Opens a synced tab for OBS capture.','Opens a synced tab for OBS capture.','Abre una pestaña sincronizada para OBS.','Ouvre un onglet synchronisé pour OBS.','Öffnet einen synchronisierten OBS-Tab.','OBS用の同期タブを開きます。'],
+    'atualizado para gerar um':['atualizado para gerar o ficheiro','updated to create the file','updated to create the file','actualizado para generar el archivo','mis à jour pour créer le fichier','aktualisiert, um die Datei zu erstellen','更新してファイルを作成'],
+    'Vídeo de apresentação BSCinfos':['Vídeo de apresentação BSCinfos','BSCinfos intro video','BSCinfos intro video','Vídeo de presentación BSCinfos','Vidéo de présentation BSCinfos','BSCinfos-Präsentationsvideo','BSCinfos紹介動画'],
+    'CHINA Infos':['China Infos','China Infos','China Infos','China Infos','China Infos','China Infos','中国 Infos'],
+    'CHINA INFOS':['CHINA INFOS','CHINA INFO','CHINA INFO','CHINA INFOS','CHINA INFOS','CHINA INFOS','CHINA INFOS'],
+    'EAST ASIA Infos':['Ásia Oriental Infos','East Asia Infos','East Asia Infos','Asia Oriental Infos','Asie de l’Est Infos','Ostasien Infos','東アジア Infos'],
+    'EAST ASIA INFOS':['ÁSIA ORIENTAL INFOS','EAST ASIA INFOS','EAST ASIA INFOS','ASIA ORIENTAL INFOS','ASIE DE L’EST INFOS','OSTASIEN INFOS','東アジア INFOS'],
+    'EUROPE, MIDDLE EAST AND AFRICA Infos':['Europa, Médio Oriente e África Infos','Europe, Middle East and Africa Infos','Europe, Middle East and Africa Infos','Europa, Oriente Medio y África Infos','Europe, Moyen-Orient et Afrique Infos','Europa, Naher Osten und Afrika Infos','ヨーロッパ・中東・アフリカ Infos'],
+    'EUROPE, MIDDLE EAST AND AFRICA INFOS':['EUROPA, MÉDIO ORIENTE E ÁFRICA INFOS','EUROPE, MIDDLE EAST AND AFRICA INFOS','EUROPE, MIDDLE EAST AND AFRICA INFOS','EUROPA, ORIENTE MEDIO Y ÁFRICA INFOS','EUROPE, MOYEN-ORIENT ET AFRIQUE INFOS','EUROPA, NAHOST UND AFRIKA INFOS','ヨーロッパ・中東・アフリカ INFOS'],
+    'GERAL Infos':['Geral Infos','General Infos','General Infos','General Infos','Infos générales','Allgemeine Infos','全体 Infos'],
+    'GERAL INFOS':['GERAL INFOS','GENERAL INFOS','GENERAL INFOS','GENERAL INFOS','INFOS GÉNÉRALES','ALLGEMEINE INFOS','全体 INFOS'],
+    'NORTH AMERICA Infos':['América do Norte Infos','North America Infos','North America Infos','Norteamérica Infos','Amérique du Nord Infos','Nordamerika Infos','北米 Infos'],
+    'NORTH AMERICA INFOS':['AMÉRICA DO NORTE INFOS','NORTH AMERICA INFOS','NORTH AMERICA INFOS','NORTEAMÉRICA INFOS','AMÉRIQUE DU NORD INFOS','NORDAMERIKA INFOS','北米 INFOS'],
+    'SOUTH AMERICA Infos':['América do Sul Infos','South America Infos','South America Infos','Sudamérica Infos','Amérique du Sud Infos','Südamerika Infos','南米 Infos'],
+    'SOUTH AMERICA INFOS':['AMÉRICA DO SUL INFOS','SOUTH AMERICA INFOS','SOUTH AMERICA INFOS','SUDAMÉRICA INFOS','AMÉRIQUE DU SUD INFOS','SÜDAMERIKA INFOS','南米 INFOS'],
+    'COACH':['TREINADOR','COACH','COACH','ENTRENADOR','COACH','COACH','コーチ'],
+    'META':['META','META','META','META','META','META','メタ'],
+    'BSC':['BSC','BSC','BSC','BSC','BSC','BSC','BSC'],
+    'Lib':['Lib','Lib','Lib','Lib','Lib','Lib','Lib'],
+    'infos':['infos','infos','infos','infos','infos','Infos','情報'],
+    'Mapa selecionado':['Mapa selecionado','Selected map','Selected map','Mapa seleccionado','Carte sélectionnée','Ausgewählte Karte','選択中のマップ']
+  });
+
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
