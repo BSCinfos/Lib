@@ -396,6 +396,20 @@ const _idEhDesconhecido = (id) => { const u = String(id || '').toUpperCase(); re
 const teamLogoFallback = (id) => 'element/teams/unknow.png';
 const teamLogoOnError = (id) => `this.onerror=null; this.src='${teamLogoFallback(id)}';`;
 
+function usuarioEhAdmin() {
+    try {
+        return typeof window.BSC_USER === 'function' &&
+            String(window.BSC_USER() || '').trim().toLowerCase() === 'admin';
+    } catch (_) { return false; }
+}
+
+function ehTimeDesconhecido(time) {
+    const id = String(time && time.id_time || '').trim();
+    const nome = String(time && time.nome_time || '').trim();
+    return /^UNK|^OPONENTE_/i.test(id) ||
+        /^(?:time\\s+)?(?:unknow|unknown|desconhecid[oa])(?:\\s+t?\\d+)?$/i.test(nome);
+}
+
 const isTimeDaRegiaoAtual = (id) => {
     const regiaoEfetiva = (typeof FILTROS_AVANCADOS !== "undefined" && FILTROS_AVANCADOS.regiao) ? FILTROS_AVANCADOS.regiao : _REGIAO;
     if (regiaoEfetiva === "ALL") {
@@ -2468,6 +2482,8 @@ function renderizarSidebarTimes() {
     const sidebar = document.getElementById('lista-times-sidebar');
     if(!sidebar)return;
     sidebar.innerHTML='';
+    const podeVerDesconhecidos = usuarioEhAdmin();
+    const timePermitido = t => podeVerDesconhecidos || !ehTimeDesconhecido(t);
     const linhasAtivas=Array.isArray(dadosFiltrados)?dadosFiltrados:[];
     const mapaTimesAtivos=mapaRegioesDosTimes();
 
@@ -2496,7 +2512,7 @@ function renderizarSidebarTimes() {
                 CONFIGURACAO_MANUAL_TIMES[reg][tier].forEach(t=>{
                     const id=String(t.id_time||'').toUpperCase();
                     const regTime=String(t.regiao||reg).toUpperCase();
-                    if(idsAtivos.has(id)&&timeEstaAtivoNaRegiao(id,regTime)&&
+                    if(idsAtivos.has(id)&&timeEstaAtivoNaRegiao(id,regTime)&&timePermitido(t)&&
                        !timesRegiao[tier].some(e=>String(e.id_time).toUpperCase()===id&&String(e._regiao||e.regiao||'').toUpperCase()===regTime)){
                         timesRegiao[tier].push(Object.assign({},t,{_regiao:regTime}));
                     }
@@ -2508,7 +2524,7 @@ function renderizarSidebarTimes() {
         for(let tier in origem){
             const lista=(origem[tier]||[]).filter(t=>{
                 const id=String(t.id_time||'').toUpperCase();
-                return idsAtivos.has(id)&&timeEstaAtivoNaRegiao(id,regiaoEscopo);
+                return idsAtivos.has(id)&&timeEstaAtivoNaRegiao(id,regiaoEscopo)&&timePermitido(t);
             });
             if(lista.length)timesRegiao[tier]=lista.map(t=>Object.assign({},t,{_regiao:regiaoEscopo}));
         }
@@ -2537,11 +2553,11 @@ function renderizarSidebarTimes() {
             sidebar.appendChild(div);
         });
     }
-    if(!totalTimes)sidebar.innerHTML='<p style="padding:16px;color:var(--texto-secundario);font-size:12px;">Nenhum time desta região corresponde aos filtros atuais.</p>';
+    if(!totalTimes)sidebar.innerHTML='<p style="padding:16px;color:var(--texto-secundario);font-size:12px;">Nenhum time nos filtros atuais.</p>';
     if(timeSelecionado&&!selecionadoVisivel){
         timeSelecionado=null;
         const painel=document.getElementById('painel-info-time');
-        if(painel)painel.innerHTML='<div class="placeholder-text" style="color:var(--texto-secundario);text-align:center;">Selecione um time na lateral para ver os dados de seus players.</div>';
+        if(painel)painel.innerHTML='<div class="placeholder-text" style="color:var(--texto-secundario);text-align:center;">Selecione um time para ver os dados.</div>';
     }
 }
 
@@ -2561,6 +2577,11 @@ function urlPinBrawler(nome) {
 
 function renderizarDetalhesTime(time) {
     const painel = document.getElementById('painel-info-time');
+    if (ehTimeDesconhecido(time) && !usuarioEhAdmin()) {
+        timeSelecionado = null;
+        if (painel) painel.innerHTML = '<div class="placeholder-text">Time não disponível.</div>';
+        return;
+    }
     if(painel){
         painel.dataset.bscTeamId=String(time&&time.id_time||'');
         const teamAnalyticsApi=window.BSC_ANALYSIS_API;
@@ -2631,10 +2652,10 @@ function renderizarDetalhesTime(time) {
         if(painel) painel.innerHTML = `<div style="background:var(--bg-cards); padding:30px; border-radius:12px; border:2px dashed var(--accent-purple);">
             <div style="display:flex; align-items:center; gap:15px; margin-bottom:20px;">
                 <img src="element/teams/unknow.png" style="width:48px; height:48px; object-fit:contain; border-radius:8px; background:var(--bg-paineis); border:1px solid var(--borda-suave);" onerror="this.style.display='none'">
-                <h2 style="color:var(--accent-hover); margin:0;">Registrar Equipe Desconhecida</h2>
+                <h2 style="color:var(--accent-hover); margin:0;">Cadastrar time desconhecido</h2>
             </div>
-            <div class="form-group"><label>SIGLA DO TIME (ID)</label><input type="text" id="custom-id" value="${time.id_time}"></div>
-            <div class="form-group"><label>NOME COMPLETO</label><input type="text" id="custom-name" value="${time.nome_time}"></div>
+            <div class="form-group"><label>ID DO TIME</label><input type="text" id="custom-id" value="${time.id_time}"></div>
+            <div class="form-group"><label>NOME</label><input type="text" id="custom-name" value="${time.nome_time}"></div>
             <div class="form-group">
                 <label>TIER</label>
                 <select id="custom-tier" style="width:100%; padding:8px; background:var(--bg-paineis); color:#fff; border:1px solid var(--borda-suave); border-radius:6px; font-weight:bold;" onchange="document.getElementById('custom-tier-novo-wrap').style.display = this.value === '__NOVO__' ? 'block' : 'none';">
@@ -2642,12 +2663,12 @@ function renderizarDetalhesTime(time) {
                     <option value="__NOVO__">+ Criar novo tier...</option>
                 </select>
                 <div id="custom-tier-novo-wrap" style="display:none; margin-top:8px;">
-                    <input type="text" id="custom-tier-novo" placeholder="Nome do novo tier (ex: TIER C)" style="width:100%;">
+                    <input type="text" id="custom-tier-novo" placeholder="Novo tier (ex.: TIER C)" style="width:100%;">
                 </div>
             </div>
-            <h4 style="margin:20px 0 10px; color:#fff;">Roster Detectado:</h4>
+            <h4 style="margin:20px 0 10px; color:#fff;">JOGADORES:</h4>
             <div style="display:flex; gap:10px; margin-bottom:25px;">${time.jogadores.map((j, idx) => `<div style="flex:1; background:var(--bg-paineis); padding:10px; border-radius:6px; border:1px solid var(--borda-suave);"><label style="font-size:11px; color:var(--texto-secundario); display:block; margin-bottom:5px;">${j.tag}</label><input type="text" id="nick-${idx}" value="${j.nick}" style="width:100%; background:transparent; border:none; border-bottom:1px solid var(--borda-destaque); color:#fff; font-weight:bold; outline:none;"></div>`).join('')}</div>
-            <button class="btn-register" onclick="registrarTimeCustom('${time.id_time}')">SALVAR E REGISTRAR TIME</button>
+            <button class="btn-register" onclick="registrarTimeCustom('${time.id_time}')">CADASTRAR TIME</button>
             <div id="custom-team-export-box" style="display:none; margin-top:20px;"></div>
         </div>`;
         return;
@@ -3314,7 +3335,7 @@ window.registrarTimeCustom = function(idAntigo) {
 
     let novoId = (inputId.value || idAntigo).trim().toUpperCase();
     let novoNome = (inputName.value || '').trim();
-    if (!novoNome) { alert('Informe o nome completo do time.'); return; }
+    if (!novoNome) { alert('Informe o nome do time.'); return; }
 
     let tierEscolhido = selectTier ? selectTier.value : 'TIMES REGISTRADOS';
     if (tierEscolhido === '__NOVO__') {
