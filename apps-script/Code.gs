@@ -11,6 +11,8 @@ const HEADERS = [
   "region", "created_at", "status", "submitted_at", "processed_at", "logo_url"
 ];
 const ACCOUNTS_SHEET_NAME = "usuarios";
+const PUBLIC_ROSTERS_SHEET_NAME = "rosters_publicos";
+const PUBLIC_ROSTERS_HEADERS = ["id_time", "nome_time", "regiao", "jogadores_json", "updated_at"];
 const ACCOUNT_HEADERS = [
   "u", "sa", "h", "sw", "iv", "wk", "name_iv", "name_ct",
   "blocked_until", "created_at", "updated_at"
@@ -38,6 +40,7 @@ function configurarSistema() {
     ensureLogoColumn_(sheet);
   }
   ensureAccountsSheet_(spreadsheet);
+  ensurePublicRostersSheet_(spreadsheet);
 
   // Solicita antecipadamente as permissões de rede, planilha e Drive.
   // O Drive é usado para guardar logos privadas com link de visualização.
@@ -442,6 +445,86 @@ function doPost(e) {
       }
     }
 
+
+    // O cadastro público de rosters só pode ser alterado pelo ADMIN.
+    if (action === "adminRosterSave") {
+      requireAdminSession_(data.token);
+      const teamId = String(data.id || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
+      const teamName = String(data.nome || "").trim().slice(0, 70);
+      const region = String(data.regiao || "").trim().toUpperCase();
+      const allowedRegions = ["SA", "NA", "EMEA", "EA", "CN"];
+      const sourcePlayers = Array.isArray(data.jogadores) ? data.jogadores : [];
+      if (!teamId || !teamName) throw new Error("Informe o ID e o nome do time.");
+      if (allowedRegions.indexOf(region) < 0) throw new Error("Região inválida.");
+      if (sourcePlayers.length !== 3) throw new Error("O roster deve ter 3 jogadores.");
+      const players = sourcePlayers.map(function(player) {
+        const rawTag = String(player && (player.tag || player.player_tag) || "").trim().toUpperCase();
+        const tag = rawTag && rawTag.charAt(0) === "#" ? rawTag : "#" + rawTag;
+        const name = String(player && (player.name || player.nick || player.nome) || "").trim().slice(0, 40);
+        if (!/^#[A-Z0-9]{3,15}$/.test(tag)) throw new Error("Uma tag do roster é inválida.");
+        if (!name) throw new Error("Informe o nick dos 3 jogadores.");
+        return { tag: tag, name: name };
+      });
+      const tags = players.map(function(player) { return player.tag; });
+      if (new Set(tags).size !== 3) throw new Error("Os 3 jogadores devem ser diferentes.");
+
+      const sheet = getPublicRostersSheet_();
+      const lock = LockService.getScriptLock();
+      lock.waitLock(20000);
+      let rowNumber = -1;
+      try {
+        const lastRow = sheet.getLastRow();
+        const values = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, PUBLIC_ROSTERS_HEADERS.length).getValues() : [];
+        values.forEach(function(row, index) {
+          const rowRegion = String(row[2] || "").trim().toUpperCase();
+          const rowId = String(row[0] || "").trim().toUpperCase();
+          let oldPlayers = [];
+          try { oldPlayers = JSON.parse(String(row[3] || "[]")); } catch (e) {}
+          const sameTeam = rowRegion === region && rowId === teamId;
+          if (sameTeam) rowNumber = index + 2;
+          (Array.isArray(oldPlayers) ? oldPlayers : []).forEach(function(oldPlayer) {
+            const oldTag = String(oldPlayer && oldPlayer.tag || "").trim().toUpperCase();
+            if (!sameTeam && tags.indexOf(oldTag) >= 0) {
+              throw new Error("A tag " + oldTag + " já está cadastrada em outro time.");
+            }
+          });
+        });
+        const row = [teamId, teamName, region, JSON.stringify(players), new Date().toISOString()];
+        if (rowNumber > 0) sheet.getRange(rowNumber, 1, 1, row.length).setValues([row]);
+        else sheet.appendRow(row);
+      } finally {
+        lock.releaseLock();
+      }
+      return outputFrameMessage_({
+        ok: true,
+        status: "SALVO",
+        id: teamId,
+        nome: teamName,
+        regiao: region,
+        jogadores: players
+      }, data.nonce);
+    }
+
+    // O Bot Minerador lê apenas este cadastro central usando o token do feed.
+    if (action === "rostersRegistry") {
+      requireFeedToken_(data.token);
+      const sheet = getPublicRostersSheet_();
+      const lastRow = sheet.getLastRow();
+      const values = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, PUBLIC_ROSTERS_HEADERS.length).getValues() : [];
+      const items = values.map(function(row) {
+        let players = [];
+        try { players = JSON.parse(String(row[3] || "[]")); } catch (e) {}
+        return {
+          id: String(row[0] || ""),
+          nome: String(row[1] || ""),
+          regiao: String(row[2] || ""),
+          jogadores: Array.isArray(players) ? players : [],
+          updated_at: row[4] instanceof Date ? row[4].toISOString() : String(row[4] || "")
+        };
+      }).filter(function(item) { return item.id && item.nome && item.jogadores.length === 3; });
+      return outputJson({ ok: true, items: items });
+    }
+
     // O proprietário só recebe seus próprios times; admin recebe todos.
     if (action === "list") {
       const token = String(data.token || "");
@@ -606,7 +689,7 @@ function doPost(e) {
         data.action === "sessionCheck" || data.action === "logoUpdate" || data.action === "register" ||
         data.action === "adminAccountsList" || data.action === "adminAccountSave" ||
         data.action === "adminAccountDelete" || data.action === "adminAccountBlock" ||
-        data.action === "adminAccountUnblock" || data.action === "adminAccountName"
+        data.action === "adminAccountUnblock" || data.action === "adminAccountName" || data.action === "adminRosterSave"
       )) {
       return outputFrameMessage_({ ok: false, error: error }, data.nonce);
     }
@@ -623,6 +706,31 @@ function ensureLegacyAccountsMigrated_() {
 function accountRecordCacheKey_(uid) { return 'bsc_account_record_v1_' + String(uid || ''); }
 function clearAccountRecordCache_(uid) {
   if (uid) CacheService.getScriptCache().remove(accountRecordCacheKey_(uid));
+}
+
+
+function getPublicRostersSheet_() {
+  const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+  if (!id) throw new Error("Sistema ainda não configurado. Execute configurarSistema().");
+  return ensurePublicRostersSheet_(SpreadsheetApp.openById(id));
+}
+
+function ensurePublicRostersSheet_(spreadsheet) {
+  let sheet = spreadsheet.getSheetByName(PUBLIC_ROSTERS_SHEET_NAME);
+  if (!sheet) sheet = spreadsheet.insertSheet(PUBLIC_ROSTERS_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, PUBLIC_ROSTERS_HEADERS.length).setValues([PUBLIC_ROSTERS_HEADERS]);
+    sheet.setFrozenRows(1);
+  } else {
+    const current = sheet.getRange(1, 1, 1, PUBLIC_ROSTERS_HEADERS.length).getValues()[0];
+    for (let i = 0; i < PUBLIC_ROSTERS_HEADERS.length; i++) {
+      if (String(current[i] || "") !== PUBLIC_ROSTERS_HEADERS[i]) {
+        throw new Error("Cabeçalho incompatível na aba de rosters públicos.");
+      }
+    }
+  }
+  try { sheet.hideSheet(); } catch (e) {}
+  return sheet;
 }
 
 function getDraftAnalysisSheet_() {
