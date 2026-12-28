@@ -178,59 +178,104 @@
     var TRIAL_USED_KEY = 'bsc_trial_device_used';
     var TRIAL_MS = 30 * 60 * 1000;
     var SESSION_HOURS = 6;
+    var SESSION_MS = SESSION_HOURS * 60 * 60 * 1000;
+    var SESSION_CHECK_INTERVAL_MS = 30000;
+    var redirectingToLogin = false;
 
-    // sessionStorage é isolado por aba e pode desaparecer quando o navegador
-    // restaura/abre uma página em outro contexto. localStorage mantém a sessão
-    // entre páginas e abas do mesmo site; sessionStorage continua como cópia rápida.
+    function sessionStartedAt(value) {
+        if (!value) return 0;
+        var started = Number(value.loginAt || value.startedAt || value.lastActivityAt || 0);
+        if (!started) started = Math.max(0, Number(value.exp || 0) - SESSION_MS);
+        return Number.isFinite(started) ? started : 0;
+    }
+    function sessionExpiresAt(value) {
+        if (!value) return 0;
+        if (value.isTrial) return Number(value.exp || 0);
+        var fixed = Number(value.expiresAt || 0);
+        return fixed > 0 ? fixed : sessionStartedAt(value) + SESSION_MS;
+    }
+
+    // localStorage é a fonte compartilhada entre todas as abas e janelas da
+    // mesma origem. sessionStorage é apenas uma cópia de contingência da aba.
     function readStored(key) {
         if (key === SESSION_KEY) {
+            var localRaw = null;
+            try { localRaw = localStorage.getItem(SESSION_KEY); } catch (e) {}
+            if (localRaw) {
+                try {
+                    var localValue = JSON.parse(localRaw);
+                    if (!localValue || !localValue.username) return null;
+                    var localExpiry = sessionExpiresAt(localValue);
+                    if (!localExpiry || localExpiry <= Date.now()) {
+                        removeStored(SESSION_KEY);
+                        return null;
+                    }
+                    // Corrige sessões antigas uma única vez para o prazo fixo.
+                    if (!localValue.isTrial) {
+                        localValue.loginAt = sessionStartedAt(localValue);
+                        localValue.expiresAt = localExpiry;
+                        localValue.exp = localExpiry;
+                        localRaw = JSON.stringify(localValue);
+                        try { localStorage.setItem(SESSION_KEY, localRaw); } catch (e) {}
+                        try { localStorage.setItem(RECOVERY_KEY, localRaw); } catch (e) {}
+                    }
+                    try { sessionStorage.setItem(SESSION_KEY, localRaw); } catch (e) {}
+                    try { sessionStorage.setItem(RECOVERY_KEY, localRaw); } catch (e) {}
+                    return localRaw;
+                } catch (e) {
+                    // Se o valor persistente estiver corrompido, tenta a cópia de recuperação.
+                }
+            }
+
             var candidates = [];
             function add(store, storageKey, source) {
                 try {
                     var raw = store.getItem(storageKey);
-                    if (raw && !candidates.some(function (item) { return item.raw === raw; })) {
-                        candidates.push({ raw: raw, source: source });
-                    }
+                    if (!raw || candidates.some(function (item) { return item.raw === raw; })) return;
+                    var value = JSON.parse(raw);
+                    if (!value || !value.username) return;
+                    candidates.push({
+                        raw: raw,
+                        source: source,
+                        started: sessionStartedAt(value),
+                        expires: sessionExpiresAt(value)
+                    });
                 } catch (e) {}
             }
-            add(localStorage, SESSION_KEY, 'local');
             add(sessionStorage, SESSION_KEY, 'tab');
             add(localStorage, RECOVERY_KEY, 'backup-local');
             add(sessionStorage, RECOVERY_KEY, 'backup-tab');
-            var now = Date.now();
-            var valid = candidates.map(function (candidate) {
-                try {
-                    var value = JSON.parse(candidate.raw);
-                    if (!value || !value.username || !Number(value.exp)) return null;
-                    var activity = Number(value.lastActivityAt || 0);
-                    if (!activity && !value.isTrial) activity = Math.max(0, Number(value.exp) - SESSION_HOURS * 3600000);
-                    var expiry = value.isTrial ? Number(value.exp) : activity + SESSION_HOURS * 3600000;
-                    return { raw: candidate.raw, source: candidate.source, activity: activity, active: expiry > now };
-                } catch (e) { return null; }
-            }).filter(Boolean);
-            if (!valid.length) return null;
-            valid.sort(function (a, b) {
-                if (a.active !== b.active) return a.active ? -1 : 1;
-                if (a.activity !== b.activity) return b.activity - a.activity;
-                return a.source === 'local' ? -1 : 1;
+            candidates = candidates.filter(function (item) { return item.expires > Date.now(); });
+            candidates.sort(function (a, b) {
+                return b.started - a.started || (a.source === 'backup-local' ? -1 : 1);
             });
-            var freshest = valid[0].raw;
-            try { localStorage.setItem(SESSION_KEY, freshest); localStorage.setItem(RECOVERY_KEY, freshest); } catch (e) {}
-            try { sessionStorage.setItem(SESSION_KEY, freshest); sessionStorage.setItem(RECOVERY_KEY, freshest); } catch (e) {}
-            return freshest;
+            if (!candidates.length) return null;
+            var recovered = candidates[0].raw;
+            try { localStorage.setItem(SESSION_KEY, recovered); } catch (e) {}
+            try { localStorage.setItem(RECOVERY_KEY, recovered); } catch (e) {}
+            try { sessionStorage.setItem(SESSION_KEY, recovered); } catch (e) {}
+            try { sessionStorage.setItem(RECOVERY_KEY, recovered); } catch (e) {}
+            return recovered;
         }
         if (key === PRIVATE_TOKEN_KEY || key === 'bsc_dk') {
-            try { var persistent = localStorage.getItem(key); if (persistent !== null && persistent !== '') return persistent; } catch (e) {}
+            try {
+                var persistent = localStorage.getItem(key);
+                if (persistent !== null && persistent !== '') return persistent;
+            } catch (e) {}
         }
-        try { var value = sessionStorage.getItem(key); if (value !== null && value !== '') return value; } catch (e) {}
+        try {
+            var value = sessionStorage.getItem(key);
+            if (value !== null && value !== '') return value;
+        } catch (e) {}
         try { return localStorage.getItem(key); } catch (e) { return null; }
     }
     function writeStored(key, value) {
-        var saved = false;
-        // Primeiro grava a fonte compartilhada; outra aba não deve manter um token antigo.
-        try { localStorage.setItem(key, value); saved = true; } catch (e) {}
-        try { sessionStorage.setItem(key, value); saved = true; } catch (e) {}
-        return saved;
+        var persistentSaved = false;
+        // Para abrir várias abas, o login só é considerado gravado se a sessão
+        // e as chaves privadas forem salvas no armazenamento compartilhado.
+        try { localStorage.setItem(key, value); persistentSaved = true; } catch (e) {}
+        try { sessionStorage.setItem(key, value); } catch (e) {}
+        return persistentSaved;
     }
     function removeStored(key) {
         try { sessionStorage.removeItem(key); } catch (e) {}
@@ -246,30 +291,25 @@
             if (!raw) return null;
             var obj = JSON.parse(raw);
             if (!obj || !obj.username || !obj.exp) return null;
-            if (!obj.isTrial && !obj.lastActivityAt) {
-                // Migração segura: a expiração antiga já representava login + 6h.
-                obj.lastActivityAt = Math.max(0, Number(obj.exp) - SESSION_HOURS * 3600000);
+            if (!obj.isTrial) {
+                // Migração: a sessão antiga guardava lastActivityAt. A partir
+                // desta versão, esse valor vira loginAt e nunca mais é renovado.
+                obj.loginAt = sessionStartedAt(obj);
+                obj.expiresAt = sessionExpiresAt(obj);
+                obj.exp = obj.expiresAt;
+                if (!obj.loginAt || !obj.expiresAt) return null;
                 saveSession(obj);
             }
-            // Para contas normais, a fonte de verdade é a última atividade.
-            // O campo exp pode ficar desatualizado quando duas abas gravam a sessão
-            // quase ao mesmo tempo; não encerre uma sessão que ainda está ativa.
-            var effectiveExpiry = obj.isTrial
-                ? Number(obj.exp)
-                : Number(obj.lastActivityAt || 0) + SESSION_HOURS * 3600000;
+            var effectiveExpiry = sessionExpiresAt(obj);
             if (!Number.isFinite(effectiveExpiry) || effectiveExpiry <= 0) effectiveExpiry = Number(obj.exp);
-            if (!obj.isTrial && effectiveExpiry !== Number(obj.exp)) {
-                obj.exp = effectiveExpiry;
-                saveSession(obj);
-            }
             if (Date.now() >= effectiveExpiry) {
                 removeStored(SESSION_KEY);
                 removeStored('bsc_dk');
                 removeStored(PRIVATE_TOKEN_KEY);
                 return null;
             }
-            // Restaura a cópia da aba caso a sessão tenha vindo do armazenamento persistente.
-            try { sessionStorage.setItem(SESSION_KEY, raw); } catch (e) {}
+            obj.exp = effectiveExpiry;
+            try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(obj)); } catch (e) {}
             return obj;
         } catch (e) { return null; }
     }
@@ -420,10 +460,12 @@
                 try {
                     if (!writeStored(DK_KEY, dk) || !writeStored('bsc_private_session_token', result.token)) return false;
                 } catch (e) { return false; }
+                var loginAt = Date.now();
                 return saveSession({
                     username: nome,
-                    lastActivityAt: Date.now(),
-                    exp: Date.now() + SESSION_HOURS * 3600000,
+                    loginAt: loginAt,
+                    expiresAt: loginAt + SESSION_MS,
+                    exp: loginAt + SESSION_MS,
                     isTrial: false,
                     serverManaged: !!serverManaged,
                     // O próprio endpoint acabou de validar a conta e emitir a sessão.
@@ -539,38 +581,41 @@
         var s = getSessao(); return s ? s.username : null;
     };
 
-    // Sessão persistente de 6 horas desde a última atividade real.
-    // Fechar o navegador não apaga a sessão; ao reabrir, ela só expira se
-    // já tiverem passado 6 horas sem interação.
-    var lastActivityWriteAt = 0;
-    function refreshSessionActivity() {
-        var session = getSessao();
-        if (!session || session.isTrial) return;
-        var now = Date.now();
-        if (now - lastActivityWriteAt < 15000) return;
-        lastActivityWriteAt = now;
-        session.lastActivityAt = now;
-        session.exp = now + SESSION_HOURS * 3600000;
-        saveSession(session);
+    // A sessão é fixa: seis horas contadas do login, sem renovação por mouse,
+    // foco, scroll ou atividade. Fechar uma aba não altera o localStorage.
+    var pagina = window.location.pathname.split('/').pop().toLowerCase();
+    var paginaProtegida = pagina !== 'login.html' && pagina !== 'regioes.html';
+
+    function redirectToLogin() {
+        if (!paginaProtegida || redirectingToLogin) return;
+        redirectingToLogin = true;
+        try { sessionStorage.setItem('bsc_redirect', window.location.href); } catch (e) {}
+        window.location.replace('login.html');
     }
-    ['pointerdown', 'pointermove', 'mousemove', 'keydown', 'touchstart', 'wheel', 'scroll', 'click', 'focus'].forEach(function (eventName) {
-        window.addEventListener(eventName, refreshSessionActivity, { passive: true });
-    });
-    // Navegação entre páginas e restauração pelo navegador também contam como
-    // continuidade da sessão. Atualiza antes de qualquer validação de página.
-    window.addEventListener('pageshow', refreshSessionActivity);
-    document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') refreshSessionActivity();
-    });
+
+    // Sincroniza o estado entre abas. Logout explícito ou expiração em uma aba
+    // faz as outras reconhecerem a mesma sessão encerrada sem fechar janelas.
     window.addEventListener('storage', function (event) {
         if ([SESSION_KEY, RECOVERY_KEY, PRIVATE_TOKEN_KEY, 'bsc_dk'].indexOf(event.key) < 0) return;
         try {
             if (event.newValue) sessionStorage.setItem(event.key, event.newValue);
             else sessionStorage.removeItem(event.key);
         } catch (e) {}
+        if (event.key === SESSION_KEY && !event.newValue && paginaProtegida) redirectToLogin();
+        if (event.key === SESSION_KEY && event.newValue && paginaProtegida && !getSessao()) redirectToLogin();
     });
 
-    var pagina = window.location.pathname.split('/').pop().toLowerCase();
+    if (paginaProtegida) {
+        // Detecta a expiração pelo horário original do login em todas as abas,
+        // inclusive nas que ficaram em segundo plano por várias horas.
+        window.setInterval(function () {
+            if (!getSessao()) redirectToLogin();
+        }, SESSION_CHECK_INTERVAL_MS);
+    }
+
+    if (paginaProtegida && !getSessao()) {
+        redirectToLogin();
+    } else if (paginaProtegida && getSessao() && !getSessao().isTrial && getSessao().serverManaged) {
     if (pagina !== 'login.html' && pagina !== 'regioes.html' && !getSessao()) {
         try { sessionStorage.setItem('bsc_redirect', window.location.href); } catch (e) {}
         window.location.replace('login.html');
@@ -583,8 +628,8 @@
             if (!window.BSC_PRIVATE_API_REQUEST || sessionCheckInFlight || Date.now() < nextSessionCheckAt) return;
             var atual = getSessao();
             if (!atual || !atual.serverManaged) return;
-            var lastActivity = Number(atual.lastActivityAt || 0);
-            if (!lastActivity || Date.now() - lastActivity >= SESSION_HOURS * 3600000) {
+            var fixedExpiry = sessionExpiresAt(atual);
+            if (!fixedExpiry || Date.now() >= fixedExpiry) {
                 removeStored(SESSION_KEY);
                 removeStored(DK_KEY);
                 removeStored(PRIVATE_TOKEN_KEY);
@@ -599,12 +644,10 @@
             window.BSC_PRIVATE_API_REQUEST({ action: 'sessionCheck' }).then(function () {
                 var sessaoAtual = getSessao();
                 if (sessaoAtual && sessaoAtual.serverManaged) {
-                    // Sessão deslizante: enquanto a conta estiver ativa e o servidor
-                    // confirmar o token, renova o prazo local por mais 6 horas.
+                    // A validação remota não prolonga o prazo fixo contado no login.
                     sessaoAtual.serverCheckedAt = Date.now();
-                    // A validação remota não renova a sessão por si só:
-                    // somente atividade real do usuário estende as 6 horas.
-                    sessaoAtual.exp = Number(sessaoAtual.lastActivityAt || 0) + SESSION_HOURS * 3600000;
+                    sessaoAtual.exp = sessionExpiresAt(sessaoAtual);
+                    sessaoAtual.expiresAt = sessaoAtual.exp;
                     saveSession(sessaoAtual);
                 }
                 nextSessionCheckAt = Date.now() + 5 * 60 * 1000;
@@ -626,7 +669,7 @@
                     // local. Preserve a navegação enquanto a atividade local estiver
                     // dentro das 6h; somente recursos privados precisam reautenticar.
                     var sessaoLocal = getSessao();
-                    if (sessaoLocal && Date.now() - Number(sessaoLocal.lastActivityAt || 0) < SESSION_HOURS * 3600000) {
+                    if (sessaoLocal && Date.now() < sessionExpiresAt(sessaoLocal)) {
                         sessaoLocal.serverManaged = false;
                         sessaoLocal.serverSessionUnavailable = true;
                         saveSession(sessaoLocal);
