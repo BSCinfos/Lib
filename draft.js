@@ -809,7 +809,7 @@ function urlImagemModo(name) {
 }
 
 function criarConteudoSlot(nome, id) {
-    return `<div class="slot-assets"><img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="slot-fallback-text">${nome}</div></div>`;
+    return `<div class="slot-assets"><img class="draft-slot-brawler-portrait" src="${urlRetratoBrawler(id)}" onerror="this.onerror=null;this.src='${urlImagemBrawler(id)}';"><div class="slot-fallback-text">${nome}</div></div>`;
 }
 
 // Busca os dados do brawler: primeiro tenta dinâmico (dadosBrutos), depois cai no vazio
@@ -1122,7 +1122,7 @@ function _mostrarModalLoading(nomeBrawler, id) {
 function criarConteudoSlotComSugestao(nome, id) {
     return `
         <div class="slot-assets" style="position:relative;">
-            <img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <img src="${urlRetratoBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="slot-fallback-text">${nome}</div>
             <div class="slot-sugestao-btn" onclick="abrirModalSugestao('${nome}', event)" title="Ver Bom Contra / Ruim Contra / Sinergias"
                 style="position:absolute; bottom:3px; right:3px; width:22px; height:22px; cursor:pointer; z-index:10; border-radius:50%; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; overflow:hidden;">
@@ -1449,7 +1449,7 @@ window.clicarBrawler = function(nome, id) {
                </div>`
             : '';
         slot.innerHTML = `<div class="slot-assets pre-selecting" onclick="window.confirmarBlueSelection(event)" style="position:relative;">
-            <img src="${urlImagemBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <img src="${urlRetratoBrawler(id)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="slot-fallback-text">${nome}</div>
             <div class="pre-select-badge">✓</div>
             ${sugestaoBtn}

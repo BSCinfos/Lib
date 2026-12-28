@@ -257,6 +257,113 @@ jobs:
               except (TypeError, ValueError):
                   return None
 
+          # Perfil enxuto por jogador: métricas e bans extraídos dos reports Matcherino.
+          # A página PLAYERS consome este resumo em vez de baixar as partes brutas de ~100 MB.
+          profile_ban_index = {}
+          for ban in merged_bans:
+              match_id = str(ban.get("id_partida") or "")
+              team_id = str(ban.get("id_time") or "")
+              brawler_name = str(ban.get("brawler_banido") or "").strip()
+              if not match_id or not team_id or not brawler_name:
+                  continue
+              region = str(ban.get("regiao") or "ALL").upper()
+              regions_to_write = [region] if region == "ALL" else [region, "ALL"]
+              for region_key in regions_to_write:
+                  key = (region_key, match_id, team_id)
+                  profile_ban_index.setdefault(key, {})[brawler_name.lower()] = brawler_name
+
+          profile_groups = {}
+          for item in merged_stats:
+              tag = str(item.get("tag") or item.get("player_tag") or "").strip().upper()
+              if not tag:
+                  continue
+              region = str(item.get("regiao") or "ALL").upper()
+              regions_to_write = [region] if region == "ALL" else [region, "ALL"]
+              match_id = str(item.get("id_partida") or "")
+              team_id = str(item.get("id_time") or "")
+              game_key = "|".join((match_id, str(item.get("game_number") or ""),
+                                   str(item.get("set_number") or "")))
+              for region_key in regions_to_write:
+                  key = (region_key, tag)
+                  profile = profile_groups.get(key)
+                  if profile is None:
+                      profile = {
+                          "regiao": region_key, "tag": tag,
+                          "name": str(item.get("name") or tag),
+                          "_games": set(), "_matches": set(), "_team_matches": set(),
+                          "kills_total": 0.0, "deaths_total": 0.0, "kd_samples": 0,
+                          "dps_total": 0.0, "dps_samples": 0, "_ban_counts": {},
+                      }
+                      profile_groups[key] = profile
+                  if item.get("name"):
+                      profile["name"] = str(item.get("name"))
+                  if game_key.strip("|"):
+                      profile["_games"].add(game_key)
+                  if match_id:
+                      profile["_matches"].add(match_id)
+                      if team_id:
+                          profile["_team_matches"].add((match_id, team_id))
+                  kills = number_value(item.get("kills"))
+                  deaths = number_value(item.get("deaths"))
+                  if kills is not None and deaths is not None:
+                      profile["kills_total"] += kills
+                      profile["deaths_total"] += deaths
+                      profile["kd_samples"] += 1
+                  dps = number_value(item.get("dps"))
+                  if dps is None:
+                      damage = number_value(item.get("damage"))
+                      duration = number_value(item.get("duration"))
+                      if damage is not None and duration and duration > 0:
+                          dps = damage / duration
+                  if dps is not None:
+                      profile["dps_total"] += dps
+                      profile["dps_samples"] += 1
+
+          profile_records = []
+          for profile in profile_groups.values():
+              region = profile["regiao"]
+              for match_id, team_id in profile["_team_matches"]:
+                  for brawler_key, brawler_name in profile_ban_index.get((region, match_id, team_id), {}).items():
+                      profile["_ban_counts"].setdefault(brawler_key, {
+                          "brawler": brawler_name, "bans": 0, "matches": set()
+                      })["bans"] += 1
+                      profile["_ban_counts"][brawler_key]["matches"].add(match_id)
+              total_bans = sum(item["bans"] for item in profile["_ban_counts"].values())
+              ranked_bans = sorted(
+                  profile["_ban_counts"].values(),
+                  key=lambda item: (-item["bans"], item["brawler"].lower())
+              )
+              top_ban = None
+              if ranked_bans:
+                  item = ranked_bans[0]
+                  top_ban = {
+                      "brawler": item["brawler"],
+                      "bans": item["bans"],
+                      "matches": len(item["matches"]),
+                      "banRate": round(item["bans"] / total_bans * 100, 2) if total_bans else 0,
+                  }
+              profile_records.append({
+                  "regiao": region,
+                  "tag": profile["tag"],
+                  "name": profile["name"],
+                  "games": len(profile["_games"]),
+                  "matches": len(profile["_matches"]),
+                  "kills_total": round(profile["kills_total"], 2),
+                  "deaths_total": round(profile["deaths_total"], 2),
+                  "kd_samples": profile["kd_samples"],
+                  "dps_total": round(profile["dps_total"], 2),
+                  "dps_samples": profile["dps_samples"],
+                  "top_ban": top_ban,
+              })
+          profile_records.sort(key=lambda item: (item["regiao"], item["name"].lower(), item["tag"]))
+          write(root / "matcherino_player_profile_stats.json", {
+              "version": 1,
+              "updated_at": datetime.now(timezone.utc).isoformat(),
+              "source": "Matcherino public game reports · compact player profile metrics and team bans",
+              "total_records": len(profile_records),
+              "records": profile_records,
+          })
+
           summary_groups = {}
           for item in merged_stats:
               brawler = str(item.get("brawler") or "").strip()
@@ -513,6 +620,7 @@ jobs:
           PY
 
             git add -A -- 'data/api/matcherino_player_stats*.json' 'data/api/matcherino_brawler_matchups*.json'
+            git add data/api/matcherino_player_profile_stats.json
             git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_player_brawler_stats.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
             git add -A -- api '*.json' '*.csv' '*.enc' '*.txt'
             if git diff --cached --quiet; then

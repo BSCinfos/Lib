@@ -206,3 +206,6 @@ img[src*="element/classes/"],img[src*="element/teams/"],img[src*="brawlers/"]{
 .bsc-counter-build>strong small{display:block;margin-top:2px;color:#a9c8b2;font-size:8px}
 .bsc-counter-build-empty{color:#a9c8b2;font-size:9px}
 @media(max-width:600px){.bsc-counter-build-list{margin-left:0}.bsc-counter-build{grid-template-columns:auto minmax(0,1fr) auto;gap:5px}.bsc-counter-build-icon{width:24px;height:24px}}
+
+/* Favoritos: estrelas sem qualquer placa ou fundo vermelho. */
+.bsc-inline-fav,.bsc-inline-fav:hover,.bsc-inline-fav:focus,.bsc-inline-fav:active{background:transparent!important;border:0!important;box-shadow:none!important;outline-offset:2px;padding:2px 5px!important}
