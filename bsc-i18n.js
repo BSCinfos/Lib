@@ -909,6 +909,38 @@
     'Mapa selecionado':['Mapa selecionado','Selected map','Selected map','Mapa seleccionado','Carte sélectionnée','Ausgewählte Karte','選択中のマップ']
   });
 
+
+  Object.assign(ROWS, {
+    '← VOLTAR':['← VOLTAR','← BACK','← BACK','← VOLVER','← RETOUR','← ZURÜCK','← 戻る'],
+    '1º a 2 vitórias':['1.º a 2 vitórias','First to 2 wins','First to 2 wins','Primero a 2 victorias','Premier à 2 victoires','Zuerst 2 Siege','2勝先取'],
+    '3 a 40 caracteres':['3 a 40 caracteres','3 to 40 characters','3 to 40 characters','3 a 40 caracteres','3 à 40 caractères','3 bis 40 Zeichen','3〜40文字'],
+    'BUSCAR...':['PESQUISAR…','SEARCH…','SEARCH…','BUSCAR…','RECHERCHER…','SUCHEN…','検索…'],
+    'Cole aqui sua API key (ex: eyJhbGci...)':['Cole sua API key (opcional)','Paste your API key (optional)','Paste your API key (optional)','Pega tu API key (opcional)','Collez votre API key (facultatif)','API-Key einfügen (optional)','APIキーを貼り付け（任意）'],
+    'MD10 — melhor de 10 (1º a 6 vitórias)':['MD10 — melhor de 10 (6 vitórias)','MD10 — first to 6 wins','MD10 — first to 6 wins','MD10 — primero a 6 victorias','MD10 — premier à 6 victoires','MD10 — zuerst 6 Siege','MD10 — 6勝先取'],
+    'MD3 — melhor de 3 (1º a 2 vitórias)':['MD3 — melhor de 3 (2 vitórias)','BO3 — first to 2 wins','BO3 — first to 2 wins','MD3 — primero a 2 victorias','BO3 — premier à 2 victoires','BO3 — zuerst 2 Siege','BO3 — 2勝先取'],
+    'MD5 — melhor de 5 (1º a 3 vitórias)':['MD5 — melhor de 5 (3 vitórias)','BO5 — first to 3 wins','BO5 — first to 3 wins','MD5 — primero a 3 victorias','BO5 — premier à 3 victoires','BO5 — zuerst 3 Siege','BO5 — 3勝先取'],
+    'MD7 — melhor de 7 (1º a 4 vitórias)':['MD7 — melhor de 7 (4 vitórias)','BO7 — first to 4 wins','BO7 — first to 4 wins','MD7 — primero a 4 victorias','BO7 — premier à 4 victoires','BO7 — zuerst 4 Siege','BO7 — 4勝先取'],
+    'OUTROS ▼':['OUTROS','OTHER','OTHER','OTROS','AUTRES','WEITERE','その他'],
+    'Overhaul (Todos)':['Overhaul (Todos)','Overhaul (All)','Overhaul (All)','Overhaul (Todos)','Overhaul (Tous)','Overhaul (Alle)','Overhaul（すべて）'],
+    'MATCHERINO':['MATCHERINO','MATCHERINO','MATCHERINO','MATCHERINO','MATCHERINO','MATCHERINO','MATCHERINO'],
+    'Mapa selecionado':['Mapa selecionado','Selected map','Selected map','Mapa seleccionado','Carte sélectionnée','Ausgewählte Karte','選択中のマップ'],
+    'Tipo de estratégia':['Tipo de estratégia','Strategy type','Strategy type','Tipo de estrategia','Type de stratégie','Strategietyp','戦略タイプ'],
+    'TÍTULO DA ATUALIZAÇÃO':['TÍTULO DA NOTA','UPDATE TITLE','UPDATE TITLE','TÍTULO DE LA NOTA','TITRE DE LA NOTE','UPDATE-TITEL','更新タイトル'],
+    'TEAM ▾':['TIME','TEAM','TEAM','EQUIPO','ÉQUIPE','TEAM','チーム'],
+    'TIME X':['TIME X','TEAM X','TEAM X','EQUIPO X','ÉQUIPE X','TEAM X','チームX'],
+    'Selecione o':['Selecione o','Select the','Select the','Selecciona el','Sélectionnez le','Wähle','選択'],
+    'Logo do Time':['Logo do time','Team logo','Team logo','Logo del equipo','Logo de l’équipe','Teamlogo','チームロゴ'],
+    'BSCinfos':['BSCinfos','BSCinfos','BSCinfos','BSCinfos','BSCinfos','BSCinfos','BSCinfos'],
+    'Lib':['Lib','Lib','Lib','Lib','Lib','Lib','Lib'],
+    'BSC':['BSC','BSC','BSC','BSC','BSC','BSC','BSC'],
+    'BSC1':['BSC1','BSC1','BSC1','BSC1','BSC1','BSC1','BSC1'],
+    'bsc-dados.js':['bsc-dados.js','bsc-dados.js','bsc-dados.js','bsc-dados.js','bsc-dados.js','bsc-dados.js','bsc-dados.js'],
+    'users.js':['users.js','users.js','users.js','users.js','users.js','users.js','users.js'],
+    'github_pat_...':['github_pat_...','github_pat_...','github_pat_...','github_pat_...','github_pat_...','github_pat_...','github_pat_...'],
+    'mtcr_...':['mtcr_...','mtcr_...','mtcr_...','mtcr_...','mtcr_...','mtcr_...','mtcr_...'],
+    'logo':['logo','logo','logo','logo','logo','Logo','ロゴ'],
+    'infos':['infos','infos','infos','infos','infos','Infos','情報']
+  });
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
@@ -948,7 +980,7 @@
     if (lang === 'pt-BR') return stripEmoji(baseSource);
     var cacheKey = lang + '|' + source;
     if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
-    var exact = rowTranslation(source, lang) || rowTranslation(baseSource, lang);
+    var exact = rowTranslation(baseSource, lang) || rowTranslation(source, lang);
     if (exact) {
       var concise = stripEmoji(exact);
       translationCache.set(cacheKey, concise);
