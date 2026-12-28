@@ -397,11 +397,19 @@
   function hide() {
     if (finished) return;
     finished = true;
+    w.clearTimeout(maxWaitTimer);
     overlay.classList.add('is-hidden');
     w.setTimeout(function () {
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
     }, 320);
   }
+
+  var maxWaitTimer = w.setTimeout(function () {
+    if (!finished) {
+      status('Continuando em segundo plano');
+      hide();
+    }
+  }, 15000);
 
   var dataStageTimer = w.setTimeout(function () {
     if (!dataReady && !finished) status('Carregando dados');
