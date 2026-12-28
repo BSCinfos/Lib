@@ -119,10 +119,27 @@ function normalizarTagRoster(tag) {
     if (!tag) return '';
     let valor = String(tag).trim().toUpperCase();
     if (!valor || valor === '#') return '';
-    // Corrige tags que eventualmente vierem como 2UQV...#
     if (valor.endsWith('#') && !valor.startsWith('#')) valor = '#' + valor.slice(0, -1);
     if (!valor.startsWith('#')) valor = '#' + valor;
     return valor;
+}
+
+function bscAdminPodeVerTimesDesconhecidos() {
+    try {
+        return !(window.BSC_IS_TRIAL && window.BSC_IS_TRIAL()) &&
+            typeof window.BSC_USER === 'function' &&
+            String(window.BSC_USER() || '').trim().toLowerCase() === 'admin';
+    } catch (e) { return false; }
+}
+
+function bscTimeEhDesconhecido(time, tier) {
+    const item = time || {};
+    const id = String(item.id_time || item.id || '').trim().toUpperCase();
+    const name = String(item.nome_time || item.nome || '').trim();
+    return item.is_unknown === true || item.is_unknown === 1 ||
+        /^TIER\s*\?$/i.test(String(tier || item.tier || '')) ||
+        /^(?:UNK|OPONENTE_|PLAYER_)/i.test(id) ||
+        /^(?:time\s+)?(?:unknow|unknown|desconhecid[oa])\b/i.test(name);
 }
 
 function copiarJogadorRoster(jogador) {
@@ -187,6 +204,7 @@ function normalizarRostersAutomaticos(dados) {
                 id_time: idTime,
                 nome_time: nomeTime,
                 regiao,
+                is_unknown: idDesconhecido || nomeDesconhecido,
                 jogadores: []
             });
         }
@@ -221,6 +239,7 @@ function normalizarRostersAutomaticos(dados) {
             nome_time: time.nome_time,
             regiao,
             jogadores: time.jogadores,
+            is_unknown: !!time.is_unknown,
             tier: 'TIMES AUTOMÁTICOS'
         });
     });
@@ -1030,7 +1049,7 @@ function processarTimesDesconhecidos(dados) {
                                 const nId = `UNK${counter}`, nName = `Unknow ${counter}`;
                                 mapUNK.set(sig, { id: nId, nome: nName });
                                 CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"].push({
-                                    id_time: nId, nome_time: nName,
+                                    id_time: nId, nome_time: nName, is_unknown: true,
                                     jogadores: [ { nick: tNames[0], tag: tTags[0] }, { nick: tNames[1], tag: tTags[1] }, { nick: tNames[2], tag: tTags[2] } ]
                                 });
                                 counter++;
@@ -2494,6 +2513,7 @@ function renderizarSidebarTimes() {
             for(let tier in CONFIGURACAO_MANUAL_TIMES[reg]){
                 if(!timesRegiao[tier])timesRegiao[tier]=[];
                 CONFIGURACAO_MANUAL_TIMES[reg][tier].forEach(t=>{
+                    if (!bscAdminPodeVerTimesDesconhecidos() && bscTimeEhDesconhecido(t, tier)) return;
                     const id=String(t.id_time||'').toUpperCase();
                     const regTime=String(t.regiao||reg).toUpperCase();
                     if(idsAtivos.has(id)&&timeEstaAtivoNaRegiao(id,regTime)&&
@@ -2507,6 +2527,7 @@ function renderizarSidebarTimes() {
         const origem=CONFIGURACAO_MANUAL_TIMES[regiaoEscopo]||{};
         for(let tier in origem){
             const lista=(origem[tier]||[]).filter(t=>{
+                if (!bscAdminPodeVerTimesDesconhecidos() && bscTimeEhDesconhecido(t, tier)) return false;
                 const id=String(t.id_time||'').toUpperCase();
                 return idsAtivos.has(id)&&timeEstaAtivoNaRegiao(id,regiaoEscopo);
             });
@@ -2561,6 +2582,10 @@ function urlPinBrawler(nome) {
 
 function renderizarDetalhesTime(time) {
     const painel = document.getElementById('painel-info-time');
+    if (bscTimeEhDesconhecido(time, time && time.tier) && !bscAdminPodeVerTimesDesconhecidos()) {
+        if (painel) painel.innerHTML = '<div class="placeholder-text" style="color:var(--texto-secundario);text-align:center;">Acesso restrito.</div>';
+        return;
+    }
     if(painel){
         painel.dataset.bscTeamId=String(time&&time.id_time||'');
         const teamAnalyticsApi=window.BSC_ANALYSIS_API;
@@ -3309,12 +3334,18 @@ window.bscHideModeDetail = function(button) {
 };
 
 window.registrarTimeCustom = function(idAntigo) {
-    let inputId = document.getElementById('custom-id'), inputName = document.getElementById('custom-name'), selectTier = document.getElementById('custom-tier');
-    if (!inputId || !inputName) return;
+    if (!bscAdminPodeVerTimesDesconhecidos()) {
+        alert('Apenas o ADMIN pode cadastrar equipes desconhecidas.');
+        return Promise.resolve(false);
+    }
+    let inputId = document.getElementById('custom-id');
+    let inputName = document.getElementById('custom-name');
+    let selectTier = document.getElementById('custom-tier');
+    if (!inputId || !inputName) return Promise.resolve(false);
 
     let novoId = (inputId.value || idAntigo).trim().toUpperCase();
     let novoNome = (inputName.value || '').trim();
-    if (!novoNome) { alert('Informe o nome completo do time.'); return; }
+    if (!novoNome) { alert('Informe o nome completo do time.'); return Promise.resolve(false); }
 
     let tierEscolhido = selectTier ? selectTier.value : 'TIMES REGISTRADOS';
     if (tierEscolhido === '__NOVO__') {
@@ -3324,48 +3355,78 @@ window.registrarTimeCustom = function(idAntigo) {
 
     let timeOriginal = timeSelecionado && timeSelecionado.id_time === idAntigo ? timeSelecionado : null;
     let jogadoresFinais = (timeOriginal ? timeOriginal.jogadores : []).map((j, idx) => {
-        let inputNick = document.getElementById(`nick-${idx}`);
-        return { nick: inputNick ? inputNick.value : j.nick, tag: j.tag };
-    });
+        let inputNick = document.getElementById('nick-' + idx);
+        return { nick: inputNick ? inputNick.value.trim() : j.nick, tag: normalizarTagRoster(j.tag) };
+    }).filter(j => j.tag && j.nick);
 
-    let novoTime = { id_time: novoId, nome_time: novoNome, jogadores: jogadoresFinais, tier: tierEscolhido };
-
-    let salvos = JSON.parse(localStorage.getItem('customTeams_' + _REGIAO)) || [];
-    salvos = salvos.filter(t => t.id_time !== novoId && t.id_time !== idAntigo);
-    salvos.push(novoTime);
-    localStorage.setItem('customTeams_' + _REGIAO, JSON.stringify(salvos));
-
-    let regAlvo = _REGIAO === "ALL" ? "ALL" : _REGIAO;
-    if (CONFIGURACAO_MANUAL_TIMES[regAlvo] && CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"]) {
-        CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"] = CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"].filter(t => t.id_time !== idAntigo);
+    const tagsUnicas = new Set(jogadoresFinais.map(j => j.tag));
+    if (jogadoresFinais.length !== 3 || tagsUnicas.size !== 3) {
+        alert('O roster deve ter 3 jogadores diferentes.');
+        return Promise.resolve(false);
     }
-    if (!CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido]) CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido] = [];
-    CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].push(novoTime);
-    mesclarTimesSalvosEmRostersPorData();
+    const regiaoCadastro = String((timeOriginal && (timeOriginal._regiao || timeOriginal.regiao)) || (_REGIAO === 'ALL' ? (FILTROS_AVANCADOS.regiao || 'SA') : _REGIAO)).toUpperCase();
+    if (!window.BSC_PRIVATE_API_REQUEST) {
+        alert('Não foi possível conectar ao cadastro central. Entre novamente.');
+        return Promise.resolve(false);
+    }
 
-    let exportBox = document.getElementById('custom-team-export-box');
+    const exportBox = document.getElementById('custom-team-export-box');
     if (exportBox) {
-        let regiaoPy = _REGIAO === "ALL" ? "SA" : _REGIAO;
-        let linhasPy = jogadoresFinais.filter(j => j.tag && j.tag !== '#').map(j =>
-            `        "${j.tag}": {"nome": "${j.nick}", "id_time": "${novoId}", "nome_time": "${novoNome.toUpperCase()}", "regiao": "${regiaoPy}"},`
-        ).join('\n');
         exportBox.style.display = 'block';
-        exportBox.innerHTML = `
-            <div style="background:rgba(176,0,255,0.07); border:1px dashed var(--accent-purple); border-radius:8px; padding:15px;">
-                <p style="font-size:12px; color:var(--texto-secundario); font-weight:bold; margin-bottom:10px;">
-                    Time registrado! Para que o GERADOR.PY também reconheça este time nas próximas mineradas,
-                    copie as linhas abaixo e cole dentro de <strong>MAPEAMENTO_PLAYERS</strong> em gerador.py:
-                </p>
-                <textarea readonly style="width:100%; min-height:90px; background:#000; color:#0f0; font-family:monospace; font-size:11px; padding:10px; border-radius:6px; border:1px solid var(--borda-suave);">${linhasPy}</textarea>
-                <button type="button" style="margin-top:8px; background:transparent; border:1px solid var(--accent-purple); color:var(--accent-purple); padding:6px 14px; border-radius:6px; cursor:pointer; font-weight:bold;" onclick="this.previousElementSibling.select(); document.execCommand('copy');">COPIAR</button>
-            </div>`;
+        exportBox.textContent = 'Enviando roster ao cadastro central…';
     }
 
-    processarDadosGlobais();
-    renderizarSidebarTimes();
-    let novoSelecionado = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].find(t => t.id_time === novoId);
-    if (novoSelecionado) { timeSelecionado = novoSelecionado; renderizarDetalhesTime(novoSelecionado); }
-};
+    return window.BSC_PRIVATE_API_REQUEST({
+        action: 'adminRosterSave',
+        id: novoId,
+        nome: novoNome,
+        regiao: regiaoCadastro,
+        jogadores: jogadoresFinais.map(j => ({ tag: j.tag, name: j.nick }))
+    }, 60000).then(function(result) {
+        if (!result || !result.ok) throw new Error('O cadastro central não confirmou o roster.');
+        let novoTime = {
+            id_time: novoId,
+            nome_time: novoNome,
+            regiao: regiaoCadastro,
+            is_unknown: false,
+            jogadores: jogadoresFinais,
+            tier: tierEscolhido
+        };
+
+        let salvos = JSON.parse(localStorage.getItem('customTeams_' + _REGIAO) || '[]');
+        salvos = salvos.filter(t => t.id_time !== novoId && t.id_time !== idAntigo);
+        salvos.push(novoTime);
+        localStorage.setItem('customTeams_' + _REGIAO, JSON.stringify(salvos));
+
+        let regAlvo = _REGIAO === 'ALL' ? regiaoCadastro : _REGIAO;
+        if (!CONFIGURACAO_MANUAL_TIMES[regAlvo]) CONFIGURACAO_MANUAL_TIMES[regAlvo] = {};
+        if (CONFIGURACAO_MANUAL_TIMES[regAlvo]['TIER ?']) {
+            CONFIGURACAO_MANUAL_TIMES[regAlvo]['TIER ?'] = CONFIGURACAO_MANUAL_TIMES[regAlvo]['TIER ?'].filter(t => t.id_time !== idAntigo);
+        }
+        if (!CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido]) CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido] = [];
+        CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido] = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].filter(t => t.id_time !== novoId);
+        CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].push(novoTime);
+        mesclarTimesSalvosEmRostersPorData();
+
+        if (exportBox) {
+            exportBox.style.display = 'block';
+            exportBox.innerHTML = '<div style="background:rgba(15,185,100,.08);border:1px solid var(--borda-suave);border-radius:8px;padding:15px;"><strong>Roster salvo.</strong><p>O gerador vai usar estes 3 jogadores na próxima leitura do bot.</p></div>';
+        }
+        processarDadosGlobais();
+        renderizarSidebarTimes();
+        let novoSelecionado = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].find(t => t.id_time === novoId);
+        if (novoSelecionado) {
+            timeSelecionado = novoSelecionado;
+            renderizarDetalhesTime(novoSelecionado);
+        }
+        return true;
+    }).catch(function(error) {
+        console.error('[ROSTERS] Falha ao salvar roster central:', error);
+        if (exportBox) exportBox.textContent = error && error.message ? error.message : 'Falha ao salvar o roster.';
+        alert(error && error.message ? error.message : 'Não foi possível salvar o roster.');
+        return false;
+    });
+}
 
 // ==========================================
 // 8. TELA SCRIMS (MD3)
