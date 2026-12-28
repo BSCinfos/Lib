@@ -73,3 +73,27 @@ Os bloqueios de 1, 24 ou 168 horas são aplicados no servidor. Sessões existent
 - O limite de 3 times por login é validado no Apps Script, além do limite visual no navegador.
 - Os dados de partidas ficam no histórico privado separado.
 - Se sua conta Google não permitir implantar um Web App para acesso anônimo, não publique a planilha. Será necessário usar outro serviço de entrada autenticado.
+
+
+
+## Cadastro central de rosters públicos
+
+A tela **TEAMS** usa o mesmo roster de três jogadores que o Bot Minerador passa a consumir.
+
+- O arquivo Code.gs cria a aba privada rosters_publicos durante configurarSistema().
+- Somente a sessão ADMIN pode salvar ou alterar um roster.
+- O bot consulta a ação rostersRegistry usando PRIVATE_TEAMS_FEED_TOKEN.
+- scripts/bridge_rosters_publicos.py grava o snapshot em data/rosters_registrados.json.
+- gerador.py mescla os três jogadores aprovados em MAPEAMENTO_PLAYERS antes de atualizar data/rosters.json.
+
+### Publicar a atualização do Apps Script
+
+Quando apps-script/Code.gs mudar, o arquivo no GitHub não atualiza sozinho o Web App implantado.
+
+1. Abra o projeto Apps Script vinculado ao BSCinfos.
+2. Atualize o conteúdo de Code.gs com a versão deste repositório.
+3. Clique em **Implantar → Gerenciar implantações**.
+4. Edite a implantação do Web App, escolha **Nova versão** e clique em **Implantar**.
+5. Mantenha a URL /exec atual. Não altere nem compartilhe os tokens.
+
+Sem essa republicação, o bot preserva o snapshot anterior e continua minerando normalmente; novos rosters enviados pelo site só entram no gerador depois que a ação rostersRegistry estiver disponível na implantação.
