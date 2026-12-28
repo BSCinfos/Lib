@@ -388,23 +388,37 @@
     own.sort(function (a, b) { return privateDate(b.data_adicao) - privateDate(a.data_adicao); });
     var latestId = own.length ? String(own[0].id_partida).trim() : '';
     var latestRows = latestId ? own.filter(function (row) { return String(row.id_partida).trim() === latestId; }) : [];
-    var seen = new Set(), roster = [];
+    var storedRoster = privateRoster(team);
+    var latestRoster = [], seen = new Set();
     latestRows.forEach(function (row) {
       var tag = privateTag(row.player_tag);
-      if (!tag || seen.has(tag) || roster.length >= 3) return;
-      seen.add(tag); roster.push({ tag: tag, name: String(row.player_name || tag) });
+      if (!tag || seen.has(tag) || latestRoster.length >= 3) return;
+      seen.add(tag);
+      latestRoster.push({ tag: tag, name: String(row.player_name || tag) });
     });
-    if (!roster.length) roster = privateRoster(team);
+
+    // O gerador só troca o roster quando encontra os 3 jogadores da partida.
+    var roster = latestRoster.length === 3 ? latestRoster : storedRoster.slice();
+    var anchor = privateTag(team.anchor || team.playerTag || team.player_tag);
+    if (anchor) {
+      var currentMain = roster.find(function (player) { return privateTag(player.tag) === anchor; });
+      var storedMain = storedRoster.find(function (player) { return privateTag(player.tag) === anchor; });
+      var mainPlayer = currentMain || storedMain || { tag: anchor, name: anchor };
+      var partners = roster.filter(function (player) {
+        return privateTag(player.tag) && privateTag(player.tag) !== anchor;
+      }).slice(0, 2);
+      roster = [mainPlayer].concat(partners).slice(0, 3);
+    }
     return { matches: ids.size, roster: roster, lastDate: latestRows[0] && latestRows[0].data_adicao || '' };
   }
-  function renderPrivateTeams() {
+    function renderPrivateTeams() {
     var body = $('adm-private-list');
     if (!body) return;
     var teams = mergePrivateTeams(readLocalPrivateTeams().concat(importedPrivateTeams), privateRegistry.times || []);
     body.replaceChildren();
     if (!teams.length) {
       var emptyRow = d.createElement('tr'), emptyCell = d.createElement('td');
-      emptyCell.colSpan = 4; emptyCell.textContent = 'Nenhum time privado cadastrado neste navegador ou no registro central.';
+      emptyCell.colSpan = 4; emptyCell.textContent = 'Nenhum time privado cadastrado.';
       emptyRow.appendChild(emptyCell); body.appendChild(emptyRow); return;
     }
     teams.forEach(function (team) {
@@ -422,9 +436,9 @@
         var item = d.createElement('span'); item.className = 'adm-private-player';
         item.textContent = (player.name || player.tag) + ' · ' + player.tag; rosterCell.appendChild(item);
       });
-      if (!stats.roster.length) { rosterCell.textContent = 'Aguardando primeira leitura'; rosterCell.className += ' adm-private-empty'; }
+      if (!stats.roster.length) { rosterCell.textContent = 'Sem leitura ainda'; rosterCell.className += ' adm-private-empty'; }
       var matchesCell = d.createElement('td'); matchesCell.className = 'adm-private-count';
-      matchesCell.textContent = stats.matches.toLocaleString('pt-BR') + (stats.lastDate ? ' · última: ' + stats.lastDate : ' · aguardando leitura');
+      matchesCell.textContent = stats.matches.toLocaleString('pt-BR') + (stats.lastDate ? ' · última: ' + stats.lastDate : ' · sem leitura');
       tr.append(ownerCell, teamCell, rosterCell, matchesCell);
       body.appendChild(tr);
     });
@@ -500,14 +514,14 @@
     var refreshButton = $('adm-private-refresh');
     if (privateBusy) return;
     if (refreshButton) refreshButton.disabled = true;
-    privateStatus('Lendo o registro central e o histórico privado criptografado…');
+    privateStatus('Carregando times e partidas…');
     var branch = $('adm-branch').value.trim() || 'main';
     Promise.all([fetchPrivateRegistry(branch), privateCsvRows()]).then(function (result) {
       privateRegistry = result[0].registry;
       privateHistory = result[1] || [];
       renderPrivateTeams();
-      privateStatus('Registro central: ' + (privateRegistry.times || []).length + ' time(s) · Histórico privado: ' +
-        new Set(privateHistory.map(function (row) { return row.id_partida; }).filter(Boolean)).size + ' partidas. Os dados são filtrados pelo login e pelo ID de cada time.', 'ok');
+      privateStatus('Times: ' + (privateRegistry.times || []).length + ' · Partidas: ' +
+        new Set(privateHistory.map(function (row) { return row.id_partida; }).filter(Boolean)).size + '.', 'ok');
     }).catch(function (error) {
       privateStatus(error && error.message || 'Falha ao atualizar dados privados.', 'erro');
       renderPrivateTeams();
