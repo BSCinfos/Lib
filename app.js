@@ -3402,6 +3402,8 @@ window.registrarTimeCustom = function(idAntigo) {
     if (!novoId) { alert('Informe o ID do time.'); return Promise.resolve(false); }
     if (/^(?:UNK|OPONENTE_|PLAYER_)/i.test(novoId)) { alert('Use uma sigla real para o time.'); return Promise.resolve(false); }
     let novoNome = (inputName.value || '').trim();
+    if (/^(?:UNK|OPONENTE_|PLAYER_)/i.test(novoId)) { alert('Use uma sigla real para o time.'); return Promise.resolve(false); }
+    if (/^(?:time\\s+)?(?:unknow|unknown|desconhecid[oa])(?:\\s+\\+?\\d+)?$/i.test(novoNome)) { alert('Informe o nome oficial do time.'); return Promise.resolve(false); }
     if (!novoNome) { alert('Informe o nome completo do time.'); return Promise.resolve(false); }
 
     let tierEscolhido = selectTier ? selectTier.value : 'TIMES REGISTRADOS';
