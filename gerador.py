@@ -619,7 +619,10 @@ def aplicar_rosters_registrados_fixos():
 
         updated = str(team.get("updated_at") or "").strip()
         try:
-            stats_since = datetime.fromisoformat(updated.replace("Z", "+00:00")).strftime("%Y-%m-%d")
+            instante = datetime.fromisoformat(updated.replace("Z", "+00:00"))
+            if instante.tzinfo:
+                instante = instante.astimezone(timezone(timedelta(hours=-3)))
+            stats_since = instante.strftime("%Y-%m-%d")
         except Exception:
             stats_since = datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d")
 
