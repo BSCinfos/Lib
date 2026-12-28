@@ -1859,3 +1859,41 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .bsc-player-performance-kpis b{font-size:18px}
   .bsc-player-main-picks-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* PLAYERS — cabeçalho sem moldura, retrato maior e parceiros centralizados. */
+.bsc-player-profile{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
+.bsc-player-profile-head{gap:18px!important;border-bottom:0!important;padding:2px 0 16px!important}
+.bsc-player-profile-head .bsc-player-avatar-large{width:118px!important;height:118px!important;flex:0 0 118px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important}
+.bsc-player-profile-head .bsc-player-photo-wrap>img,.bsc-player-profile-head .bsc-player-avatar-large>img{width:100%!important;height:100%!important;object-fit:cover!important}
+.bsc-player-profile-head>div:nth-child(2){min-width:190px}
+.bsc-player-profile-kpis{margin-left:auto}
+.bsc-player-partners,.bsc-player-duo-members{justify-content:center!important;align-items:center!important;text-align:center!important;gap:18px!important}
+.bsc-player-partner,.bsc-player-duo-members>span{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:9px!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;min-width:112px}
+.bsc-player-partner>.bsc-player-avatar,.bsc-player-duo-members .bsc-player-avatar{width:66px!important;height:66px!important;flex:0 0 66px!important;font-size:18px!important}
+.bsc-player-partner>span:last-child,.bsc-player-duo-members>span>span:last-child{align-items:center!important;max-width:160px}
+.bsc-player-duo-stats{justify-content:center!important;gap:14px!important}
+.bsc-player-last-match{padding:10px 0!important;background:transparent!important;border:0!important}
+.bsc-player-last-teams .bsc-player-team-logo{width:48px!important;height:48px!important;flex:0 0 48px!important}
+.bsc-player-last-roster{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.bsc-player-last-roster .bsc-player-avatar{width:44px!important;height:44px!important;flex:0 0 44px!important}
+.bsc-player-last-teams strong{font-size:12px!important}
+.bsc-player-last-result{display:inline-flex;align-items:center;margin:9px 0 0 8px;padding:6px 9px;border:1px solid currentColor;border-radius:6px}
+.bsc-player-recent-matches{display:grid;gap:12px}
+.bsc-player-recent-match{padding:12px 0;border-bottom:1px solid rgba(116,157,202,.16)}
+.bsc-player-recent-match:last-child{border-bottom:0}
+.bsc-player-recent-match-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#91a9c5;font-size:10px}
+.bsc-player-recent-match-result{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:950}
+.bsc-player-recent-match-result img{width:42px;height:42px;object-fit:contain}
+.bsc-player-recent-match-result.is-win{color:#5fdda2}
+.bsc-player-recent-match-result.is-loss{color:#ff8497}
+.bsc-player-recent-match-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;margin-top:10px}
+.bsc-player-recent-match-team{display:flex;align-items:center;gap:10px;min-width:0}
+.bsc-player-recent-match-team:last-child{justify-content:flex-end;text-align:right}
+.bsc-player-recent-match-team .bsc-player-team-logo{width:56px;height:56px;flex:0 0 56px}
+.bsc-player-recent-match-team strong{font-size:12px;overflow-wrap:anywhere}
+.bsc-player-recent-match-team small{display:block;margin-top:3px;color:#91a9c5;font-size:9px}
+.bsc-player-recent-match-roster{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.bsc-player-recent-match-roster .bsc-player-avatar{width:36px!important;height:36px!important;flex:0 0 36px!important}
+.bsc-player-recent-match-pick{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#dce9f8;font-size:10px;font-weight:850}
+.bsc-player-recent-match-pick img{width:42px;height:42px;object-fit:contain}
+@media(max-width:650px){.bsc-player-profile-head .bsc-player-avatar-large{width:88px!important;height:88px!important;flex-basis:88px!important}.bsc-player-profile-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bsc-player-recent-match-teams{gap:6px}.bsc-player-recent-match-team .bsc-player-team-logo{width:38px;height:38px;flex-basis:38px}.bsc-player-recent-match-roster .bsc-player-avatar{width:28px!important;height:28px!important;flex-basis:28px!important}}
