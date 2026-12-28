@@ -663,7 +663,7 @@ function atualizarOpcoesFiltrosAvancados(){
     const defs=[['time','bsc-f-team','nome_time'],['player','bsc-f-player','player_name'],['mapa','bsc-f-map','mapa']];
     defs.forEach(([key,id,field])=>{
       const el=document.getElementById(id); if(!el)return;
-      const atual=FILTROS_AVANCADOS[key], vals=[...new Set(rows.map(r=>String(r[field]||'').trim()).filter(Boolean))].filter(value=>key!=='time'||bscAdminPodeVerTimesDesconhecidos()||!bscTimeEhDesconhecido({nome_time:normalizarNomeTime(value)})).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      const atual=FILTROS_AVANCADOS[key], vals=[...new Set(rows.filter(r=>key!=='time'||bscAdminPodeVerTimesDesconhecidos()||!bscTimeEhDesconhecido({id_time:r.id_time,nome_time:r.nome_time})).map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
       const labels={time:'Todos os times',player:'Todos os players',mapa:'Todos os mapas'};
       el.innerHTML='<option value="">'+labels[key]+'</option>'+vals.map(v=>'<option value="'+String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
       if(vals.includes(atual))el.value=atual;else FILTROS_AVANCADOS[key]='';
