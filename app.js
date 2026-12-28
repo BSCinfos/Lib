@@ -578,23 +578,23 @@ function criarPainelFiltrosAvancados() {
     const overlay=document.createElement('div'); overlay.id='bsc-filter-overlay';
     const drawer=document.createElement('aside'); drawer.id='bsc-filter-drawer'; drawer.setAttribute('aria-label','Filtros globais');
     drawer.innerHTML=`
-      <div class="bsc-filter-head"><strong>FILTRAR DADOS</strong><button class="bsc-filter-close" id="bsc-filter-close" aria-label="Fechar">×</button></div>
+      <div class="bsc-filter-head"><strong>FILTROS</strong><button class="bsc-filter-close" id="bsc-filter-close" aria-label="Fechar">×</button></div>
       <div class="bsc-filter-body">
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-date">Data específica</label><input class="bsc-filter-control" type="date" id="bsc-f-date"></div>
-        <div class="bsc-filter-group"><label class="bsc-filter-label">Data de um dia até outro</label><div class="bsc-filter-dates"><input class="bsc-filter-control" type="date" id="bsc-f-start" aria-label="Data inicial"><input class="bsc-filter-control" type="date" id="bsc-f-end" aria-label="Data final"></div></div>
+        <div class="bsc-filter-group"><label class="bsc-filter-label">Período</label><div class="bsc-filter-dates"><input class="bsc-filter-control" type="date" id="bsc-f-start" aria-label="Data inicial"><input class="bsc-filter-control" type="date" id="bsc-f-end" aria-label="Data final"></div></div>
         <div class="bsc-filter-divider"></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-region">Região</label><select class="bsc-filter-control" id="bsc-f-region"><option value="">Região da página</option><option>SA</option><option>NA</option><option>EMEA</option><option>EA</option><option>CN</option><option>ALL</option></select></div>
         <div class="bsc-filter-group" id="bsc-f-class-group"><label class="bsc-filter-label" for="bsc-f-class">Classe</label><div style="display:flex;align-items:center;gap:9px"><span id="bsc-f-class-icon" style="display:flex;align-items:center;justify-content:center;min-width:30px"></span><select class="bsc-filter-control" id="bsc-f-class"><option value="all">Todas as classes</option></select></div></div>
-        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-type">Tipo de partida</label><select class="bsc-filter-control" id="bsc-f-type"><option value="todos">Todos</option><option value="scrim">Scrim</option><option value="tournament">Tournament</option><option value="matcherino">Matcherino</option></select></div>
+        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-type">Tipo</label><select class="bsc-filter-control" id="bsc-f-type"><option value="todos">Todos</option><option value="scrim">Scrim</option><option value="tournament">Tournament</option><option value="matcherino">Matcherino</option></select></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-team">Time</label><select class="bsc-filter-control" id="bsc-f-team"><option value="">Todos os times</option></select></div>
-        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-player">Player</label><select class="bsc-filter-control" id="bsc-f-player"><option value="">Todos os players</option></select></div>
+        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-player">Player</label><select class="bsc-filter-control" id="bsc-f-player"><option value="">Todos os jogadores</option></select></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-mode">Modo</label><select class="bsc-filter-control" id="bsc-f-mode"><option value="">Todos os modos</option></select></div>
         <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-map">Mapa</label><select class="bsc-filter-control" id="bsc-f-map"><option value="">Todos os mapas</option></select></div>
         <div class="bsc-filter-divider"></div>
-        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-game">Game (partida individual)</label><select class="bsc-filter-control" id="bsc-f-game"><option value="">Todos os games</option></select></div>
-        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-set">Série (MD3/MD5)</label><select class="bsc-filter-control" id="bsc-f-set"><option value="">Todas as séries</option></select></div>
+        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-game">Partida</label><select class="bsc-filter-control" id="bsc-f-game"><option value="">Todos</option></select></div>
+        <div class="bsc-filter-group"><label class="bsc-filter-label" for="bsc-f-set">Série</label><select class="bsc-filter-control" id="bsc-f-set"><option value="">Todas</option></select></div>
       </div>
-      <div class="bsc-filter-foot"><button id="bsc-filter-clear">LIMPAR FILTROS</button><div id="bsc-filter-active">Nenhum filtro adicional ativo</div></div>`;
+      <div class="bsc-filter-foot"><button id="bsc-filter-clear">LIMPAR</button><div id="bsc-filter-active">Sem filtros ativos</div></div>`;
     document.body.append(toggle,overlay,drawer);
     // O seletor de região existe somente em GERAL (REGIAO_ATUAL = ALL).
     const grupoRegiao = drawer.querySelector('#bsc-f-region')?.closest('.bsc-filter-group');
@@ -626,7 +626,7 @@ function criarPainelFiltrosAvancados() {
 
     // Nas páginas de regiões (incluindo GERAL), inicia o recorte no primeiro
     // dia do mês local. É um valor inicial comum, não uma regra permanente:
-    // apagar o campo ou usar LIMPAR FILTROS deixa a data realmente vazia.
+    // apagar o campo ou usar LIMPAR deixa a data realmente vazia.
     const regioesComFiltroMensal = new Set(['SA','NA','EMEA','EA','CN','ALL']);
     const regiaoDaPagina = String(window.REGIAO_ATUAL || '').trim().toUpperCase();
     if (regioesComFiltroMensal.has(regiaoDaPagina) &&
@@ -661,7 +661,7 @@ function atualizarOpcoesFiltrosAvancados(){
       const el=document.getElementById(id); if(!el)return;
       const fonte = key === 'time' && !podeVerDesconhecidos ? rows.filter(r => !ehTimeDesconhecido(r)) : rows;
       const atual=FILTROS_AVANCADOS[key], vals=[...new Set(fonte.map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-      const labels={time:'Todos os times',player:'Todos os players',mapa:'Todos os mapas'};
+      const labels={time:'Todos os times',player:'Todos os jogadores',mapa:'Todos os mapas'};
       el.innerHTML='<option value="">'+labels[key]+'</option>'+vals.map(v=>'<option value="'+String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
       if(vals.includes(atual))el.value=atual;else FILTROS_AVANCADOS[key]='';
     });
@@ -698,10 +698,10 @@ function atualizarOpcoesFiltrosAvancados(){
     const gameEl=document.getElementById('bsc-f-game'), setEl=document.getElementById('bsc-f-set');
     const setMap=new Map(); games.forEach(g=>{const k=chaveSetFiltro(g.rs);if(!setMap.has(k))setMap.set(k,[]);setMap.get(k).push(g.id);});
     const gameLabel=g=>{const r=g.rs[0]||{};const teamLabel=!usuarioEhAdmin()&&ehTimeDesconhecido(r)?'Time não identificado':(r.nome_time||r.id_time||'?');return (dataISOdaLinha(r)||'Sem data')+' · '+(r.modo||'?')+' / '+(r.mapa||'?')+' · '+teamLabel+' · '+String(g.id).slice(0,24);};
-    gameEl.innerHTML='<option value="">Todos os games</option>'+games.map(g=>'<option value="'+String(g.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+gameLabel(g).replace(/</g,'&lt;')+'</option>').join('');
+    gameEl.innerHTML='<option value="">Todos</option>'+games.map(g=>'<option value="'+String(g.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+gameLabel(g).replace(/</g,'&lt;')+'</option>').join('');
     if(games.some(g=>g.id===FILTROS_AVANCADOS.game))gameEl.value=FILTROS_AVANCADOS.game;else FILTROS_AVANCADOS.game='';
     const sets=[...setMap.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-    setEl.innerHTML='<option value="">Todas as séries</option>'+sets.map(([k,ids],i)=>{
+    setEl.innerHTML='<option value="">Todas</option>'+sets.map(([k,ids],i)=>{
       const primeiro=games.find(g=>ids.includes(g.id));
       const r=primeiro&&primeiro.rs[0]||{};
       return '<option value="'+i+'">'+(r.modo||'Modo')+' · '+(r.mapa||'Mapa')+' · '+ids.length+' game(s)</option>';
@@ -715,7 +715,7 @@ function atualizarContadorFiltros(){
     if (window.BSC_I18N) window.BSC_I18N.apply(document.getElementById('bsc-filter-drawer'));
     const tipoAtivo=(document.getElementById('select-tipo')?.value||'todos')!=='todos'; const n=Object.values(FILTROS_AVANCADOS).filter(Boolean).length+(tipoAtivo?1:0), el=document.getElementById('bsc-filter-count');
     if(el)el.textContent=n;
-    const info=document.getElementById('bsc-filter-active');if(info)info.textContent=n?`${n} filtro(s) ativo(s)`:'Nenhum filtro adicional ativo';
+    const info=document.getElementById('bsc-filter-active');if(info)info.textContent=n?`${n} filtro(s) ativo(s)`:'Sem filtros ativos';
 }
 function mapaRegioesDosTimes(){
     const mapa={}, porTag={};
