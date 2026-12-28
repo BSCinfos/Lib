@@ -1,6 +1,6 @@
 {
   "#PLLRJC2V": {
-    "nome": "BH|ウェスリー",
+    "nome": "BH|Wesley",
     "id_time": "BH",
     "nome_time": "BH ESPORTS",
     "regiao": "SA",
@@ -8,8 +8,30 @@
     "mes_referencia": "2026-12",
     "jogadores": [
       {
-        "tag": "#9CPYUCGQC",
-        "nome": "FX|IceCrow",
+        "tag": "#GVYLVUGR",
+        "nome": "Jubileu",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#GGUQCG0G",
+        "nome": "KaioDog",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
+  },
+  "#R2LR2QLG": {
+    "nome": "RED|Mohtep",
+    "id_time": "RED",
+    "nome_time": "RED CANIDS",
+    "regiao": "SA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#JQ8L0YYL",
+        "nome": "CAUEBR",
         "stats_since": "2026-12-01"
       },
       {
@@ -18,36 +40,8 @@
         "stats_since": "2026-12-01"
       }
     ],
-    "contagem_mes": {
-      "#9CPYUCGQC": 25,
-      "#9Q22C88V8": 25
-    },
-    "atualizado_em": "2026-12-28T18:32:21.565114-03:00"
-  },
-  "#R2LR2QLG": {
-    "nome": "RED|Mohtep",
-    "id_time": "RED",
-    "nome_time": "RED CANIDS",
-    "regiao": "SA",
-    "stats_since": "2026-10-29",
-    "mes_referencia": "2026-12",
-    "jogadores": [
-      {
-        "tag": "#JQ8L0YYL",
-        "nome": "RED|CAUEBR",
-        "stats_since": "2026-10-08"
-      },
-      {
-        "tag": "#JVRCVJ9Q",
-        "nome": "Pekka Is Him",
-        "stats_since": "2026-12-01"
-      }
-    ],
-    "contagem_mes": {
-      "#JQ8L0YYL": 269,
-      "#JVRCVJ9Q": 253
-    },
-    "atualizado_em": "2026-12-28T18:32:21.565114-03:00"
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
   },
   "#JQ8LLLY": {
     "nome": "FireSukehiro",
@@ -79,25 +73,22 @@
     "id_time": "TTPD",
     "nome_time": "F/A TOPA TUDO POR DINHEIRO",
     "regiao": "SA",
-    "stats_since": "2026-10-30",
+    "stats_since": "2026-12-01",
     "mes_referencia": "2026-12",
     "jogadores": [
       {
-        "tag": "#R2LR2QLG",
-        "nome": "RED|Mohtep",
-        "stats_since": "2026-10-29"
+        "tag": "#202GJJR28",
+        "nome": "Doritos",
+        "stats_since": "2026-12-01"
       },
       {
-        "tag": "#JQ8L0YYL",
-        "nome": "RED|CAUEBR",
-        "stats_since": "2026-10-08"
+        "tag": "#2QG9LQQC8Y",
+        "nome": "Derrp",
+        "stats_since": "2026-12-01"
       }
     ],
-    "contagem_mes": {
-      "#R2LR2QLG": 253,
-      "#JQ8L0YYL": 223
-    },
-    "atualizado_em": "2026-12-28T18:32:21.565114-03:00"
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
   },
   "#CQLR0Y80": {
     "nome": "FX|Tufa",
@@ -1329,25 +1320,22 @@
     "id_time": "BH",
     "nome_time": "BH ESPORTS",
     "regiao": "SA",
-    "stats_since": "2026-12-18",
+    "stats_since": "2026-12-01",
     "mes_referencia": "2026-12",
     "jogadores": [
       {
         "tag": "#PLLRJC2V",
-        "nome": "BH| Wesley",
-        "stats_since": "2026-12-18"
+        "nome": "BH|Wesley",
+        "stats_since": "2026-12-01"
       },
       {
         "tag": "#GVYLVUGR",
-        "nome": "RED| Jubileu",
-        "stats_since": "2026-12-18"
+        "nome": "Jubileu",
+        "stats_since": "2026-12-01"
       }
     ],
-    "contagem_mes": {
-      "#PLLRJC2V": 0,
-      "#GVYLVUGR": 0
-    },
-    "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
   },
   "#P8RQ90UY9": {
     "nome": "VitorKingBS👑",
@@ -1700,7 +1688,7 @@
     "atualizado_em": "2026-12-27T14:54:13.862066-03:00"
   },
   "#GVYLVUGR": {
-    "nome": "RED|Jubileubr",
+    "nome": "Jubileu",
     "id_time": "BH",
     "nome_time": "BH ESPORTS",
     "regiao": "SA",
@@ -1708,21 +1696,18 @@
     "mes_referencia": "2026-12",
     "jogadores": [
       {
-        "tag": "#JQ8L0YYL",
-        "nome": "RED|CAUEBR",
+        "tag": "#PLLRJC2V",
+        "nome": "BH|Wesley",
         "stats_since": "2026-12-01"
       },
       {
-        "tag": "#JVRCVJ9Q",
-        "nome": "Pekka Is Him",
+        "tag": "#GGUQCG0G",
+        "nome": "KaioDog",
         "stats_since": "2026-12-01"
       }
     ],
-    "contagem_mes": {
-      "#JQ8L0YYL": 103,
-      "#JVRCVJ9Q": 77
-    },
-    "atualizado_em": "2026-12-26T20:17:24.515412-03:00"
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
   },
   "#GVLRUG9Q": {
     "nome": "#GVLRUG9Q",
@@ -1751,5 +1736,93 @@
     "nome_time": "TOC",
     "regiao": "CN",
     "jogadores": []
+  },
+  "#JQ8L0YYL": {
+    "nome": "CAUEBR",
+    "id_time": "RED",
+    "nome_time": "RED CANIDS",
+    "regiao": "SA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#R2LR2QLG",
+        "nome": "RED|Mohtep",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#9Q22C88V8",
+        "nome": "Bielz",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
+  },
+  "#9Q22C88V8": {
+    "nome": "Bielz",
+    "id_time": "RED",
+    "nome_time": "RED CANIDS",
+    "regiao": "SA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#R2LR2QLG",
+        "nome": "RED|Mohtep",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#JQ8L0YYL",
+        "nome": "CAUEBR",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
+  },
+  "#202GJJR28": {
+    "nome": "Doritos",
+    "id_time": "TTPD",
+    "nome_time": "F/A TOPA TUDO POR DINHEIRO",
+    "regiao": "SA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#JVRCVJ9Q",
+        "nome": "Pekka Is Him",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#2QG9LQQC8Y",
+        "nome": "Derrp",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
+  },
+  "#2QG9LQQC8Y": {
+    "nome": "Derrp",
+    "id_time": "TTPD",
+    "nome_time": "F/A TOPA TUDO POR DINHEIRO",
+    "regiao": "SA",
+    "stats_since": "2026-12-01",
+    "mes_referencia": "2026-12",
+    "jogadores": [
+      {
+        "tag": "#JVRCVJ9Q",
+        "nome": "Pekka Is Him",
+        "stats_since": "2026-12-01"
+      },
+      {
+        "tag": "#202GJJR28",
+        "nome": "Doritos",
+        "stats_since": "2026-12-01"
+      }
+    ],
+    "contagem_mes": {},
+    "atualizado_em": "2026-12-28T19:16:00-03:00"
   }
 }
