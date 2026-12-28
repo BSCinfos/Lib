@@ -663,7 +663,7 @@ function atualizarOpcoesFiltrosAvancados(){
     const defs=[['time','bsc-f-team','nome_time'],['player','bsc-f-player','player_name'],['mapa','bsc-f-map','mapa']];
     defs.forEach(([key,id,field])=>{
       const el=document.getElementById(id); if(!el)return;
-      const atual=FILTROS_AVANCADOS[key], vals=[...new Set(rows.map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      const atual=FILTROS_AVANCADOS[key], vals=[...new Set(rows.map(r=>String(r[field]||'').trim()).filter(Boolean))].filter(value=>key!=='time'||bscAdminPodeVerTimesDesconhecidos()||! /^(?:time\\s+)?(?:unknow|unknown|desconhecid[oa])\\b/i.test(normalizarNomeTime(value))).sort((a,b)=>a.localeCompare(b,'pt-BR'));
       const labels={time:'Todos os times',player:'Todos os players',mapa:'Todos os mapas'};
       el.innerHTML='<option value="">'+labels[key]+'</option>'+vals.map(v=>'<option value="'+String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
       if(vals.includes(atual))el.value=atual;else FILTROS_AVANCADOS[key]='';
@@ -1151,7 +1151,7 @@ function atualizarDropdownTimesScrims(timesNaScrimMap, valorAtual) {
     optTodos.onclick = (e) => { e.stopPropagation(); aplicarSelecao('todos', null); };
     optionsBox.appendChild(optTodos);
 
-    Array.from(timesNaScrimMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).forEach(([nome, id]) => {
+    Array.from(timesNaScrimMap.entries()).filter(([nome,id])=>bscAdminPodeVerTimesDesconhecidos()||!bscTimeEhDesconhecido({id_time:id,nome_time:nome})).sort((a, b) => a[0].localeCompare(b[0])).forEach(([nome, id]) => {
         let opt = document.createElement('div');
         opt.style.cssText = 'display:flex; align-items:center; gap:8px; padding:9px 14px; cursor:pointer; font-weight:bold;';
         let img = document.createElement('img');
