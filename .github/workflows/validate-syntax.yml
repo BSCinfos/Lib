@@ -1,0 +1,36 @@
+name: Validate source syntax
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile changed Python entry points
+        run: |
+          python -m py_compile gerador.py gerar_rosters_automaticos.py scripts/bridge_rosters_publicos.py
+
+  javascript-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check browser JavaScript and Apps Script
+        run: |
+          node --check app.js
+          node --check bsc-rostermania.js
+          node --check bsc-i18n.js
+          node --check apps-script/Code.gs
