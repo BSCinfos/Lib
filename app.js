@@ -407,7 +407,7 @@ function ehTimeDesconhecido(time) {
     const id = String(time && time.id_time || '').trim();
     const nome = String(time && time.nome_time || '').trim();
     return /^UNK|^OPONENTE_/i.test(id) ||
-        /^(?:time\\s+)?(?:unknow|unknown|desconhecid[oa])(?:\\s+t?\\d+)?$/i.test(nome);
+        /^(?:time\s+)?(?:unknow|unknown|desconhecid[oa])(?:\s+t?\\d+)?$/i.test(nome);
 }
 
 const isTimeDaRegiaoAtual = (id) => {
