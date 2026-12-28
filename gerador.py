@@ -588,6 +588,59 @@ ROSTERS_OFICIAIS_FIXOS = {
     },
 }
 
+def aplicar_rosters_registrados_fixos():
+    """
+    Fixa no gerador exatamente o trio aprovado pelo ADMIN.
+    O roster só muda quando o ADMIN salva uma nova composição na tela TEAMS.
+    """
+    if not os.path.exists(ARQUIVO_ROSTERS_REGISTRADOS):
+        return 0
+    with open(ARQUIVO_ROSTERS_REGISTRADOS, "r", encoding="utf-8") as arquivo:
+        payload = json.load(arquivo)
+    teams = payload.get("teams", []) if isinstance(payload, dict) else []
+    total = 0
+    for team in teams:
+        if not isinstance(team, dict):
+            continue
+        team_id = str(team.get("id") or "").strip().upper()
+        players = team.get("jogadores") or []
+        if not team_id or len(players) != 3:
+            continue
+        normalized = []
+        for player in players:
+            raw_tag = str(player.get("tag") or "").strip().upper()
+            tag = raw_tag if raw_tag.startswith("#") else "#" + raw_tag
+            name = str(player.get("name") or player.get("nick") or "").strip()
+            if not re.fullmatch(r"#[A-Z0-9]{3,15}", tag) or not name:
+                raise RuntimeError(f"[ROSTERS] Jogador inválido no roster fixo {team_id}: {raw_tag}.")
+            normalized.append({"tag": tag, "nome": name})
+        if len({player["tag"] for player in normalized}) != 3:
+            raise RuntimeError(f"[ROSTERS] O time {team_id} precisa de 3 tags diferentes.")
+
+        updated = str(team.get("updated_at") or "").strip()
+        try:
+            stats_since = datetime.fromisoformat(updated.replace("Z", "+00:00")).strftime("%Y-%m-%d")
+        except Exception:
+            stats_since = datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d")
+
+        for player in normalized:
+            companions = [
+                {"tag": other["tag"], "nome": other["nome"]}
+                for other in normalized if other["tag"] != player["tag"]
+            ]
+            ROSTERS_OFICIAIS_FIXOS[player["tag"]] = {
+                "nome": player["nome"],
+                "stats_since": stats_since,
+                "jogadores": companions,
+            }
+        total += 1
+    print(f"[ROSTERS] {total} time(s) do ADMIN fixados com os mesmos 3 jogadores cadastrados em TEAMS.")
+    return total
+
+
+ROSTERS_ADMIN_FIXOS = aplicar_rosters_registrados_fixos()
+
+
 
 def obter_fuso_brasilia():
     return timezone(timedelta(hours=-3))
