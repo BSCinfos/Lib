@@ -326,7 +326,7 @@ function render(box,team,owner,rows,rosters){
   '</article>';
  }).join('');
  var adminNote=active==='admin'&&active!==owner?'<span class="custom-team-admin-view">VISUALIZAÇÃO ADMINISTRATIVA · PROPRIETÁRIO: '+esc(owner)+'</span>':'';
- box.innerHTML='<div class="custom-team-analytics-head"><div><h2>DADOS DO TIME</h2><p>Histórico automático do gerador · roster mais recente disponível</p></div><span>PLAYER '+esc(team.playerTag)+'</span></div>'+adminNote+
+ box.innerHTML='<div class="custom-team-analytics-head"><div><h2>DADOS DO TIME</h2><p>Histórico do gerador · roster atual</p></div><span>PLAYER '+esc(team.playerTag)+'</span></div>'+adminNote+
  '<section class="custom-team-roster"><h3>3 JOGADORES ATUAIS</h3><div class="custom-team-players">'+playerHtml+'</div></section>'+
  '<div class="custom-team-kpis"><article><small>PARTIDAS</small><b>'+total.toLocaleString('pt-BR')+'</b></article><article><small>VITÓRIAS</small><b class="is-win">'+st.wins.toLocaleString('pt-BR')+'</b></article><article><small>DERROTAS</small><b class="is-loss">'+st.losses.toLocaleString('pt-BR')+'</b></article><article><small>WIN RATE</small><b>'+wr+'%</b></article><article><small>PICKS</small><b>'+st.picks.toLocaleString('pt-BR')+'</b></article><article><small>MODO MAIS JOGADO</small><b class="custom-team-highlight custom-team-kpi-icon">'+(topMode?modeImg(topMode.name)+esc(topMode.name):'N/A')+'</b></article><article><small>MAPA MAIS JOGADO</small><b class="custom-team-highlight custom-team-kpi-icon">'+(topMap?mapImg(topMap.map)+esc(topMap.map):'N/A')+'</b></article><article><small>ÚLTIMA PARTIDA</small><b class="custom-team-date">'+esc(st.latest?new Date(st.latest).toLocaleString('pt-BR'):'N/A')+'</b></article></div>'+
  '<section class="custom-team-types"><h3>PARTIDAS POR TIPO</h3><div class="custom-team-type-grid">'+(typehtml||'<p>Sem dados por tipo.</p>')+'</div></section>'+
@@ -356,13 +356,13 @@ function start(){
  var team=c.team||[],stored=[];
  try{stored=JSON.parse(localStorage.getItem(TEAM_PREFIX+owner)||'[]');}catch(e){stored=[];}
  if(!Array.isArray(stored)||!stored.some(function(x){return x&&x.createdAt===team.createdAt&&x.playerTag===team.playerTag;})){empty(box,'O cadastro deste time não foi localizado na conta proprietária.');return;}
- if(!w.BSC_DADOS||typeof w.BSC_DADOS.papaHistorico!=='function'){empty(box,'O leitor do histórico protegido não foi carregado.');return;}
- box.innerHTML='<div class="custom-team-loading">Lendo o histórico do gerador e o roster atualizado…</div>';
+ if(!w.BSC_DADOS||typeof w.BSC_DADOS.papaHistorico!=='function'){empty(box,'Histórico não carregado.');return;}
+ box.innerHTML='<div class="custom-team-loading">Carregando partidas e roster…</div>';
  Promise.all([loadHistory(),loadPrivateHistory(),loadRosters()]).then(function(result){
   var rows=(result[0]||[]).concat(result[1]||[]);
   render(box,team,owner,rows,result[2]);
  }).catch(function(error){
-  empty(box,'Não foi possível ler os históricos público e privado. Confira sua sessão e tente novamente.'+(error&&error.message?' ('+error.message+')':''));
+  empty(box,'Falha ao ler o histórico. Confira o login.'+(error&&error.message?' ('+error.message+')':''));
  });
 }
 w.BSC_REFRESH_CUSTOM_TEAM=start;
