@@ -845,6 +845,7 @@
       try { localStorage.setItem(KEY, code); } catch (e) {}
     }
     d.documentElement.setAttribute('lang', code);
+    walk(d.head);
     walk(d.body);
     listeners.forEach(function (fn) { try { fn(code); } catch (e) {} });
     d.dispatchEvent(new CustomEvent('bsc:langchange', { detail: code }));
@@ -864,6 +865,7 @@
     });
     sel.value = current();
     sel.addEventListener('change', function () { set(sel.value); });
+    listeners.push(function () { sel.value = current(); });
     wrap.appendChild(title); wrap.appendChild(sel);
     return wrap;
   }
@@ -892,11 +894,12 @@
       });
       roots.forEach(walk);
     });
-    observer.observe(d.body, {
+    observer.observe(d.documentElement, {
       childList:true, characterData:true, attributes:true, subtree:true,
       attributeFilter:['placeholder','title','aria-label','alt','value','data-i18n','data-i18n-ph','data-i18n-title','data-i18n-alt','data-i18n-aria']
     });
     d.body.__bscI18nObserver = observer;
+    walk(d.head);
     walk(d.body);
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', observeDynamicContent);
@@ -906,6 +909,17 @@
   w.addEventListener('storage', function (event) {
     if (event.key === KEY && event.newValue && event.newValue !== current()) set(event.newValue, false);
   });
+
+  // Traduz alertas e confirmações criados diretamente pelos scripts.
+  if (!w.__BSC_I18N_DIALOGS__) {
+    w.__BSC_I18N_DIALOGS__ = true;
+    var nativeAlert = typeof w.alert === 'function' ? w.alert.bind(w) : null;
+    var nativeConfirm = typeof w.confirm === 'function' ? w.confirm.bind(w) : null;
+    var nativePrompt = typeof w.prompt === 'function' ? w.prompt.bind(w) : null;
+    if (nativeAlert) w.alert = function (message) { return nativeAlert(t(String(message == null ? '' : message))); };
+    if (nativeConfirm) w.confirm = function (message) { return nativeConfirm(t(String(message == null ? '' : message))); };
+    if (nativePrompt) w.prompt = function (message, value) { return nativePrompt(t(String(message == null ? '' : message)), value); };
+  }
 
   w.BSC_I18N = {
     langs: LANGS, current: current, set: set, t: t, locale: locale,
