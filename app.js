@@ -407,7 +407,7 @@ function ehTimeDesconhecido(time) {
     const id = String(time && time.id_time || '').trim();
     const nome = String(time && time.nome_time || '').trim();
     return /^UNK|^OPONENTE_/i.test(id) ||
-        /^(?:time\s+)?(?:unknow|unknown|desconhecid[oa])(?:\s+t?\\d+)?$/i.test(nome);
+        /^(?:time\s+)?(?:unknow|unknown|desconhecid[oa])(?:\s+t?\d+)?$/i.test(nome);
 }
 
 const isTimeDaRegiaoAtual = (id) => {
@@ -1220,7 +1220,7 @@ function estruturarMD3(dadosPeriodo) {
         // quando há no máximo um jogador humano entre os seis participantes.
         const ehBot = linha => {
             const nome = String(linha && linha.player_name || '').trim();
-            return /^bot\\s*#?\\s*\\d+$/i.test(nome) || /^bot$/i.test(nome);
+            return /^bot\\s*#?\\s*\d+$/i.test(nome) || /^bot$/i.test(nome);
         };
         const jogadoresReais = linhas.filter(linha => !ehBot(linha));
         if (jogadoresReais.length <= 1) return;
