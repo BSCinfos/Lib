@@ -974,6 +974,25 @@
     'ROSTER ADMIN integrado.':['Roster ADMIN sincronizado.','ADMIN roster synced.','ADMIN roster synced.','Roster ADMIN sincronizado.','Roster ADMIN synchronisé.','ADMIN-Roster synchronisiert.','ADMINロスターを同期しました。']
   });
 
+
+  Object.assign(SHORT_PT, {
+    'Informe o ID do time.':'Informe o ID do time.',
+    'Informe o ID e o nome do time.':'Informe o ID e o nome do time.',
+    'A tag já está cadastrada em outro time.':'Tag já usada em outro time.',
+    'Falha ao conectar ao cadastro.':'Falha na conexão.',
+    'O roster deve ter 3 jogadores.':'Roster: 3 jogadores.',
+    'Uma tag do roster é inválida.':'Tag inválida no roster.',
+    'Região inválida.':'Região inválida.'
+  });
+  Object.assign(ROWS, {
+    'Informe o ID do time.':['Informe o ID do time.','Enter the team ID.','Enter the team ID.','Introduce el ID del equipo.','Saisissez l’ID de l’équipe.','Team-ID eingeben.','チームIDを入力してください。'],
+    'A tag já está cadastrada em outro time.':['Tag já usada em outro time.','Tag already belongs to another team.','Tag already belongs to another team.','La tag ya pertenece a otro equipo.','Ce tag appartient déjà à une autre équipe.','Tag gehört bereits zu einem anderen Team.','このタグは別のチームに登録済みです。'],
+    'Informe o ID e o nome do time.':['Informe ID e nome do time.','Enter the team ID and name.','Enter the team ID and name.','Introduce ID y nombre del equipo.','Saisissez l’ID et le nom de l’équipe.','Team-ID und Name eingeben.','チームIDと名前を入力してください。'],
+    'O roster deve ter 3 jogadores.':['O roster deve ter 3 jogadores.','Roster must have 3 players.','Roster must have 3 players.','El roster debe tener 3 jugadores.','Le roster doit avoir 3 joueurs.','Der Roster muss 3 Spieler enthalten.','ロスターは3人必要です。'],
+    'Falha ao conectar ao cadastro.':['Falha ao conectar ao cadastro.','Could not connect to the registry.','Could not connect to the registry.','No se pudo conectar al registro.','Connexion au registre impossible.','Verbindung zum Register fehlgeschlagen.','登録に接続できません。'],
+    'Cadastro central de rosters públicos':['Cadastro central de rosters públicos','Central public roster registry','Central public roster registry','Registro central de rosters públicos','Registre central des rosters publics','Zentrales öffentliches Roster-Register','公開ロスター登録'],
+    'Roster salvo.':['Roster salvo.','Roster saved.','Roster saved.','Roster guardado.','Roster enregistré.','Roster gespeichert.','ロスターを保存しました。']
+  });
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
