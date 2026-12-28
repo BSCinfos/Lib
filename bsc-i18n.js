@@ -1001,6 +1001,15 @@
   Object.assign(SHORT_PT, {
     'Registrar Equipe Desconhecida':'Cadastrar time'
   });
+
+  Object.assign(SHORT_PT, {
+    'Use uma sigla real para o time.':'Use uma sigla real.',
+    'Informe o nome oficial do time.':'Informe o nome oficial.'
+  });
+  Object.assign(ROWS, {
+    'Use uma sigla real para o time.':['Use uma sigla real.','Use a valid team abbreviation.','Use a valid team abbreviation.','Usa una sigla real.','Utilisez une vraie abréviation.','Verwende eine gültige Team-Abkürzung.','有効なチーム略称を入力してください。'],
+    'Informe o nome oficial do time.':['Informe o nome oficial.','Enter the official team name.','Enter the official team name.','Introduce el nombre oficial.','Saisissez le nom officiel.','Gib den offiziellen Teamnamen ein.','正式なチーム名を入力してください。']
+  });
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
