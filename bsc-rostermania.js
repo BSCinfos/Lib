@@ -3,8 +3,9 @@
   'use strict';
   var COR_REGIAO = { SA:'#e33b49', NA:'#22c775', EMEA:'#e33b49', EA:'#22c775', CN:'#e33b49', SEA:'#22c775' };
   var aberto=false, ultimo=[];
+  var isAdmin=function(){try{return typeof w.BSC_USER==='function'&&String(w.BSC_USER()||'').trim().toLowerCase()==='admin'&&!(w.BSC_IS_TRIAL&&w.BSC_IS_TRIAL());}catch(e){return false;}};
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-  var desconhecido=function(id,nome){return /^OPONENTE_|^UNK/i.test(id||'')||/^unknow\b/i.test(nome||'');};
+  var desconhecido=function(id,nome,team){return !!(team&&team.is_unknown)||/^OPONENTE_|^UNK|^PLAYER_/i.test(id||'')||/^(?:time\\s+)?(?:unknow|unknown|desconhecid[oa])\\b/i.test(nome||'');};
   // A região da página é fixa: filtros globais nunca podem misturar regiões
   // dentro das páginas regionais. O roster automático é a tabela de referência.
   function regiaoAtiva(){
@@ -24,6 +25,7 @@
         Object.keys(tiers).forEach(function(tier){
           (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
             var id=String(team&&team.id_time||'').trim().toUpperCase();
+             if(!id||(!isAdmin()&&desconhecido(id,team&&team.nome_time,team)))return;
             if(!id)return;
             var region=String(team.regiao||codigo).toUpperCase();
             if(!mapa[id])mapa[id]=new Set();
@@ -69,6 +71,7 @@
           (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
             var id=String(team&&team.id_time||'').trim().toUpperCase();
             var region=String(team&&team.regiao||reg).toUpperCase();
+             if(!isAdmin()&&desconhecido(id,team&&team.nome_time,team))return;
             var players=Array.isArray(team&&team.jogadores)?team.jogadores:[];
             var main=players[0]||null,mainTag=String(main&&(main.tag||main.player_tag||main.id)||'').trim().toUpperCase();
             if(!id||!mainTag)return;
