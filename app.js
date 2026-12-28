@@ -3343,7 +3343,8 @@ window.registrarTimeCustom = function(idAntigo) {
     let selectTier = document.getElementById('custom-tier');
     if (!inputId || !inputName) return Promise.resolve(false);
 
-    let novoId = (inputId.value || idAntigo).trim().toUpperCase();
+    let novoId = String(inputId.value || idAntigo).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+    if (!novoId) { alert('Informe o ID do time.'); return Promise.resolve(false); }
     let novoNome = (inputName.value || '').trim();
     if (!novoNome) { alert('Informe o nome completo do time.'); return Promise.resolve(false); }
 
@@ -3384,8 +3385,9 @@ window.registrarTimeCustom = function(idAntigo) {
         jogadores: jogadoresFinais.map(j => ({ tag: j.tag, name: j.nick }))
     }, 60000).then(function(result) {
         if (!result || !result.ok) throw new Error('O cadastro central não confirmou o roster.');
+        const registeredId = String(result.id || novoId).trim().toUpperCase();
         let novoTime = {
-            id_time: novoId,
+            id_time: registeredId,
             nome_time: novoNome,
             regiao: regiaoCadastro,
             is_unknown: false,
@@ -3394,7 +3396,7 @@ window.registrarTimeCustom = function(idAntigo) {
         };
 
         let salvos = JSON.parse(localStorage.getItem('customTeams_' + _REGIAO) || '[]');
-        salvos = salvos.filter(t => t.id_time !== novoId && t.id_time !== idAntigo);
+        salvos = salvos.filter(t => t.id_time !== registeredId && t.id_time !== idAntigo);
         salvos.push(novoTime);
         localStorage.setItem('customTeams_' + _REGIAO, JSON.stringify(salvos));
 
@@ -3404,7 +3406,7 @@ window.registrarTimeCustom = function(idAntigo) {
             CONFIGURACAO_MANUAL_TIMES[regAlvo]['TIER ?'] = CONFIGURACAO_MANUAL_TIMES[regAlvo]['TIER ?'].filter(t => t.id_time !== idAntigo);
         }
         if (!CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido]) CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido] = [];
-        CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido] = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].filter(t => t.id_time !== novoId);
+        CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido] = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].filter(t => t.id_time !== registeredId);
         CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].push(novoTime);
         mesclarTimesSalvosEmRostersPorData();
 
@@ -3414,7 +3416,7 @@ window.registrarTimeCustom = function(idAntigo) {
         }
         processarDadosGlobais();
         renderizarSidebarTimes();
-        let novoSelecionado = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].find(t => t.id_time === novoId);
+        let novoSelecionado = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].find(t => t.id_time === registeredId);
         if (novoSelecionado) {
             timeSelecionado = novoSelecionado;
             renderizarDetalhesTime(novoSelecionado);
