@@ -993,6 +993,14 @@
     'Cadastro central de rosters públicos':['Cadastro central de rosters públicos','Central public roster registry','Central public roster registry','Registro central de rosters públicos','Registre central des rosters publics','Zentrales öffentliches Roster-Register','公開ロスター登録'],
     'Roster salvo.':['Roster salvo.','Roster saved.','Roster saved.','Roster guardado.','Roster enregistré.','Roster gespeichert.','ロスターを保存しました。']
   });
+
+  Object.assign(ROWS, {
+    'Use uma sigla real para o time.':['Use uma sigla válida.','Use a valid team tag.','Use a valid team tag.','Usa una sigla válida.','Utilisez un sigle valide.','Verwende ein gültiges Teamkürzel.','有効なチーム略称を入力してください。'],
+    'Registrar Equipe Desconhecida':['Cadastrar time','Register team','Register team','Registrar equipo','Enregistrer une équipe','Team registrieren','チームを登録']
+  });
+  Object.assign(SHORT_PT, {
+    'Registrar Equipe Desconhecida':'Cadastrar time'
+  });
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
