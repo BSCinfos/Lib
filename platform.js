@@ -55,8 +55,8 @@
         overlay.innerHTML = `
             <div class="draft-mobile-warning-card">
                 <div class="draft-mobile-warning-icon">↔</div>
-                <h2>Melhor experiência no celular</h2>
-                <p>Para usar o draft no dispositivo móvel vire seu aparelho na horizontal para uma melhor experiência da função.</p>
+                <h2>Use o celular na horizontal</h2>
+                <p>Gire o aparelho para usar o draft.</p>
                 <button type="button" class="draft-mobile-warning-close">ENTENDI</button>
             </div>
         `;
@@ -163,7 +163,7 @@
             let modal=document.querySelector(".bsc-trial-logout-modal");
             if(!modal){
                 modal=document.createElement("div"); modal.className="bsc-trial-logout-modal";
-                modal.innerHTML='<div class="bsc-trial-logout-card" role="dialog" aria-modal="true"><p>Caso você saia agora, você perderá todo o seu tempo de testes, assim não podendo mais acessar a plataforma.</p><strong>Deseja Sair?</strong><div class="bsc-trial-actions"><button type="button" class="bsc-trial-continue">Continuar testando</button><button type="button" class="bsc-trial-exit">Sair</button></div></div>';
+                modal.innerHTML='<div class="bsc-trial-logout-card" role="dialog" aria-modal="true"><p>Ao sair, o teste grátis será encerrado.</p><strong>Deseja Sair?</strong><div class="bsc-trial-actions"><button type="button" class="bsc-trial-continue">Continuar testando</button><button type="button" class="bsc-trial-exit">Sair</button></div></div>';
                 document.body.appendChild(modal);
                 modal.querySelector(".bsc-trial-continue").addEventListener("click",()=>modal.remove());
                 modal.querySelector(".bsc-trial-exit").addEventListener("click",()=>{
@@ -790,8 +790,8 @@
                 const empty = document.createElement("div");
                 empty.className = "side-created-team-empty";
                 empty.textContent = isAdminLogin()
-                    ? "Nenhum time cadastrado nesta conta."
-                    : "Você ainda não criou um time.";
+                    ? "Nenhum time cadastrado."
+                    : "Nenhum time criado.";
                 teamList.appendChild(empty);
                 return;
             }
@@ -872,7 +872,7 @@
                     <section class="side-create-team-dialog" role="dialog" aria-modal="true" aria-labelledby="sideCreateTeamTitle">
                         <button type="button" class="side-create-team-close" aria-label="Fechar">×</button>
                         <h2 id="sideCreateTeamTitle">Criar time</h2>
-                        <p>Qualquer conta cadastrada pode criar até 3 times privados neste login; não é necessário ser ADMIN. O time fica vinculado ao proprietário autenticado e é enviado ao leitor privado para acompanhar partidas em todos os dispositivos.</p>
+                        <p>Cada conta pode criar até 3 times privados. O roster é sincronizado com o bot.</p>
                         <form class="side-create-team-form">
                             <label>Nome do time<input name="teamName" maxlength="50" required placeholder="Ex.: Titans01"></label>
                             <label>Logo do time<input name="teamLogo" type="file" accept="image/*" required></label>
@@ -895,7 +895,7 @@
                     error.textContent = "";
                     const current = readCreatedTeams();
                     if (current.length >= 3) {
-                        error.textContent = "Este login já atingiu o limite de 3 times.";
+                        error.textContent = "Limite de 3 times atingido.";
                         updateCreatedTeams();
                         return;
                     }
@@ -905,11 +905,11 @@
                     const accountPassword = form.elements.accountPassword.value;
                     const file = form.elements.teamLogo.files && form.elements.teamLogo.files[0];
                     if (!name || !playerTag || !abbreviation || !accountPassword || !file) {
-                        error.textContent = "Preencha todos os campos, confirme a senha e escolha uma logo.";
+                        error.textContent = "Preencha tudo e escolha uma logo.";
                         return;
                     }
                     if (!file.type.startsWith("image/")) {
-                        error.textContent = "Selecione um arquivo de imagem válido para a logo.";
+                        error.textContent = "Escolha uma imagem válida.";
                         return;
                     }
                     if (!playerTag.startsWith("#") || playerTag.length < 2) {
@@ -922,7 +922,7 @@
                     }
                     try {
                         if (window.BSC_IS_TRIAL && window.BSC_IS_TRIAL()) {
-                            error.textContent = "O teste grátis não possui um proprietário autenticado no servidor. Entre com qualquer conta cadastrada para criar seu time privado; não precisa ser ADMIN.";
+                            error.textContent = "Teste grátis não pode criar time. Entre com uma conta cadastrada.";
                             return;
                         }
                         const logo = await new Promise(function (resolve, reject) {
@@ -933,7 +933,7 @@
                         });
                         const account = getCurrentUsername().trim();
                         if (typeof window.BSC_LOGIN !== "function" || !(await window.BSC_LOGIN(account, accountPassword))) {
-                            error.textContent = "A senha não confere com este login. Confira e tente novamente.";
+                            error.textContent = "Senha incorreta.";
                             form.elements.accountPassword.value = "";
                             form.elements.accountPassword.focus();
                             return;
@@ -955,12 +955,12 @@
                             form.reset();
                             dialog.classList.remove("show");
                             updateCreatedTeams();
-                            alert("Time cadastrado! A logo já foi salva no servidor e aparecerá para o ADMIN e nos outros dispositivos.");
+                            alert("Time cadastrado!");
                         }
                     } catch (e) {
                         error.textContent = e && e.message
                             ? e.message
-                            : "Não foi possível enviar o cadastro privado. Confira a conexão e tente novamente.";
+                            : "Falha ao cadastrar. Verifique a conexão.";
                     }
                 });
             }
@@ -987,8 +987,8 @@
                 const note = document.createElement("div");
                 note.className = "side-created-team-empty";
                 note.textContent = /sess[aã]o privada/i.test(String(error && error.message || ""))
-                    ? "Saia e entre novamente nesta conta para ativar a sincronização entre dispositivos."
-                    : "Não foi possível consultar os times salvos na conta. Tente atualizar a página.";
+                    ? "Saia e entre novamente para sincronizar."
+                    : "Falha ao carregar os times. Atualize a página.";
                 teamList.appendChild(note);
             });
         }
@@ -1003,7 +1003,7 @@
                     const note = document.createElement("div");
                     note.className = "side-created-team-empty";
                     const details = String(error && error.message || error || "Erro desconhecido");
-                    note.textContent = "Não foi possível carregar os times privados do cadastro central. " +
+                    note.textContent = "Falha ao carregar times: " +
                         details.slice(0, 180);
                     teamList.appendChild(note);
                 }
