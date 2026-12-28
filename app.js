@@ -655,10 +655,12 @@ function chaveSetFiltro(rows){
 }
 function atualizarOpcoesFiltrosAvancados(){
     const rows=dadosBrutos||[];
+    const podeVerDesconhecidos = usuarioEhAdmin();
     const defs=[['time','bsc-f-team','nome_time'],['player','bsc-f-player','player_name'],['mapa','bsc-f-map','mapa']];
     defs.forEach(([key,id,field])=>{
       const el=document.getElementById(id); if(!el)return;
-      const atual=FILTROS_AVANCADOS[key], vals=[...new Set(rows.map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      const fonte = key === 'time' && !podeVerDesconhecidos ? rows.filter(r => !ehTimeDesconhecido(r)) : rows;
+      const atual=FILTROS_AVANCADOS[key], vals=[...new Set(fonte.map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
       const labels={time:'Todos os times',player:'Todos os players',mapa:'Todos os mapas'};
       el.innerHTML='<option value="">'+labels[key]+'</option>'+vals.map(v=>'<option value="'+String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
       if(vals.includes(atual))el.value=atual;else FILTROS_AVANCADOS[key]='';
@@ -695,7 +697,7 @@ function atualizarOpcoesFiltrosAvancados(){
     const games=[...porId.entries()].map(([id,rs])=>({id,rs})).sort((a,b)=>dataISOdaLinha(b.rs[0]).localeCompare(dataISOdaLinha(a.rs[0]))).slice(0,500);
     const gameEl=document.getElementById('bsc-f-game'), setEl=document.getElementById('bsc-f-set');
     const setMap=new Map(); games.forEach(g=>{const k=chaveSetFiltro(g.rs);if(!setMap.has(k))setMap.set(k,[]);setMap.get(k).push(g.id);});
-    const gameLabel=g=>{const r=g.rs[0]||{};return (dataISOdaLinha(r)||'Sem data')+' · '+(r.modo||'?')+' / '+(r.mapa||'?')+' · '+(r.nome_time||r.id_time||'?')+' · '+String(g.id).slice(0,24);};
+    const gameLabel=g=>{const r=g.rs[0]||{};const teamLabel=!usuarioEhAdmin()&&ehTimeDesconhecido(r)?'Time não identificado':(r.nome_time||r.id_time||'?');return (dataISOdaLinha(r)||'Sem data')+' · '+(r.modo||'?')+' / '+(r.mapa||'?')+' · '+teamLabel+' · '+String(g.id).slice(0,24);};
     gameEl.innerHTML='<option value="">Todos os games</option>'+games.map(g=>'<option value="'+String(g.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+gameLabel(g).replace(/</g,'&lt;')+'</option>').join('');
     if(games.some(g=>g.id===FILTROS_AVANCADOS.game))gameEl.value=FILTROS_AVANCADOS.game;else FILTROS_AVANCADOS.game='';
     const sets=[...setMap.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
@@ -3412,9 +3414,14 @@ function processarScrimesMD3(scrims) {
         const selectFiltro = document.getElementById('scrims-team-filter');
         if (selectFiltro) {
             const timesNaScrim = new Map();
+            const podeVerDesconhecidos = usuarioEhAdmin();
             scrims.forEach(item => {
-                timesNaScrim.set(item.tANome, item.tAId);
-                timesNaScrim.set(item.tBNome, item.tBId);
+                if (podeVerDesconhecidos || !ehTimeDesconhecido({ id_time: item.tAId, nome_time: item.tANome })) {
+                    timesNaScrim.set(item.tANome, item.tAId);
+                }
+                if (podeVerDesconhecidos || !ehTimeDesconhecido({ id_time: item.tBId, nome_time: item.tBNome })) {
+                    timesNaScrim.set(item.tBNome, item.tBId);
+                }
             });
             const valorAtual = selectFiltro.value || 'todos';
             selectFiltro.innerHTML = '<option value="todos">Todos os Times (Scrims)</option>';
