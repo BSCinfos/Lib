@@ -13,6 +13,14 @@
   'use strict';
 
   var T = function (s) { return w.BSC_I18N ? w.BSC_I18N.t(s) : s; };
+  var usuarioEhAdmin = function () {
+    try { return typeof w.BSC_USER === 'function' && String(w.BSC_USER() || '').trim().toLowerCase() === 'admin'; }
+    catch (_) { return false; }
+  };
+  var timeDesconhecido = function (id, nome) {
+    return /^UNK|^OPONENTE_/i.test(String(id || '').trim()) ||
+      /^(?:time\\s+)?(?:unknow|unknown|desconhecid[oa])(?:\\s+t?\\d+)?$/i.test(String(nome || '').trim());
+  };
   var REGIOES = ['SA', 'NA', 'EMEA', 'EA', 'CN', 'ALL'];
   var TITULO_REGIAO = {
     SA: 'SOUTH AMERICA', NA: 'NORTH AMERICA', EMEA: 'EUROPE, MIDDLE EAST AND AFRICA',
@@ -160,8 +168,11 @@
 
     // Times
     var times = new Map();
+    var podeVerDesconhecidos = usuarioEhAdmin();
     escopo.forEach(function (m) {
-      m.teams.forEach(function (nome, id) { if (!/^OPONENTE_/i.test(id)) times.set(id, nome); });
+      m.teams.forEach(function (nome, id) {
+        if (podeVerDesconhecidos || !timeDesconhecido(id, nome)) times.set(id, nome);
+      });
     });
     var listaTimes = Array.from(times.entries()).sort(function (a, b) { return String(a[1]).localeCompare(String(b[1])); });
     preencher(ui.time, listaTimes, st.time, T('Todos'));
