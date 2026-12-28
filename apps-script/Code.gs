@@ -455,6 +455,7 @@ function doPost(e) {
       const allowedRegions = ["SA", "NA", "EMEA", "EA", "CN"];
       const sourcePlayers = Array.isArray(data.jogadores) ? data.jogadores : [];
       if (!teamId || !teamName) throw new Error("Informe o ID e o nome do time.");
+      if (/^(?:UNK|OPONENTE_|PLAYER_)/i.test(teamId)) throw new Error("Use uma sigla real para o time.");
       if (allowedRegions.indexOf(region) < 0) throw new Error("Região inválida.");
       if (sourcePlayers.length !== 3) throw new Error("O roster deve ter 3 jogadores.");
       const players = sourcePlayers.map(function(player) {
