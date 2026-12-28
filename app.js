@@ -3345,6 +3345,7 @@ window.registrarTimeCustom = function(idAntigo) {
 
     let novoId = String(inputId.value || idAntigo).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
     if (!novoId) { alert('Informe o ID do time.'); return Promise.resolve(false); }
+    if (/^(?:UNK|OPONENTE_|PLAYER_)/i.test(novoId)) { alert('Use uma sigla real para o time.'); return Promise.resolve(false); }
     let novoNome = (inputName.value || '').trim();
     if (!novoNome) { alert('Informe o nome completo do time.'); return Promise.resolve(false); }
 
