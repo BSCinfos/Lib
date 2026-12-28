@@ -446,7 +446,7 @@ MAPEAMENTO_PLAYERS = {
         "#YGQYGCR": {"id_time": "PML", "nome_time": "F/A PML", "regiao": "SA"},
         "#22PGQU98R": {"id_time": "QQQ", "nome_time": "F/A QUIERO QUE QUE", "regiao": "SA"},
         "#9LVLYL2G": {"id_time": "67", "nome_time": "F/A SIX SEVEN", "regiao": "SA"},
-        "#RVL0RPR9": {"id_time": "GDT", "nome_time": "F/A GORDITOS", "regiao": "SA"},
+        "#RVL0RPR9": {"id_time": "RMK", "nome_time": "F/A RMK", "regiao": "SA"},
 # NA
         "#LVRRYPV": {"id_time": "KDS", "nome_time": "KDS", "regiao": "NA"},
         "#U9GC8G02": {"id_time": "TRB", "nome_time": "TRIBE GAMING", "regiao": "NA"},
