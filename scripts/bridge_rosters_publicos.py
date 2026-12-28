@@ -22,12 +22,21 @@ def normalizar_tag(value: object) -> str:
     return tag if tag.startswith("#") else "#" + tag
 
 
+def salvar_registro(result: dict) -> dict:
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    tmp = OUTPUT.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(OUTPUT)
+    return result
+
+
 def carregar_registro() -> dict:
     if not FEED_URL or not FEED_TOKEN:
         if OUTPUT.exists():
             print("[ROSTERS] Feed não configurado; preservando o cadastro existente.")
             return json.loads(OUTPUT.read_text(encoding="utf-8"))
-        return {"version": 1, "teams": []}
+        print("[ROSTERS] Feed ainda não configurado; nenhum roster novo.")
+        return salvar_registro({"version": 1, "source": "BSCinfos ADMIN roster registry", "total": 0, "teams": []})
 
     response = requests.post(
         FEED_URL,
@@ -38,7 +47,16 @@ def carregar_registro() -> dict:
     response.raise_for_status()
     payload = response.json()
     if not payload.get("ok"):
-        raise RuntimeError(payload.get("error") or "Falha ao ler rosters públicos no Apps Script.")
+        error = str(payload.get("error") or "Falha ao ler rosters públicos no Apps Script.")
+        # O deploy antigo do Apps Script ainda não conhece a ação nova.
+        # Preserve o último snapshot até que o ADMIN publique uma nova versão.
+        if "ação inválida" in error.lower() or "acao invalida" in error.lower():
+            if OUTPUT.exists():
+                print("[ROSTERS] Apps Script ainda não foi atualizado; preservando o roster atual.")
+                return json.loads(OUTPUT.read_text(encoding="utf-8"))
+            print("[ROSTERS] Apps Script ainda não foi atualizado; iniciando sem rosters registrados.")
+            return salvar_registro({"version": 1, "source": "BSCinfos ADMIN roster registry", "total": 0, "teams": []})
+        raise RuntimeError(error)
 
     by_key: dict[str, dict] = {}
     tag_owner: dict[str, str] = {}
@@ -85,10 +103,7 @@ def carregar_registro() -> dict:
         "total": len(by_key),
         "teams": sorted(by_key.values(), key=lambda item: (item["regiao"], item["nome"].casefold(), item["id"])),
     }
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    tmp = OUTPUT.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(OUTPUT)
+    salvar_registro(result)
     print(f"[ROSTERS] {len(by_key)} roster(s) público(s) sincronizado(s).")
     return result
 
