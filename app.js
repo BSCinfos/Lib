@@ -185,6 +185,7 @@ function normalizarRostersAutomaticos(dados) {
     // Agrupa pelo ID DO TIME. Assim, se houver mais de um registro principal
     // para o mesmo time, os jogadores continuam pertencendo ao mesmo time.
     const timesPorId = new Map();
+    const jogadoresDeTimesDesconhecidosUsados = new Set();
 
     Object.entries(dados).forEach(([tagChave, registro]) => {
         if (!registro || typeof registro !== 'object') return;
@@ -200,9 +201,12 @@ function normalizarRostersAutomaticos(dados) {
         const nomeOriginal = String(registro.nome_time || '').trim();
         const idDesconhecido = !idOriginal || idOriginal.startsWith('UNK') || idOriginal.startsWith('OPONENTE_');
         const nomeDesconhecido = !nomeOriginal || /^(?:time\s+)?(?:desconhecid[oa]|unknown|unknow)(?:\s+t?\d+)?$/i.test(nomeOriginal);
-        // Sem ID/nome real, cada principal recebe uma identidade própria: não agrupa todos os UNK num time só.
-        const idTime = idDesconhecido || nomeDesconhecido ? 'PLAYER_' + principal.tag : idOriginal;
-        const nomeTime = idDesconhecido || nomeDesconhecido ? (principal.nick || principal.nome || 'Player') + ' +2' : nomeOriginal;
+        const timeDesconhecido = idDesconhecido || nomeDesconhecido;
+        // Um jogador que já pertence a um roster desconhecido não pode virar
+        // principal de outro. Os parceiros do mesmo registro são mantidos juntos.
+        if (timeDesconhecido && jogadoresDeTimesDesconhecidosUsados.has(principal.tag)) return;
+        const idTime = timeDesconhecido ? 'PLAYER_' + principal.tag : idOriginal;
+        const nomeTime = timeDesconhecido ? (principal.nick || principal.nome || 'Player') + ' +2' : nomeOriginal;
         const regiao = String(registro.regiao || 'SA').trim().toUpperCase();
 
         // IDs de times podem se repetir entre regiões; mantenha CN separado.
@@ -212,7 +216,7 @@ function normalizarRostersAutomaticos(dados) {
                 id_time: idTime,
                 nome_time: nomeTime,
                 regiao,
-                is_unknown: idDesconhecido || nomeDesconhecido,
+                is_unknown: timeDesconhecido,
                 jogadores: []
             });
         }
@@ -228,13 +232,20 @@ function normalizarRostersAutomaticos(dados) {
         if (Array.isArray(registro.jogadores)) {
             registro.jogadores.slice(0, 2).forEach(j => {
                 const tagCompanheiro = normalizarTagRoster(j && (j.tag || j.id || j.player_tag));
-                if (!tagCompanheiro || (tagsPrincipais.has(tagCompanheiro) && tagCompanheiro !== principal.tag)) return;
+                if (!tagCompanheiro || (!timeDesconhecido && tagsPrincipais.has(tagCompanheiro) && tagCompanheiro !== principal.tag)) return;
                 adicionarJogadorUnico(time.jogadores, j);
             });
         }
 
-        // O roster oficial exibido pela tela TIMES é de no máximo 3 players.
+        // O roster exibido pela tela TIMES é de no máximo 3 players.
         time.jogadores = time.jogadores.slice(0, 3);
+        if (timeDesconhecido) {
+            [principal].concat(Array.isArray(registro.jogadores) ? registro.jogadores.slice(0, 2) : [])
+                .forEach(jogador => {
+                    const tag = normalizarTagRoster(jogador && (jogador.tag || jogador.id || jogador.player_tag));
+                    if (tag) jogadoresDeTimesDesconhecidosUsados.add(tag);
+                });
+        }
     });
 
     // Converte para a estrutura que o restante do app já utiliza.
