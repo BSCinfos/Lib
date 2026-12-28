@@ -941,6 +941,39 @@
     'logo':['logo','logo','logo','logo','logo','Logo','ロゴ'],
     'infos':['infos','infos','infos','infos','infos','Infos','情報']
   });
+
+  Object.assign(SHORT_PT, {
+    'Apenas o ADMIN pode cadastrar equipes desconhecidas.':'Apenas ADMIN pode cadastrar times.',
+    'Informe o nome completo do time.':'Informe o nome do time.',
+    'O roster deve ter 3 jogadores diferentes.':'Informe 3 jogadores diferentes.',
+    'Não foi possível conectar ao cadastro central. Entre novamente.':'Falha ao conectar ao cadastro central.',
+    'Enviando roster ao cadastro central…':'Salvando roster…',
+    'O cadastro central não confirmou o roster.':'Falha ao confirmar o roster.',
+    'O gerador vai usar estes 3 jogadores na próxima leitura do bot.':'O bot usará este roster na próxima leitura.',
+    'Falha ao salvar o roster.':'Falha ao salvar roster.',
+    'Acesso restrito.':'Acesso restrito.',
+    'O Bot Minerador importa este cadastro antes de executar o gerador.':'O bot importa este roster antes de gerar os dados.'
+  });
+  Object.assign(ROWS, {
+    'Apenas o ADMIN pode cadastrar equipes desconhecidas.':['Apenas ADMIN pode cadastrar times.','Only ADMIN can register unknown teams.','Only ADMIN can register unknown teams.','Solo ADMIN puede registrar equipos desconocidos.','Seul ADMIN peut enregistrer les équipes inconnues.','Nur ADMIN kann unbekannte Teams registrieren.','不明チームを登録できるのはADMINのみです。'],
+    'Informe o nome completo do time.':['Informe o nome do time.','Enter the team name.','Enter the team name.','Introduce el nombre del equipo.','Saisissez le nom de l’équipe.','Teamnamen eingeben.','チーム名を入力してください。'],
+    'O roster deve ter 3 jogadores diferentes.':['Informe 3 jogadores diferentes.','Enter 3 different players.','Enter 3 different players.','Introduce 3 jugadores distintos.','Saisissez 3 joueurs différents.','Gib 3 verschiedene Spieler an.','異なる3人のプレイヤーを入力してください。'],
+    'Não foi possível conectar ao cadastro central. Entre novamente.':['Falha ao conectar ao cadastro.','Could not connect to the central registry. Log in again.','Could not connect to the central registry. Log in again.','No se pudo conectar al registro. Inicia sesión.','Connexion au registre impossible. Reconnectez-vous.','Verbindung zum zentralen Register fehlgeschlagen.','中央登録に接続できません。再ログインしてください。'],
+    'Enviando roster ao cadastro central…':['Salvando roster…','Saving roster…','Saving roster…','Guardando roster…','Enregistrement du roster…','Roster wird gespeichert…','ロスターを保存中…'],
+    'O cadastro central não confirmou o roster.':['Falha ao confirmar o roster.','The central registry did not confirm the roster.','The central registry did not confirm the roster.','El registro no confirmó el roster.','Le registre n’a pas confirmé le roster.','Das zentrale Register hat den Roster nicht bestätigt.','中央登録から確認応答がありません。'],
+    'O gerador vai usar estes 3 jogadores na próxima leitura do bot.':['O bot usará este roster na próxima leitura.','The bot will use this roster on its next run.','The bot will use this roster on its next run.','El bot usará este roster en la próxima lectura.','Le bot utilisera ce roster à la prochaine lecture.','Der Bot nutzt diesen Roster beim nächsten Lauf.','次回のボット実行でこのロスターを使います。'],
+    'Falha ao salvar o roster.':['Falha ao salvar roster.','Could not save roster.','Could not save roster.','No se pudo guardar el roster.','Impossible d’enregistrer le roster.','Roster konnte nicht gespeichert werden.','ロスターを保存できませんでした。'],
+    'Roster salvo.':['Roster salvo.','Roster saved.','Roster saved.','Roster guardado.','Roster enregistré.','Roster gespeichert.','ロスターを保存しました。'],
+    'Acesso restrito.':['Acesso restrito.','Access restricted.','Access restricted.','Acceso restringido.','Accès restreint.','Zugriff eingeschränkt.','アクセスが制限されています。'],
+    'Informe o ID e o nome do time.':['Informe ID e nome do time.','Enter team ID and name.','Enter team ID and name.','Introduce ID y nombre del equipo.','Saisissez l’ID et le nom de l’équipe.','Team-ID und Name eingeben.','チームIDと名前を入力してください。'],
+    'Região inválida.':['Região inválida.','Invalid region.','Invalid region.','Región no válida.','Région invalide.','Ungültige Region.','地域が無効です。'],
+    'Informe o nick dos 3 jogadores.':['Informe o nick dos 3 jogadores.','Enter all 3 player names.','Enter all 3 player names.','Introduce los nombres de los 3 jugadores.','Saisissez les noms des 3 joueurs.','Gib die Namen aller 3 Spieler ein.','3人のプレイヤー名を入力してください。'],
+    'Os 3 jogadores devem ser diferentes.':['Os 3 jogadores devem ser diferentes.','All 3 players must be different.','All 3 players must be different.','Los 3 jugadores deben ser distintos.','Les 3 joueurs doivent être différents.','Alle 3 Spieler müssen verschieden sein.','3人のプレイヤーは別々である必要があります。'],
+    'Uma tag do roster é inválida.':['Tag inválida no roster.','Invalid roster tag.','Invalid roster tag.','Tag de roster no válida.','Tag de roster invalide.','Ungültiger Roster-Tag.','ロスタータグが無効です。'],
+    'A tag já está cadastrada em outro time.':['Tag já usada em outro time.','Tag already belongs to another team.','Tag already belongs to another team.','La tag ya pertenece a otro equipo.','Ce tag appartient déjà à une autre équipe.','Tag gehört bereits zu einem anderen Team.','このタグは別のチームに登録済みです。'],
+    'ROSTER ADMIN integrado.':['Roster ADMIN sincronizado.','ADMIN roster synced.','ADMIN roster synced.','Roster ADMIN sincronizado.','Roster ADMIN synchronisé.','ADMIN-Roster synchronisiert.','ADMINロスターを同期しました。']
+  });
+
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
