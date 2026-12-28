@@ -3458,9 +3458,22 @@ window.registrarTimeCustom = function(idAntigo) {
 
         let regAlvo = _REGIAO === 'ALL' ? regiaoCadastro : _REGIAO;
         if (!CONFIGURACAO_MANUAL_TIMES[regAlvo]) CONFIGURACAO_MANUAL_TIMES[regAlvo] = {};
-        if (CONFIGURACAO_MANUAL_TIMES[regAlvo]['TIER ?']) {
-            CONFIGURACAO_MANUAL_TIMES[regAlvo]['TIER ?'] = CONFIGURACAO_MANUAL_TIMES[regAlvo]['TIER ?'].filter(t => t.id_time !== idAntigo);
-        }
+        // Remove o registro desconhecido original em qualquer cópia regional
+        // antes de inserir o mesmo trio já identificado com o nome oficial.
+        const assinaturaRosterAntigo = jogadoresFinais.map(j => normalizarTagRoster(j.tag)).sort().join('|');
+        Object.keys(CONFIGURACAO_MANUAL_TIMES).forEach(bucket => {
+            const tiers = CONFIGURACAO_MANUAL_TIMES[bucket] || {};
+            Object.keys(tiers).forEach(tier => {
+                if (!Array.isArray(tiers[tier])) return;
+                tiers[tier] = tiers[tier].filter(team => {
+                    if (!bscTimeEhDesconhecido(team, tier)) return true;
+                    const sameId = String(team.id_time || '').trim().toUpperCase() === String(idAntigo || '').trim().toUpperCase();
+                    const signature = (Array.isArray(team.jogadores) ? team.jogadores : [])
+                        .map(j => normalizarTagRoster(j && j.tag)).filter(Boolean).sort().join('|');
+                    return !(sameId || (assinaturaRosterAntigo && signature === assinaturaRosterAntigo));
+                });
+            });
+        });
         if (!CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido]) CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido] = [];
         CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido] = CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].filter(t => t.id_time !== registeredId);
         CONFIGURACAO_MANUAL_TIMES[regAlvo][tierEscolhido].push(novoTime);
