@@ -443,7 +443,7 @@ MAPEAMENTO_PLAYERS = {
         "#9QCJPL20": {"id_time": "TS", "nome_time": "TEAM SOLID", "regiao": "SA"},
         "#89PVJG9R0": {"id_time": "KRU", "nome_time": "KRU ESPORTS", "regiao": "SA"},
         "#2GV09VJJP": {"id_time": "AL", "nome_time": "F/A ACRE LOVERS", "regiao": "SA"},
-        "#YGQYGCR": {"id_time": "PML", "nome_time": "F/A PML", "regiao": "SA"},
+        "#YGQYGCR": {"id_time": "GDT", "nome_time": "F/A GORDITOS", "regiao": "SA"},
         "#22PGQU98R": {"id_time": "QQQ", "nome_time": "F/A QUIERO QUE QUE", "regiao": "SA"},
         "#9LVLYL2G": {"id_time": "67", "nome_time": "F/A SIX SEVEN", "regiao": "SA"},
         "#RVL0RPR9": {"id_time": "RMK", "nome_time": "F/A RMK", "regiao": "SA"},
