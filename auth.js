@@ -616,10 +616,6 @@
     if (paginaProtegida && !getSessao()) {
         redirectToLogin();
     } else if (paginaProtegida && getSessao() && !getSessao().isTrial && getSessao().serverManaged) {
-    if (pagina !== 'login.html' && pagina !== 'regioes.html' && !getSessao()) {
-        try { sessionStorage.setItem('bsc_redirect', window.location.href); } catch (e) {}
-        window.location.replace('login.html');
-    } else if (pagina !== 'login.html' && pagina !== 'regioes.html' && getSessao() && !getSessao().isTrial && getSessao().serverManaged) {
         // Consulta o servidor ao abrir cada página e periodicamente para aplicar
         // bloqueios/exclusões também às sessões remotas já emitidas.
         var sessionCheckInFlight = false;
