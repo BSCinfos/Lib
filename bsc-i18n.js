@@ -634,6 +634,60 @@
     'WR AJUSTADO':['WR AJUSTADO','ADJUSTED WR','ADJUSTED WR','WR AJUSTADO','WR AJUSTÉ','ANGEPASSTE WR','調整後勝率']
   });
 
+
+  Object.assign(SHORT_PT, {
+    'Histórico de páginas abertas e saídas de sessão, incluindo ADMIN, contas comuns e convidados. Exibe até os 500 eventos mais recentes.':'Histórico de acessos recentes.',
+    'As builds ficam neste navegador até você publicar: clique em':'Builds salvas neste navegador.',
+    'O CSV é processado somente na memória do navegador. O arquivo e a chave não são enviados por esta ferramenta.':'O CSV é processado localmente. Nada é enviado.',
+    'Acesso restrito — faça login para continuar':'Acesso restrito. Entre para continuar.',
+    'Digite a tag para consultar o perfil atual, o Rank, as vitórias 3x3 e o ícone de perfil.':'Digite a tag para ver o perfil.',
+    'Os três mapas mais jogados de cada modo, calculados pelo histórico.':'Top 3 mapas por modo.',
+    'As estatísticas e sugestões usarão esta região.':'Dados e sugestões desta região.',
+    'O botão de conta não usa token GitHub. A autenticação administrativa é feita pela sessão ADMIN emitida pelo Apps Script.':'Acesso ADMIN via Apps Script.',
+    'O token exibido na seção de times privados é independente e serve apenas para sincronizar esse registro com o GitHub.':'Token usado para sincronizar times privados.',
+    'Aguarde a execução do bot para atualizar os dados.':'Aguardando o bot.',
+    'No GitHub e faça o commit. Todos passam a ver as builds depois que o GitHub Pages atualizar.':'Publique no GitHub para compartilhar.'
+  });
+  Object.assign(ROWS, {
+    'BSCinfos — Administração':['BSCinfos — Administração','BSCinfos — Admin','BSCinfos — Admin','BSCinfos — Administración','BSCinfos — Administration','BSCinfos — Administration','BSCinfos — 管理'],
+    'BSCinfos — Builds Matcherino':['BSCinfos — Builds Matcherino','BSCinfos — Matcherino Builds','BSCinfos — Matcherino Builds','BSCinfos — Builds Matcherino','BSCinfos — Builds Matcherino','BSCinfos — Matcherino-Builds','BSCinfos — Matcherinoビルド'],
+    'BSCinfos — Atualizações':['BSCinfos — Atualizações','BSCinfos — Updates','BSCinfos — Updates','BSCinfos — Actualizaciones','BSCinfos — Mises à jour','BSCinfos — Updates','BSCinfos — 更新'],
+    'Atualizar histórico protegido | BSCinfos':['Atualizar histórico protegido | BSCinfos','Update protected history | BSCinfos','Update protected history | BSCinfos','Actualizar historial protegido | BSCinfos','Mettre à jour l’historique protégé | BSCinfos','Geschützten Verlauf aktualisieren | BSCinfos','保護された履歴を更新 | BSCinfos'],
+    'MY ANALISYS | BSCinfos':['MY ANALYSIS | BSCinfos','MY ANALYSIS | BSCinfos','MY ANALYSIS | BSCinfos','MY ANALYSIS | BSCinfos','MY ANALYSIS | BSCinfos','MY ANALYSIS | BSCinfos','MY ANALYSIS | BSCinfos'],
+    'Estatísticas - Players':['Estatísticas - Jogadores','Player statistics','Player statistics','Estadísticas de jugadores','Statistiques des joueurs','Spielerstatistiken','プレイヤー統計'],
+    'Regiões - Planilha':['Regiões - Planilha','Regions - Sheet','Regions - Sheet','Regiones - Hoja','Régions - Feuille','Regionen - Tabelle','地域 - シート'],
+    'Time — BSCInfos':['Time — BSCInfos','Team — BSCInfos','Team — BSCInfos','Equipo — BSCInfos','Équipe — BSCInfos','Team — BSCInfos','チーム — BSCInfos'],
+    'AO VIVO — BCSInfos':['EM DIRETO — BSCinfos','LIVE — BSCinfos','LIVE — BSCinfos','EN VIVO — BSCinfos','EN DIRECT — BSCinfos','LIVE — BSCinfos','ライブ — BSCinfos'],
+    'Draft Maker - Brawl Stars':['Criador de Draft - Brawl Stars','Draft Maker - Brawl Stars','Draft Maker - Brawl Stars','Creador de Draft - Brawl Stars','Créateur de Draft - Brawl Stars','Draft Maker - Brawl Stars','Brawl Stars ドラフトメーカー'],
+    'BCSInfos — FOUND':['BSCInfos — FOUND','BSCInfos — FOUND','BSCInfos — FOUND','BSCInfos — FOUND','BSCInfos — FOUND','BSCInfos — FOUND','BSCInfos — FOUND'],
+    'Não foi possível carregar os detalhes.':['Falha ao carregar detalhes.','Could not load details.','Could not load details.','No se pudieron cargar los detalles.','Impossible de charger les détails.','Details konnten nicht geladen werden.','詳細を読み込めませんでした。'],
+    'Não foi possível carregar os times privados do cadastro central.':['Falha ao carregar times privados.','Could not load private teams.','Could not load private teams.','No se pudieron cargar los equipos privados.','Impossible de charger les équipes privées.','Private Teams konnten nicht geladen werden.','プライベートチームを読み込めませんでした。'],
+    'Não foi possível carregar os bans Matcherino agora.':['Falha ao carregar bans Matcherino.','Could not load Matcherino bans.','Could not load Matcherino bans.','No se pudieron cargar los bans de Matcherino.','Impossible de charger les bans Matcherino.','Matcherino-Bans konnten nicht geladen werden.','MatcherinoのBANを読み込めませんでした。'],
+    'Não foi possível carregar os dados das classes. Verifique sua conexão e tente novamente.':['Falha ao carregar classes.','Could not load class data. Check your connection.','Could not load class data. Check your connection.','No se pudieron cargar las clases.','Impossible de charger les classes.','Klassendaten konnten nicht geladen werden.','クラスデータを読み込めませんでした。'],
+    'Não foi possível iniciar a análise de classes. Atualize a página e tente novamente.':['Falha ao iniciar a análise. Atualize a página.','Could not start class analysis. Refresh the page.','Could not start class analysis. Refresh the page.','No se pudo iniciar el análisis. Actualiza la página.','Impossible de lancer l’analyse. Actualisez la page.','Klassenanalyse fehlgeschlagen. Seite neu laden.','クラス分析を開始できません。ページを更新してください。'],
+    'Não há dados para este Brawler.':['Sem dados deste Brawler.','No data for this Brawler.','No data for this Brawler.','No hay datos de este Brawler.','Aucune donnée pour ce Brawler.','Keine Daten für diesen Brawler.','このブロウラーのデータなし'],
+    'Não há partidas suficientes para classificar o desempenho neste mapa.':['Partidas insuficientes neste mapa.','Not enough matches on this map.','Not enough matches on this map.','No hay partidas suficientes en este mapa.','Pas assez de matchs sur cette carte.','Zu wenig Matches auf dieser Karte.','このマップの試合数が不足'],
+    'Não há rounds completos disponíveis para esta série.':['Sem rounds completos.','No complete rounds available.','No complete rounds available.','No hay rondas completas.','Aucun round complet disponible.','Keine vollständigen Runden verfügbar.','完全なラウンドがありません。'],
+    'Nenhum favorito salvo nesta categoria.':['Sem favoritos.','No favourites saved.','No favourites saved.','Sin favoritos.','Aucun favori.','Keine Favoriten.','お気に入りなし'],
+    'Nenhum jogador encontrado para essa pesquisa.':['Jogador não encontrado.','Player not found.','Player not found.','Jugador no encontrado.','Joueur introuvable.','Spieler nicht gefunden.','プレイヤーが見つかりません'],
+    'Nenhum jogador encontrado para os filtros atuais.':['Nenhum jogador neste filtro.','No players in this filter.','No players in this filter.','No hay jugadores con estos filtros.','Aucun joueur avec ces filtres.','Keine Spieler in diesen Filtern.','このフィルターにプレイヤーなし'],
+    'Nenhum time privado cadastrado neste navegador ou no registro central.':['Nenhum time privado.','No private teams.','No private teams.','No hay equipos privados.','Aucune équipe privée.','Keine privaten Teams.','プライベートチームなし'],
+    'Nenhuma scrim encontrada no filtro atual.':['Sem scrims neste filtro.','No scrims in this filter.','No scrims in this filter.','Sin scrims en este filtro.','Aucune scrim avec ce filtre.','Keine Scrims in diesem Filter.','このフィルターにスクリムなし'],
+    'Nenhuma scrim recente encontrada para este time.':['Sem scrims recentes.','No recent scrims for this team.','No recent scrims for this team.','Sin scrims recientes.','Aucune scrim récente pour cette équipe.','Keine aktuellen Scrims für dieses Team.','最近のスクリムなし'],
+    'Nenhuma partida registrada ainda.':['Nenhuma partida.','No matches yet.','No matches yet.','Aún no hay partidas.','Aucun match pour le moment.','Noch keine Matches.','試合はまだありません。'],
+    'Nenhuma partida encontrada para este Brawler com os filtros atuais.':['Sem partidas deste Brawler.','No matches for this Brawler.','No matches for this Brawler.','Sin partidas de este Brawler.','Aucun match pour ce Brawler.','Keine Matches für diesen Brawler.','このブロウラーの試合なし'],
+    'Nenhum counter direto apareceu na amostra do mapa. Revise a execução, a ordem dos picks e a composição em conjunto.':['Sem counters neste mapa.','No direct counters in this map sample.','No direct counters in this map sample.','Sin counters directos en este mapa.','Aucun counter direct sur cette carte.','Keine direkten Counter auf dieser Karte.','このマップに直接カウンターなし'],
+    'Nenhum preset salvo em MY ANALISYS para este mapa e modo.':['Sem presets neste mapa e modo.','No presets for this map and mode.','No presets for this map and mode.','Sin presets para este mapa y modo.','Aucun preset pour cette carte et ce mode.','Keine Presets für diese Karte und diesen Modus.','このマップとモードのプリセットなし'],
+    'O ID do player deve começar com # (ex.: #ABC123).':['ID deve começar com #.','Player ID must start with #.','Player ID must start with #.','El ID debe empezar con #.','L’ID doit commencer par #.','Die ID muss mit # beginnen.','IDは#で始めてください。'],
+    'Para usar o draft no dispositivo móvel vire seu aparelho na horizontal para uma melhor experiência da função.':['Use o celular na horizontal.','Turn your phone sideways to use Draft.','Turn your phone sideways to use Draft.','Gira el móvil para usar Draft.','Tournez le téléphone pour utiliser Draft.','Drehe das Handy für Draft.','ドラフトでは端末を横向きにしてください。'],
+    'Preencha todos os campos, confirme a senha e escolha uma logo.':['Preencha os campos e escolha uma logo.','Fill in all fields and choose a logo.','Fill in all fields and choose a logo.','Completa los campos y elige un logo.','Remplissez les champs et choisissez un logo.','Fülle alle Felder aus und wähle ein Logo.','項目を入力してロゴを選択してください。'],
+    'Registre vitória ou derrota para salvar o draft. Em caso de derrota, o sistema mostra pontos de melhoria com base nos dados do mapa e nos confrontos.':['Registre o resultado para salvar o draft.','Record the result to save the draft.','Record the result to save the draft.','Registra el resultado para guardar el draft.','Enregistrez le résultat pour sauvegarder le draft.','Ergebnis speichern, um den Draft zu sichern.','結果を記録してドラフトを保存'],
+    'Resultado registrado como vitória. O draft será mantido no histórico para comparação de mapas, picks e bans.':['Vitória salva no histórico.','Win saved to history.','Win saved to history.','Victoria guardada.','Victoire enregistrée.','Sieg im Verlauf gespeichert.','勝利を履歴に保存'],
+    'Selecione um arquivo de imagem válido para a logo.':['Selecione uma imagem válida.','Select a valid logo image.','Select a valid logo image.','Selecciona una imagen válida.','Sélectionnez une image valide.','Wähle ein gültiges Logo-Bild.','有効なロゴ画像を選択してください。'],
+    'Este login já atingiu o limite de 3 times.':['Limite de 3 times atingido.','This login has reached the 3-team limit.','This login has reached the 3-team limit.','Este login alcanzó el límite de 3 equipos.','Limite de 3 équipes atteint.','3-Team-Limit erreicht.','チーム数の上限（3）に達しました。'],
+    'Nenhum preset salvo em MY ANALISYS para este mapa e modo.':['Sem presets neste mapa e modo.','No presets for this map and mode.','No presets for this map and mode.','Sin presets para este mapa y modo.','Aucun preset pour cette carte et ce mode.','Keine Presets für diese Karte und diesen Modus.','このマップとモードのプリセットなし']
+  });
+
   var IDX = { 'pt-PT': 0, 'en-US': 1, 'en-GB': 2, 'es': 3, 'fr': 4, 'de': 5, 'ja': 6 };
   var listeners = [];
 
