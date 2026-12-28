@@ -23,6 +23,8 @@
     #status.ok { border-color: #277a5c; color: #a5f0c8; }
     #status.err { border-color: #9b4545; color: #ffb9b9; }
     .small { font-size: 13px; color: #8fa3bf; }
+    .tool-language-picker{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:10px 0;color:#8fa3bf;font-size:10px;font-weight:800;letter-spacing:.08em}
+    .tool-language-picker select{padding:7px 10px;border:1px solid #315a8a;border-radius:7px;background:#0b1423;color:#eef4ff;font:inherit;font-size:11px;letter-spacing:0}
     ul { padding-left: 20px; color: #b6c4da; line-height: 1.55; }
     code { color: #c4dcff; }
   </style>
@@ -31,6 +33,7 @@
 <body>
   <main>
     <div class="bsc-tool-brand"><img src="bscinfos-holiday-logo.webp?v=20261220-logo3" alt="BSCinfos"><strong>BSCinfos</strong></div>
+    <div class="tool-language-picker"><label for="toolLanguage">IDIOMA</label><select id="toolLanguage" aria-label="IDIOMA"></select></div>
     <span class="tag">BSCINFOS · FERRAMENTA LOCAL NO NAVEGADOR</span>
     <h1>Criptografar novo histórico</h1>
     <p>Selecione o <code>data/historico_bruto.csv</code> atualizado para gerar um <code>data/historico_bruto.enc</code> compatível com o leitor atual do site.</p>
@@ -56,9 +59,20 @@
   </main>
 
   <script src="auth.js?v=20261228-fixed-six-hours-multitab1"></script>
+  <script src="bsc-i18n.js?v=20261228-global-coverage8"></script>
   <script>
   (function () {
     'use strict';
+    var languageSelect=document.getElementById('toolLanguage');
+    if(languageSelect&&window.BSC_I18N){
+      window.BSC_I18N.langs.forEach(function(lang){
+        var option=document.createElement('option');
+        option.value=lang[0];option.textContent=lang[1];languageSelect.appendChild(option);
+      });
+      languageSelect.value=window.BSC_I18N.current();
+      languageSelect.addEventListener('change',function(){window.BSC_I18N.set(languageSelect.value);});
+      window.BSC_I18N.onChange(function(code){languageSelect.value=code;});
+    }
     var fileInput = document.getElementById('csv');
     var fileInfo = document.getElementById('fileInfo');
     var button = document.getElementById('encrypt');

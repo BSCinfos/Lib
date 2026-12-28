@@ -31,6 +31,8 @@
         .login-logo-title { font-size:32px; font-weight:900; letter-spacing:.5px; color:#fff; }
         .login-logo-title span { color:#e33b49; }
         .login-logo-sub { font-size:13px; color:#94a3b8; margin-top:8px; }
+        .login-language-picker{display:flex;align-items:center;justify-content:center;gap:9px;margin:14px auto 0;color:#94a3b8;font-size:10px;font-weight:800;letter-spacing:.08em}
+        .login-language-picker select{max-width:190px;padding:7px 10px;border:1px solid #32694a;border-radius:7px;background:#0b2f1d;color:#e8f7ec;font:inherit;font-size:11px;letter-spacing:0}
         .login-form label { display:block; font-size:12px; font-weight:700; color:#cbd5e1; margin-bottom:7px; letter-spacing:.5px; text-transform:uppercase; }
         .login-form input {
             width:100%; padding:13px 15px; background:#e8f0ff; border:1px solid #cbd5e1;
@@ -68,7 +70,7 @@
     <link rel="stylesheet" href="bsc-extras.css?v=20261220-holiday8">
     <link rel="stylesheet" href="bsc-theme.css?v=20261220-holiday8">
 <link rel="stylesheet" href="bsc-redesign.css?v=20261220-holiday8">
-    <script src="bsc-i18n.js?v=20261125"></script>
+    <script src="bsc-i18n.js?v=20261228-global-coverage8"></script>
     <script src="bsc-footer.js?v=20261201"></script>
     <link rel="stylesheet" href="bsc-holiday-theme.css?v=20261226-meta-header-clean1">
 </head>
@@ -81,6 +83,7 @@
             <img class="login-logo-img" src="bscinfos-holiday-logo.webp?v=20261220-logo3" alt="BSCinfos" width="64" height="64">
             <div class="login-logo-title">BSC<span>infos</span></div>
             <div class="login-logo-sub">Acesso restrito — faça login para continuar</div>
+            <div class="login-language-picker"><label for="loginLanguage">IDIOMA</label><select id="loginLanguage" aria-label="IDIOMA"></select></div>
         </div>
         <form class="login-form" id="loginForm" onsubmit="tentarLogin(event)">
             <div class="login-error" id="loginErro">Usuário ou senha incorretos.</div>
@@ -123,6 +126,19 @@
 </script>
 
 <script>
+    // Seletor de idioma da tela de login.
+    (function setupLoginLanguage(){
+        var select=document.getElementById('loginLanguage');
+        if(!select||!window.BSC_I18N)return;
+        window.BSC_I18N.langs.forEach(function(lang){
+            var option=document.createElement('option');
+            option.value=lang[0];option.textContent=lang[1];select.appendChild(option);
+        });
+        select.value=window.BSC_I18N.current();
+        select.addEventListener('change',function(){window.BSC_I18N.set(select.value);});
+        window.BSC_I18N.onChange(function(code){select.value=code;});
+    })();
+
     // Se já está logado, redireciona direto para o índice
     if (window.BSC_USER && window.BSC_USER()) {
         var dest = sessionStorage.getItem('bsc_redirect') || 'index.html';

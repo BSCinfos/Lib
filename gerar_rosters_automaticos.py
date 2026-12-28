@@ -13,18 +13,47 @@ TAMANHO_ROSTER = 3
 
 
 def carregar_mapeamento_players():
-    """Lê somente MAPEAMENTO_PLAYERS de gerador.py, sem executar o arquivo."""
+    """Lê o mapa base do gerador e mescla os três jogadores dos rosters ADMIN."""
     with open(ARQUIVO_GERADOR, "r", encoding="utf-8") as f:
         arvore = ast.parse(f.read(), filename=ARQUIVO_GERADOR)
 
+    mapeamento = None
     for no in arvore.body:
         if isinstance(no, ast.Assign):
             for alvo in no.targets:
                 if isinstance(alvo, ast.Name) and alvo.id == "MAPEAMENTO_PLAYERS":
-                    return ast.literal_eval(no.value)
+                    mapeamento = ast.literal_eval(no.value)
+                    break
+        if mapeamento is not None:
+            break
+    if mapeamento is None:
+        raise RuntimeError("MAPEAMENTO_PLAYERS não foi encontrado em gerador.py")
 
-    raise RuntimeError("MAPEAMENTO_PLAYERS não foi encontrado em gerador.py")
-
+    arquivo_registrados = "data/rosters_registrados.json"
+    if os.path.exists(arquivo_registrados):
+        with open(arquivo_registrados, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        for team in payload.get("teams", []) if isinstance(payload, dict) else []:
+            team_id = str(team.get("id") or "").strip().upper()
+            team_name = str(team.get("nome") or "").strip()
+            region = str(team.get("regiao") or "").strip().upper()
+            players = team.get("jogadores") or []
+            if not team_id or not team_name or region not in {"SA", "NA", "EMEA", "EA", "CN"} or len(players) != 3:
+                raise RuntimeError(f"Roster ADMIN incompleto: {region}/{team_id or '(sem ID)'}.")
+            for player in players:
+                raw_tag = str(player.get("tag") or "").strip().upper()
+                tag = raw_tag if raw_tag.startswith("#") else "#" + raw_tag
+                nick = str(player.get("name") or player.get("nick") or "").strip()
+                if not tag or not nick:
+                    raise RuntimeError(f"Jogador inválido no roster {team_id}.")
+                previous = mapeamento.get(tag)
+                if previous and (
+                    str(previous.get("id_time") or "").upper() != team_id
+                    or str(previous.get("regiao") or "").upper() != region
+                ):
+                    raise RuntimeError(f"A tag {tag} já pertence a outro time no gerador.py.")
+                mapeamento[tag] = {"nome": nick, "id_time": team_id, "nome_time": team_name, "regiao": region}
+    return mapeamento
 
 def normalizar_mes(data):
     if pd.isna(data):

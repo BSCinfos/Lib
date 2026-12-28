@@ -22,3 +22,11 @@ python gerar_rosters_automaticos.py
 ```
 
 O resultado continua no formato consumido pelo `app.js`, em `data/rosters.json`.
+
+
+## Cadastro central aprovado pelo ADMIN
+
+Os rosters registrados na tela TEAMS também entram no gerador automaticamente. O Bot Minerador baixa o snapshot aprovado pelo ADMIN em data/rosters_registrados.json e o gerador adiciona os três jogadores do roster ao MAPEAMENTO_PLAYERS antes de calcular as composições mensais.
+
+A aba privada rosters_publicos é mantida pelo Apps Script. Somente ADMIN pode salvar o roster; o bot consulta o feed usando PRIVATE_TEAMS_FEED_TOKEN. Se o Apps Script ainda não tiver a ação rostersRegistry publicada, o bot preserva o último snapshot e continua a leitura normal.
+
