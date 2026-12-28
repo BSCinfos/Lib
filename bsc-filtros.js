@@ -19,7 +19,7 @@
   };
   var timeDesconhecido = function (id, nome) {
     return /^UNK|^OPONENTE_/i.test(String(id || '').trim()) ||
-      /^(?:time\s+)?(?:unknow|unknown|desconhecid[oa])(?:\s+t?\\d+)?$/i.test(String(nome || '').trim());
+      /^(?:time\s+)?(?:unknow|unknown|desconhecid[oa])(?:\s+t?\d+)?$/i.test(String(nome || '').trim());
   };
   var REGIOES = ['SA', 'NA', 'EMEA', 'EA', 'CN', 'ALL'];
   var TITULO_REGIAO = {
