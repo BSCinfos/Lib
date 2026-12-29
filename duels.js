@@ -64,7 +64,7 @@
     return 'brawlers/' + norm(name) + '.png';
   }
   function dateValue(row) {
-    return row.data || row.date || row.data_jogo || row.data_partida || row.created_at || row.timestamp || '';
+    return row.data_adicao || row.data || row.date || row.data_jogo || row.data_partida || row.created_at || row.timestamp || '';
   }
   function parseDate(value) {
     if (value === undefined || value === null || value === '') return 0;
