@@ -157,6 +157,36 @@ function normalizarRostersAutomaticos(dados) {
         normalizarTagRoster(registro && (registro.tag || registro.id || tagChave))
     ).filter(Boolean));
 
+    // Tags principais publicadas pelo gerador.py para cada time/região.
+    const chavesPorTime = new Map();
+    Object.entries(dados).forEach(([tagChave, registro]) => {
+        if (!registro || typeof registro !== 'object' || registro.player_chave !== true) return;
+        const id = String(registro.id_time || '').trim().toUpperCase();
+        const region = String(registro.regiao || 'SA').trim().toUpperCase();
+        if (!id || /^(?:UNK|OPONENTE_|MIX_)/i.test(id)) return;
+        const key = region + '::' + id;
+        if (!chavesPorTime.has(key)) chavesPorTime.set(key, []);
+        const tag = normalizarTagRoster(registro.tag || registro.id || tagChave);
+        if (tag && !chavesPorTime.get(key).includes(tag)) chavesPorTime.get(key).push(tag);
+    });
+    // Compatibilidade enquanto o histórico JSON antigo ainda não tem a flag.
+    const temMarcadoresChave = Object.values(dados).some(registro =>
+        registro && typeof registro === 'object' &&
+        Object.prototype.hasOwnProperty.call(registro, 'player_chave')
+    );
+    if (!temMarcadoresChave) {
+        Object.entries(dados).forEach(([tagChave, registro]) => {
+            if (!registro || typeof registro !== 'object') return;
+            const id = String(registro.id_time || '').trim().toUpperCase();
+            const region = String(registro.regiao || 'SA').trim().toUpperCase();
+            if (!id || /^(?:UNK|OPONENTE_|MIX_)/i.test(id)) return;
+            const key = region + '::' + id;
+            if (chavesPorTime.has(key)) return;
+            const tag = normalizarTagRoster(registro.tag || registro.id || tagChave);
+            if (tag) chavesPorTime.set(key, [tag]);
+        });
+    }
+
     // Agrupa pelo ID DO TIME. Assim, se houver mais de um registro principal
     // para o mesmo time, os jogadores continuam pertencendo ao mesmo time.
     const timesPorId = new Map();
@@ -187,7 +217,8 @@ function normalizarRostersAutomaticos(dados) {
                 id_time: idTime,
                 nome_time: nomeTime,
                 regiao,
-                jogadores: []
+                jogadores: [],
+                player_chaves: chavesPorTime.get(chaveTime) || []
             });
         }
 
@@ -221,6 +252,7 @@ function normalizarRostersAutomaticos(dados) {
             nome_time: time.nome_time,
             regiao,
             jogadores: time.jogadores,
+            player_chaves: time.player_chaves || [],
             tier: 'TIMES AUTOMÁTICOS'
         });
     });
@@ -428,18 +460,31 @@ const isTimeDaRegiaoAtual = (id) => {
     return false;
 };
 
-function encontrarTimePorRoster(tagsArray) {
-    for (let reg in CONFIGURACAO_MANUAL_TIMES) {
-        for (let tier in CONFIGURACAO_MANUAL_TIMES[reg]) {
-            if (tier === "TIER ?") continue;
-            for (let team of CONFIGURACAO_MANUAL_TIMES[reg][tier]) {
-                let matchCount = 0;
-                team.jogadores.forEach(j => { if (tagsArray.includes(j.tag)) matchCount++; });
-                if (matchCount >= 2) return { id: team.id_time, nome: team.nome_time, regiao: reg };
+function obterTimeValidoDoGerador(tagsArray, idTimeOpcional) {
+    const tagsJogo = new Set((Array.isArray(tagsArray) ? tagsArray : []).map(normalizarTagRoster).filter(Boolean));
+    const idAlvo = String(idTimeOpcional || '').trim().toUpperCase();
+    // Somente data/rosters.json do gerador.py. Ignora times salvos/local/privados.
+    for (const reg of Object.keys(ROSTERS_AUTOMATICOS || {})) {
+        const tiers = ROSTERS_AUTOMATICOS[reg] || {};
+        for (const tier of Object.keys(tiers)) {
+            const teams = Array.isArray(tiers[tier]) ? tiers[tier] : [];
+            for (const team of teams) {
+                const id = String(team && team.id_time || '').trim().toUpperCase();
+                if (!id || (idAlvo && id !== idAlvo) || /^(?:UNK|OPONENTE_|MIX_)/i.test(id)) continue;
+                const keys = (Array.isArray(team.player_chaves) ? team.player_chaves : []).map(normalizarTagRoster).filter(Boolean);
+                if (!keys.length || !keys.some(tag => tagsJogo.has(tag))) continue;
+                const roster = (Array.isArray(team.jogadores) ? team.jogadores : [])
+                    .map(p => normalizarTagRoster(p && (p.tag || p.id || p.player_tag))).filter(Boolean);
+                const matches = roster.filter(tag => tagsJogo.has(tag)).length;
+                if (roster.length >= 2 && matches >= 2) return { id: id, nome: team.nome_time, regiao: String(team.regiao || reg).toUpperCase() };
             }
         }
     }
     return null;
+}
+
+function encontrarTimePorRoster(tagsArray) {
+    return obterTimeValidoDoGerador(tagsArray, '') || null;
 }
 
 // ========================================================
@@ -449,31 +494,10 @@ function encontrarTimePorRoster(tagsArray) {
 // como lineups mistos, não como equipes profissionais conhecidas.
 // ========================================================
 function timeRosterCompleto(tagsDaPartida, idTime) {
-    if (!idTime) return false;
-    const id = String(idTime).trim().toUpperCase();
-    if (!id || id.startsWith('UNK') || id.startsWith('OPONENTE_') || id.startsWith('MIX_')) return false;
-    const tagsJogo = new Set((tagsDaPartida || []).map(t => String(t || '').trim().toUpperCase()).filter(Boolean));
-    for (let reg in CONFIGURACAO_MANUAL_TIMES) {
-        for (let tier in CONFIGURACAO_MANUAL_TIMES[reg]) {
-            if (tier === "TIER ?") continue;
-            const times = Array.isArray(CONFIGURACAO_MANUAL_TIMES[reg][tier]) ? CONFIGURACAO_MANUAL_TIMES[reg][tier] : [];
-            for (const time of times) {
-                if (String(time && time.id_time || '').trim().toUpperCase() !== id) continue;
-                const tagsRoster = (Array.isArray(time.jogadores) ? time.jogadores : [])
-                    .map(j => String(j && j.tag || '').trim().toUpperCase())
-                    .filter(t => t && t !== '#');
-                const correspondencias = tagsRoster.filter(t => tagsJogo.has(t)).length;
-                // Um time só é reconhecido quando pelo menos 2 dos 3
-                // integrantes oficiais estão no lado da partida.
-                // Um único jogador não pode transformar um lineup misto em RED/TTPD.
-                if (tagsRoster.length >= 2 && correspondencias >= 2) return true;
-            }
-        }
-    }
-    return false;
+    return !!obterTimeValidoDoGerador(tagsDaPartida, idTime);
 }
 
-// Nomes de lineups mistos: um nickname identifica um único lineup.
+// Nomes de lineups mistos:// Nomes de lineups mistos: um nickname identifica um único lineup.
 const _BSC_MIXED_TEAM_NAMES = new Map();
 const _BSC_MIXED_PLAYER_NAME_OWNER = new Map();
 
@@ -1310,17 +1334,12 @@ function estruturarMD3(dadosPeriodo) {
         // Scrims: pelo menos um lado precisa ser uma equipe acompanhada
         // (2/3 jogadores do roster). O adversário pode ser lineup mista,
         // assim como no CoreStats; nesse caso ele recebe uma assinatura própria.
-        const tipoPartida = String(partida.tipo || '').trim().toLowerCase();
-        const ehTorneio = tipoPartida === 'tournament' || partida.isMatcherino === true;
-        if (!ehTorneio) {
-            const timeAReconhecido = timeRosterCompleto(partida.tagsA, partida.tAId);
-            const timeBReconhecido = timeRosterCompleto(partida.tagsB, partida.tBId);
-            // A partida já foi validada como 3v3 pelo histórico oficial do bot.
-            // Não descartamos scrims quando os dois rosters estão incompletos:
-            // identificamos ambos os lados como lineups mistos e os mantemos no Battlelog.
-            if (!timeAReconhecido) marcarLadoMisto(partida, 'A');
-            if (!timeBReconhecido) marcarLadoMisto(partida, 'B');
-        }
+        const timeAReconhecido = timeRosterCompleto(partida.tagsA, partida.tAId);
+        const timeBReconhecido = timeRosterCompleto(partida.tagsB, partida.tBId);
+        // Time oficial só aparece se estiver no gerador, com player-chave e 2/3 jogadores.
+        // Qualquer outro lado continua visível, mas como lineup misto.
+        if (!timeAReconhecido) marcarLadoMisto(partida, 'A');
+        if (!timeBReconhecido) marcarLadoMisto(partida, 'B');
 
         const chaveTimes = [partida.tAId, partida.tBId].sort().join(' VS ');
         const scrimExistente = scrims.find(s => s.chave === chaveTimes &&

@@ -799,6 +799,15 @@ def atualizar_rosters_automaticos():
             return ""
         return tag if tag.startswith("#") else "#" + tag
 
+    # Primeiro tag de cada time/região em MAPEAMENTO_PLAYERS é o player-chave.
+    player_chave_por_time = {}
+    for tag_raw, info_time in MAPEAMENTO_PLAYERS.items():
+        tag_chave = normalizar_tag_roster(tag_raw)
+        id_chave = str((info_time or {}).get("id_time") or "").strip().upper()
+        regiao_chave = str((info_time or {}).get("regiao") or "SA").strip().upper()
+        if tag_chave and id_chave and not id_chave.startswith(("UNK", "OPONENTE_", "MIX_")):
+            player_chave_por_time.setdefault((regiao_chave, id_chave), tag_chave)
+
     def data_iso(valor, fallback=""):
         texto = str(valor or "").strip()
         if not texto or texto.lower() == "nan":
@@ -1010,11 +1019,16 @@ def atualizar_rosters_automaticos():
                 "stats_since": stats_since_parceiros.get(tag, inicio_mes_iso),
             })
 
+        id_time_saida = str(info.get("id_time") or antigo.get("id_time") or "UNK").strip().upper()
+        regiao_saida = str(info.get("regiao") or antigo.get("regiao") or "SA").strip().upper()
+        player_chave = player_chave_por_time.get((regiao_saida, id_time_saida), "")
+
         entrada = {
             "nome": nome_principal,
-            "id_time": str(info.get("id_time") or antigo.get("id_time") or "UNK").strip().upper(),
+            "id_time": id_time_saida,
             "nome_time": str(info.get("nome_time") or antigo.get("nome_time") or "Unknow").strip(),
-            "regiao": str(info.get("regiao") or antigo.get("regiao") or "SA").strip().upper(),
+            "regiao": regiao_saida,
+            "player_chave": tag_principal == player_chave,
             "stats_since": stats_since_principal,
             "mes_referencia": mes_atual,
             "jogadores": jogadores,
@@ -1026,10 +1040,12 @@ def atualizar_rosters_automaticos():
                           int(contagem_mes.get(parceiros_novos[0], 0)),
                           int(contagem_mes.get(parceiros_novos[1], 0))))
 
-    # Preserva cadastros antigos que não aparecem mais no mapeamento automático.
+    # Preserva estatísticas antigas sem autorizar tags removidas do gerador.
     for tag_antiga, registro in rosters_existentes.items():
         if str(tag_antiga).startswith("#") and tag_antiga not in saida and isinstance(registro, dict):
-            saida[tag_antiga] = registro
+            registro_antigo = dict(registro)
+            registro_antigo["player_chave"] = False
+            saida[tag_antiga] = registro_antigo
 
     caminho_tmp = ARQUIVO_ROSTERS + ".tmp"
     with open(caminho_tmp, "w", encoding="utf-8") as arquivo:
