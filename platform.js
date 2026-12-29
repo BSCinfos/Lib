@@ -479,6 +479,7 @@
 
         let serverPrivateTeams = [];
         let centralPrivateTeams = [];
+        window.BSC_PRIVATE_TEAMS_REGISTRY_READY = false;
 
         function teamLogoCandidates(value) {
             const raw = String(value || "").trim();
@@ -706,12 +707,22 @@
                     roster: Array.isArray(entry.roster) ? entry.roster : (previous.roster || [])
                 };
             }).filter(Boolean);
+            window.BSC_PRIVATE_TEAMS_REGISTRY_READY = true;
             return centralPrivateTeams.length;
         }
 
         window.BSC_LOAD_ACCOUNT_PRIVATE_TEAMS = loadAccountPrivateTeams;
         window.BSC_LOAD_PRIVATE_TEAMS = loadCentralPrivateTeams;
         window.BSC_GET_PRIVATE_TEAMS = function (owner) { return readTeamsForUser(owner); };
+        window.BSC_GET_ALL_PRIVATE_TEAMS = function () {
+            if (!isAdminLogin()) return [];
+            const seen = new Set();
+            return serverPrivateTeams.concat(centralPrivateTeams).filter(function (team) {
+                const key = String(team && (team.owner || "") || "").toLowerCase() + "::" + String(team && (team.privateId || team.id) || "");
+                if (!team || !key || seen.has(key)) return false;
+                seen.add(key); return true;
+            }).map(function (team) { return Object.assign({}, team); });
+        };
 
         async function enviarCadastroPrivado(team, account, password) {
             if (!PRIVATE_REGISTRATION_URL) {
@@ -1052,7 +1063,7 @@
         const libIsAdmin = libUser === "admin" && !(window.BSC_IS_TRIAL && window.BSC_IS_TRIAL());
         if (libIsAdmin && !document.querySelector("script[data-lib-ai-chat]")) {
             const libScript = document.createElement("script");
-            libScript.src = "lib-ai-chat.js?v=20261228-admin2";
+            libScript.src = "lib-ai-chat.js?v=20261229-admin1";
             libScript.dataset.libAiChat = "1";
             document.body.appendChild(libScript);
         }
