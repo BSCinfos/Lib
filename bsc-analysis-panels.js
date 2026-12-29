@@ -769,7 +769,7 @@
                   :'<span style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:21px;">🌎</span>';
                 return '<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL DE USO</small><div style="display:flex;align-items:center;gap:10px;margin:7px 0;"><strong style="font-size:15px;">'+esc(code||'—')+'</strong>'+logo+'<strong>'+esc(regionNames[code]||code||'Não identificada')+'</strong></div><span>'+fmt(main.picks)+' picks · '+Number(main.share||0).toFixed(1)+'% do uso</span></div>';
               })()
-            :'<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL NOS CONFRONTOS</small><strong>Sem dados de região</strong></div>';
+            :'<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL DE USO</small><strong>Sem dados de região</strong></div>';
           var teams=(brawlerStats&&brawlerStats.topTeams||[]).slice(0,3).map(function(team,index){
             return '<div class="bsc-h2h-usage-row"><span class="bsc-h2h-usage-rank">'+(index+1)+'</span>'+teamLogo(team.id,team.name)+'<span class="bsc-h2h-usage-name"><b>'+esc(team.name)+'</b><small>'+fmt(team.games||0)+' partidas</small></span><strong>'+fmt(team.picks)+' picks</strong></div>';
           }).join('')||'<small class="bsc-h2h-usage-empty">Sem times identificados no histórico geral.</small>';
