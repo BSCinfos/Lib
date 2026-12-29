@@ -180,14 +180,14 @@
     sets.forEach(function(set){
       [set.teamA,set.teamB].forEach(function(side){
         if(!side||isPrivateTeam(side,index))return;
-        const present=new Set(),sideClasses=new Set();
+        const sideClasses=new Set();
         (side.rows||[]).forEach(function(row){
           const brawler=String(row.pick||'').trim(),cls=classMap[norm(brawler)];
           if(!brawler||!cls||selected.indexOf(cls)<0)return;
           const key=String(row.player_tag||row.tag||row.player_name||'').toUpperCase();
           if(!key)return;
           const canonical=selected.find(function(x){return norm(x)===norm(cls);})||cls;
-          present.add(canonical);sideClasses.add(canonical);
+          sideClasses.add(canonical);
           const p=players[key]||(players[key]={tag:String(row.player_tag||row.tag||''),name:String(row.player_name||row.nome_jogador||row.player_tag||'Jogador'),picks:0,matchIds:new Set(),winIds:new Set(),classes:Object.create(null),brawlers:Object.create(null)});
           p.picks++;p.matchIds.add(String(set.id));
           if(set.winner===side.id)p.winIds.add(String(set.id));
@@ -207,7 +207,7 @@
     });
     function playerOut(p){
       const matches=p.matchIds.size,classes=Object.keys(p.classes).map(function(name){
-        const c=p.classes[name];return {class:name,picks:c.picks,matches:c.matchIds.size,wins:c.winIds.size,winRate:pct(c.winIds.size,c.matchIds.size)};
+        const c=p.classes[name];return {class:name,picks:c.picks,games:c.matchIds.size,wins:c.winIds.size,winRate:pct(c.winIds.size,c.matchIds.size)};
       }).sort(function(a,b){return b.picks-a.picks;});
       return {tag:p.tag,name:p.name,picks:p.picks,games:matches,wins:p.winIds.size,winRate:pct(p.winIds.size,matches),classes:classes,topBrawlers:Object.keys(p.brawlers).map(function(name){return {brawler:name,picks:p.brawlers[name]};}).sort(function(a,b){return b.picks-a.picks;}).slice(0,5)};
     }
@@ -220,7 +220,7 @@
       available:true,region:region,classes:totals,playersUsingAny:all.slice().sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,20),
       playersUsingAll:all.filter(function(p){return selected.every(function(name){return p.classes.some(function(c){return c.class===name;});});})
         .sort(function(a,b){return b.games-a.games||b.winRate-a.winRate;}).slice(0,20),
-      publicTeamsUsingAll:Object.keys(teams).map(function(k){const t=teams[k];const comps=Object.keys(t.compositions).map(function(name){return {composition:name,matches:t.compositions[name]};}).sort(function(a,b){return b.matches-a.matches;}).slice(0,3);return {id:t.id,name:t.name,games:t.matches.size,wins:t.wins.size,winRate:pct(t.wins.size,t.matches.size),compositions:comps};}).sort(function(a,b){return b.matches-a.matches;}).slice(0,12),
+      publicTeamsUsingAll:Object.keys(teams).map(function(k){const t=teams[k];const comps=Object.keys(t.compositions).map(function(name){return {composition:name,games:t.compositions[name]};}).sort(function(a,b){return b.games-a.games;}).slice(0,3);return {id:t.id,name:t.name,games:t.matches.size,wins:t.wins.size,winRate:pct(t.wins.size,t.matches.size),compositions:comps};}).sort(function(a,b){return b.games-a.games;}).slice(0,12),
       note:'Counts use individual game/map records (id_partida), not MD3 series. Players using all requested classes are measured across recorded picks; team compositions require all classes in the same game.'
     };
   }
