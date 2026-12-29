@@ -407,7 +407,7 @@
     var api=API(),request=++playerRequest,box=node.querySelector('#bsc-player-profile');
     if(!box||!api||typeof api.getPlayerProfile!=='function')return;
     box.innerHTML='<div class="bsc-analysis-empty">Carregando histórico do jogador sem bloquear a navegação…</div>';
-    api.getPlayerProfile(target).then(function(profile){
+    api.getPlayerProfile(target,{region:analysisRegion()}).then(function(profile){
       if(request!==playerRequest||selectedPlayerTag!==target||!box.isConnected)return;
       if(!profile||!profile.matches){box.innerHTML='<div class="bsc-analysis-empty">Não encontrei partidas deste jogador na região selecionada.</div>';return;}
       box.innerHTML=playerProfileMarkup(profile);
@@ -429,7 +429,7 @@
       bars('Maior Win Rate · Top 8',qualified,'winRate',function(v,x){return pct(v)+' · '+fmt(x.games)+' games';})+'</div>';
   }
   function renderPlayers(node){
-    var api=API(),data=api?api.getPlayers():[];
+    var api=API(),data=api?api.getPlayers({region:analysisRegion()}):[];
     if(!Array.isArray(data))data=[];
     var query=norm(playerQuery),filtered=data.filter(function(x){return !query||norm(x.name).indexOf(query)>=0||norm(x.tag).indexOf(query)>=0;});
     var totalPicks=filtered.reduce(function(a,x){return a+x.picks;},0);
@@ -505,7 +505,8 @@
     if(!api||!a||!b||!box||typeof api.getPlayerHeadToHeadAnalysis!=='function')return;
     var tagA=a.value,tagB=b.value,request=++playerCompareRequest;
     if(!tagA||!tagB||tagA===tagB){box.innerHTML='<div class="bsc-analysis-empty">Selecione dois jogadores diferentes.</div>';return;}
-    var players=api.getPlayers({filtered:false,region:analysisRegion()}),pa=players.find(function(x){return x.tag===tagA;})||{tag:tagA,name:tagA},pb=players.find(function(x){return x.tag===tagB;})||{tag:tagB,name:tagB};
+    var comparisonOptions={region:analysisRegion()};
+    var players=api.getPlayers(comparisonOptions),pa=players.find(function(x){return x.tag===tagA;})||{tag:tagA,name:tagA},pb=players.find(function(x){return x.tag===tagB;})||{tag:tagB,name:tagB};
     var colorA=teamPrimaryColor(pa.teamId,pa.team,'#1683ff'),colorB=teamPrimaryColor(pb.teamId,pb.team,'#24b987');
     var generalA=overallStatsCard(pa.name,pa.team||'Equipe não identificada',playerAvatar(tagA,pa.name,true),[
       {label:'Games gerais',value:fmt(pa.games)},
@@ -522,7 +523,7 @@
       {label:'Picks',value:fmt(pb.picks)}
     ],colorB);
     box.innerHTML='<div class="bsc-analysis-empty">Calculando histórico dos confrontos…</div>';
-    api.getPlayerHeadToHeadAnalysis(tagA,tagB).then(function(r){
+    api.getPlayerHeadToHeadAnalysis(tagA,tagB,comparisonOptions).then(function(r){
       if(request!==playerCompareRequest||!box.isConnected)return;
       if(!r||!r.games){
         box.innerHTML='<section class="bsc-h2h-overall"><h4>DADOS GERAIS · TODOS OS GAMES NO FILTRO</h4><div class="bsc-h2h-overall-grid">'+generalA+generalB+'</div></section>'+
@@ -568,22 +569,21 @@
       }).catch(function(error){console.warn('[BSC H2H] Brawler catalog unavailable:',error);});
       return;
     }
-    var h2hOptions={filtered:false,region:analysisRegion()};
-    var list=isBrawler
-      ? ((w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.brawlers==='function')?w.BSC_BRAWLER_CLASS.brawlers():[])
-      : (isPlayer?api.getPlayers(h2hOptions):api.getTeams(h2hOptions));
-    if(isBrawler&&!list.length){
-      // Fallback para o catálogo lateral já renderizado; mantém o seletor útil
-      // mesmo quando a CDN/ catálogo do módulo CLASS ainda não terminou de abrir.
-      var side=d.getElementById('lista-brawlers-sidebar');
-      if(side){
-        var names=Array.prototype.map.call(side.querySelectorAll('.sidebar-item'),function(item){
-          var label=item.querySelector('span');return label?String(label.textContent||'').trim():'';
-        }).filter(function(name){return name&&norm(name)!=='buzzlightyear';});
-        list=Array.from(new Set(names)).map(function(name){return {name:name};});
-      }
+    var h2hOptions={region:analysisRegion()};
+    var activeBrawlers=new Set();
+    if(isBrawler&&typeof api.rows==='function'){
+      api.rows(h2hOptions).forEach(function(row){
+        var picked=norm(row.pick);
+        if(picked&&picked!=='buzzlightyear')activeBrawlers.add(picked);
+      });
     }
-    // Seletor recupera o histórico completo da região, sem filtros temporários.
+    var list=isBrawler
+      ? ((w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.brawlers==='function')
+          ?w.BSC_BRAWLER_CLASS.brawlers().filter(function(brawler){return brawler&&activeBrawlers.has(norm(brawler.name));})
+          :[])
+      : (isPlayer?api.getPlayers(h2hOptions):api.getTeams(h2hOptions));
+    // O seletor acompanha as partidas do recorte global atual.
+
     var idOf=function(x){return isBrawler?String(x.name||''):isPlayer?String(x.tag||''):String(x.id||'');};
     var nameOf=function(x){return String(x.name||idOf(x));};
     if(!list.some(function(x){return idOf(x)===selectedH2HA;}))selectedH2HA=list[0]?idOf(list[0]):'';
