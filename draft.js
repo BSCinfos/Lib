@@ -1291,11 +1291,12 @@ document.addEventListener('click', (e) => {
 // 4. MONTAGEM DA ORDEM DO DRAFT
 // =====================================================================================
 function buildOrder() {
-    const order = [
-        { slot: 'slot-b0', team: 'blue', type: 'ban' }, { slot: 'slot-b2', team: 'blue', type: 'ban' }, { slot: 'slot-b4', team: 'blue', type: 'ban' },
-        { slot: 'slot-b1', team: 'red',  type: 'ban' }, { slot: 'slot-b3', team: 'red',  type: 'ban' }, { slot: 'slot-b5', team: 'red',  type: 'ban' }
-    ];
-    const timeOutro = firstPick === 'blue' ? 'red' : 'blue';
+    const otherSide = firstPick === 'blue' ? 'red' : 'blue';
+    const firstBanSlots = firstPick === 'blue' ? ['slot-b0','slot-b2','slot-b4'] : ['slot-b1','slot-b3','slot-b5'];
+    const secondBanSlots = firstPick === 'blue' ? ['slot-b1','slot-b3','slot-b5'] : ['slot-b0','slot-b2','slot-b4'];
+    const order = firstBanSlots.map(slot => ({ slot: slot, team: firstPick, type: 'ban' }))
+        .concat(secondBanSlots.map(slot => ({ slot: slot, team: otherSide, type: 'ban' })));
+    const timeOutro = otherSide;
     const sequenciaTimes = [firstPick, timeOutro, timeOutro, firstPick, firstPick, timeOutro];
     let idxAzul = 0, idxVermelho = 0;
     sequenciaTimes.forEach(time => {
@@ -1586,10 +1587,18 @@ window.resetDraft = function() {
 function verificarFimDraft() {
     if (currentStep < draftOrder.length) return;
     draftFinalizado = true;
-    document.body.classList.add('draft-finalizado');   // some o "?" de sugestão na análise final e no download
+    document.body.classList.add('draft-finalizado');
     document.querySelectorAll('#draft-board-capture .slot-sugestao-btn, #draft-board-capture .pre-select-badge').forEach(el => el.remove());
     ajustarTabuleiro(true);
     if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+    if (window.BSC_DUELS_MODE === true) {
+        const timerNode = document.getElementById('tc-timer');
+        if (timerNode) timerNode.style.display = 'none';
+        const panel = document.getElementById('analise-final');
+        if (panel) { panel.style.display = 'none'; panel.innerHTML = ''; }
+        return;
+    }
     setTimeout(mostrarAnaliseFinal, 500);
 }
 
