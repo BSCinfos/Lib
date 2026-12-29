@@ -241,6 +241,25 @@
       showRandomRegion();
     });
   }
+  function showRandomTimer() {
+    var match = state.randomMatch;
+    var body = shell('RANDOM MATCH · TEMPO', 'Escolha o tempo disponível para cada fase do draft.', showRandomRegion);
+    var grid = el('div', 'duels-timer-grid');
+    [
+      { multiplier: 1.0, seconds: 20, label: '1.0x' },
+      { multiplier: 1.5, seconds: 30, label: '1.5x' },
+      { multiplier: 2.0, seconds: 40, label: '2.0x' }
+    ].forEach(function (choice) {
+      var button = optionButton(choice.label, choice.seconds + ' segundos por fase', 'element/time.png', function () {
+        match.timerMultiplier = choice.multiplier;
+        match.timerSeconds = choice.seconds;
+        startGame(match);
+      }, choice.seconds + 's');
+      button.classList.add('duels-timer-option');
+      grid.appendChild(button);
+    });
+    body.appendChild(grid);
+  }
   function showRandomRegion() {
     var match = state.randomMatch;
     var body = shell('RANDOM MATCH', 'O sorteio foi concluído. Escolha a região usada pelo bot.', showBotModes);
@@ -266,7 +285,7 @@
       button.appendChild(el('small', '', REGION_LABELS[region]));
       button.addEventListener('click', function () {
         match.region = region;
-        startGame(match);
+        showRandomTimer();
       });
       grid.appendChild(button);
     });
@@ -466,6 +485,19 @@
     setTurnMessage();
     window.setTimeout(botTurn, 500);
   }
+  function installAutoChoiceListener() {
+    if (w.__BSC_DUELS_AUTO_CHOICE_LISTENER__) return;
+    w.__BSC_DUELS_AUTO_CHOICE_LISTENER__ = true;
+    w.addEventListener('bscDraftAutoChoice', function (event) {
+      if (!state.running || !event || !event.detail || !Array.isArray(event.detail.choices)) return;
+      event.detail.choices.forEach(function (choice) {
+        if (choice && choice.step && choice.name) recordChoice(choice.step, choice.name, choice.step.team);
+      });
+      setTurnMessage();
+      window.setTimeout(botTurn, 180);
+      window.setTimeout(function () { if (allSlotsFilled()) finishGame(); }, 850);
+    });
+  }
   function installHumanControl() {
     if (typeof w.clicarBrawler !== 'function' || w.clicarBrawler.__duelsWrapped) return;
     originalClick = w.clicarBrawler;
@@ -508,7 +540,9 @@
     turnbar.hidden = false;
     turnbar.innerHTML = '';
     turnbar.appendChild(el('strong', '', 'Preparando ' + match.mode + ' · ' + match.map));
-    turnbar.appendChild(el('span', '', 'Região: ' + match.region + ' · ' + match.order + ' PICK'));
+    turnbar.appendChild(el('span', '', 'Região: ' + match.region + ' · ' + match.order + ' PICK · ' + (Number(match.timerSeconds) || 20) + 's'));
+    // O tempo escolhido no RANDOM MATCH vale para bans e cada pick.
+    w.BSC_DRAFT_TIMER_SECONDS = Number(match.timerSeconds) || 20;
     // Define a região antes de calcular META e stats; a API já reprocessa o histórico.
     w.BSC_DRAFT_REGIAO(match.region);
     var a = api();
@@ -578,7 +612,7 @@
     }).join('; ');
     return 'Analise este duelo de Brawl Stars com base nos dados do BSCinfos. ' +
       'Modo: ' + state.match.mode + '. Mapa: ' + state.match.map + '. Região: ' + state.match.region + '. ' +
-      'O usuário jogou como ' + (state.match.order === 'FIRST' ? 'FIRST PICK' : 'LAST PICK') + '. ' +
+      'O usuário jogou como ' + (state.match.order === 'FIRST' ? 'FIRST PICK' : 'LAST PICK') + '. Tempo por fase: ' + (Number(state.match.timerSeconds) || 20) + ' segundos. ' +
       'Bans do usuário: ' + humanBans + '. Bans do bot: ' + botBans + '. ' +
       'Picks do usuário: ' + human.join(', ') + '. Picks do bot: ' + bot.join(', ') + '. ' +
       'Métricas disponíveis: ' + metricText + '. ' +
@@ -706,6 +740,7 @@
     });
     main.parentNode.insertBefore(turnbar, main);
     installHumanControl();
+    installAutoChoiceListener();
     loadMapBans();
     ensureData(function () { showHome(); });
   }
