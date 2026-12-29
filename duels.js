@@ -399,7 +399,7 @@
     turnbar.innerHTML = '';
     turnbar.appendChild(el('span', 'duels-turn-pill', isUser ? 'SUA VEZ' : 'VEZ DO BOT'));
     turnbar.appendChild(el('strong', '', (step.type === 'ban' ? 'BAN' : 'PICK') + ' · ' + (step.team === 'blue' ? 'BLUE SIDE' : 'RED SIDE')));
-    turnbar.appendChild(el('small', '', isUser ? 'Escolha um brawler na lista.' : 'A L.I.B está avaliando os dados do mapa...'));
+    turnbar.appendChild(el('small', '', isUser ? 'Escolha um brawler na lista.' : 'O L.I.B está avaliando os dados do mapa...'));
     turnbar.classList.toggle('duels-bot-turn', !isUser);
   }
   function activeStep() {
@@ -433,57 +433,134 @@
     var ownBans = state.bans[step.team].map(norm);
     var humanPicks = state.picks[state.userSide];
     var botPicks = state.picks[state.botSide];
-    var scored = brawlers.filter(function (name) {
+
+    var candidates = brawlers.filter(function (name) {
       var key = norm(name);
       if (picked.indexOf(key) >= 0 || ownBans.indexOf(key) >= 0) return false;
       if (step.type === 'pick' && allBans.indexOf(key) >= 0) return false;
-      if (step.type === 'ban' && ownBans.indexOf(key) >= 0) return false;
       return true;
     }).map(function (name) {
-      var key = norm(name), meta = metaBy[key] || { picks: 0, wr: 50 }, score = 0;
-      var stats = a && a.getBrawlerStats ? a.getBrawlerStats(name) : null;
-      var wr = Number(meta.wr || (stats && stats.wrGeral) || 50);
-      if (step.type === 'ban') {
-        score = Number(banCounts[key] || 0) * 1.6 + Number(meta.picks || 0) * 0.28 + wr * 0.07;
-        if (state.myPlan && state.myPlan.pick && norm(state.myPlan.pick) === key) score += 18;
-      } else {
-        score = Number(meta.picks || 0) * 0.65 + wr * 0.34;
-        humanPicks.forEach(function (enemy) {
-          if (stats && (stats.bomContra || []).some(function (item) { return norm(typeof item === 'string' ? item : item.nome) === norm(enemy); })) score += 10;
-        });
-        botPicks.forEach(function (ally) {
-          if (stats && (stats.sinergias || []).some(function (item) { return norm(typeof item === 'string' ? item : item.nome) === norm(ally); })) score += 3.5;
-        });
-      }
-      return { name: name, score: score, picks: Number(meta.picks || 0), wr: wr };
+      var key = norm(name);
+      var meta = metaBy[key] || { picks: 0, wr: 50 };
+      var score = step.type === 'ban'
+        ? Number(banCounts[key] || 0) * 1.6 + Number(meta.picks || 0) * 0.28 + Number(meta.wr || 50) * 0.07
+        : Number(meta.picks || 0) * 0.65 + Number(meta.wr || 50) * 0.34;
+      if (step.type === 'ban' && state.myPlan && state.myPlan.pick && norm(state.myPlan.pick) === key) score += 18;
+      return { name: name, score: score, picks: Number(meta.picks || 0), wr: Number(meta.wr || 50) };
     }).sort(function (a, b) { return b.score - a.score || b.picks - a.picks; });
-    if (!scored.length) return null;
-    var pool = scored.slice(0, Math.min(5, scored.length));
-    return pool[Math.floor(Math.random() * pool.length)].name;
+
+    if (!candidates.length) return null;
+    // Bans use map-ban + META directly; do not run expensive brawler matchup analytics.
+    if (step.type === 'ban') {
+      var banPool = candidates.slice(0, Math.min(5, candidates.length));
+      return banPool[Math.floor(Math.random() * banPool.length)].name;
+    }
+
+    // The full historical counter/synergy calculation is comparatively expensive.
+    // Restrict it to a small shortlist so the interface stays responsive.
+    var shortlist = candidates.slice(0, Math.min(8, candidates.length));
+    shortlist.forEach(function (candidate) {
+      var stats = null;
+      try { stats = a && a.getBrawlerStats ? a.getBrawlerStats(candidate.name) : null; } catch (error) {}
+      humanPicks.forEach(function (enemy) {
+        if (stats && (stats.bomContra || []).some(function (item) {
+          return norm(typeof item === 'string' ? item : item.nome) === norm(enemy);
+        })) candidate.score += 10;
+      });
+      botPicks.forEach(function (ally) {
+        if (stats && (stats.sinergias || []).some(function (item) {
+          return norm(typeof item === 'string' ? item : item.nome) === norm(ally);
+        })) candidate.score += 3.5;
+      });
+    });
+    shortlist.sort(function (a, b) { return b.score - a.score || b.picks - a.picks; });
+    var pickPool = shortlist.slice(0, Math.min(5, shortlist.length));
+    return pickPool[Math.floor(Math.random() * pickPool.length)].name;
   }
   function botTurn() {
-    if (!state.running || state.botBusy) return;
+    if (!state.running || state.botBusy || state.finishHandled) return;
     var step = activeStep();
-    if (!step || step.team !== state.botSide) {
+    if (!step) {
       if (allSlotsFilled()) finishGame();
-      else setTurnMessage();
       return;
     }
-    var name = pickCandidates(step);
-    if (!name) {
+    if (step.team !== state.botSide) {
       setTurnMessage();
       return;
     }
+
     state.botBusy = true;
     state.botSelecting = true;
-    var id = norm(name);
-    originalClick(name, id);
-    if (step.team === 'blue') originalClick(name, id);
-    recordChoice(step, name, step.team);
-    state.botSelecting = false;
-    state.botBusy = false;
-    setTurnMessage();
-    window.setTimeout(botTurn, 500);
+    try {
+      var name = pickCandidates(step);
+      var available = api() && api().getBrawlers ? api().getBrawlers() : [];
+      if (!name || !available.some(function (item) { return norm(item) === norm(name); })) {
+        name = available.find(function (item) {
+          return !state.picks.blue.concat(state.picks.red).some(function (v) { return norm(v) === norm(item); }) &&
+            (step.type === 'ban' || !state.bans.blue.concat(state.bans.red).some(function (v) { return norm(v) === norm(item); }));
+        });
+      }
+      if (!name) throw new Error('Não há Brawlers disponíveis para esta escolha.');
+
+      var beforeSlot = step.slot;
+      var beforeTeam = step.team;
+      var id = norm(name);
+      originalClick(name, id);
+
+      // If a BLUE confirmation is ever required by the draft engine, confirm
+      // immediately rather than leaving a pre-selection on the board.
+      var stillOnSameSlot = activeStep();
+      if (stillOnSameSlot && stillOnSameSlot.slot === beforeSlot && beforeTeam === 'blue' &&
+          typeof w.confirmarBlueSelection === 'function') {
+        w.confirmarBlueSelection();
+      }
+
+      var after = activeStep();
+      if (after && after.slot === beforeSlot) {
+        throw new Error('A seleção não avançou para o próximo turno.');
+      }
+      recordChoice(step, name, step.team);
+      setTurnMessage();
+      if (allSlotsFilled()) {
+        window.setTimeout(finishGame, 100);
+      } else {
+        window.setTimeout(botTurn, 160);
+      }
+    } catch (error) {
+      console.error('[DUELS] Falha na escolha do bot:', error);
+      setTurnMessage();
+      // Recover with a valid random pick; this avoids leaving the draft blocked.
+      var retryStep = activeStep();
+      if (retryStep && retryStep.team === state.botSide) {
+        var list = api() && api().getBrawlers ? api().getBrawlers() : [];
+        var fallback = list.filter(function (item) {
+          var key = norm(item);
+          if (state.picks.blue.concat(state.picks.red).some(function (v) { return norm(v) === key; })) return false;
+          if (retryStep.type === 'pick' && state.bans.blue.concat(state.bans.red).some(function (v) { return norm(v) === key; })) return false;
+          return true;
+        });
+        if (fallback.length) {
+          var chosen = fallback[Math.floor(Math.random() * fallback.length)];
+          try {
+            originalClick(chosen, norm(chosen));
+            var afterFallback = activeStep();
+            if (afterFallback && afterFallback.slot === retryStep.slot && retryStep.team === 'blue' &&
+                typeof w.confirmarBlueSelection === 'function') w.confirmarBlueSelection();
+            var next = activeStep();
+            if (!next || next.slot !== retryStep.slot) {
+              recordChoice(retryStep, chosen, retryStep.team);
+              if (allSlotsFilled()) window.setTimeout(finishGame, 100);
+              else window.setTimeout(botTurn, 160);
+            }
+          } catch (fallbackError) {
+            console.error('[DUELS] Falha na recuperação do bot:', fallbackError);
+          }
+        }
+      }
+    } finally {
+      state.botSelecting = false;
+      state.botBusy = false;
+    }
   }
   function installAutoChoiceListener() {
     if (w.__BSC_DUELS_AUTO_CHOICE_LISTENER__) return;
@@ -519,16 +596,36 @@
     wrapped.__duelsWrapped = true;
     w.clicarBrawler = wrapped;
   }
+  function ensureBoardDownloadButton() {
+    var draftArea = d.getElementById('draft-area');
+    var boardWrap = d.getElementById('vertical-layout');
+    if (!draftArea || !boardWrap) return null;
+    var button = d.getElementById('duels-board-download');
+    if (!button) {
+      button = el('button', 'duels-board-download', 'BAIXAR IMAGEM DO DRAFT');
+      button.id = 'duels-board-download';
+      button.type = 'button';
+      button.hidden = true;
+      button.addEventListener('click', function () {
+        if (typeof w.baixarImagemDraft === 'function') w.baixarImagemDraft();
+        else window.alert('O download do tabuleiro não está disponível.');
+      });
+      boardWrap.insertAdjacentElement('afterend', button);
+    }
+    return button;
+  }
   function startGame(match) {
     state.match = match;
-    state.userSide = match.order === 'FIRST' ? 'blue' : 'red';
-    state.botSide = state.userSide === 'blue' ? 'red' : 'blue';
+    state.userSide = 'blue';
+    state.botSide = 'red';
     state.picks = { blue: [], red: [] };
     state.bans = { blue: [], red: [] };
     state.running = true; state.botBusy = false; state.finishHandled = false;
     state.mapMeta = [];
     state.myPlan = readMyPlan();
     home.hidden = true;
+    var downloadButton = ensureBoardDownloadButton();
+    if (downloadButton) downloadButton.hidden = true;
     var main = d.querySelector('.main-container');
     main.classList.add('duels-active');
     d.getElementById('draft-area').style.display = '';
@@ -542,6 +639,7 @@
     turnbar.appendChild(el('strong', '', 'Preparando ' + match.mode + ' · ' + match.map));
     turnbar.appendChild(el('span', '', 'Região: ' + match.region + ' · ' + match.order + ' PICK · ' + (Number(match.timerSeconds) || 20) + 's'));
     // O tempo escolhido no RANDOM MATCH vale para bans e cada pick.
+    w.BSC_DUELS_MODE = true;
     w.BSC_DRAFT_TIMER_SECONDS = Number(match.timerSeconds) || 20;
     // Define a região antes de calcular META e stats; a API já reprocessa o histórico.
     w.BSC_DRAFT_REGIAO(match.region);
@@ -557,9 +655,11 @@
       return;
     }
     installHumanControl();
+    installAutoChoiceListener();
     w.iniciarSetup();
     window.setTimeout(function () {
-      w.escolherLado(state.userSide);
+      // FIRST: BLUE é first pick. LAST: RED (bot) é first pick; o usuário segue BLUE.
+      w.escolherLado(match.order === 'FIRST' ? 'blue' : 'red');
       if (typeof w.atualizarMeta === 'function') w.atualizarMeta();
       setTurnMessage();
       window.setTimeout(botTurn, 450);
@@ -634,27 +734,53 @@
   }
   function finishGame() {
     if (state.finishHandled || !allSlotsFilled()) return;
-    state.finishHandled = true; state.running = false;
+    state.finishHandled = true;
+    state.running = false;
+    state.botBusy = false;
+    state.botSelecting = false;
+
     if (turnbar) {
       turnbar.innerHTML = '';
       turnbar.appendChild(el('strong', '', 'Draft concluído'));
-      turnbar.appendChild(el('span', '', 'Preparando comparação e feedback...'));
+      turnbar.appendChild(el('span', '', 'Análise do L.I.B pronta.'));
     }
-    var human = state.picks[state.userSide].slice();
-    var bot = state.picks[state.botSide].slice();
-    var humanRating = teamRating(state.userSide);
-    var botRating = teamRating(state.botSide);
-    var humanScore = humanRating.score, botScore = botRating.score;
-    var label = Math.abs(humanScore - botScore) < 4 ? 'Draft equilibrado' : (humanScore > botScore ? 'Leve vantagem do seu time' : 'Leve vantagem do bot');
+
+    // Hide the normal DRAFT result screen and the unused side panels.
+    var normalResult = d.getElementById('analise-final');
+    if (normalResult) { normalResult.style.display = 'none'; normalResult.innerHTML = ''; }
+    ['info-panels', 'roster-area', 'top-controls'].forEach(function (id) {
+      var node = d.getElementById(id);
+      if (node) node.style.display = 'none';
+    });
+    var timerNode = d.getElementById('tc-timer');
+    if (timerNode) timerNode.style.display = 'none';
+
+    var downloadButton = ensureBoardDownloadButton();
+    if (downloadButton) downloadButton.hidden = false;
+
+    var main = d.querySelector('.main-container');
+    if (main) main.classList.add('duels-finished');
+
+    var human = state.picks.blue.slice();
+    var bot = state.picks.red.slice();
+    var humanRating = teamRating('blue');
+    var botRating = teamRating('red');
+    var label = Math.abs(humanRating.score - botRating.score) < 4
+      ? 'Draft equilibrado'
+      : (humanRating.score > botRating.score ? 'Leve vantagem do seu time' : 'Leve vantagem do O L.I.B');
+
     resultNode = el('section', 'duels-result');
     resultNode.id = 'duels-result';
     resultNode.appendChild(el('span', 'duels-eyebrow', 'RESULTADO DO DUEL'));
     resultNode.appendChild(el('h2', '', label));
-    resultNode.appendChild(el('p', 'duels-result-sub', state.match.mode + ' · ' + state.match.map + ' · ' + state.match.region + ' · ' + state.match.order + ' PICK'));
+    resultNode.appendChild(el('p', 'duels-result-sub',
+      state.match.mode + ' · ' + state.match.map + ' · ' + state.match.region + ' · ' + state.match.order + ' PICK'));
+
     var scores = el('div', 'duels-score-grid');
-    scores.appendChild(scoreCard('SEU TIME', humanScore, human));
-    scores.appendChild(scoreCard('L.I.B BOT', botScore, bot));
+    scores.appendChild(scoreCard('SEU TIME · BLUE', humanRating.score, human));
+    scores.appendChild(scoreCard('O L.I.B · RED', botRating.score, bot));
     resultNode.appendChild(scores);
+
     var feedback = el('div', 'duels-feedback');
     feedback.appendChild(el('h3', '', 'FEEDBACK DOS SEUS PICKS'));
     human.forEach(function (name) {
@@ -671,13 +797,15 @@
       feedback.appendChild(row);
     });
     resultNode.appendChild(feedback);
-    var chatButton = el('button', 'duels-chat-button', 'ABRIR ANÁLISE DA L.I.B');
-    chatButton.type = 'button';
+
     var prompt = reportPrompt(human, bot, humanRating, botRating);
+    var chatButton = el('button', 'duels-chat-button', 'ABRIR ANÁLISE DO L.I.B');
+    chatButton.type = 'button';
     chatButton.addEventListener('click', function () {
-      if (!openLibChat(prompt)) window.alert('O chat da L.I.B não está disponível nesta sessão.');
+      if (!openLibChat(prompt)) window.alert('O chat do L.I.B não está disponível nesta sessão.');
     });
     resultNode.appendChild(chatButton);
+
     var replayButton = el('button', 'duels-replay-button', 'NOVO DUEL');
     replayButton.type = 'button';
     replayButton.addEventListener('click', function () {
@@ -685,8 +813,13 @@
       resultNode = null;
       state.running = false;
       state.match = null;
+      w.BSC_DRAFT_TIMER_SECONDS = 20;
+      w.BSC_DUELS_MODE = true;
       var mainNode = d.querySelector('.main-container');
-      if (mainNode) mainNode.classList.remove('duels-active');
+      if (mainNode) mainNode.classList.remove('duels-active', 'duels-finished');
+      var normal = d.getElementById('analise-final');
+      if (normal) { normal.style.display = 'none'; normal.innerHTML = ''; }
+      if (downloadButton) downloadButton.hidden = true;
       ['draft-area','info-panels','roster-area'].forEach(function (id) {
         var node = d.getElementById(id);
         if (node) node.style.display = 'none';
@@ -699,15 +832,8 @@
       home.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     resultNode.appendChild(replayButton);
-    var main = d.querySelector('.main-container');
-    main.appendChild(resultNode);
-    window.setTimeout(function () {
-      if (!openLibChat(prompt)) {
-        var note = el('p', 'duels-chat-note', 'A comparação local está pronta. O chat integrado da L.I.B não foi carregado nesta sessão; use o botão acima quando estiver disponível.');
-        resultNode.appendChild(note);
-      }
-    }, 900);
-    resultNode.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (main) main.appendChild(resultNode);
+    resultNode.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   function scoreCard(title, score, picks) {
     var card = el('article', 'duels-score-card');
