@@ -1555,6 +1555,15 @@ function confirmarSelecao(nome, id, step) {
     verificarFimDraft();
 }
 
+window.BSC_DRAFT_SELECT = function (nome) {
+    if (!draftIniciado || draftFinalizado || currentStep >= draftOrder.length) return false;
+    const step = draftOrder[currentStep];
+    const id = limparNome(nome);
+    if (!isBrawlerDisponivel(id, step)) return false;
+    confirmarSelecao(nome, id, step);
+    return true;
+};
+
 function atualizarFoco() {
     document.querySelectorAll('.slot').forEach(s => s.classList.remove('active-blue', 'active-red'));
     if (currentStep < draftOrder.length) {
