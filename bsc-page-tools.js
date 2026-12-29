@@ -63,7 +63,7 @@ function addFavoriteControls(){
 function metaRows(){
  var a=api();if(!a)return [];
  var cut=new Date(Date.now()-period*86400000).toISOString().slice(0,10);
- return a.rows({filtered:false,from:cut});
+ return a.rows({from:cut});
 }
 function iconBrawler(name){var src=brawlerIcon(name);return '<img class="bsc-meta-icon bsc-meta-brawler" src="'+esc(src)+'" alt="" loading="lazy">'}
 function teamIcon(id){var safe=String(id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'')||'unknow';return '<img class="bsc-meta-icon bsc-meta-team" src="element/teams/'+esc(safe)+'.png" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'element/teams/unknow.png\'">'}
@@ -74,20 +74,25 @@ function buildMeta(matcherinoData){
  var old=$('#bsc-meta-period-panel');if(old)old.remove();
  var oldBottom=$('.bsc-meta-bottom-grid');if(oldBottom)oldBottom.remove();
  var a=api();if(!a||typeof a.sets!=='function')return;
- var cut=new Date(Date.now()-period*86400000).toISOString().slice(0,10),today=new Date().toISOString().slice(0,10),opts={filtered:false,from:cut,to:today};
+ var cut=new Date(Date.now()-period*86400000).toISOString().slice(0,10),today=new Date().toISOString().slice(0,10);
  var filters=w.FILTROS_AVANCADOS||{},pageRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
  var selectedRegion=pageRegion==='ALL'?String(filters.regiao||'ALL').toUpperCase():pageRegion;
- opts.region=selectedRegion;
+ var from=filters.data||cut,to=filters.data||today;
+ if(!filters.data&&filters.inicio&&filters.inicio>from)from=filters.inicio;
+ if(!filters.data&&filters.fim&&filters.fim<to)to=filters.fim;
+ var opts={from:from,to:to,region:selectedRegion};
  if(filters.tipo&&String(filters.tipo).toLowerCase()!=='todos')opts.type=filters.tipo;
+ if(filters.modo)opts.mode=filters.modo;
+ if(filters.mapa)opts.map=filters.mapa;
  if(!matcherinoData&&typeof a.getMatcherinoBans==='function'&&typeof a.getMatcherinoBrawlerLoadouts==='function'){
-  var cacheKey=period+'|'+selectedRegion,cache=w.__BSC_META_MATCHERINO_CACHE||{key:'',data:null,pendingKey:''};
+  var cacheKey=[period,selectedRegion,from,to,filters.tipo||'',filters.modo||'',filters.mapa||''].join('|'),cache=w.__BSC_META_MATCHERINO_CACHE||{key:'',data:null,pendingKey:''};
   w.__BSC_META_MATCHERINO_CACHE=cache;
   if(cache.key===cacheKey&&cache.data)matcherinoData=cache.data;
   else if(cache.pendingKey!==cacheKey){
    cache.pendingKey=cacheKey;
    Promise.all([
-    a.getMatcherinoBans({region:selectedRegion,from:cut,to:today,type:filters.tipo}),
-    a.getMatcherinoBrawlerLoadouts({region:selectedRegion,from:cut,to:today,type:filters.tipo})
+    a.getMatcherinoBans({region:selectedRegion,from:from,to:to,type:filters.tipo,mode:filters.modo,map:filters.mapa}),
+    a.getMatcherinoBrawlerLoadouts({region:selectedRegion,from:from,to:to,type:filters.tipo,mode:filters.modo,map:filters.mapa})
    ]).then(function(values){
     if(cache.pendingKey!==cacheKey)return;
     cache.key=cacheKey;cache.pendingKey='';cache.data={bans:values[0]||[],loadouts:values[1]||[]};
@@ -174,7 +179,7 @@ function buildMeta(matcherinoData){
  wrap.querySelectorAll('[data-days]').forEach(function(btn){btn.classList.toggle('active',Number(btn.dataset.days)===period);btn.onclick=function(){period=Number(btn.dataset.days);buildMeta()}});
 }
 function loadEvents(){return fetch(EVENTS+'?v=20261207',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){events=Array.isArray(j.events)?j.events:[];return events}).catch(function(){events=[];return events})}
-function teamList(){var a=api();return a&&a.getTeams?a.getTeams({filtered:false}):[]}
+function teamList(){var a=api();return a&&a.getTeams?a.getTeams({}):[]}
 function addCalendarButton(){
  var list=$('#scrims-lista');if(!list||$('#bsc-calendar-add'))return;
  var bar=d.createElement('div');bar.id='bsc-battlelog-tools';bar.innerHTML='<button id="bsc-calendar-add" type="button">CRIAR</button><button id="bsc-calendar-view" type="button">VER EVENTOS</button>';
@@ -226,7 +231,7 @@ function brawlerCharts(force){
  if(host&&host.dataset.brawler===name&&!force)return;
  if(host)host.remove();
  host=d.createElement('section');host.id=id;host.dataset.brawler=name;host.className='bsc-brawler-chart-panel';
- var filters=w.FILTROS_AVANCADOS||{},rowOptions={filtered:false};
+ var filters=w.FILTROS_AVANCADOS||{},rowOptions={};
  if(filters.regiao)rowOptions.region=filters.regiao;
  if(filters.time)rowOptions.team=filters.time;
  if(filters.player)rowOptions.player=filters.player;
