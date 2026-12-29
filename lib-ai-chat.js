@@ -150,6 +150,10 @@
     if(w.BSC_ANALYSIS_API&&typeof w.BSC_ANALYSIS_API.getBrawlerAnalysis==='function')return w.BSC_ANALYSIS_API;
     if(!analyticsBootPromise){
       analyticsBootPromise=(async function(){
+        if(!w.Papa||typeof w.Papa.parse!=='function'){
+          try{await loadLibModule('https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js','papaparse');}
+          catch(error){console.warn('[L.I.B] PapaParse indisponível; o leitor local será usado.',error);}
+        }
         if(!w.BSC_DADOS||typeof w.BSC_DADOS.papaHistorico!=='function')await loadLibModule('bsc-dados.js?v=20261229-lib-ai-reader1','reader');
         if(!Array.isArray(w.BSC_LIB_ROWS)||!w.BSC_LIB_ROWS.length)w.BSC_LIB_ROWS=await loadPublicHistory();
         if(!Array.isArray(w.BSC_LIB_BANS)){

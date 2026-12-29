@@ -1063,7 +1063,7 @@
         const libIsAdmin = libUser === "admin" && !(window.BSC_IS_TRIAL && window.BSC_IS_TRIAL());
         if (libIsAdmin && !document.querySelector("script[data-lib-ai-chat]")) {
             const libScript = document.createElement("script");
-            libScript.src = "lib-ai-chat.js?v=20261229-admin3";
+            libScript.src = "lib-ai-chat.js?v=20261229-admin4";
             libScript.dataset.libAiChat = "1";
             document.body.appendChild(libScript);
         }
