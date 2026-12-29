@@ -1330,35 +1330,35 @@ function estruturarMD3(dadosPeriodo) {
     });
 
     const scrims = [];
+    // Só a série mais recente de cada par de equipes pode receber o próximo jogo.
+    // O Map evita procurar linearmente por toda a lista de séries a cada partida.
+    const ultimaSeriePorPar = new Map();
     partidasEstruturadas.sort((a,b) => a.timestamp - b.timestamp).forEach(partida => {
-        // Scrims: pelo menos um lado precisa ser uma equipe acompanhada
-        // (2/3 jogadores do roster). O adversário pode ser lineup mista,
-        // assim como no CoreStats; nesse caso ele recebe uma assinatura própria.
         const timeAReconhecido = timeRosterCompleto(partida.tagsA, partida.tAId);
         const timeBReconhecido = timeRosterCompleto(partida.tagsB, partida.tBId);
-        // Time oficial só aparece se estiver no gerador, com player-chave e 2/3 jogadores.
-        // Qualquer outro lado continua visível, mas como lineup misto.
         if (!timeAReconhecido) marcarLadoMisto(partida, 'A');
         if (!timeBReconhecido) marcarLadoMisto(partida, 'B');
 
         const chaveTimes = [partida.tAId, partida.tBId].sort().join(' VS ');
-        const scrimExistente = scrims.find(s => s.chave === chaveTimes &&
-            partida.timestamp >= s.ultimoUpdate &&
-            (partida.timestamp - s.ultimoUpdate) <= (2 * 60 * 60 * 1000));
-        if (scrimExistente) {
+        const scrimExistente = ultimaSeriePorPar.get(chaveTimes) || null;
+        if (scrimExistente &&
+            partida.timestamp >= scrimExistente.ultimoUpdate &&
+            (partida.timestamp - scrimExistente.ultimoUpdate) <= (2 * 60 * 60 * 1000)) {
             alinharOrientacaoDaPartida(partida, scrimExistente.tAId);
             scrimExistente.sets.push(partida);
             scrimExistente.ultimoUpdate = partida.timestamp;
             if (partida.isMatcherino) scrimExistente.temMatcherino = true;
         } else {
-            scrims.push({
+            const novaSerie = {
                 chave: chaveTimes, tAId: partida.tAId, tBId: partida.tBId,
                 tANome: partida.tANome, tBNome: partida.tBNome,
                 inicio: partida.timestamp, ultimoUpdate: partida.timestamp,
                 dataFormatada: (partida.dataFormatada || '').split(' ')[0],
                 sets: [partida], tipo: partida.tipo,
                 temMatcherino: partida.isMatcherino || false
-            });
+            };
+            scrims.push(novaSerie);
+            ultimaSeriePorPar.set(chaveTimes, novaSerie);
         }
     });
 
@@ -3493,7 +3493,10 @@ function jogadoresMaisUsadosDaScrim(scrim, sideKey) {
         .slice(0, 3);
 }
 
+var BSC_SCRIM_SUMMARY_CACHE = new WeakMap();
 function resumoVisualScrim(scrim) {
+    if (scrim && typeof scrim === 'object' && BSC_SCRIM_SUMMARY_CACHE.has(scrim))
+        return BSC_SCRIM_SUMMARY_CACHE.get(scrim);
     var partidas=(scrim.roundsMD3||[]).length, sets=0, modos={}, brawlers={},vistosBrawlerPorGame=new Set();
     (scrim.sets||[]).forEach(function(set){
         var linhas=[].concat(set.t0Full||[],set.t1Full||[]);
@@ -3586,7 +3589,7 @@ function resumoVisualScrim(scrim) {
             : '<small class="scrim-stat-brawler-picks">'+item.picks+' picks</small>';
         return '<span class="scrim-stat-brawler">'+(icon?'<img class="bsc-pin-image" data-brawler="'+item.name+'" src="'+icon+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+'<span class="scrim-stat-brawler-info"><b>'+item.name+'</b>'+detalhe+'</span></span>';
     };
-    return {
+    var resumo = {
         partidas:partidas,
         sets:sets,
         modesHtml:modosHtml||'<small class="scrim-stat-empty">Sem modos</small>',
@@ -3594,6 +3597,8 @@ function resumoVisualScrim(scrim) {
         starPlayer:starPlayerHtml,
         mostPicked:metric(maisPickado,'pick')
     };
+    if (scrim && typeof scrim === 'object') BSC_SCRIM_SUMMARY_CACHE.set(scrim, resumo);
+    return resumo;
 }
 
 var BSC_CHAMPIONSHIPS_CACHE = null;
@@ -3605,12 +3610,17 @@ function carregarCampeonatosBSC(){
       .catch(function(e){console.warn('[BATTLELOG] Não foi possível carregar campeonatos:',e);window.BSC_CHAMPIONSHIPS=[];return [];});
     return BSC_CHAMPIONSHIPS_CACHE;
 }
+var BSC_SCRIM_CHAMPIONSHIP_CACHE = new WeakMap();
 function campeonatoDaScrim(scrim){
     var events=Array.isArray(window.BSC_CHAMPIONSHIPS)?window.BSC_CHAMPIONSHIPS:[];
+    if (scrim && typeof scrim === 'object') {
+        var cached = BSC_SCRIM_CHAMPIONSHIP_CACHE.get(scrim);
+        if (cached && cached.events === events) return cached.value;
+    }
     var ids=new Set([String(scrim.tAId||''),String(scrim.tBId||'')]);
     var matchIds=new Set((scrim.sets||[]).map(function(s){return String(s.id||s.id_partida||'');}));
     var day=scrim.inicio&&Number.isFinite(new Date(scrim.inicio).getTime())?new Date(scrim.inicio).toISOString().slice(0,10):'';
-    return events.find(function(event){
+    var result = events.find(function(event){
         var eventTeams=(event.teams||[]).map(String);
         var exactIds=(event.matchIds||[]).some(function(id){return matchIds.has(String(id));});
         var sameTeams=ids.size===2&&eventTeams.length>=2&&eventTeams.indexOf(String(scrim.tAId))>=0&&eventTeams.indexOf(String(scrim.tBId))>=0;
@@ -3619,6 +3629,8 @@ function campeonatoDaScrim(scrim){
         var tournamentType=/tournament|matcherino/i.test(String(event.type||''));
         return (exactIds||(sameTeams&&tournamentType))&&(!eventDay||!day||dayDelta>=0&&dayDelta<=7);
     })||null;
+    if (scrim && typeof scrim === 'object') BSC_SCRIM_CHAMPIONSHIP_CACHE.set(scrim, { events: events, value: result });
+    return result;
 }
 function renderizarListaScrims(scrimsOriginais) {
     // Escape local: esta função não compartilha o escopo da tela BRAWLERS.
@@ -3666,8 +3678,14 @@ function renderizarListaScrims(scrimsOriginais) {
         return;
     }
     scrims=[...scrims].sort((a,b)=>(b.ultimoUpdate||b.inicio||0)-(a.ultimoUpdate||a.inicio||0));
-    scrims.forEach(function(scrim){
-        var jogosOrdenados=[...(scrim.sets||[])].sort(function(a,b){return (a.timestamp||0)-(b.timestamp||0);});
+    var renderIndex=0, pageSize=12, moreButton=null;
+    var renderNextBatch=function(){
+        if(moreButton&&moreButton.parentNode)moreButton.parentNode.removeChild(moreButton);
+        var fragment=document.createDocumentFragment(),batchCards=[];
+        var renderEnd=Math.min(renderIndex+pageSize,scrims.length);
+        for(;renderIndex<renderEnd;renderIndex++){
+        var scrim=scrims[renderIndex];
+        var jogosOrdenados=Array.isArray(scrim.sets)?scrim.sets:[];
         var dataJogo=function(jogo){
             return jogo&&jogo.timestamp?new Date(jogo.timestamp).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):(jogo&&jogo.dataFormatada)||'Data indisponível';
         };
@@ -3699,12 +3717,12 @@ function renderizarListaScrims(scrimsOriginais) {
           icon+
           '<div class="scrim-card-scoreline">'+
             '<div class="scrim-team-info" style="display:flex;align-items:center;gap:9px;min-width:0;">'+
-              '<img src="'+teamLogoUrl(scrim.tAId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tAId)+'">'+
+              '<img loading="lazy" src="'+teamLogoUrl(scrim.tAId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tAId)+'">'+
               '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:12px;color:'+corA+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tANome+'">'+scrim.tANome+'</span>'+championshipLabel+rosterBadges('A')+'</div>'+
             '</div>'+
             '<div class="scrim-score" style="font-size:25px;font-weight:900;white-space:nowrap;text-align:center;"><span style="color:'+corA+';">'+scrim.scoreA+'</span> <span style="color:var(--texto-secundario);">-</span> <span style="color:'+corB+';">'+scrim.scoreB+'</span></div>'+
             '<div class="scrim-team-info" style="display:flex;flex-direction:row-reverse;align-items:center;gap:9px;min-width:0;">'+
-              '<img src="'+teamLogoUrl(scrim.tBId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tBId)+'">'+
+              '<img loading="lazy" src="'+teamLogoUrl(scrim.tBId)+'" class="scrim-team-logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="'+teamLogoOnError(scrim.tBId)+'">'+
               '<div class="scrim-team-name-wrap"><span style="font-weight:900;font-size:12px;color:'+corB+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+scrim.tBNome+'">'+scrim.tBNome+'</span>'+rosterBadges('B')+'</div>'+
             '</div>'+
           '</div>'+
@@ -3719,9 +3737,30 @@ function renderizarListaScrims(scrimsOriginais) {
           '</div>'+
           '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Sets: '+resumo.sets+'</b></div>';
         div.onclick=function(){renderizarDetalheScrim(scrim);};
-        lista.appendChild(div);
-        if (window.BSC_HYDRATE_PLAYER_PHOTOS) window.BSC_HYDRATE_PLAYER_PHOTOS(div);
-    });
+        fragment.appendChild(div);
+        batchCards.push(div);
+        }
+        lista.appendChild(fragment);
+        if(batchCards.length&&window.BSC_HYDRATE_PLAYER_PHOTOS){
+            var hydrateBatch=function(){
+                batchCards.forEach(function(card){
+                    if(card.isConnected)window.BSC_HYDRATE_PLAYER_PHOTOS(card);
+                });
+            };
+            if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(hydrateBatch,{timeout:900});
+            else window.setTimeout(hydrateBatch,80);
+        }
+        if(renderIndex<scrims.length){
+            moreButton=document.createElement('button');
+            moreButton.type='button';
+            moreButton.className='scrim-load-more';
+            moreButton.textContent='CARREGAR MAIS ('+(scrims.length-renderIndex)+')';
+            moreButton.style.cssText='grid-column:1/-1;justify-self:center;padding:11px 22px;margin:8px auto 18px;border:1px solid var(--borda-destaque);border-radius:9px;background:var(--bg-cards);color:var(--texto);font-weight:900;cursor:pointer;';
+            moreButton.addEventListener('click',renderNextBatch);
+            lista.appendChild(moreButton);
+        }
+    };
+    renderNextBatch();
 }
 
 function renderizarDetalheScrim(scrim) {
