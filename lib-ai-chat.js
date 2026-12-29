@@ -344,9 +344,10 @@
     ];
     return all.filter(function(item){return item.keys.some(function(key){return s.indexOf(norm(key))>=0;});}).map(function(item){return item.name;});
   }
-  function classAnalysis(api,region,selected,classMap,index,options){
+  function classAnalysis(sets,region,selected,classMap,index){
     if(!index.ready)return {available:false,reason:'O registro de times privados ainda não foi lido; ranking suspenso para não misturar times privados.'};
-    const sets=api.sets(Object.assign({},options||{},{region:region,filtered:false}))||[],players=Object.create(null),classTotals=Object.create(null),teams=Object.create(null);
+    sets=Array.isArray(sets)?sets:[];
+    const players=Object.create(null),classTotals=Object.create(null),teams=Object.create(null);
     function pct(a,b){return b?+(a/b*100).toFixed(2):0;}
     sets.forEach(function(set){
       [set.teamA,set.teamB].forEach(function(side){
@@ -434,7 +435,7 @@
     }else if(query.indexOf('mesatual')>=0){
       const now=new Date();options.from=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);options.to=now.toISOString().slice(0,10);
     }
-    if(typeof api.getMaps==='function'){
+    if(api&&typeof api.getMaps==='function'){
       try{
         const maps=api.getMaps(options)||[];
         const map=maps.filter(function(item){const key=norm(item.map);return key.length>=4&&query.indexOf(key)>=0;})
@@ -446,65 +447,63 @@
   }
 
 
-  async function contextFor(q){
-    const api=await ensureAnalyticsReady();
-    if(!api||typeof api.snapshot!=='function')return {available:false,note:'A Analytics API não está disponível nesta página; não invente números.'};
-    const region=regionFrom(q),index=await privateIndex(),options=queryOptions(api,q,region);
+  async function contextFor(q,onStep){
+    const api=await ensureAnalyticsReady(onStep);
+    if(!api||typeof api.getSetsAsync!=='function')return {available:false,note:'A Analytics API não está disponível nesta página.'};
+    setStep(onStep,'Verificando e excluindo times privados dos rankings...');
+    const region=regionFrom(q),index=await privateIndex(),sets=w.BSC_LIB_SETS||[];
+    setStep(onStep,'Aplicando região, modo, mapa e período...');
+    const options=queryOptions(null,q,region),queryKey=norm(q);
+    const knownMaps=Array.from(new Set(sets.map(function(set){return String(set&&set.map||'');}).filter(function(name){return name&&name!=='Unknown';})));
+    const mapHit=knownMaps.filter(function(name){return queryKey.indexOf(norm(name))>=0;}).sort(function(a,b){return norm(b).length-norm(a).length;})[0];
+    if(mapHit)options.map=mapHit;
     const compare=/\b(COMPAR|DIFEREN[CÇ]A|MELHOR REGI[AÃ]O|ENTRE AS REGI|TODAS AS REGI|REGI[OÕ]ES)\b/i.test(q);
     const context={available:true,source:'Analytics API local do BSCinfos',scope:compare?'comparacao_regional':'regiao',
       filters:{region:region,mode:options.mode||'ALL',map:options.map||'ALL',from:options.from||'ALL',to:options.to||'ALL'},
       privateTeamsExcluded:true,privateRegistryReady:index.ready};
     if(compare){
-      context.regions=['SA','NA','EMEA','EA','CN'].map(function(r){
-        const regional=Object.assign({},options,{region:r}),snap=compactSnapshot(api,r,index,regional);
-        return {region:r,overview:snap.overview,teamRankingAvailable:snap.teamRankingAvailable,
-          topBrawlers:snap.meta.slice(0,12),topPublicTeams:snap.teams.slice(0,8)};
-      });
+      setStep(onStep,'Comparando jogos das cinco regiões...');
+      context.regions=['SA','NA','EMEA','EA','CN'].map(function(code){return quickSummary(filteredSets(sets,code,options),code,index);});
     }else{
-      context.data=compactSnapshot(api,region,index,options);
+      setStep(onStep,'Calculando partidas, picks e win rates...');
+      context.data=quickSummary(filteredSets(sets,region,options),region,index);
     }
     const classes=requestedClasses(q);
     if(classes.length){
-      try{const map=await loadClassCatalog();context.classAnalysis=classAnalysis(api,region,classes,map,index,options);}
-      catch(e){context.classAnalysis={available:false,reason:'Não foi possível carregar o catálogo local de classes: '+String(e.message||e)};}
+      try{setStep(onStep,'Calculando uso combinado das classes...');const catalog=await loadClassCatalog();context.classAnalysis=classAnalysis(filteredSets(sets,region,options),region,classes,catalog,index);}
+      catch(error){context.classAnalysis={available:false,reason:String(error&&error.message||error).slice(0,180)};}
     }
     try{
-      const map=await loadClassCatalog(),queryKey=norm(q);
-      const names=Object.keys(map).filter(function(key){return key.length>=3&&queryKey.indexOf(key)>=0;}).sort(function(a,b){return b.length-a.length;});
-      if(names.length&&typeof api.getBrawlerAnalysis==='function'){
-        const catalogPayload=await w.fetch('data/brawlapi_brawlers.json',{cache:'force-cache'}).then(function(r){return r.json();});
-        const list=Array.isArray(catalogPayload.list)?catalogPayload.list:[];
+      const catalog=await loadClassCatalog();
+      const names=Object.keys(catalog).filter(function(key){return key.length>=3&&queryKey.indexOf(key)>=0;}).sort(function(a,b){return b.length-a.length;});
+      if(names.length){
+        const payload=await w.fetch('data/brawlapi_brawlers.json?v=20261229-lib-catalog2',{cache:'force-cache'}).then(function(response){if(!response.ok)throw new Error('Catálogo indisponível.');return response.json();});
+        const list=Array.isArray(payload.list)?payload.list:[];
         const entry=list.find(function(item){return norm(item.name)===names[0];});
         const name=entry?entry.name:names[0];
-        const raw=await api.getBrawlerAnalysis(name,options);
-        const counterData=counterProfile(api,name,region,map,options);
-        if(raw)context.brawlerAnalysis={
-          brawler:raw.brawler,totalPicks:raw.totalPicks,totalGames:raw.totalGames,wins:raw.wins,winRate:raw.winRate,
-          pickRate:raw.pickRate,bans:raw.bans,banRate:raw.banRate,performance:raw.performance,
-          bestPlayers:(raw.bestPlayers||[]).slice(0,8),mostUsedPlayers:(raw.mostUsedPlayers||[]).slice(0,8),
-          topTeams:publicTeams(raw.topTeams,index).slice(0,8),primaryRegion:raw.primaryRegion,
-          maps:(raw.maps||[]).slice(0,10),modeStats:(raw.modeStats||[]).slice(0,8),
-          topCompositions:publicTeams(raw.topCompositions||[],index).slice(0,8),synergiesTop:(raw.synergiesTop||[]).slice(0,8),
-          loadouts:raw.loadouts||{},countersTop:(raw.countersTop||[]).slice(0,8),counteradosTop:(raw.counteradosTop||[]).slice(0,8),counterProfile:counterData
-        };
+        setStep(onStep,'Calculando counters e classes de '+name+'...');
+        context.brawlerAnalysis=quickBrawlerProfile(filteredSets(sets,region,options),name,catalog,index);
+        if(/\bBAN(S|S)?\b/i.test(q)&&typeof api.getBans==='function'){
+          const bans=api.getBans({region:region,filtered:false})||[];
+          context.brawlerAnalysis.banData=bans.filter(function(item){return norm(item.brawler)===norm(name);}).slice(0,3);
+        }
       }
-    }catch(e){context.brawlerAnalysisError=String(e.message||e).slice(0,180);}
+    }catch(error){context.brawlerAnalysisError=String(error&&error.message||error).slice(0,180);}
     const tagMatch=String(q).match(/#([A-Z0-9]{5,12})/i);
     if(tagMatch&&typeof api.getEntityOverview==='function'){
       try{
-        const player=await api.getEntityOverview('player',tagMatch[1],options);
+        setStep(onStep,'Buscando perfil do jogador...');
+        const player=await api.getEntityOverview('player',tagMatch[1],{region:region,filtered:false});
         if(player){
           if(index.names.has(norm(player.team)))player.team='';
           context.playerAnalysis={type:player.type,tag:player.id,name:player.name,team:player.team,games:player.games,wins:player.wins,
             losses:player.losses,winRate:player.winRate,totalPicks:player.totalPicks,topPicks:player.topPicks,
             modeStats:(player.modeStats||[]).slice(0,8),mapStats:(player.mapStats||[]).slice(0,8),history:(player.history||[]).slice(0,6)};
         }
-      }catch(e){context.playerAnalysisError=String(e.message||e).slice(0,180);}
+      }catch(error){context.playerAnalysisError=String(error&&error.message||error).slice(0,180);}
     }
     return context;
-  }
-
-  function showTyping(){const item=el('article','lib-ai-message assistant'),dots=el('div','lib-ai-typing');dots.appendChild(el('i'));dots.appendChild(el('i'));dots.appendChild(el('i'));item.appendChild(el('div','lib-ai-meta','L.I.B'));item.appendChild(dots);messages.appendChild(item);scroll();return item;}
+  }  function showTyping(){const item=el('article','lib-ai-message assistant'),status=el('div','lib-ai-progress','Preparando consulta...'),dots=el('div','lib-ai-typing');dots.appendChild(el('i'));dots.appendChild(el('i'));dots.appendChild(el('i'));item.appendChild(el('div','lib-ai-meta','L.I.B'));item.appendChild(status);item.appendChild(dots);item.setStep=function(value){status.textContent=String(value||'Processando...');scroll();};messages.appendChild(item);scroll();return item;}
   function setBusy(value){busy=value;send.disabled=value;input.disabled=value;send.textContent=value?'…':'➤';if(value)setFace('fala');}
   const prompts=[['Resumo da META','Mostre o resumo da META atual, com picks, WR e ban rate.'],['Top times','Quais são os 5 principais times desta região? Mostre partidas e win rate.'],['Comparar regiões','Compare SA, NA, EMEA, EA e CN com números de partidas e top Brawlers.'],['Top Brawlers','Quais são os 10 Brawlers mais relevantes? Mostre picks, WR e bans.']];
   prompts.forEach(p=>{const b=el('button','lib-ai-shortcut',p[0]);b.type='button';b.addEventListener('click',()=>sendMessage(p[1]));shortcuts.appendChild(b);});
@@ -512,10 +511,10 @@
   function isTransientAIError(error){
     return /\b(503|429|502|504)\b|overload|temporariamente indispon[ií]vel|service unavailable|resource exhausted/i.test(String(error&&error.message||error||''));
   }
-  async function requestWithRetry(payload){
+  async function requestWithRetry(payload,onStep){
     let lastError=null;
     for(let attempt=0;attempt<3;attempt++){
-      try{return await w.BSC_PRIVATE_API_REQUEST(payload,150000);}
+      try{setStep(onStep,'Consultando Gemini e montando a resposta...');return await w.BSC_PRIVATE_API_REQUEST(payload,60000);}
       catch(error){
         lastError=error;
         if(!isTransientAIError(error)||attempt===2)break;
@@ -531,8 +530,11 @@
     const previous=conversation.slice(-8).map(x=>({role:x.role==='assistant'?'model':'user',text:x.text}));
     conversation.push({role:'user',text:message});setBusy(true);
     try{
-      const context=await contextFor(message);
-      const result=await requestWithRetry({action:'libAIChat',message:message,history:previous,contextJson:JSON.stringify(context)});
+      typing.setStep('Verificando sessão ADMIN...');
+      const context=await contextFor(message,typing.setStep);
+      typing.setStep('Enviando resumo dos dados para a IA...');
+      const result=await requestWithRetry({action:'libAIChat',message:message,history:previous,contextJson:JSON.stringify(context)},typing.setStep);
+      typing.setStep('Finalizando texto, cartões e gráficos...');
       typing.remove();
       if(!result||!result.ok||!result.reply)throw new Error(result&&result.error||'A L.I.B não conseguiu responder.');
       render(result.reply);
