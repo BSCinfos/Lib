@@ -2044,3 +2044,15 @@ function inicializarSistema() {
 
 if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', inicializarSistema); }
 else { inicializarSistema(); }
+
+
+window.BSC_DRAFT_DATA_API = {
+    getRawRows: function () { return Array.isArray(_draftDadosBrutos) ? _draftDadosBrutos.slice() : []; },
+    getRows: function () { return _getDadosBrutos().slice(); },
+    getMapMeta: function (mode, map, minPicks) { return calcularMetaMapa(map, minPicks || 1, mode); },
+    getBrawlerStats: function (name) { return calcularDadosBrawler(name); },
+    getBrawlers: function () { return BRAWLERS.slice(); },
+    getRegion: function () { return _DRAFT_REGIAO; },
+    isReady: function () { return !!_csvCarregado; }
+};
+
