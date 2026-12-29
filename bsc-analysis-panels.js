@@ -569,7 +569,20 @@
       }).catch(function(error){console.warn('[BSC H2H] Brawler catalog unavailable:',error);});
       return;
     }
+    var activeFilters=w.FILTROS_AVANCADOS||{};
     var h2hOptions={region:analysisRegion()};
+    var filterFrom=activeFilters.data||activeFilters.inicio||'';
+    var filterTo=activeFilters.data||activeFilters.fim||'';
+    if(filterFrom)h2hOptions.from=filterFrom;
+    if(filterTo)h2hOptions.to=filterTo;
+    if(activeFilters.modo)h2hOptions.mode=activeFilters.modo;
+    if(activeFilters.mapa)h2hOptions.map=activeFilters.mapa;
+    if(activeFilters.time)h2hOptions.team=activeFilters.time;
+    if(activeFilters.player)h2hOptions.player=activeFilters.player;
+    if(activeFilters.game)h2hOptions.game=activeFilters.game;
+    var typeSelect=d.getElementById('select-tipo');
+    var selectedType=String(activeFilters.tipo||(typeSelect&&typeSelect.value)||'todos').trim().toLowerCase();
+    if(selectedType&&selectedType!=='todos')h2hOptions.type=selectedType;
     var activeBrawlers=new Set();
     if(isBrawler&&typeof api.rows==='function'){
       api.rows(h2hOptions).forEach(function(row){
@@ -693,26 +706,31 @@
           if(value==null||value==='')return '—';
           return typeof value==='string'&&value.indexOf('%')>=0?value:pct(value);
         };
-        var metrics=function(matchup){
-          var p=matchup&&matchup.performance||{};
-          var kd=p.kdRatio;
-          if((kd===null||kd===undefined)&&Number(p.avgDeaths)>0&&p.avgKills!==null&&p.avgKills!==undefined)kd=Number(p.avgKills)/Number(p.avgDeaths);
+        var metrics=function(matchup,directPerformance){
+          var local=matchup&&matchup.performance||{},direct=directPerformance||{};
+          var kdSamples=Number(direct.kdSamples)>0?Number(direct.kdSamples):Number(local.kdSamples)||0;
+          var dpsSamples=Number(direct.dpsSamples)>0?Number(direct.dpsSamples):Number(local.dpsSamples)||0;
+          var kd=Number(direct.kdSamples)>0?direct.kdRatio:local.kdRatio;
+          if((kd===null||kd===undefined)&&Number(local.avgDeaths)>0&&local.avgKills!==null&&local.avgKills!==undefined)
+            kd=Number(local.avgKills)/Number(local.avgDeaths);
+          var dps=Number(direct.dpsSamples)>0?direct.avgDps:local.avgDps;
           return [
             {label:'PARTIDAS VS RIVAL',value:fmt(matchup&&matchup.matches||0)},
             {label:'WR% NO CONFRONTO',value:percentText(matchup&&matchup.winRate)},
-            {label:'K/D',value:kd==null?'—':Number(kd).toFixed(2),samples:Number(p.kdSamples)||0},
-            {label:'DPS',value:p.avgDps==null?'—':Number(p.avgDps).toFixed(1),samples:Number(p.dpsSamples)||0}
+            {label:'K/D',value:kd==null?'—':Number(kd).toFixed(2),samples:kdSamples},
+            {label:'DPS',value:dps==null?'—':Number(dps).toFixed(1),samples:dpsSamples}
           ];
         };
         var buildSection=function(matchup,owner,external){
           var classApi=w.BSC_BRAWLER_CLASS,external=external||{};
-          var gadgets=(external.gadgets||[]).slice(),starPowers=(external.starPowers||[]).slice();
-          if(!gadgets.length||!starPowers.length){
+          var hasExternalMatchup=Number(external.matches)>0;
+          var gadgets=hasExternalMatchup?(external.gadgets||[]).slice():[];
+          var starPowers=hasExternalMatchup?(external.starPowers||[]).slice():[];
+          // Sem amostra compacta direta, usa apenas builds das linhas locais do mesmo confronto.
+          if(!hasExternalMatchup){
             (matchup&&matchup.builds||[]).forEach(function(build){
-              if(!gadgets.some(function(x){return norm(x.name)===norm(build.gadget);})&&build.gadget)
-                gadgets.push({name:build.gadget,uses:Number(build.matches)||0,wins:Number(build.wins)||0});
-              if(!starPowers.some(function(x){return norm(x.name)===norm(build.starPower);})&&build.starPower)
-                starPowers.push({name:build.starPower,uses:Number(build.matches)||0,wins:Number(build.wins)||0});
+              if(build.gadget)gadgets.push({name:build.gadget,uses:Number(build.matches)||0,wins:Number(build.wins)||0});
+              if(build.starPower)starPowers.push({name:build.starPower,uses:Number(build.matches)||0,wins:Number(build.wins)||0});
             });
           }
           function choiceGroup(title,items,kind,total){
@@ -742,7 +760,14 @@
           var regions=matchup&&matchup.topRegions||[],main=matchup&&matchup.primaryRegion||regions[0]||null;
           var regionNames={SA:'América do Sul',NA:'América do Norte',EMEA:'Europa, Oriente Médio e África',EA:'Ásia Oriental',CN:'China',ALL:'Todas as regiões'};
           var regionMarkup=main
-            ?'<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL NOS CONFRONTOS</small><strong>'+esc(regionNames[String(main.region||'').toUpperCase()]||main.region||'Não identificada')+'</strong><span>'+fmt(main.picks)+' picks · '+Number(main.share||0).toFixed(1)+'% do uso</span></div>'
+            ?(function(){
+                var code=String(main.region||'').toUpperCase();
+                var validRegion=['SA','NA','EMEA','EA','CN'].indexOf(code)>=0;
+                var logo=validRegion
+                  ?'<img src="element/'+code.toLowerCase()+'.png" alt="'+esc(code)+'" style="width:30px;height:30px;object-fit:contain;flex:0 0 30px;">'
+                  :'<span style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:21px;">🌎</span>';
+                return '<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL NOS CONFRONTOS</small><div style="display:flex;align-items:center;gap:10px;margin:7px 0;"><strong style="font-size:15px;">'+esc(code||'—')+'</strong>'+logo+'<strong>'+esc(regionNames[code]||code||'Não identificada')+'</strong></div><span>'+fmt(main.picks)+' picks · '+Number(main.share||0).toFixed(1)+'% do uso</span></div>';
+              })()
             :'<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL NOS CONFRONTOS</small><strong>Sem dados de região</strong></div>';
           var teams=(matchup&&matchup.topTeams||[]).slice(0,3).map(function(team,index){
             return '<div class="bsc-h2h-usage-row"><span class="bsc-h2h-usage-rank">'+(index+1)+'</span>'+teamLogo(team.id,team.name)+'<span class="bsc-h2h-usage-name"><b>'+esc(team.name)+'</b><small>'+fmt(team.games||0)+' partidas</small></span><strong>'+fmt(team.picks)+' picks</strong></div>';
@@ -755,7 +780,7 @@
         };
         var entityCard=function(item,visual,matchup,externalBuilds){
           var owner=item.brawler||item.name;
-          var values=metrics(matchup).map(function(metric){
+          var values=metrics(matchup,externalBuilds&&externalBuilds.performance).map(function(metric){
             return '<div><small>'+metric.label+'</small><b>'+metric.value+'</b>'+
               (metric.samples?'<em>'+fmt(metric.samples)+' relatórios</em>':'')+'</div>';
           }).join('');
@@ -767,8 +792,8 @@
         var gamesBetween=Math.max(gamesA,gamesB);
         var winsA=Number(matchA&&matchA.wins)||0,winsB=Number(matchB&&matchB.wins)||0;
         var duelSummary='<section class="bsc-h2h-brawler-direct-summary">'+
-          '<div><small>PARTIDAS EM QUE SE ENFRENTARAM</small><strong>'+fmt(gamesBetween)+'</strong></div>'+
           '<div><small>VITÓRIAS · '+esc(nameA)+'</small><strong>'+fmt(winsA)+'</strong></div>'+
+          '<div><small>TOTAL DE PARTIDAS</small><strong>'+fmt(gamesBetween)+'</strong></div>'+
           '<div><small>VITÓRIAS · '+esc(nameB)+'</small><strong>'+fmt(winsB)+'</strong></div>'+
           '</section>';
         result.innerHTML='<section class="bsc-analysis-panel bsc-h2h-brawler-comparison"><header><div>'+iconA+'<strong>'+esc(nameA)+'</strong></div><b>VS</b><div>'+iconB+'<strong>'+esc(nameB)+'</strong></div></header>'+
