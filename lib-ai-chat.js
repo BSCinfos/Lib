@@ -116,6 +116,112 @@
   let privateIndexPromise=null,classCatalogPromise=null;
 
   let analyticsBootPromise=null;
+
+  function setStep(callback,message){if(typeof callback==='function')callback(message);}
+  function setBelongsToRegion(set,region){
+    if(!region||region==='ALL')return true;
+    const values=[];if(set&&set.region)values.push(set.region);
+    (set&&Array.isArray(set.rows)?set.rows:[]).forEach(function(row){if(row&&row.regiao)values.push(row.regiao);});
+    return values.some(function(value){return String(value||'').toUpperCase().split(/[\/|,;\s]+/).map(function(x){return x.trim();}).indexOf(region)>=0;});
+  }
+  function filteredSets(sets,region,options){
+    options=options||{};
+    return (Array.isArray(sets)?sets:[]).filter(function(set){
+      if(!setBelongsToRegion(set,region))return false;
+      if(options.mode&&norm(set.mode)!==norm(options.mode))return false;
+      if(options.map&&norm(set.map)!==norm(options.map))return false;
+      const stamp=Number(set.timestamp)||0;
+      if(options.from){const from=Date.parse(options.from);if(Number.isFinite(from)&&stamp<from)return false;}
+      if(options.to){const to=Date.parse(options.to);if(Number.isFinite(to)&&stamp>to+86400000-1)return false;}
+      return true;
+    });
+  }
+  function quickSummary(sets,region,index){
+    const brawlers=Object.create(null),teams=Object.create(null),players=Object.create(null),maps=Object.create(null),modes=Object.create(null);
+    let games=0,totalPicks=0;
+    (sets||[]).forEach(function(set){
+      if(!set||!set.teamA||!set.teamB)return;
+      games++;if(set.map&&set.map!=='Unknown')maps[set.map]=(maps[set.map]||0)+1;
+      if(set.mode&&set.mode!=='Unknown')modes[set.mode]=(modes[set.mode]||0)+1;
+      [set.teamA,set.teamB].forEach(function(side){
+        const won=!!set.winner&&set.winner===side.id,privateTeam=index.ready&&isPrivateTeam(side,index);
+        if(index.ready&&!privateTeam){
+          const key=String(side.id||side.name),team=teams[key]||(teams[key]={id:side.id,name:side.name||side.id,games:0,wins:0});
+          team.games++;if(won)team.wins++;
+        }
+        (side.rows||[]).forEach(function(row){
+          const pick=String(row.pick||'').trim(),key=norm(pick);
+          if(pick){totalPicks++;const b=brawlers[key]||(brawlers[key]={name:pick,picks:0,wins:0});b.picks++;if(won)b.wins++;}
+          if(index.ready&&!privateTeam){
+            const tag=String(row.player_tag||row.tag||'').toUpperCase();
+            if(tag){const player=players[tag]||(players[tag]={tag:tag,name:row.player_name||row.nome_jogador||tag,picks:0,wins:0});player.picks++;if(won)player.wins++;}
+          }
+        });
+      });
+    });
+    const pct=function(a,b){return b?+(a/b*100).toFixed(2):0;};
+    const meta=Object.keys(brawlers).map(function(k){const x=brawlers[k];return {brawler:x.name,picks:x.picks,wins:x.wins,winRate:pct(x.wins,x.picks),pickRate:pct(x.picks,totalPicks)};})
+      .sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,12);
+    const publicTeams=index.ready?Object.keys(teams).map(function(k){const x=teams[k];return {id:x.id,name:x.name,games:x.games,wins:x.wins,losses:x.games-x.wins,winRate:pct(x.wins,x.games)};})
+      .sort(function(a,b){return b.games-a.games||b.winRate-a.winRate;}).slice(0,8):[];
+    const topPlayers=Object.keys(players).map(function(k){const x=players[k];return {tag:x.tag,name:x.name,picks:x.picks,wins:x.wins,winRate:pct(x.wins,x.picks)};})
+      .sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,8);
+    const topMaps=Object.keys(maps).map(function(k){return {map:k,games:maps[k]};}).sort(function(a,b){return b.games-a.games;}).slice(0,8);
+    const topModes=Object.keys(modes).map(function(k){return {mode:k,games:modes[k]};}).sort(function(a,b){return b.games-a.games;}).slice(0,6);
+    return {region:region,overview:{games:games,sets:games,matches:games,teams:index.ready?Object.keys(teams).length:null,players:Object.keys(players).length,maps:Object.keys(maps).length,totalPicks:totalPicks},
+      meta:meta,teams:publicTeams,players:topPlayers,maps:topMaps,modes:topModes,teamRankingAvailable:index.ready,
+      note:'Cada registro é um jogo/mapa (id_partida), não uma série MD3.'};
+  }
+  function quickBrawlerProfile(sets,target,classMap,index){
+    if(!index.ready)return {available:false,reason:'O registro de times privados não foi validado; análise suspensa para não misturar times privados.'};
+    const counters=Object.create(null),classes=Object.create(null),players=Object.create(null),teams=Object.create(null),maps=Object.create(null),modes=Object.create(null);
+    let games=0,wins=0;const pct=function(a,b){return b?+(a/b*100).toFixed(2):0;};
+    (sets||[]).forEach(function(set){
+      if(!set||!set.winner||!set.teamA||!set.teamB||isPrivateTeam(set.teamA,index)||isPrivateTeam(set.teamB,index))return;
+      const hasA=(set.teamA.picks||[]).some(function(x){return norm(x)===norm(target);}),hasB=(set.teamB.picks||[]).some(function(x){return norm(x)===norm(target);});
+      if(hasA===hasB)return;
+      const own=hasA?set.teamA:set.teamB,enemy=hasA?set.teamB:set.teamA,ownWon=set.winner===own.id;
+      games++;if(ownWon)wins++;if(set.map)maps[set.map]=(maps[set.map]||0)+1;if(set.mode)modes[set.mode]=(modes[set.mode]||0)+1;
+      const teamKey=String(own.id||own.name),team=teams[teamKey]||(teams[teamKey]={id:own.id,name:own.name||own.id,games:0,wins:0});
+      team.games++;if(ownWon)team.wins++;
+      (own.rows||[]).forEach(function(row){const tag=String(row.player_tag||row.tag||'').toUpperCase();if(!tag)return;const p=players[tag]||(players[tag]={tag:tag,name:row.player_name||row.nome_jogador||tag,picks:0,wins:0});p.picks++;if(ownWon)p.wins++;});
+      const seenClasses=new Map();
+      (enemy.rows||[]).forEach(function(row){
+        const name=String(row.pick||'').trim(),key=norm(name),className=classMap[key];if(!name)return;
+        const counter=counters[key]||(counters[key]={name:name,className:className||'Unknown',games:0,targetLosses:0,targetWins:0});
+        counter.games++;if(ownWon)counter.targetWins++;else counter.targetLosses++;if(className)seenClasses.set(norm(className),className);
+      });
+      seenClasses.forEach(function(className,key){
+        const item=classes[key]||(classes[key]={name:className,games:0,targetLosses:0,targetWins:0,brawlers:Object.create(null)});
+        item.games++;if(ownWon)item.targetWins++;else item.targetLosses++;
+      });
+      (enemy.rows||[]).forEach(function(row){
+        const name=String(row.pick||'').trim(),key=norm(name),className=classMap[key];if(!name||!className)return;
+        const item=classes[norm(className)],b=item.brawlers[key]||(item.brawlers[key]={name:name,games:0,targetLosses:0,targetWins:0});
+        b.games++;if(ownWon)b.targetWins++;else b.targetLosses++;
+      });
+    });
+    const counterList=Object.keys(counters).map(function(k){const x=counters[k];return {name:x.name,className:x.className,games:x.games,counterWinRate:pct(x.targetLosses,x.games),targetWinRate:pct(x.targetWins,x.games)};})
+      .filter(function(x){return x.games>=2;}).sort(function(a,b){return b.counterWinRate-a.counterWinRate||b.games-a.games;});
+    const classList=Object.keys(classes).map(function(k){
+      const x=classes[k],ranked=Object.keys(x.brawlers).map(function(n){const b=x.brawlers[n];return {name:b.name,games:b.games,counterWinRate:pct(b.targetLosses,b.games)};})
+        .filter(function(b){return b.games>=2;}).sort(function(a,b){return b.counterWinRate-a.counterWinRate||b.games-a.games;});
+      return {name:x.name,games:x.games,counterWinRate:pct(x.targetLosses,x.games),topBrawler:ranked[0]||null};
+    }).filter(function(x){return x.games>=2;}).sort(function(a,b){return b.counterWinRate-a.counterWinRate||b.games-a.games;});
+    const stableClasses=classList.filter(function(x){return x.games>=3;}),rankedClasses=stableClasses.length?stableClasses:classList;
+    const stableCounters=counterList.filter(function(x){return x.games>=3;}),rankedCounters=stableCounters.length?stableCounters:counterList;
+    const toList=function(map,fn){return Object.keys(map).map(fn);};
+    return {available:true,brawler:target,games:games,picks:games,wins:wins,losses:games-wins,winRate:pct(wins,games),
+      topCounterBrawlers:rankedCounters.slice(0,8),topCounterClasses:rankedClasses.slice(0,7),primaryCounterClass:rankedClasses[0]||null,
+      primaryCounterBrawler:rankedClasses[0]&&rankedClasses[0].topBrawler||rankedCounters[0]||null,
+      topPlayers:toList(players,function(k){const x=players[k];return {tag:x.tag,name:x.name,picks:x.picks,wins:x.wins,winRate:pct(x.wins,x.picks)};}).sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,5),
+      topPublicTeams:toList(teams,function(k){const x=teams[k];return {id:x.id,name:x.name,games:x.games,wins:x.wins,winRate:pct(x.wins,x.games)};}).sort(function(a,b){return b.games-a.games||b.winRate-a.winRate;}).slice(0,5),
+      topMaps:toList(maps,function(k){return {map:k,games:maps[k]};}).sort(function(a,b){return b.games-a.games;}).slice(0,6),
+      topModes:toList(modes,function(k){return {mode:k,games:modes[k]};}).sort(function(a,b){return b.games-a.games;}).slice(0,6),
+      sampleWarning:games<3?'Amostra menor que 3 jogos; ranking preliminar.':(!stableClasses.length?'Nenhuma classe atingiu 3 jogos; ranking preliminar.':''),
+      sampleRule:'CounterWinRate é a taxa de vitórias dos adversários quando o Brawler-alvo foi escolhido. Classes contam uma vez por jogo.'};
+  }
+
   function loadLibModule(src,label){
     return new Promise(function(resolve,reject){
       const script=d.createElement('script');script.async=true;script.dataset.libAiModule=label;script.src=src;
@@ -133,11 +239,7 @@
           header:true,skipEmptyLines:true,
           complete:function(result){
             const rows=result&&Array.isArray(result.data)?result.data:[];
-            if(!rows.length){
-              const detail=result&&Array.isArray(result.errors)&&result.errors.length?String(result.errors[0].message||''):'';
-              finish(new Error(detail||'O histórico público não retornou partidas. Confira se a sessão ADMIN continua ativa.'));
-              return;
-            }
+            if(!rows.length){const detail=result&&Array.isArray(result.errors)&&result.errors.length?String(result.errors[0].message||''):'';finish(new Error(detail||'O histórico público não retornou partidas.'));return;}
             finish(null,rows);
           },
           error:function(error){finish(error||new Error('Falha ao abrir o histórico público.'));}
@@ -145,74 +247,45 @@
       }catch(error){finish(error);}
     });
   }
-  async function ensureAnalyticsReady(){
-    if(w.BSC_ANALYSIS_API&&typeof w.BSC_ANALYSIS_API.getBrawlerAnalysis==='function')return w.BSC_ANALYSIS_API;
+  async function ensureAnalyticsReady(onStep){
+    if(w.BSC_ANALYSIS_API&&typeof w.BSC_ANALYSIS_API.getSetsAsync==='function'&&Array.isArray(w.BSC_LIB_SETS))return w.BSC_ANALYSIS_API;
     if(!analyticsBootPromise){
       analyticsBootPromise=(async function(){
         if(!w.Papa||typeof w.Papa.parse!=='function'){
+          setStep(onStep,'Carregando leitor rápido do histórico...');
           try{await loadLibModule('https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js','papaparse');}
-          catch(error){console.warn('[L.I.B] PapaParse indisponível; o leitor local será usado.',error);}
+          catch(error){console.warn('[L.I.B] PapaParse indisponível; usando leitor local.',error);}
         }
-        if(!w.BSC_DADOS||typeof w.BSC_DADOS.papaHistorico!=='function')await loadLibModule('bsc-dados.js?v=20261229-lib-ai-reader1','reader');
-        if(!Array.isArray(w.BSC_LIB_ROWS)||!w.BSC_LIB_ROWS.length)w.BSC_LIB_ROWS=await loadPublicHistory();
+        if(!w.BSC_DADOS||typeof w.BSC_DADOS.papaHistorico!=='function'){
+          setStep(onStep,'Preparando o leitor de dados protegidos...');
+          await loadLibModule('bsc-dados.js?v=20261229-lib-ai-reader2','reader');
+        }
+        if(!Array.isArray(w.BSC_LIB_ROWS)||!w.BSC_LIB_ROWS.length){
+          if(w.__BSC_CSV_READY!==true){setStep(onStep,'Abrindo histórico protegido...');w.BSC_LIB_ROWS=await loadPublicHistory();}
+        }
         if(!Array.isArray(w.BSC_LIB_BANS)){
-          try{
-            const response=await w.fetch('data/api/bans_battlelog.json?v=20261229-lib-ai-bans1',{cache:'force-cache'});
-            if(response.ok){const payload=await response.json();w.BSC_LIB_BANS=Array.isArray(payload.bans)?payload.bans:(Array.isArray(payload.records)?payload.records:[]);}
-            else w.BSC_LIB_BANS=[];
-          }catch(e){w.BSC_LIB_BANS=[];}
+          setStep(onStep,'Carregando registros de bans...');
+          try{const response=await w.fetch('data/api/bans_battlelog.json?v=20261229-lib-ai-bans2',{cache:'force-cache'});if(response.ok){const payload=await response.json();w.BSC_LIB_BANS=Array.isArray(payload.bans)?payload.bans:(Array.isArray(payload.records)?payload.records:[]);}else w.BSC_LIB_BANS=[];}
+          catch(e){w.BSC_LIB_BANS=[];}
         }
-        if(!w.BSC_ANALYSIS_API)await loadLibModule('api/analytics-v1.js?v=20261229-lib-ai-standalone1','analytics');
-        if(!w.BSC_ANALYSIS_API||typeof w.BSC_ANALYSIS_API.getBrawlerAnalysis!=='function')throw new Error('A Analytics API não pôde ser inicializada com o histórico carregado.');
-        return w.BSC_ANALYSIS_API;
+        if(!w.BSC_ANALYSIS_API||typeof w.BSC_ANALYSIS_API.getSetsAsync!=='function'){
+          setStep(onStep,'Carregando motor de análise...');
+          await loadLibModule('api/analytics-v1.js?v=20261229-lib-ai-fastsets1','analytics');
+        }
+        const api=w.BSC_ANALYSIS_API;
+        if(!api||typeof api.getSetsAsync!=='function')throw new Error('O motor de análise não foi inicializado.');
+        if(!Array.isArray(w.BSC_LIB_SETS)){
+          setStep(onStep,'Organizando e validando partidas...');
+          w.BSC_LIB_SETS=await api.getSetsAsync({region:'ALL',filtered:false},function(progress){
+            if(progress&&progress.total&&progress.done)setStep(onStep,'Organizando partidas: '+Math.min(99,Math.round(progress.done/progress.total*100))+'%...');
+          });
+        }
+        return api;
       })().catch(function(error){analyticsBootPromise=null;throw error;});
     }
     return analyticsBootPromise;
   }
-  function counterProfile(api,target,region,classMap,options){
-    const sets=api.sets(Object.assign({},options||{},{region:region,filtered:false}))||[],brawlerStats=Object.create(null),classStats=Object.create(null);
-    let targetGames=0,targetWins=0,targetLosses=0;
-    function percent(value,total){return total?+(value/total*100).toFixed(1):0;}
-    sets.forEach(function(set){
-      if(!set||!set.winner||!set.teamA||!set.teamB)return;
-      const hasA=(set.teamA.picks||[]).some(function(pick){return norm(pick)===norm(target);});
-      const hasB=(set.teamB.picks||[]).some(function(pick){return norm(pick)===norm(target);});
-      if(hasA===hasB)return;
-      const own=hasA?set.teamA:set.teamB,enemy=hasA?set.teamB:set.teamA,targetWon=set.winner===own.id;
-      targetGames++;if(targetWon)targetWins++;else targetLosses++;
-      const classesInGame=new Set();
-      (enemy.rows||[]).forEach(function(row){
-        const name=String(row.pick||'').trim(),key=norm(name),className=classMap[key];if(!name||!className)return;
-        let b=brawlerStats[key];if(!b)b=brawlerStats[key]={name:name,className:className,games:0,targetWins:0,targetLosses:0};
-        b.games++;if(targetWon)b.targetWins++;else b.targetLosses++;classesInGame.add(className);
-      });
-      classesInGame.forEach(function(className){
-        let c=classStats[norm(className)];if(!c)c=classStats[norm(className)]={name:className,games:0,targetWins:0,targetLosses:0,brawlers:Object.create(null)};
-        c.games++;if(targetWon)c.targetWins++;else c.targetLosses++;
-      });
-      (enemy.rows||[]).forEach(function(row){
-        const name=String(row.pick||'').trim(),key=norm(name),className=classMap[key];if(!name||!className)return;
-        const c=classStats[norm(className)],b=c.brawlers[key]||(c.brawlers[key]={name:name,games:0,targetWins:0,targetLosses:0});
-        b.games++;if(targetWon)b.targetWins++;else b.targetLosses++;
-      });
-    });
-    function rate(item){return percent(item.targetLosses,item.games);}
-    const brawlers=Object.keys(brawlerStats).map(function(key){const x=brawlerStats[key];return {name:x.name,className:x.className,games:x.games,targetWinRate:percent(x.targetWins,x.games),counterWinRate:rate(x)};});
-    const stableBrawlers=brawlers.filter(function(x){return x.games>=3;}),topBrawlers=(stableBrawlers.length?stableBrawlers:brawlers).sort(function(a,b){return b.counterWinRate-a.counterWinRate||b.games-a.games;});
-    const classes=Object.keys(classStats).map(function(key){
-      const x=classStats[key],top=Object.keys(x.brawlers).map(function(name){const b=x.brawlers[name];return {name:b.name,games:b.games,counterWinRate:rate(b),targetWinRate:percent(b.targetWins,b.games)};})
-        .sort(function(a,b){return b.counterWinRate-a.counterWinRate||b.games-a.games;});
-      return {name:x.name,games:x.games,targetWinRate:percent(x.targetWins,x.games),counterWinRate:rate(x),topBrawler:top[0]||null};
-    });
-    const stableClasses=classes.filter(function(x){return x.games>=3;}),topClasses=(stableClasses.length?stableClasses:classes).sort(function(a,b){return b.counterWinRate-a.counterWinRate||b.games-a.games;});
-    return {
-      target:target,gamesAgainst:targetGames,targetWins:targetWins,targetLosses:targetLosses,targetWinRate:percent(targetWins,targetGames),
-      topCounterBrawlers:topBrawlers.slice(0,8),topCounterClasses:topClasses.slice(0,7),
-      primaryCounterClass:topClasses[0]||null,primaryCounterBrawler:topClasses[0]&&topClasses[0].topBrawler||topBrawlers[0]||null,
-      sampleRule:'CounterWinRate é a taxa de vitória da equipe adversária quando o Brawler-alvo foi escolhido. Classes contam uma vez por jogo; o ranking prioriza amostras de 3 ou mais jogos.',
-      sampleWarning:targetGames<3?'Amostra total menor que 3 jogos; trate o ranking como preliminar.':(stableClasses.length?'':'Nenhuma classe atingiu 3 jogos; ranking preliminar.')
-    };
-  }
+
   function privateIndex(){
     if(privateIndexPromise)return privateIndexPromise;
     privateIndexPromise=(async function(){
