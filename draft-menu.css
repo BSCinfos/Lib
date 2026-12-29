@@ -89,3 +89,24 @@ body.bd-export .map-q-wrap { display:none !important; }
 .bd-plan-bans small{font-size:8px;color:var(--bd-muted)}
 .bd-plan-pick{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border:1px solid #2b75aa;border-radius:7px;background:#0b2d47;color:#b8dfff;font-size:10px;font-weight:900}
 .bd-plan-pick img{width:48px;height:48px;object-fit:contain}
+
+
+/* DRAFT: o painel do botão ? fica compacto e nunca amplia os retratos. */
+.bd-pop-map-help{position:fixed!important;z-index:120000!important;box-sizing:border-box!important;width:min(520px,calc(100vw - 24px))!important;max-height:min(72vh,660px)!important;overflow-x:hidden!important;overflow-y:auto!important;background:#06170e!important;border:1px solid #39c878!important;color:#f5f7f1!important}
+.bd-pop-map-help .bd-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;list-style:none!important;margin:0!important;padding:0!important}
+.bd-pop-map-help .bd-list li{display:grid!important;grid-template-columns:20px 36px minmax(0,1fr) auto auto!important;align-items:center!important;gap:7px!important;min-height:38px!important;width:100%!important;box-sizing:border-box!important;font-size:11px!important}
+.bd-pop-map-help .bd-list li img{display:block!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;object-fit:contain!important;flex:none!important}
+.bd-pop-map-help .bd-my-plans{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important;gap:8px!important}
+.bd-pop-map-help .bd-my-plans img,.bd-pop-map-help .bd-plan-pick img{display:block!important;max-width:42px!important;max-height:42px!important;object-fit:contain!important}
+.bd-pop-map-help .bd-tabs{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+.bd-pop-map-help .bd-tabs button{flex:1 1 auto!important;min-width:80px!important;font-size:10px!important}
+.bd-pop-map-help .bd-note,.bd-pop-map-help .bd-empty{font-size:11px!important;line-height:1.4!important}
+.bd-pop-map-help .bd-wr,.bd-pop-map-help .bd-pk{font-size:10px!important;white-space:nowrap!important}
+.bd-pop-map-help .bd-rank{font-size:10px!important}
+
+/* Barra única: cheia no início de cada fase e diminuindo continuamente. */
+.timer-segments{display:flex!important;flex:1 1 auto!important;width:100%!important;max-width:760px!important;min-width:0!important;gap:0!important}
+.timer-segment{display:block!important;flex:1 1 100%!important;width:100%!important;height:12px!important;border-radius:7px!important;background:#18251d!important;overflow:hidden!important}
+.timer-segment .fill{width:100%;height:100%;background:var(--azul-time)!important;transition:width .95s linear!important}
+.timer-segment.team-blue .fill{background:var(--azul-time)!important}
+.timer-segment.team-red .fill{background:var(--vermelho-time)!important}
