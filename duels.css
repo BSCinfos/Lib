@@ -117,3 +117,6 @@
 .duels-board-download:hover{background:#cb4052;border-color:#ef7d88}
 .duels-board-download[hidden]{display:none!important}
 @media(max-width:900px){.main-container.duels-finished{display:flex!important;flex-direction:column!important}.main-container.duels-finished .draft-area,.main-container.duels-finished .duels-result{width:100%!important;max-width:none!important}}
+
+/* Keep the result panel flush with the right side of the final DUELS layout. */
+.main-container.duels-finished .duels-result{align-self:start}
