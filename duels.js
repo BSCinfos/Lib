@@ -157,7 +157,7 @@
   function showBotModes() {
     var body = shell('VS BOT', 'Escolha como definir a partida.', showHome);
     var grid = el('div', 'duels-options-grid');
-    grid.appendChild(optionButton('SELECT MATCH', 'Escolha o modo, um dos 5 mapas mais jogados e a ordem de pick.', 'element/matcherino.png', function () {
+    grid.appendChild(optionButton('SELECT MATCH', 'Escolha o modo, um dos 5 mapas mais jogados e a ordem de pick.', 'element/tournament.png', function () {
       ensureData(function (sourceRows) {
         state.sourceRows = sourceRows;
         showSelectMode();
