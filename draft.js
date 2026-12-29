@@ -1309,10 +1309,11 @@ function buildOrder() {
 // 5. TIMER
 // =====================================================================================
 function montarFases() {
-    fases = [{ label: 'BANS', team: null, dur: 20 }];
+    const duracao = Math.max(1, Math.min(120, Number(window.BSC_DRAFT_TIMER_SECONDS) || 20));
+    fases = [{ label: 'BANS', team: null, dur: duracao }];
     draftOrder.forEach(step => {
         if (step.type !== 'pick') return;
-        fases.push({ label: `PICK - ${step.team === 'blue' ? 'AZUL' : 'VERMELHO'}`, team: step.team, dur: 20 });
+        fases.push({ label: `PICK - ${step.team === 'blue' ? 'AZUL' : 'VERMELHO'}`, team: step.team, dur: duracao });
     });
 }
 
@@ -1320,13 +1321,11 @@ function popularSegmentosVisuais() {
     const wrap = document.getElementById('timer-segments');
     if (!wrap) return;
     wrap.innerHTML = '';
-    fases.forEach((f, i) => {
-        const seg = document.createElement('div');
-        seg.className = 'timer-segment' + (f.team === 'red' ? ' team-red' : '');
-        seg.id = `seg-${i}`;
-        seg.innerHTML = '<div class="fill"></div>';
-        wrap.appendChild(seg);
-    });
+    const seg = document.createElement('div');
+    seg.className = 'timer-segment team-blue';
+    seg.id = 'seg-active';
+    seg.innerHTML = '<div class="fill"></div>';
+    wrap.appendChild(seg);
 }
 
 function iniciarBarraDeTempo() {
@@ -1340,19 +1339,28 @@ function iniciarBarraDeTempo() {
 
 function iniciarFase(idx) {
     if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
     faseAtualIdx = idx;
     if (idx >= fases.length) return;
-    for (let i = 0; i < idx; i++) { const s = document.getElementById(`seg-${i}`); if (s) s.classList.add('done'); }
     const fase = fases[idx];
+    const seg = document.getElementById('seg-active');
+    if (seg) {
+        seg.classList.toggle('team-red', fase.team === 'red');
+        seg.classList.toggle('team-blue', fase.team !== 'red');
+    }
     tempoRestante = fase.dur;
     atualizarLabelFase(fase);
     atualizarVisualTimer();
     marcarMiniTimerSlotAtivo();
     timerInterval = setInterval(() => {
-        tempoRestante--;
+        tempoRestante = Math.max(0, tempoRestante - 1);
         atualizarVisualTimer();
         marcarMiniTimerSlotAtivo();
-        if (tempoRestante <= 0) { clearInterval(timerInterval); }
+        if (tempoRestante <= 0) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            concluirFasePorTempo();
+        }
     }, 1000);
 }
 
@@ -1364,7 +1372,7 @@ function atualizarLabelFase(fase) {
 function atualizarVisualTimer() {
     const numEl = document.getElementById('timer-numero');
     if (numEl) { numEl.innerText = Math.max(0, tempoRestante); numEl.classList.toggle('urgente', tempoRestante <= 10 && tempoRestante > 0); }
-    const seg = document.getElementById(`seg-${faseAtualIdx}`);
+    const seg = document.getElementById('seg-active');
     const fase = fases[faseAtualIdx];
     if (seg && fase) {
         const fill = seg.querySelector('.fill');
@@ -1372,29 +1380,44 @@ function atualizarVisualTimer() {
     }
 }
 
-function marcarMiniTimerSlotAtivo() {
-    document.querySelectorAll('.slot-mini-timer').forEach(el => el.remove());
-    if (currentStep >= draftOrder.length) return;
-    const step = draftOrder[currentStep];
-    const slotEl = document.getElementById(step.slot);
-    if (!slotEl || slotEl.querySelector('.slot-assets')) return;
-    const mini = document.createElement('div');
-    mini.className = 'slot-mini-timer' + (tempoRestante <= 10 ? ' urgente' : '');
-    mini.innerText = Math.max(0, tempoRestante);
-    slotEl.appendChild(mini);
-}
-
-function avancarFaseAposPreenchimento() {
-    const proximoStepEhPick = currentStep < draftOrder.length && draftOrder[currentStep].type === 'pick';
-    const faseAtualEhBan = fases[faseAtualIdx] && fases[faseAtualIdx].team === null;
-    if (faseAtualEhBan && proximoStepEhPick) { iniciarFase(faseAtualIdx + 1); return; }
-    if (!faseAtualEhBan) {
-        if (faseAtualIdx + 1 < fases.length) iniciarFase(faseAtualIdx + 1);
-        else { if (timerInterval) clearInterval(timerInterval); document.getElementById('tc-timer').style.display = 'none'; }
+function escolherAleatorioPorTempo(step) {
+    if (!step) return null;
+    if (step.team === 'blue' && preSelected && isBrawlerDisponivel(preSelected.id, step)) {
+        const chosen = { name: preSelected.nome, id: preSelected.id, step: Object.assign({}, step) };
+        window.confirmarBlueSelection();
+        return chosen;
     }
-    marcarMiniTimerSlotAtivo();
+    const candidates = BRAWLERS.filter(name => isBrawlerDisponivel(limparNome(name), step));
+    if (!candidates.length) return null;
+    const name = candidates[Math.floor(Math.random() * candidates.length)];
+    const chosen = { name: name, id: limparNome(name), step: Object.assign({}, step) };
+    preSelected = null;
+    confirmarSelecao(name, chosen.id, step);
+    return chosen;
 }
 
+function concluirFasePorTempo() {
+    const phaseIndex = faseAtualIdx;
+    const fase = fases[phaseIndex];
+    if (!fase || draftFinalizado) return;
+    const automaticChoices = [];
+    if (fase.team === null) {
+        while (currentStep < draftOrder.length && draftOrder[currentStep].type === 'ban' && faseAtualIdx === phaseIndex) {
+            const choice = escolherAleatorioPorTempo(draftOrder[currentStep]);
+            if (!choice) break;
+            automaticChoices.push(choice);
+        }
+    } else {
+        const step = draftOrder[currentStep];
+        if (step && step.type === 'pick' && step.team === fase.team) {
+            const choice = escolherAleatorioPorTempo(step);
+            if (choice) automaticChoices.push(choice);
+        }
+    }
+    if (automaticChoices.length) {
+        window.dispatchEvent(new CustomEvent('bscDraftAutoChoice', { detail: { choices: automaticChoices, phase: fase.label } }));
+    }
+}
 // =====================================================================================
 // 6. INTERAÇÃO DE CLIQUE NOS BRAWLERS
 // =====================================================================================
@@ -1867,7 +1890,7 @@ function abrirAjudaMapa() {
     if(aberto){aberto.remove();btn.setAttribute('aria-expanded','false');return;}
     const info=calcularMelhoresPicksMapa(mapaEscolhido,modoEscolhido);
     const plan=obterPlanoMeuAnalise();
-    const pop=document.createElement('div');pop.className='bd-pop';
+    const pop=document.createElement('div');pop.className='bd-pop bd-pop-map-help';pop.style.cssText='position:fixed;z-index:120000;box-sizing:border-box;width:min(520px,calc(100vw - 24px));max-height:min(72vh,660px);overflow-x:hidden;overflow-y:auto;padding:14px;background:#06170e;border:1px solid #39c878;border-radius:14px;color:#f5f7f1;box-shadow:0 18px 50px rgba(0,0,0,.68);';
     const title=document.createElement('h4');
     title.textContent='PICKS E PRESETS · '+(mapaEscolhido||'')+' · '+_DRAFT_REGIAO;
     pop.appendChild(title);
@@ -1937,7 +1960,7 @@ function abrirAjudaMapa() {
     show(firstPick==='blue'?'first':'last');
     document.body.appendChild(pop);
     const rect=btn.getBoundingClientRect();
-    pop.style.top=Math.min(window.innerHeight-pop.offsetHeight-10,rect.bottom+8)+'px';
+    pop.style.top=Math.max(8,Math.min(window.innerHeight-pop.getBoundingClientRect().height-8,rect.bottom+8))+'px';
     pop.style.left=Math.max(8,Math.min(window.innerWidth-pop.offsetWidth-8,rect.left+rect.width/2-pop.offsetWidth/2))+'px';
     btn.setAttribute('aria-expanded','true');
     const close=(event)=>{
