@@ -463,10 +463,10 @@ function timeRosterCompleto(tagsDaPartida, idTime) {
                     .map(j => String(j && j.tag || '').trim().toUpperCase())
                     .filter(t => t && t !== '#');
                 const correspondencias = tagsRoster.filter(t => tagsJogo.has(t)).length;
-                // O id_time já vem da tag acompanhada pelo gerador. Um jogador
-                // do roster basta para reconhecer o lado; os seis jogadores e
-                // o resultado 3v3 continuam validados antes de chegar aqui.
-                if (tagsRoster.length >= 1 && correspondencias >= 1) return true;
+                // Um time só é reconhecido quando pelo menos 2 dos 3
+                // integrantes oficiais estão no lado da partida.
+                // Um único jogador não pode transformar um lineup misto em RED/TTPD.
+                if (tagsRoster.length >= 2 && correspondencias >= 2) return true;
             }
         }
     }
@@ -503,6 +503,27 @@ function nomearLineupMisto(partida, lado, tags, idMisto) {
 
 // Converte o lado sem 2/3 jogadores de um roster acompanhado em lineup
 // mista. A assinatura mantém lineups diferentes separados na listagem.
+function alinharOrientacaoDaPartida(partida, idTimeA) {
+    if (!partida) return partida;
+    const alvo = String(idTimeA || '');
+    if (String(partida.tAId || '') === alvo) return partida;
+    if (String(partida.tBId || '') !== alvo) return partida;
+
+    // O battlelog pode devolver os seis jogadores em ordem diferente em cada jogo.
+    // Ao agrupar os mapas da mesma série, os lados A/B precisam continuar fixos.
+    const trocar = (campoA, campoB) => {
+        const valor = partida[campoA];
+        partida[campoA] = partida[campoB];
+        partida[campoB] = valor;
+    };
+    trocar('tAId', 'tBId');
+    trocar('tANome', 'tBNome');
+    trocar('picksA', 'picksB');
+    trocar('tagsA', 'tagsB');
+    trocar('t0Full', 't1Full');
+    return partida;
+}
+
 function marcarLadoMisto(partida, lado) {
     const ladoA = lado === 'A';
     const tags = (ladoA ? partida.tagsA : partida.tagsB).map(t => String(t || '').trim().toUpperCase()).filter(Boolean);
@@ -1306,6 +1327,7 @@ function estruturarMD3(dadosPeriodo) {
             partida.timestamp >= s.ultimoUpdate &&
             (partida.timestamp - s.ultimoUpdate) <= (2 * 60 * 60 * 1000));
         if (scrimExistente) {
+            alinharOrientacaoDaPartida(partida, scrimExistente.tAId);
             scrimExistente.sets.push(partida);
             scrimExistente.ultimoUpdate = partida.timestamp;
             if (partida.isMatcherino) scrimExistente.temMatcherino = true;
@@ -3455,6 +3477,33 @@ function processarScrimesMD3(scrims) {
     }
 }
 
+function jogadoresMaisUsadosDaScrim(scrim, sideKey) {
+    const contagem = new Map();
+    const sets = Array.isArray(scrim && scrim.sets) ? scrim.sets : [];
+    sets.forEach((set, setIndex) => {
+        const rows = Array.isArray(set && set[sideKey]) ? set[sideKey] : [];
+        rows.forEach((player, position) => {
+            player = player || {};
+            const tag = String(player.player_tag || player.tag || '').trim().toUpperCase();
+            const name = String(player.player_name || player.name || player.nick || tag || 'Player').trim();
+            const key = tag || name.toLowerCase();
+            if (!key) return;
+            let item = contagem.get(key);
+            if (!item) {
+                item = { tag: tag, name: name, count: 0, lastSeen: setIndex, position: position };
+                contagem.set(key, item);
+            }
+            item.count++;
+            item.lastSeen = setIndex;
+            item.position = Math.min(item.position, position);
+            if (name && (!item.name || item.name === item.tag)) item.name = name;
+        });
+    });
+    return Array.from(contagem.values())
+        .sort((a, b) => b.count - a.count || b.lastSeen - a.lastSeen || a.position - b.position)
+        .slice(0, 3);
+}
+
 function resumoVisualScrim(scrim) {
     var partidas=(scrim.roundsMD3||[]).length, sets=0, modos={}, brawlers={},vistosBrawlerPorGame=new Set();
     (scrim.sets||[]).forEach(function(set){
@@ -3644,15 +3693,8 @@ function renderizarListaScrims(scrimsOriginais) {
         var corB=bGanhou?'var(--winrate-color, #2ecc71)':'#fff';
         var resumo=resumoVisualScrim(scrim);
         var rosterBadges=function(side){
-            var key=side==='A'?'t0Full':'t1Full', seen=new Set(), players=[];
-            jogosOrdenados.forEach(function(set){
-                (Array.isArray(set[key])?set[key]:[]).forEach(function(p){
-                    var tag=String(p.player_tag||p.tag||'').trim().toUpperCase();
-                    var name=String(p.player_name||p.name||tag||'?').trim();
-                    var id=tag||name.toLowerCase();
-                    if(!seen.has(id)&&players.length<3){seen.add(id);players.push({tag:tag,name:name});}
-                });
-            });
+            var key=side==='A'?'t0Full':'t1Full';
+            var players=jogadoresMaisUsadosDaScrim(scrim,key);
             return '<div class="scrim-team-players">'+players.map(function(p){
                 var photo=null;try{photo=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(p.tag,p.name);}catch(e){}
                 var initial=(p.name||'?').charAt(0).toUpperCase(),safeTag=esc(p.tag||''),safeName=esc(p.name||p.tag||'Player');
@@ -3712,8 +3754,8 @@ function renderizarDetalheScrim(scrim) {
     const target = matchPage ? matchPage.content : detalhe;
     if (!matchPage) { lista.style.display = 'none'; detalhe.style.display = 'block'; }
 
-    let playersA = [...new Set(scrim.sets.flatMap(r => (Array.isArray(r.t0Full) ? r.t0Full : []).map(p => p && p.player_name).filter(Boolean)))].slice(0,3);
-    let playersB = [...new Set(scrim.sets.flatMap(r => (Array.isArray(r.t1Full) ? r.t1Full : []).map(p => p && p.player_name).filter(Boolean)))].slice(0,3);
+    let playersA = jogadoresMaisUsadosDaScrim(scrim, 't0Full').map(p => p.name);
+    let playersB = jogadoresMaisUsadosDaScrim(scrim, 't1Full').map(p => p.name);
 
     let aGanhou = scrim.scoreA > scrim.scoreB, bGanhou = scrim.scoreB > scrim.scoreA;
     let corA = aGanhou ? 'var(--winrate-color, #2ecc71)' : '#fff';
