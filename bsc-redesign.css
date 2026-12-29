@@ -1948,3 +1948,91 @@ button:disabled{opacity:.45;cursor:not-allowed}
   line-height:0!important;
   box-sizing:border-box!important;
 }
+
+
+/* MAPS — destaque de objetivo por Brawler (GEM CARRIER / SAFE BREAKER). */
+.mapas-objective-highlight{
+  padding:14px!important;
+  border:1px solid var(--borda-destaque,#2d6541)!important;
+  border-radius:12px!important;
+  background:var(--bg-paineis,#0a2115)!important;
+}
+.mapas-objective-card{
+  display:grid;
+  grid-template-columns:minmax(160px,1fr) minmax(170px,.8fr) minmax(220px,1.2fr);
+  gap:14px;
+  align-items:center;
+  padding:12px;
+  border:1px solid rgba(80,170,110,.24);
+  border-radius:10px;
+  background:var(--bg-cards,#102b1c);
+}
+.mapas-objective-brawler{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+.mapas-objective-brawler>img{
+  display:block;
+  width:70px;
+  height:70px;
+  object-fit:contain;
+  flex:0 0 70px;
+}
+.mapas-objective-brawler strong{
+  display:block;
+  color:var(--texto,#fff);
+  font-size:16px;
+  font-weight:950;
+  overflow-wrap:anywhere;
+}
+.mapas-objective-brawler small,
+.mapas-objective-stat small,
+.mapas-objective-build small{
+  display:block;
+  color:var(--texto-secundario,#aac4b1);
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.06em;
+}
+.mapas-objective-stat{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  min-width:0;
+}
+.mapas-objective-stat strong{
+  color:var(--win-color,#5fdda2);
+  font-size:26px;
+  font-weight:950;
+  font-variant-numeric:tabular-nums;
+}
+.mapas-objective-stat span,
+.mapas-objective-build>span{
+  color:var(--texto-secundario,#aac4b1);
+  font-size:9px;
+}
+.mapas-objective-build{min-width:0}
+.mapas-objective-build>div{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:wrap;
+  margin-top:7px;
+}
+.mapas-objective-build-icon{
+  width:34px;
+  height:34px;
+  object-fit:contain;
+}
+.mapas-objective-build strong{
+  color:var(--texto,#fff);
+  font-size:11px;
+  overflow-wrap:anywhere;
+}
+.mapas-objective-build>span{display:block;margin-top:4px}
+@media(max-width:760px){
+  .mapas-objective-card{grid-template-columns:minmax(0,1fr)}
+  .mapas-objective-stat strong{font-size:23px}
+}
