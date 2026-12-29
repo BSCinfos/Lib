@@ -12,7 +12,11 @@
   banRate:{label:'BanRate',short:'BR%',desc:'Séries MD3 em que o Brawler foi banido ÷ séries válidas',limits:[3,2,1.5,.8,.3],unit:'%'}
  };
  function classApi(){return w.BSC_BRAWLER_CLASS;}
- function region(){return String(w.REGIAO_ATUAL||'ALL').toUpperCase();}
+ function region(){
+  var page=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
+  var selected=String((w.FILTROS_AVANCADOS||{}).regiao||'').trim().toUpperCase();
+  return page==='ALL'?(selected||'ALL'):page;
+ }
  function tierFor(value,metricKey){
   var limits=metrics[metricKey].limits;
   for(var i=0;i<limits.length;i++)if(Number(value)>=limits[i])return order[i];
@@ -50,10 +54,7 @@
   var a=w.BSC_ANALYSIS_API;if(!a||typeof a.getMeta!=='function')return [];
   var opts={region:region()};
   var data=a.getMeta(opts);
-  if(!Array.isArray(data)||!data.length){
-   // O array de filtros pode existir, mas estar temporariamente vazio durante a troca de página/região.
-   data=a.getMeta({filtered:false,region:region()});
-  }
+  // [] é resultado válido: nunca recuperar o histórico completo.
   return Array.isArray(data)?data:[];
  }
  function classFiltered(list){
