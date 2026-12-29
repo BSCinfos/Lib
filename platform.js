@@ -196,6 +196,12 @@
 
         const aside = document.createElement("aside");
         aside.className = "bsc-side-nav";
+        if (!document.getElementById("bsc-side-nav-uppercase")) {
+            const navCaseStyle = document.createElement("style");
+            navCaseStyle.id = "bsc-side-nav-uppercase";
+            navCaseStyle.textContent = ".bsc-side-nav .side-nav-link,.bsc-side-nav .side-nav-section-title{text-transform:uppercase!important;}";
+            document.head.appendChild(navCaseStyle);
+        }
         aside.setAttribute("aria-label", "Navegação principal");
         const header = document.createElement("div");
         header.className = "side-nav-header";
