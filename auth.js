@@ -399,9 +399,9 @@
             var finished = false;
             var requestTimeout = Number(timeoutMs);
             if (!Number.isFinite(requestTimeout) || requestTimeout < 5000) requestTimeout = 60000;
-            requestTimeout = Math.min(60000, requestTimeout);
+            requestTimeout = Math.min(150000, requestTimeout);
             var timeoutId = window.setTimeout(function () {
-                finish(new Error('O servidor de times privados não respondeu em ' + Math.round(requestTimeout / 1000) + ' segundos. Verifique a implantação do Apps Script.'));
+                finish(new Error('O Apps Script não respondeu em ' + Math.round(requestTimeout / 1000) + ' segundos. Verifique a implantação atual.'));
             }, requestTimeout);
             function finish(error, result) {
                 if (finished) return;
