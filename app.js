@@ -378,7 +378,7 @@ const normalizarChave = n => { if(!n) return ''; return n.toLowerCase().replace(
 // ========================================================
 // HELPERS DE LOGO DE TIME
 // ========================================================
-const teamLogoUrl = (id) => `element/teams/${(id || '').toLowerCase()}.png`;
+const teamLogoUrl = (id) => /^(?:UNK|OPONENTE_|MIX_)/i.test(String(id || '').trim()) ? 'element/teams/unknow.png' : `element/teams/${String(id || '').toLowerCase()}.png`;
 // ==========================================
 // LIMITE DE FALLBACK DE IMAGENS
 // Evita que brawlers/default.png (ou outros fallbacks)
@@ -510,7 +510,14 @@ function nomearLineupMisto(partida, lado, tags, idMisto) {
         const nome = String(row && (row.player_name || row.nick || row.name || row.nome) || tag).trim();
         return { tag, nome: nome || tag };
     });
-    let escolhido = jogadores.find(p => !_BSC_MIXED_PLAYER_NAME_OWNER.has(p.tag)) || jogadores[0];
+    const nomeEhPlayer = value => {
+        const name = String(value || '').trim();
+        return !!name && !/^(?:unknow|unknown|desconhecid[oa]|player|bot|none|null)(?:\\b|\\s|$)/i.test(name);
+    };
+    let escolhido = jogadores.find(p => nomeEhPlayer(p.nome) && !_BSC_MIXED_PLAYER_NAME_OWNER.has(p.tag))
+        || jogadores.find(p => nomeEhPlayer(p.nome))
+        || jogadores.find(p => !_BSC_MIXED_PLAYER_NAME_OWNER.has(p.tag))
+        || jogadores[0];
     if (!escolhido) return 'Player +2';
     let nome = escolhido.nome;
     const nomeNormalizado = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -1088,7 +1095,16 @@ function processarTimesDesconhecidos(dados) {
                         if (opTeam && (_REGIAO === "ALL" || opTeam.regiao === _REGIAO)) {
                             const sig = tTags.slice().sort().join('_');
                             if (!mapUNK.has(sig)) {
-                                const nId = `UNK${counter}`, nName = `Unknow ${counter}`;
+                                const nomesValidos = tNames.map((name, index) => ({
+                                    nome: String(name || '').trim(),
+                                    tag: tTags[index]
+                                })).filter(player =>
+                                    player.nome &&
+                                    !/^(?:unknow|unknown|desconhecid[oa]|player|bot|none|null)(?:\\b|\\s|$)/i.test(player.nome)
+                                );
+                                const jogadorBase = nomesValidos[0] || { nome: String(tTags[0] || 'Player').trim(), tag: tTags[0] };
+                                const nomeBase = String(jogadorBase.nome || jogadorBase.tag || 'Player').replace(/\\s*\\+\\s*2$/i, '').trim();
+                                const nId = `UNK${counter}`, nName = nomeBase + ' +2';
                                 mapUNK.set(sig, { id: nId, nome: nName });
                                 CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"].push({
                                     id_time: nId, nome_time: nName,
