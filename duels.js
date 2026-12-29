@@ -79,7 +79,7 @@
   }
   function topMaps(mode, sourceRows, limit, fromDate) {
     var counts = Object.create(null);
-    (sourceRows || []).forEach(function (row) {
+    (sourceRows || []).forEach(function (row, index) {
       if (norm(row.modo) !== norm(mode)) return;
       var map = String(row.mapa || '').trim();
       if (!map) return;
@@ -88,11 +88,21 @@
         if (!timestamp || timestamp < fromDate) return;
       }
       var key = norm(map);
-      if (!counts[key]) counts[key] = { name: map, games: 0 };
-      counts[key].games += 1;
+      if (!counts[key]) counts[key] = { name: map, gameIds: Object.create(null), fallbackRows: 0, games: 0 };
+      // Cada partida pode gerar várias linhas no histórico (uma por jogador).
+      // Conta id_partida uma única vez para comparar mapas por jogos, não por picks.
+      var gameId = row.id_partida || row.id_jogo || row.id_game;
+      if (gameId !== undefined && gameId !== null && String(gameId).trim()) {
+        counts[key].gameIds[String(gameId)] = true;
+      } else {
+        counts[key].fallbackRows += 1;
+      }
     });
-    return Object.keys(counts).map(function (key) { return counts[key]; })
-      .sort(function (a, b) { return b.games - a.games || a.name.localeCompare(b.name); })
+    return Object.keys(counts).map(function (key) {
+      var item = counts[key];
+      item.games = Object.keys(item.gameIds).length || item.fallbackRows;
+      return { name: item.name, games: item.games };
+    }).sort(function (a, b) { return b.games - a.games || a.name.localeCompare(b.name); })
       .slice(0, limit || 5);
   }
   function firstOfMonth() {
@@ -499,12 +509,13 @@
     turnbar.innerHTML = '';
     turnbar.appendChild(el('strong', '', 'Preparando ' + match.mode + ' · ' + match.map));
     turnbar.appendChild(el('span', '', 'Região: ' + match.region + ' · ' + match.order + ' PICK'));
+    // Define a região antes de calcular META e stats; a API já reprocessa o histórico.
+    w.BSC_DRAFT_REGIAO(match.region);
     var a = api();
     if (a && a.getMapMeta) state.mapMeta = a.getMapMeta(match.mode, match.map, 1) || [];
     loadMapBans().then(function () {
       createInsightPanel();
     });
-    w.BSC_DRAFT_REGIAO(match.region);
     w.BSC_DRAFT_MAP = { mode: match.mode, map: match.map };
     if (typeof w.iniciarSetup !== 'function' || typeof w.escolherLado !== 'function') {
       turnbar.appendChild(el('p', 'duels-empty', 'O motor de draft não foi carregado.'));
