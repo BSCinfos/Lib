@@ -2874,29 +2874,17 @@ function renderizarDetalhesTime(time) {
             </div>
         </div>
         <div style="background:var(--bg-cards); padding:20px; border-radius:12px; border:1px solid var(--borda-destaque); margin-bottom:30px;"><h3 style="color:var(--texto); margin-bottom:15px; font-size:16px;">TOP 10 BRAWLERS DA EQUIPE</h3><div style="display:flex; flex-wrap:wrap; gap:10px;">${top10Time.length > 0 ? top10Time.map(([b, qtd]) => `<div style="background:var(--bg-paineis); padding:8px 12px; border-radius:6px; border:1px solid var(--borda-suave); display:flex; align-items:center; gap:10px;"><img class="bsc-pin-image" data-brawler="${b}" src="${urlPinBrawler(b)}" style="width:30px; height:30px; object-fit:contain; border-radius:6px;" alt="PIN ${b}" onerror="this.onerror=null;this.src='brawlers/default.png'"><span style="font-weight:bold; font-size:13px;">${b}</span><span style="color:var(--texto-secundario); font-size:12px; font-weight:bold;">(${qtd})</span></div>`).join('') : '<span style="color:var(--texto-secundario); font-size:13px;">Sem dados suficientes no filtro.</span>'}</div></div>
-        <div style="background:var(--bg-cards); padding:14px 18px; border-radius:10px; border:1px solid var(--borda-destaque); margin-bottom:22px;"><h3 style="color:var(--texto); margin:0; font-size:16px;">Roster atual</h3></div>
+        <div style="background:var(--bg-cards); padding:14px 18px; border-radius:10px; border:1px solid var(--borda-destaque); margin-bottom:22px;"><h3 style="color:var(--texto); margin:0 0 14px; font-size:16px;">Roster atual</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;">
     `;
 
 
-    // Mantém o roster como fonte interna para bans e composições, sem cartões individuais.
+    // Player-chave do time: primeiro jogador registrado no Gerador.
+    // Os dois parceiros são escolhidos pelas partidas compartilhadas no recorte atual.
     const rosterBase = Array.isArray(time.jogadores) ? time.jogadores : [];
     const principalBase = rosterBase[0] || null;
     const principalTagAtual = normalizarTagRoster(principalBase && (principalBase.tag || principalBase.player_tag || principalBase.id));
-    const principaisGlobais = new Set();
-    [window.ROSTERS_AUTOMATICOS, window.CONFIGURACAO_MANUAL_TIMES].forEach(root => {
-        if (!root || typeof root !== 'object') return;
-        Object.keys(root).forEach(reg => {
-            const tiers = root[reg] || {};
-            Object.keys(tiers).forEach(tier => {
-                (Array.isArray(tiers[tier]) ? tiers[tier] : []).forEach(teamEntry => {
-                    const first = Array.isArray(teamEntry && teamEntry.jogadores) ? teamEntry.jogadores[0] : null;
-                    const mainTag = normalizarTagRoster(first && (first.tag || first.player_tag || first.id));
-                    if (mainTag) principaisGlobais.add(mainTag);
-                });
-            });
-        });
-    });
     const parceirosNoRecorte = new Map();
+
     if (principalTagAtual) {
         const jogosComPrincipal = new Map();
         partidasDoTime.forEach(row => {
@@ -2905,49 +2893,100 @@ function renderizarDetalhesTime(time) {
             if (!jogosComPrincipal.has(gameId)) jogosComPrincipal.set(gameId, []);
             jogosComPrincipal.get(gameId).push(row);
         });
+
         jogosComPrincipal.forEach(rowsDoJogo => {
-            if (!rowsDoJogo.some(row => normalizarTagRoster(row.player_tag || row.tag) === principalTagAtual)) return;
+            const principalParticipou = rowsDoJogo.some(row =>
+                normalizarTagRoster(row.player_tag || row.tag) === principalTagAtual
+            );
+            if (!principalParticipou) return;
+
             const vistosNoJogo = new Set();
             rowsDoJogo.forEach(row => {
                 const tag = normalizarTagRoster(row.player_tag || row.tag);
-                if (!tag || tag === principalTagAtual || vistosNoJogo.has(tag) || principaisGlobais.has(tag)) return;
+                if (!tag || tag === principalTagAtual || vistosNoJogo.has(tag)) return;
                 vistosNoJogo.add(tag);
+
                 const current = parceirosNoRecorte.get(tag) || {
-                    tag,
+                    tag: tag,
                     nick: String(row.player_name || row.nome_jogador || tag).trim(),
-                    games: 0,
-                    firstSeen: parseDateBR(row.data_adicao) || 0
+                    games: 0
                 };
                 current.games++;
-                current.firstSeen = current.firstSeen ? Math.min(current.firstSeen, parseDateBR(row.data_adicao) || current.firstSeen) : (parseDateBR(row.data_adicao) || 0);
                 if (row.player_name) current.nick = String(row.player_name).trim();
                 parceirosNoRecorte.set(tag, current);
             });
         });
     }
+
     const principalDoTime = principalTagAtual ? {
         tag: principalTagAtual,
         nick: String(principalBase.nick || principalBase.nome || principalBase.name || principalBase.player_name || principalTagAtual).trim(),
-        stats_since: String(principalBase.stats_since || principalBase.statsSince || '').trim().slice(0, 10),
+        role: 'PLAYER-CHAVE',
         games: 0
     } : null;
     const melhoresParceiros = Array.from(parceirosNoRecorte.values())
         .sort((a,b) => b.games - a.games || a.nick.localeCompare(b.nick))
-        .slice(0, 2);
-    const rosterPublicadoNaRostermania = window.BSC_ROSTER && typeof window.BSC_ROSTER.obterRoster === 'function'
-        ? window.BSC_ROSTER.obterRoster(time.id_time, time._regiao || time.regiao || _REGIAO)
-        : null;
-    const jogadoresRosterFiltrado = rosterPublicadoNaRostermania && Array.isArray(rosterPublicadoNaRostermania.jog)
-        ? rosterPublicadoNaRostermania.jog.slice(0, 3).map(player => ({
-            tag: normalizarTagRoster(player.tag),
-            nick: String(player.nome || player.nick || player.tag || '').trim(),
-            stats_since: ''
-        })).filter(player => player.tag)
-        : [principalDoTime].concat(melhoresParceiros).filter(Boolean);
+        .slice(0, 2)
+        .map((player, index) => Object.assign({}, player, { role: 'PARCEIRO #' + (index + 1) }));
+
+    // Nunca substituir os dois parceiros mais frequentes por um roster fixo.
+    const jogadoresRosterFiltrado = [principalDoTime].concat(melhoresParceiros).filter(Boolean);
     const tagsRosterDoTime = new Set(jogadoresRosterFiltrado.map(player => player.tag));
     const partidasDosJogadores = teamRowsSource.filter(row =>
         tagsRosterDoTime.has(normalizarTagRoster(row.player_tag || row.tag))
     );
+
+    if (!jogadoresRosterFiltrado.length) {
+        html += '<div style="grid-column:1/-1;padding:22px;text-align:center;color:var(--texto-secundario);">Player-chave não cadastrado no roster deste time.</div>';
+    } else {
+        jogadoresRosterFiltrado.forEach(jogador => {
+            const pJ = partidasDosJogadores.filter(row =>
+                normalizarTagRoster(row.player_tag || row.tag) === jogador.tag
+            );
+            const totalPicks = pJ.length;
+            const brawlers = {};
+            pJ.forEach(row => {
+                const name = String(row.pick || '').trim().toUpperCase();
+                if (name) brawlers[name] = (brawlers[name] || 0) + 1;
+            });
+            const top5 = Object.entries(brawlers).sort((a,b) => b[1] - a[1]).slice(0,5);
+            let avatar = '';
+            try {
+                avatar = window.BSC_PLAYER_AVATAR ? window.BSC_PLAYER_AVATAR(jogador.tag, jogador.nick) : '';
+            } catch (_) {}
+            if (!avatar) avatar = '<span class="bsc-player-avatar-fallback">' +
+                String(jogador.nick || '?').charAt(0).toUpperCase() + '</span>';
+
+            const roleLabel = jogador.role === 'PLAYER-CHAVE'
+                ? 'PLAYER-CHAVE'
+                : jogador.role + ' · ' + jogador.games + ' PARTIDAS COM O PLAYER-CHAVE';
+
+            html += `<div style="background:var(--bg-cards);padding:17px;border-radius:12px;border:1px solid var(--borda-destaque);min-width:0;">
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:12px;">
+                    <span style="font-size:9px;font-weight:900;letter-spacing:.5px;color:var(--accent-green,#45c78a);background:var(--bg-paineis);padding:5px 7px;border-radius:5px;">${roleLabel}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;min-width:0;">
+                    <span style="display:flex;align-items:center;gap:9px;min-width:0;">
+                        <span class="bsc-team-player-photo" style="width:38px;height:38px;flex:0 0 38px;overflow:hidden;border-radius:50%;">${avatar}</span>
+                        <button type="button" class="bsc-team-player-link" data-player-tag="${encodeURIComponent(jogador.tag || '')}" style="min-width:0;overflow:hidden;text-overflow:ellipsis;">${jogador.nick}</button>
+                    </span>
+                    <span style="font-size:10px;background:#000;padding:4px 6px;border-radius:4px;color:var(--texto-secundario);white-space:nowrap;">${jogador.tag}</span>
+                </div>
+                <p style="color:var(--texto-secundario);font-size:11px;margin:0 0 12px;font-weight:bold;">TOTAL DE PICKS NO FILTRO: ${totalPicks}</p>
+                <div style="display:flex;flex-direction:column;gap:7px;">
+                    ${top5.length ? top5.map(([brawler,count],index) => `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-paineis);padding:7px 9px;border-radius:6px;border:1px solid var(--borda-suave);">
+                        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                            <span style="font-weight:900;color:var(--texto-secundario);font-size:10px;">#${index+1}</span>
+                            <img class="bsc-pin-image" data-brawler="${brawler}" src="${urlPinBrawler(brawler)}" style="width:28px;height:28px;object-fit:contain;border-radius:5px;" alt="PIN ${brawler}" loading="lazy" onerror="this.onerror=null;this.src='brawlers/default.png'">
+                            <span style="font-size:12px;font-weight:bold;">${brawler}</span>
+                        </div>
+                        <span style="font-size:11px;color:var(--texto-secundario);font-weight:bold;">${count}</span>
+                    </div>`).join('') : '<span style="color:var(--texto-secundario);font-size:12px;">Sem picks no filtro.</span>'}
+                </div>
+            </div>`;
+        });
+    }
+    html += '</div></div>';
 
     // Os gráficos de classes ficam abaixo do roster oficial.
     html += radarMarkup;
