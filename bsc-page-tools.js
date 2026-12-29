@@ -77,22 +77,23 @@ function buildMeta(matcherinoData){
  var cut=new Date(Date.now()-period*86400000).toISOString().slice(0,10),today=new Date().toISOString().slice(0,10);
  var filters=w.FILTROS_AVANCADOS||{},pageRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
  var selectedRegion=pageRegion==='ALL'?String(filters.regiao||'ALL').toUpperCase():pageRegion;
+ var selectedType=String(filters.tipo||(d.getElementById('select-tipo')||{}).value||'todos').toLowerCase();
  var from=filters.data||cut,to=filters.data||today;
  if(!filters.data&&filters.inicio&&filters.inicio>from)from=filters.inicio;
  if(!filters.data&&filters.fim&&filters.fim<to)to=filters.fim;
  var opts={from:from,to:to,region:selectedRegion};
- if(filters.tipo&&String(filters.tipo).toLowerCase()!=='todos')opts.type=filters.tipo;
+ if(selectedType!=='todos')opts.type=selectedType;
  if(filters.modo)opts.mode=filters.modo;
  if(filters.mapa)opts.map=filters.mapa;
  if(!matcherinoData&&typeof a.getMatcherinoBans==='function'&&typeof a.getMatcherinoBrawlerLoadouts==='function'){
-  var cacheKey=[period,selectedRegion,from,to,filters.tipo||'',filters.modo||'',filters.mapa||''].join('|'),cache=w.__BSC_META_MATCHERINO_CACHE||{key:'',data:null,pendingKey:''};
+  var cacheKey=[period,selectedRegion,from,to,selectedType,filters.modo||'',filters.mapa||''].join('|'),cache=w.__BSC_META_MATCHERINO_CACHE||{key:'',data:null,pendingKey:''};
   w.__BSC_META_MATCHERINO_CACHE=cache;
   if(cache.key===cacheKey&&cache.data)matcherinoData=cache.data;
   else if(cache.pendingKey!==cacheKey){
    cache.pendingKey=cacheKey;
    Promise.all([
-    a.getMatcherinoBans({region:selectedRegion,from:from,to:to,type:filters.tipo,mode:filters.modo,map:filters.mapa}),
-    a.getMatcherinoBrawlerLoadouts({region:selectedRegion,from:from,to:to,type:filters.tipo,mode:filters.modo,map:filters.mapa})
+    a.getMatcherinoBans({region:selectedRegion,from:from,to:to,type:selectedType,mode:filters.modo,map:filters.mapa}),
+    a.getMatcherinoBrawlerLoadouts({region:selectedRegion,from:from,to:to,type:selectedType,mode:filters.modo,map:filters.mapa})
    ]).then(function(values){
     if(cache.pendingKey!==cacheKey)return;
     cache.key=cacheKey;cache.pendingKey='';cache.data={bans:values[0]||[],loadouts:values[1]||[]};
