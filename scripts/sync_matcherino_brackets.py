@@ -1048,8 +1048,14 @@ def main():
                             direct_dps = numeric_stat("dps", "damagePerSecond")
                             # Objetivos específicos dos modos; não confundir dano geral
                             # com dano no cofre nem inferir gemas a partir do resultado.
-                            gems_collected = numeric_stat("gemGrabGemsCollected", "gemsCollected")
-                            safe_damage = numeric_stat("totalDamageToSafe", "damageToSafe")
+                            # Os relatórios MATCH STATS do Matcherino armazenam os objetivos
+                            # por jogador. Aceita camelCase e snake_case sem usar dano geral.
+                            gems_collected = numeric_stat(
+                                "gemGrabGemsCollected", "gemsCollected", "gem_grab_gems_collected"
+                            )
+                            safe_damage = numeric_stat(
+                                "totalDamageToSafe", "damageToSafe", "total_damage_to_safe", "damage_to_safe"
+                            )
                             dps_value = direct_dps
                             if dps_value is None and damage is not None and game_duration and game_duration > 0:
                                 dps_value = damage / game_duration
