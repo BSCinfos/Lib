@@ -185,7 +185,7 @@
     function sessionStartedAt(value) {
         if (!value) return 0;
         var started = Number(value.loginAt || value.startedAt || value.lastActivityAt || 0);
-        if (!started) started = Math.max(0, Number(value.exp || 0) - SESSION_MS);
+        if (!started) started = Math.max(0, Number(value.expiresAt || value.exp || 0) - SESSION_MS);
         return Number.isFinite(started) ? started : 0;
     }
     function sessionExpiresAt(value) {
@@ -290,7 +290,9 @@
             var raw = readStored(SESSION_KEY);
             if (!raw) return null;
             var obj = JSON.parse(raw);
-            if (!obj || !obj.username || !obj.exp) return null;
+            if (!obj || !obj.username) return null;
+            var storedExpiry = sessionExpiresAt(obj);
+            if (!Number.isFinite(storedExpiry) || storedExpiry <= 0) return null;
             if (!obj.isTrial) {
                 // Migração: a sessão antiga guardava lastActivityAt. A partir
                 // desta versão, esse valor vira loginAt e nunca mais é renovado.
@@ -601,8 +603,16 @@
             if (event.newValue) sessionStorage.setItem(event.key, event.newValue);
             else sessionStorage.removeItem(event.key);
         } catch (e) {}
-        if (event.key === SESSION_KEY && !event.newValue && paginaProtegida) redirectToLogin();
-        if (event.key === SESSION_KEY && event.newValue && paginaProtegida && !getSessao()) redirectToLogin();
+        // Outra aba pode limpar a chave principal durante uma atualização.
+        // Antes de redirecionar, getSessao() tenta restaurar a cópia de recuperação.
+        if (event.key === SESSION_KEY && !event.newValue && paginaProtegida) {
+            if (!getSessao()) redirectToLogin();
+        }
+        if (event.key === SESSION_KEY && event.newValue && paginaProtegida) {
+            window.setTimeout(function () {
+                if (!getSessao()) redirectToLogin();
+            }, 120);
+        }
     });
 
     if (paginaProtegida) {
