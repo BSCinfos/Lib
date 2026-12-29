@@ -509,6 +509,10 @@ jobs:
                       "data_adicao": day_value, "brawler": str(brawler),
                       "opponent": str(opponent), "_matches": set(), "_games": set(),
                       "_gadgets": {}, "_star_powers": {}, "_builds": {},
+                      "_performance": {
+                          "kills_total": 0.0, "deaths_total": 0.0, "kd_samples": 0,
+                          "dps_total": 0.0, "dps_samples": 0,
+                      },
                   }
                   matchup_groups[key] = group
               return group
@@ -544,7 +548,7 @@ jobs:
                       brawler = str(own_row.get("brawler") or "").strip()
                       gadget = str(own_row.get("gadget") or "").strip()
                       star_power = str(own_row.get("star_power") or "").strip()
-                      if not brawler or (not gadget and not star_power):
+                      if not brawler:
                           continue
                       won = own_row.get("win") is True or str(own_row.get("win")).strip().lower() in ("1", "true", "yes")
                       region = str(own_row.get("regiao") or "ALL").upper()
@@ -560,6 +564,28 @@ jobs:
                                   continue
                               group["_matches"].add(match_id)
                               group["_games"].add(game_key)
+
+                              # Desempenho deste Brawler somente nos games contra o rival.
+                              performance = group["_performance"]
+                              kills = number_value(own_row.get("kills"))
+                              deaths = number_value(own_row.get("deaths"))
+                              if kills is not None and deaths is not None:
+                                  performance["kills_total"] += kills
+                                  performance["deaths_total"] += deaths
+                                  performance["kd_samples"] += 1
+
+                              dps = number_value(own_row.get("dps"))
+                              if dps is None:
+                                  damage = number_value(own_row.get("damage"))
+                                  duration = number_value(own_row.get("duration"))
+                                  if duration is not None and duration > 1000:
+                                      duration = duration / 1000
+                                  if damage is not None and duration and duration > 0:
+                                      dps = damage / duration
+                              if dps is not None:
+                                  performance["dps_total"] += dps
+                                  performance["dps_samples"] += 1
+
                               if gadget:
                                   add_matchup_choice(group["_gadgets"], gadget, game_key, won)
                               if star_power:
@@ -597,6 +623,13 @@ jobs:
                   "gadgets": choices(group["_gadgets"]),
                   "star_powers": choices(group["_star_powers"]),
                   "builds": choices(group["_builds"], True)[:12],
+                  "performance": {
+                      "kills_total": round(group["_performance"]["kills_total"], 2),
+                      "deaths_total": round(group["_performance"]["deaths_total"], 2),
+                      "kd_samples": group["_performance"]["kd_samples"],
+                      "dps_total": round(group["_performance"]["dps_total"], 2),
+                      "dps_samples": group["_performance"]["dps_samples"],
+                  },
               })
           matchup_records.sort(key=lambda item: (
               item["regiao"], item["modo"], item["mapa"], item["data_adicao"],
