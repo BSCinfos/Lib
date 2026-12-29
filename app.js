@@ -512,7 +512,7 @@ function nomearLineupMisto(partida, lado, tags, idMisto) {
     });
     const nomeEhPlayer = value => {
         const name = String(value || '').trim();
-        return !!name && !/^(?:unknow|unknown|desconhecid[oa]|player|bot|none|null)(?:\\b|\\s|$)/i.test(name);
+        return !!name && !/^(?:unknow|unknown|desconhecid[oa]|player|bot|none|null)(?:\b|\s|$)/i.test(name);
     };
     let escolhido = jogadores.find(p => nomeEhPlayer(p.nome) && !_BSC_MIXED_PLAYER_NAME_OWNER.has(p.tag))
         || jogadores.find(p => nomeEhPlayer(p.nome))
@@ -1100,10 +1100,10 @@ function processarTimesDesconhecidos(dados) {
                                     tag: tTags[index]
                                 })).filter(player =>
                                     player.nome &&
-                                    !/^(?:unknow|unknown|desconhecid[oa]|player|bot|none|null)(?:\\b|\\s|$)/i.test(player.nome)
+                                    !/^(?:unknow|unknown|desconhecid[oa]|player|bot|none|null)(?:\b|\s|$)/i.test(player.nome)
                                 );
                                 const jogadorBase = nomesValidos[0] || { nome: String(tTags[0] || 'Player').trim(), tag: tTags[0] };
-                                const nomeBase = String(jogadorBase.nome || jogadorBase.tag || 'Player').replace(/\\s*\\+\\s*2$/i, '').trim();
+                                const nomeBase = String(jogadorBase.nome || jogadorBase.tag || 'Player').replace(/\s*\\+\s*2$/i, '').trim();
                                 const nId = `UNK${counter}`, nName = nomeBase + ' +2';
                                 mapUNK.set(sig, { id: nId, nome: nName });
                                 CONFIGURACAO_MANUAL_TIMES[regAlvo]["TIER ?"].push({
