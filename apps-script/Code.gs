@@ -559,6 +559,7 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     let logoUrl = "";
+    let logoWarning = "";
     try {
       const sheet = getSheet_();
       const values = sheet.getDataRange().getValues();
@@ -571,15 +572,22 @@ function doPost(e) {
         if (existingId === team.id) {
           if (existingOwner === owner) {
             let logoUrl = String(row[10] || "");
+            let logoWarning = "";
             if (team.logoData) {
-              logoUrl = saveTeamLogo_(team.logoData, team.id);
-              ensureLogoColumn_(sheet);
-              sheet.getRange(i + 1, 11).setValue(logoUrl);
-              sheet.getRange(i + 1, 8).setValue("PENDENTE");
-              sheet.getRange(i + 1, 10).setValue("");
+              const logoResult = saveTeamLogoForRegistration_(team.logoData, team.id);
+              if (logoResult.url) {
+                logoUrl = logoResult.url;
+                ensureLogoColumn_(sheet);
+                sheet.getRange(i + 1, 11).setValue(logoUrl);
+                sheet.getRange(i + 1, 8).setValue("PENDENTE");
+                sheet.getRange(i + 1, 10).setValue("");
+              } else {
+                logoWarning = logoResult.warning;
+              }
             }
             return outputFrameMessage_({
-              ok: true, duplicate: true, logoUpdated: !!team.logoData, logoUrl: logoUrl
+              ok: true, duplicate: true, logoUpdated: !!logoUrl, logoUrl: logoUrl,
+              logoWarning: logoWarning
             }, data.nonce);
           }
           throw new Error("Esse identificador de cadastro já está em uso.");
@@ -590,7 +598,11 @@ function doPost(e) {
         }
       }
       if (ownerCount >= 3) throw new Error("Este login já atingiu o limite de 3 times.");
-      logoUrl = team.logoData ? saveTeamLogo_(team.logoData, team.id) : "";
+      if (team.logoData) {
+        const logoResult = saveTeamLogoForRegistration_(team.logoData, team.id);
+        logoUrl = logoResult.url;
+        logoWarning = logoResult.warning;
+      }
       ensureLogoColumn_(sheet);
       sheet.appendRow([
         team.id, team.owner, team.nome, team.sigla, team.anchor,
@@ -600,7 +612,7 @@ function doPost(e) {
       lock.releaseLock();
     }
     return outputFrameMessage_({
-      ok: true, status: "PENDENTE", logoUrl: logoUrl
+      ok: true, status: "PENDENTE", logoUrl: logoUrl, logoWarning: logoWarning
     }, data.nonce);
   } catch (err) {
     // Não registrar o payload nem a senha nos logs.
@@ -1214,6 +1226,21 @@ function saveTeamLogo_(dataUrl, teamId) {
   const file = DriveApp.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return "https://drive.google.com/thumbnail?id=" + file.getId() + "&sz=w512";
+}
+
+function saveTeamLogoForRegistration_(dataUrl, teamId) {
+  if (!dataUrl) return { url: "", warning: "" };
+  try {
+    return { url: saveTeamLogo_(dataUrl, teamId), warning: "" };
+  } catch (error) {
+    const message = String(error && error.message || error || "Falha desconhecida ao salvar a logo.");
+    const drivePermissionError = /DriveApp|permission|permiss|oauth|authorization|autoriza/i.test(message);
+    const warning = drivePermissionError
+      ? "O cadastro do time foi salvo, mas a logo ficou pendente: o Apps Script ainda não tem permissão do Google Drive. O administrador precisa executar configurarSistema() e publicar o Web App como proprietário."
+      : "O cadastro do time foi salvo, mas a logo ficou pendente: " + message.slice(0, 220);
+    console.warn("[BSC PRIVATE TEAMS] Logo pendente para " + String(teamId || "") + ": " + message);
+    return { url: "", warning: warning };
+  }
 }
 
 function requireFeedToken_(provided) {
