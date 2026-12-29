@@ -144,12 +144,20 @@
   }
   function matcherinoBrawlerMatchupBuilds(nameA,nameB,options){
     options=options||{};
+    function createTarget(){
+      return {
+        matches:0,games:0,gadgets:Object.create(null),starPowers:Object.create(null),builds:Object.create(null),
+        performance:{killsTotal:0,deathsTotal:0,kdSamples:0,dpsTotal:0,dpsSamples:0}
+      };
+    }
+    var result={a:createTarget(),b:createTarget()};
+    // O índice compacto não separa por equipe, jogador ou game. Nesses filtros,
+    // usa somente os dados locais já recortados para não misturar amostras globais.
+    if(!matcherinoTypeAllowed(options)||(options.team||options.player||options.game)){
+      return Promise.resolve(result);
+    }
     return loadMatcherinoBrawlerMatchups(nameA,nameB).then(function(records){
       var a=norm(nameA),b=norm(nameB),selectedRegion=String(options.region||region()).toUpperCase();
-      var result={
-        a:{matches:0,games:0,gadgets:Object.create(null),starPowers:Object.create(null),builds:Object.create(null)},
-        b:{matches:0,games:0,gadgets:Object.create(null),starPowers:Object.create(null),builds:Object.create(null)}
-      };
       function addChoices(target,store,items){
         (items||[]).forEach(function(choice){
           var name=text(choice&&choice.name);if(!name)return;
@@ -172,6 +180,12 @@
         if(!target)return;
         target.matches+=Number(record.matches)||0;
         target.games+=Number(record.games)||0;
+        var rawPerformance=record.performance||{},performance=target.performance;
+        performance.killsTotal+=Number(rawPerformance.kills_total)||0;
+        performance.deathsTotal+=Number(rawPerformance.deaths_total)||0;
+        performance.kdSamples+=Number(rawPerformance.kd_samples)||0;
+        performance.dpsTotal+=Number(rawPerformance.dps_total)||0;
+        performance.dpsSamples+=Number(rawPerformance.dps_samples)||0;
         addChoices(target,target.gadgets,record.gadgets);
         addChoices(target,target.starPowers,record.star_powers);
         (record.builds||[]).forEach(function(build){
@@ -188,6 +202,15 @@
         target.builds=Object.keys(target.builds).map(function(key){return target.builds[key];}).sort(function(x,y){return y.uses-x.uses||x.gadget.localeCompare(y.gadget);});
         target.totalGadgetUses=target.gadgets.reduce(function(sum,item){return sum+item.uses;},0);
         target.totalStarPowerUses=target.starPowers.reduce(function(sum,item){return sum+item.uses;},0);
+        var perf=target.performance||{};
+        target.performance={
+          avgKills:perf.kdSamples?+(perf.killsTotal/perf.kdSamples).toFixed(2):null,
+          avgDeaths:perf.kdSamples?+(perf.deathsTotal/perf.kdSamples).toFixed(2):null,
+          kdRatio:perf.kdSamples&&perf.deathsTotal>0?+(perf.killsTotal/perf.deathsTotal).toFixed(2):null,
+          kdSamples:perf.kdSamples||0,
+          avgDps:perf.dpsSamples?+(perf.dpsTotal/perf.dpsSamples).toFixed(2):null,
+          dpsSamples:perf.dpsSamples||0
+        };
         return target;
       }
       result.a=finish(result.a);result.b=finish(result.b);
@@ -1280,9 +1303,27 @@
           return difference||((b.timestamp||0)-(a.timestamp||0));
         }).slice(0,6);
       }
+      // data/rosters.json é gerado pelo gerador.py. Só listar times cadastrados nele.
+      var generatorTeamIds=new Set();
+      var generatorRosters=w.ROSTERS_AUTOMATICOS;
+      if(generatorRosters&&typeof generatorRosters==='object'){
+        Object.keys(generatorRosters).forEach(function(regionKey){
+          var tiers=generatorRosters[regionKey]||{};
+          Object.keys(tiers).forEach(function(tier){
+            (Array.isArray(tiers[tier])?tiers[tier]:[]).forEach(function(team){
+              var id=text(team&&team.id_time).toUpperCase();
+              if(id)generatorTeamIds.add(id);
+            });
+          });
+        });
+      }
       var matchups=Object.keys(against).map(function(k){
         var st=against[k];
-        var topTeams=Object.keys(st.teams||{}).map(function(key){var team=st.teams[key];return {id:team.id,name:team.name,picks:team.picks,wins:team.wins,games:Object.keys(team.games).length,winRate:pct(team.wins,team.picks)};}).filter(function(team){return norm(team.name).indexOf('unknown')!==0;}).sort(function(a,b){return b.picks-a.picks||b.games-a.games;}).slice(0,3);
+        var topTeams=Object.keys(st.teams||{}).map(function(key){var team=st.teams[key];return {id:team.id,name:team.name,picks:team.picks,wins:team.wins,games:Object.keys(team.games).length,winRate:pct(team.wins,team.picks)};})
+          .filter(function(team){
+            var id=String(team.id||'').toUpperCase();
+            return generatorTeamIds.has(id)&&isTrackedTeam({id:team.id,name:team.name});
+          }).sort(function(a,b){return b.picks-a.picks||b.games-a.games;}).slice(0,3);
         var topPlayers=Object.keys(st.players||{}).map(function(key){var player=st.players[key];return {tag:player.tag,name:player.name,picks:player.picks,wins:player.wins,winRate:pct(player.wins,player.picks)};}).sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,3);
         var topRegions=Object.keys(st.regions||{}).map(function(key){var item=st.regions[key];return {region:item.region,picks:item.picks,games:Object.keys(item.games).length,share:pct(item.picks,st.picks)};}).sort(function(a,b){return b.picks-a.picks;});
         var perf=st.performance||{};
