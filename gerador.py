@@ -494,97 +494,13 @@ MAPEAMENTO_PLAYERS = {
         "#2V9P9Q82YJ": {"id_time": "AXR", "nome_time": "ACE XERO", "regiao": "CN"},
         "#2V2LUU99QY": {"id_time": "TOC", "nome_time": "EX - TOC", "regiao": "CN"},
         "#2QR09U8UJQ": {"id_time": "TL", "nome_time": "TOXIC LOTUS", "regiao": "CN"},
-        "#8CQURRJJY": {"id_time": "RNTX", "nome_time": "REVENANT", "regiao": "CN"},
+
         "#9GGU9C9Y": {"id_time": "SLG", "nome_time": "SLG", "regiao": "CN"},
         "#2C9R2RCY9Y": {"id_time": "BGT", "nome_time": "BIG TALENTS", "regiao": "CN"},
         "#U8GPQU8P": {"id_time": "SI", "nome_time": "SKILL ISSUE?", "regiao": "CN"},
         #"#": {"id_time": "", "nome_time": "", "regiao": "CN"},
 
-        "#GVYLVUGR": {"id_time": "BH", "nome_time": "BH ESPORTS", "regiao": "SA"},
-        "#GGUQCG0G": {"id_time": "BH", "nome_time": "BH ESPORTS", "regiao": "SA"},
-        "#JQ8L0YYL": {"id_time": "RED", "nome_time": "RED CANIDS", "regiao": "SA"},
-        "#9Q22C88V8": {"id_time": "RED", "nome_time": "RED CANIDS", "regiao": "SA"},
-        "#202GJJR28": {"id_time": "TTPD", "nome_time": "F/A TOPA TUDO POR DINHEIRO", "regiao": "SA"},
-        "#2QG9LQQC8Y": {"id_time": "TTPD", "nome_time": "F/A TOPA TUDO POR DINHEIRO", "regiao": "SA"},
 }
-
-# Rosters oficiais confirmados manualmente. Essas composições têm prioridade
-# sobre a contagem automática de parceiros e não podem ser trocadas pelo bot.
-ROSTERS_OFICIAIS_FIXOS = {
-    "#PLLRJC2V": {
-        "nome": "BH|Wesley",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#GVYLVUGR", "nome": "Jubileu"},
-            {"tag": "#GGUQCG0G", "nome": "KaioDog"},
-        ],
-    },
-    "#GVYLVUGR": {
-        "nome": "Jubileu",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#PLLRJC2V", "nome": "BH|Wesley"},
-            {"tag": "#GGUQCG0G", "nome": "KaioDog"},
-        ],
-    },
-    "#GGUQCG0G": {
-        "nome": "KaioDog",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#PLLRJC2V", "nome": "BH|Wesley"},
-            {"tag": "#GVYLVUGR", "nome": "Jubileu"},
-        ],
-    },
-    "#R2LR2QLG": {
-        "nome": "RED|Mohtep",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#JQ8L0YYL", "nome": "CAUEBR"},
-            {"tag": "#9Q22C88V8", "nome": "Bielz"},
-        ],
-    },
-    "#JQ8L0YYL": {
-        "nome": "CAUEBR",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#R2LR2QLG", "nome": "RED|Mohtep"},
-            {"tag": "#9Q22C88V8", "nome": "Bielz"},
-        ],
-    },
-    "#9Q22C88V8": {
-        "nome": "Bielz",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#R2LR2QLG", "nome": "RED|Mohtep"},
-            {"tag": "#JQ8L0YYL", "nome": "CAUEBR"},
-        ],
-    },
-    "#JVRCVJ9Q": {
-        "nome": "Pekka Is Him",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#202GJJR28", "nome": "Doritos"},
-            {"tag": "#2QG9LQQC8Y", "nome": "Derrp"},
-        ],
-    },
-    "#202GJJR28": {
-        "nome": "Doritos",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#JVRCVJ9Q", "nome": "Pekka Is Him"},
-            {"tag": "#2QG9LQQC8Y", "nome": "Derrp"},
-        ],
-    },
-    "#2QG9LQQC8Y": {
-        "nome": "Derrp",
-        "stats_since": "2026-12-01",
-        "jogadores": [
-            {"tag": "#JVRCVJ9Q", "nome": "Pekka Is Him"},
-            {"tag": "#202GJJR28", "nome": "Doritos"},
-        ],
-    },
-}
-
 
 def obter_fuso_brasilia():
     return timezone(timedelta(hours=-3))
