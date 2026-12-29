@@ -146,10 +146,10 @@
   function showHome() {
     var body = shell('DUELS', 'Treine drafts competitivos contra a L.I.B.', null);
     var grid = el('div', 'duels-options-grid');
-    grid.appendChild(optionButton('ONLINE', 'Partidas online · em breve', 'element/duels-online.png', function () {
+    grid.appendChild(optionButton('ONLINE', 'Partidas online · em breve', 'element/geral.png', function () {
       window.alert('ONLINE estará disponível em breve.');
     }, 'EM BREVE'));
-    grid.appendChild(optionButton('VS BOT', 'Monte um draft contra a inteligência do BSCinfos', 'element/duels-bot.png', showBotModes));
+    grid.appendChild(optionButton('VS BOT', 'Monte um draft contra a inteligência do BSCinfos', 'favicon.png', showBotModes));
     body.appendChild(grid);
     var foot = el('p', 'duels-footnote', 'O bot usa o mapa, a região, a META e os dados de brawlers disponíveis no sistema.');
     body.appendChild(foot);
@@ -157,13 +157,13 @@
   function showBotModes() {
     var body = shell('VS BOT', 'Escolha como definir a partida.', showHome);
     var grid = el('div', 'duels-options-grid');
-    grid.appendChild(optionButton('SELECT MATCH', 'Escolha o modo, um dos 5 mapas mais jogados e a ordem de pick.', 'element/duels-select.png', function () {
+    grid.appendChild(optionButton('SELECT MATCH', 'Escolha o modo, um dos 5 mapas mais jogados e a ordem de pick.', 'element/matcherino.png', function () {
       ensureData(function (sourceRows) {
         state.sourceRows = sourceRows;
         showSelectMode();
       });
     }));
-    grid.appendChild(optionButton('RANDOM MATCH', 'Sorteio baseado nos mapas mais jogados neste mês.', 'element/duels-random.png', randomMatch));
+    grid.appendChild(optionButton('RANDOM MATCH', 'Sorteio baseado nos mapas mais jogados neste mês.', 'element/time.png', randomMatch));
     body.appendChild(grid);
   }
   function ensureData(callback) {
@@ -204,7 +204,7 @@
     var body = shell('SELECT MATCH · MAPA', 'Escolha entre os 5 mapas mais jogados deste modo.', showSelectMode);
     var grid = el('div', 'duels-map-grid');
     (state.selectMaps || []).forEach(function (item, index) {
-      grid.appendChild(optionButton(item.name, item.games.toLocaleString('pt-BR') + ' registros', mapAsset(item.name), function () {
+      grid.appendChild(optionButton(item.name, item.games.toLocaleString('pt-BR') + ' partidas', mapAsset(item.name), function () {
         state.selectedMap = item.name;
         showSelectOrder();
       }, '#' + (index + 1)));
@@ -644,6 +644,27 @@
       if (!openLibChat(prompt)) window.alert('O chat da L.I.B não está disponível nesta sessão.');
     });
     resultNode.appendChild(chatButton);
+    var replayButton = el('button', 'duels-replay-button', 'NOVO DUEL');
+    replayButton.type = 'button';
+    replayButton.addEventListener('click', function () {
+      if (resultNode) resultNode.remove();
+      resultNode = null;
+      state.running = false;
+      state.match = null;
+      var mainNode = d.querySelector('.main-container');
+      if (mainNode) mainNode.classList.remove('duels-active');
+      ['draft-area','info-panels','roster-area'].forEach(function (id) {
+        var node = d.getElementById(id);
+        if (node) node.style.display = 'none';
+      });
+      var topNode = d.getElementById('top-controls');
+      if (topNode) topNode.style.display = 'none';
+      if (turnbar) turnbar.hidden = true;
+      home.hidden = false;
+      showHome();
+      home.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    resultNode.appendChild(replayButton);
     var main = d.querySelector('.main-container');
     main.appendChild(resultNode);
     window.setTimeout(function () {
