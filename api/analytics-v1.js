@@ -578,7 +578,7 @@
     setsSyncCache.set(source,sets);
     return sets;
   }
-  function buildSetsAsync(source){
+  function buildSetsAsync(source,onProgress){
     source=Array.isArray(source)?source:[];
     var cached=setsCache.get(source);
     if(Array.isArray(cached))return Promise.resolve(cached);
@@ -593,15 +593,16 @@
           if(!groups.has(id))groups.set(id,[]);
           groups.get(id).push(row);
         }
-        if(i>0&&i%1400===0)await yieldUI();
+        if(i>0&&i%1400===0){if(typeof onProgress==='function')onProgress({phase:'rows',done:i,total:source.length});await yieldUI();}
       }
       var entries=Array.from(groups.entries()),sets=[];
       for(var g=0;g<entries.length;g++){
         var pair=entries[g],set=buildSetRecord(pair[1],pair[0]);
         if(set)sets.push(set);
-        if(g>0&&g%260===0)await yieldUI();
+        if(g>0&&g%260===0){if(typeof onProgress==='function')onProgress({phase:'sets',done:g,total:entries.length});await yieldUI();}
       }
       sets.sort(function(a,b){return a.timestamp-b.timestamp;});
+      if(typeof onProgress==='function')onProgress({phase:'done',done:entries.length,total:entries.length,valid:sets.length});
       return sets;
     })();
     setsCache.set(source,promise);
@@ -1714,6 +1715,7 @@
   function snapshot(options){return {api:'BSCinfos Analytics API',version:VERSION,source:'BSCinfos local match history + ban records',region:region(),coverage:dataQuality(options),overview:overview(options),meta:meta(options),maps:maps(options),teams:teams(options),players:players(options),bans:bans(options)};}
   var api={
     version:VERSION,region:region,rows:rows,sets:function(options){return buildSets(rows(options));},
+    getSetsAsync:function(options,onProgress){return buildSetsAsync(rows(options),onProgress);},
     getOverview:overview,getMeta:meta,getMaps:maps,getTeams:teams,getPlayers:players,getDataQuality:dataQuality,
     getCounters:counters,getClassCounters:classCounters,getBans:bans,getHeadToHead:headToHead,getBattlelog:battlelog,getPickOrderAnalysis:pickOrderAnalysis,
     getBrawlerAnalysis:brawlerAnalysis,getMatcherinoBans:matcherinoBans,getMatcherinoBrawlerLoadouts:matcherinoLoadouts,getMatcherinoBrawlerMatchupBuilds:matcherinoBrawlerMatchupBuilds,
