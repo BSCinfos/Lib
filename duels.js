@@ -17,7 +17,7 @@
   var state = {
     match: null, userSide: 'blue', botSide: 'red', running: false, botBusy: false,
     botSelecting: false, picks: { blue: [], red: [] }, bans: { blue: [], red: [] },
-    mapBanRecords: [], mapBanReady: false, myPlan: null, mapMeta: [], finishHandled: false
+    mapBanRecords: [], mapBanReady: false, myPlan: null, mapMeta: [], matchStatsIndex: Object.create(null), finishHandled: false
   };
   var home, turnbar, resultNode, originalClick = null;
 
@@ -421,6 +421,43 @@
       return slot && slot.querySelector('.slot-assets');
     });
   }
+  function buildMatchStatsIndex() {
+    var a = api();
+    var source = a && typeof a.getRows === 'function' ? a.getRows() : [];
+    var groups = Object.create(null);
+    var index = Object.create(null);
+    (Array.isArray(source) ? source : []).forEach(function (row, i) {
+      if (norm(row.modo) !== norm(state.match.mode) || norm(row.mapa) !== norm(state.match.map)) return;
+      var name = String(row.pick || '').trim();
+      if (!name) return;
+      var matchId = String(row.id_partida || row.id_jogo || ('row-' + i));
+      if (!groups[matchId]) groups[matchId] = [];
+      groups[matchId].push(row);
+      var key = norm(name);
+      if (!index[key]) index[key] = { counters: Object.create(null), synergies: Object.create(null) };
+    });
+    Object.keys(groups).forEach(function (matchId) {
+      var players = groups[matchId];
+      players.forEach(function (own) {
+        var ownName = norm(own.pick);
+        var entry = index[ownName];
+        if (!entry) return;
+        players.forEach(function (other) {
+          if (other === own || norm(other.pick) === ownName) return;
+          var otherName = norm(other.pick);
+          if (String(own.id_time || '') === String(other.id_time || '')) {
+            entry.synergies[otherName] = (entry.synergies[otherName] || 0) + 1;
+          } else {
+            entry.counters[otherName] = (entry.counters[otherName] || 0) + 1;
+          }
+        });
+      });
+    });
+    return index;
+  }
+  function matchStat(name) {
+    return state.matchStatsIndex[norm(name)] || { counters: Object.create(null), synergies: Object.create(null) };
+  }
   function pickCandidates(step) {
     var a = api();
     var brawlers = a && a.getBrawlers ? a.getBrawlers() : [];
@@ -460,17 +497,12 @@
     // Restrict it to a small shortlist so the interface stays responsive.
     var shortlist = candidates.slice(0, Math.min(8, candidates.length));
     shortlist.forEach(function (candidate) {
-      var stats = null;
-      try { stats = a && a.getBrawlerStats ? a.getBrawlerStats(candidate.name) : null; } catch (error) {}
+      var stats = matchStat(candidate.name);
       humanPicks.forEach(function (enemy) {
-        if (stats && (stats.bomContra || []).some(function (item) {
-          return norm(typeof item === 'string' ? item : item.nome) === norm(enemy);
-        })) candidate.score += 10;
+        if (stats.counters[norm(enemy)]) candidate.score += 10;
       });
       botPicks.forEach(function (ally) {
-        if (stats && (stats.sinergias || []).some(function (item) {
-          return norm(typeof item === 'string' ? item : item.nome) === norm(ally);
-        })) candidate.score += 3.5;
+        if (stats.synergies[norm(ally)]) candidate.score += 3.5;
       });
     });
     shortlist.sort(function (a, b) { return b.score - a.score || b.picks - a.picks; });
@@ -645,6 +677,7 @@
     w.BSC_DRAFT_REGIAO(match.region);
     var a = api();
     if (a && a.getMapMeta) state.mapMeta = a.getMapMeta(match.mode, match.map, 1) || [];
+    state.matchStatsIndex = buildMatchStatsIndex();
     loadMapBans().then(function () {
       createInsightPanel();
     });
@@ -685,21 +718,21 @@
     var counterAdvantage = 0;
     var other = state.picks[side === 'blue' ? 'red' : 'blue'];
     list.forEach(function (item) {
-      var stats = api() && api().getBrawlerStats ? api().getBrawlerStats(item.name) : null;
+      var stats = matchStat(item.name);
       other.forEach(function (enemy) {
-        if (stats && (stats.bomContra || []).some(function (entry) { return norm(typeof entry === 'string' ? entry : entry.nome) === norm(enemy); })) counterAdvantage += 1;
+        if (stats.counters[norm(enemy)]) counterAdvantage += 1;
       });
     });
     return { score: base + counterAdvantage * 2.5, rows: list, counters: counterAdvantage };
   }
   function feedbackForPick(name, opponentPicks) {
     var item = metricFor(name);
-    var stats = api() && api().getBrawlerStats ? api().getBrawlerStats(name) : null;
+    var stats = matchStat(name);
     var counters = opponentPicks.filter(function (enemy) {
-      return stats && (stats.bomContra || []).some(function (entry) { return norm(typeof entry === 'string' ? entry : entry.nome) === norm(enemy); });
+      return !!stats.counters[norm(enemy)];
     });
     var line = item.picks ? item.picks + ' picks no mapa · ' + item.wr.toFixed(1) + '% WR' : 'Sem amostra específica do mapa';
-    if (counters.length) line += ' · vantagem contra ' + counters.join(', ');
+    if (counters.length) line += ' · bom contra ' + counters.join(', ');
     else if (item.sample) line += ' · WR geral: ' + item.wr.toFixed(1) + '%';
     return { name: name, line: line };
   }
