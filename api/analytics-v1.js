@@ -390,9 +390,13 @@
   function readLexical(name){
     try{
       if(name==='rows'&&typeof dadosBrutos!=='undefined'&&Array.isArray(dadosBrutos))return dadosBrutos;
+      if(name==='rows'&&Array.isArray(w.BSC_LIB_ROWS))return w.BSC_LIB_ROWS;
       if(name==='filtered'&&Array.isArray(w.dadosRawFiltradosAvancados))return w.dadosRawFiltradosAvancados;
+      if(name==='filtered'&&Array.isArray(w.BSC_LIB_ROWS))return w.BSC_LIB_ROWS;
       if(name==='bans'&&typeof dadosBans!=='undefined'&&Array.isArray(dadosBans))return dadosBans;
+      if(name==='bans'&&Array.isArray(w.BSC_LIB_BANS))return w.BSC_LIB_BANS;
       if(name==='filteredBans'&&typeof dadosBansFiltrados!=='undefined'&&Array.isArray(dadosBansFiltrados))return dadosBansFiltrados;
+      if(name==='filteredBans'&&Array.isArray(w.BSC_LIB_BANS))return w.BSC_LIB_BANS;
     }catch(e){}
     return null;
   }
