@@ -21,6 +21,8 @@ O sistema recebe cadastros de visitantes por um Google Apps Script e entrega a f
 4. Em Quem pode acessar, selecione Qualquer pessoa, inclusive usuários não conectados, quando essa opção estiver disponível.
 5. Clique em Implantar, autorize e copie a URL que termina em /exec.
 6. Ao alterar Code.gs ou appsscript.json, execute configurarSistema novamente se o editor solicitar novas permissões e publique uma **Nova versão** da implantação existente.
+7. Se o cadastro mostrar "You do not have permission to call DriveApp.createFile", abra **Implantar → Gerenciar implantações → Editar** na implantação /exec e confirme **Executar como: Eu (proprietário do projeto)**. Se estiver como "Usuário que acessa o app", altere para o proprietário, escolha **Nova versão** e implante mantendo a mesma URL /exec.
+8. No editor, execute novamente **configurarSistema()** com a conta proprietária e aceite a autorização do Google Drive. A execução precisa terminar sem erro. O cadastro do time pode ser salvo enquanto a logo aguarda essa autorização; ao corrigir a implantação, o site tentará reenviar a logo automaticamente.
 
 A URL /dev é apenas para teste e não deve ser usada no site publicado.
 
