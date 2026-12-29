@@ -12,6 +12,7 @@
   let matcherinoEventsPromise = null;
   let matcherinoEventsData = null;
   window.addEventListener('bscinfos:data-ready', function () { matcherinoPlayerHistoryCache.clear(); });
+  window.addEventListener('bscinfos:filters-applied', function () { matcherinoPlayerHistoryCache.clear(); });
   const $ = id => document.getElementById(id);
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -350,7 +351,8 @@ function renderDetail(event) {
       const tag = rawTag.replace(/[^A-Z0-9]/g, '');
       if (!tag) return null;
       if (matcherinoPlayerHistoryCache.has(tag)) return matcherinoPlayerHistoryCache.get(tag);
-      const rows = Array.isArray(window.BSC_ALL_RAW_ROWS) ? window.BSC_ALL_RAW_ROWS : [];
+      // Detalhes de jogador também obedecem ao recorte global; não usar o histórico total.
+      const rows = Array.isArray(window.dadosRawFiltradosAvancados) ? window.dadosRawFiltradosAvancados : [];
       const playerRows = rows.filter(function (row) {
         const rowTag = String(row && (row.player_tag || row.tag) || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         return rowTag === tag;
