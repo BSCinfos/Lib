@@ -832,14 +832,14 @@ function handleLibAIChat_(data) {
   if (!question) throw new Error("Digite uma pergunta para a L.I.B.");
 
   const contextJson = String(data.contextJson || "{}");
-  if (contextJson.length > 95000) throw new Error("O contexto estatístico excedeu o limite. Faça uma pergunta mais específica.");
+  if (contextJson.length > 42000) throw new Error("O resumo estatístico excedeu o limite. Faça uma pergunta mais específica.");
 
-  const rawHistory = Array.isArray(data.history) ? data.history.slice(-8) : [];
+  const rawHistory = Array.isArray(data.history) ? data.history.slice(-4) : [];
   const history = [];
   rawHistory.forEach(function (entry) {
     if (!entry || typeof entry !== "object") return;
     const role = String(entry.role || "") === "model" ? "model" : (String(entry.role || "") === "user" ? "user" : "");
-    const text = cleanLibAIText_(entry.text, 1800);
+    const text = cleanLibAIText_(entry.text, 900);
     if (!role || !text) return;
     if (history.length && history[history.length - 1].role === role) {
       // Une turnos repetidos que podem surgir após uma solicitação anterior falhar.
@@ -879,18 +879,27 @@ function handleLibAIChat_(data) {
     systemInstruction: { parts: [{ text: systemInstruction }] },
     contents: contents,
     generationConfig: {
-      maxOutputTokens: 1400,
+      maxOutputTokens: 900,
       thinkingConfig: { thinkingLevel: "LOW" },
       responseMimeType: "application/json"
     }
   };
-  const response = UrlFetchApp.fetch(endpoint, {
-    method: "post",
-    contentType: "application/json",
-    headers: { "x-goog-api-key": apiKey },
-    payload: JSON.stringify(requestBody),
-    muteHttpExceptions: true
-  });
+  const aiStartedAt = Date.now();
+  let response;
+  try {
+    response = UrlFetchApp.fetch(endpoint, {
+      method: "post",
+      contentType: "application/json",
+      headers: { "x-goog-api-key": apiKey },
+      payload: JSON.stringify(requestBody),
+      muteHttpExceptions: true,
+      timeoutSeconds: 40
+    });
+  } catch (fetchError) {
+    Logger.log("[LIB_AI] Gemini request failed after " + (Date.now() - aiStartedAt) + " ms: " + String(fetchError && fetchError.message || fetchError));
+    throw new Error("O Gemini demorou mais de 40 segundos para responder. Tente novamente; os dados já ficaram preparados nesta página.");
+  }
+  Logger.log("[LIB_AI] Gemini response received in " + (Date.now() - aiStartedAt) + " ms.");
   const status = response.getResponseCode();
   if (status < 200 || status >= 300) {
     if (status === 429) throw new Error("A L.I.B atingiu temporariamente o limite de solicitações da IA. Tente novamente mais tarde.");
