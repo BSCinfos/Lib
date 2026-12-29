@@ -3753,7 +3753,7 @@ function renderizarListaScrims(scrimsOriginais) {
         var fragment=document.createDocumentFragment(),batchCards=[];
         var renderEnd=Math.min(renderIndex+pageSize,scrims.length);
         for(;renderIndex<renderEnd;renderIndex++){
-        var scrim=scrims[renderIndex];
+        const scrim=scrims[renderIndex];
         var jogosOrdenados=Array.isArray(scrim.sets)?scrim.sets:[];
         var dataJogo=function(jogo){
             return jogo&&jogo.timestamp?new Date(jogo.timestamp).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):(jogo&&jogo.dataFormatada)||'Data indisponível';
