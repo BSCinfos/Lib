@@ -972,7 +972,9 @@
                             form.reset();
                             dialog.classList.remove("show");
                             updateCreatedTeams();
-                            alert("Time cadastrado!");
+                            alert(registration && registration.logoWarning
+                                ? "Time cadastrado! A logo ficou pendente e será reenviada quando o Drive estiver autorizado. " + registration.logoWarning
+                                : "Time cadastrado!");
                         }
                     } catch (e) {
                         error.textContent = e && e.message
