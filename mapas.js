@@ -999,14 +999,33 @@
     if (mapaSelecionado) renderizarDetalhesMapa(mapaSelecionado.modo, mapaSelecionado.mapa);
   });
 
+  function telaMapasEstaAtiva() {
+    const screen = document.getElementById("tela-mapas");
+    return Boolean(
+      window.__BSC_ACTIVE_SCREEN === "tela-mapas" ||
+      (screen && screen.classList.contains("tela-ativa"))
+    );
+  }
+
   function instalarIntegracaoComApp() {
     if (window.__MAPAS_FILTER_LISTENER) return;
     window.__MAPAS_FILTER_LISTENER = true;
-    // O app dispara este evento depois de concluir o novo processamento.
-    // Assim a tela MAPAS não redesenha usando dados antigos nem trabalha oculta.
+
+    // Atualiza sempre que o utilizador abre MAPS. O app já dispara este evento
+    // no BSC_RENDER_SCREEN(), inclusive quando o CSV terminou de carregar
+    // enquanto a tela estava oculta.
+    window.addEventListener("bscinfos:maps-screen-active", function () {
+      limparCacheEAtualizarMapas();
+    });
+
+    // Se os dados terminarem de carregar já com MAPS aberta, redesenha.
+    window.addEventListener("bscinfos:data-ready", function () {
+      if (telaMapasEstaAtiva()) limparCacheEAtualizarMapas();
+    });
+
+    // Mudanças nos filtros só atualizam a tela quando ela está visível.
     window.addEventListener("bscinfos:filters-applied", function () {
-      const screen = document.getElementById("tela-mapas");
-      if (screen && screen.classList.contains("tela-ativa")) limparCacheEAtualizarMapas();
+      if (telaMapasEstaAtiva()) limparCacheEAtualizarMapas();
     });
   }
 
