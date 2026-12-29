@@ -219,7 +219,9 @@
     return {
       available:true,region:region,classes:totals,playersUsingAny:all.slice().sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,20),
       playersUsingAll:all.filter(function(p){return selected.every(function(name){return p.classes.some(function(c){return c.class===name;});});})
-        .sort(function(a,b){return b.games-a.games||b.winRate-a.winRate;}).slice(0,20),
+        .sort(function(a,b){return b.games-a.games||b.picks-a.picks;}).slice(0,20),
+      bestPlayersUsingAll:all.filter(function(p){return p.games>=3&&selected.every(function(name){return p.classes.some(function(c){return c.class===name;});});})
+        .sort(function(a,b){return b.winRate-a.winRate||b.games-a.games;}).slice(0,20),
       publicTeamsUsingAll:Object.keys(teams).map(function(k){const t=teams[k];const comps=Object.keys(t.compositions).map(function(name){return {composition:name,games:t.compositions[name]};}).sort(function(a,b){return b.games-a.games;}).slice(0,3);return {id:t.id,name:t.name,games:t.matches.size,wins:t.wins.size,winRate:pct(t.wins.size,t.matches.size),compositions:comps};}).sort(function(a,b){return b.games-a.games;}).slice(0,12),
       note:'Counts use individual game/map records (id_partida), not MD3 series. Players using all requested classes are measured across recorded picks; team compositions require all classes in the same game.'
     };
@@ -232,8 +234,8 @@
         topCompositions:publicTeams(m.topCompositions,index).slice(0,5)
       });
     });
-    const players=(Array.isArray(s.players)?s.players:[]).filter(function(p){return !p.team||!index.names.has(norm(p.team));}).slice(0,35);
-    const overview=Object.assign({},s.overview||{},{teams:teams.length});
+    const players=index.ready?(Array.isArray(s.players)?s.players:[]).filter(function(p){return !p.team||!index.names.has(norm(p.team));}).slice(0,35):[];
+    const overview=Object.assign({},s.overview||{},{teams:index.ready?teams.length:null});
     return {
       region:region,overview:overview,coverage:s.coverage||{},teamRankingAvailable:index.ready,
       meta:(Array.isArray(s.meta)?s.meta:[]).slice(0,45),teams:teams.slice(0,40),
