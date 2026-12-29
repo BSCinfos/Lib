@@ -706,19 +706,20 @@
           if(value==null||value==='')return '—';
           return typeof value==='string'&&value.indexOf('%')>=0?value:pct(value);
         };
-        var metrics=function(matchup,directPerformance){
-          var local=matchup&&matchup.performance||{},direct=directPerformance||{};
-          var kdSamples=Number(direct.kdSamples)>0?Number(direct.kdSamples):Number(local.kdSamples)||0;
-          var dpsSamples=Number(direct.dpsSamples)>0?Number(direct.dpsSamples):Number(local.dpsSamples)||0;
-          var kd=Number(direct.kdSamples)>0?direct.kdRatio:local.kdRatio;
-          if((kd===null||kd===undefined)&&Number(local.avgDeaths)>0&&local.avgKills!==null&&local.avgKills!==undefined)
-            kd=Number(local.avgKills)/Number(local.avgDeaths);
-          var dps=Number(direct.dpsSamples)>0?direct.avgDps:local.avgDps;
+        var metrics=function(matchup,brawlerStats){
+          // K/D e DPS são gerais do Brawler, não apenas dos jogos contra o rival selecionado.
+          var overall=brawlerStats&&brawlerStats.performance||{};
+          var kdSamples=Number(overall.kdSamples)||0;
+          var dpsSamples=Number(overall.dpsSamples)||0;
+          var kd=overall.kdRatio;
+          if((kd===null||kd===undefined)&&Number(overall.avgDeaths)>0&&overall.avgKills!==null&&overall.avgKills!==undefined)
+            kd=Number(overall.avgKills)/Number(overall.avgDeaths);
+          var dps=overall.avgDps;
           return [
             {label:'PARTIDAS VS RIVAL',value:fmt(matchup&&matchup.matches||0)},
             {label:'WR% NO CONFRONTO',value:percentText(matchup&&matchup.winRate)},
-            {label:'K/D',value:kd==null?'—':Number(kd).toFixed(2),samples:kdSamples},
-            {label:'DPS',value:dps==null?'—':Number(dps).toFixed(1),samples:dpsSamples}
+            {label:'K/D GERAL',value:kd==null?'—':Number(kd).toFixed(2),samples:kdSamples},
+            {label:'DPS GERAL',value:dps==null?'—':Number(dps).toFixed(1),samples:dpsSamples}
           ];
         };
         var buildSection=function(matchup,owner,external){
@@ -756,8 +757,8 @@
             choiceGroup('GADGET MAIS USADO',gadgets,'gadget',totalG)+
             choiceGroup('STAR POWER MAIS USADO',starPowers,'starPower',totalS)+'</div></section>';
         };
-        var usageSection=function(matchup){
-          var regions=matchup&&matchup.topRegions||[],main=matchup&&matchup.primaryRegion||regions[0]||null;
+        var usageSection=function(brawlerStats){
+          var regions=brawlerStats&&brawlerStats.topRegions||[],main=brawlerStats&&brawlerStats.primaryRegion||regions[0]||null;
           var regionNames={SA:'América do Sul',NA:'América do Norte',EMEA:'Europa, Oriente Médio e África',EA:'Ásia Oriental',CN:'China',ALL:'Todas as regiões'};
           var regionMarkup=main
             ?(function(){
@@ -766,27 +767,27 @@
                 var logo=validRegion
                   ?'<img src="element/'+code.toLowerCase()+'.png" alt="'+esc(code)+'" style="width:30px;height:30px;object-fit:contain;flex:0 0 30px;">'
                   :'<span style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:21px;">🌎</span>';
-                return '<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL NOS CONFRONTOS</small><div style="display:flex;align-items:center;gap:10px;margin:7px 0;"><strong style="font-size:15px;">'+esc(code||'—')+'</strong>'+logo+'<strong>'+esc(regionNames[code]||code||'Não identificada')+'</strong></div><span>'+fmt(main.picks)+' picks · '+Number(main.share||0).toFixed(1)+'% do uso</span></div>';
+                return '<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL DE USO</small><div style="display:flex;align-items:center;gap:10px;margin:7px 0;"><strong style="font-size:15px;">'+esc(code||'—')+'</strong>'+logo+'<strong>'+esc(regionNames[code]||code||'Não identificada')+'</strong></div><span>'+fmt(main.picks)+' picks · '+Number(main.share||0).toFixed(1)+'% do uso</span></div>';
               })()
             :'<div class="bsc-h2h-usage-primary"><small>REGIÃO PRINCIPAL NOS CONFRONTOS</small><strong>Sem dados de região</strong></div>';
-          var teams=(matchup&&matchup.topTeams||[]).slice(0,3).map(function(team,index){
+          var teams=(brawlerStats&&brawlerStats.topTeams||[]).slice(0,3).map(function(team,index){
             return '<div class="bsc-h2h-usage-row"><span class="bsc-h2h-usage-rank">'+(index+1)+'</span>'+teamLogo(team.id,team.name)+'<span class="bsc-h2h-usage-name"><b>'+esc(team.name)+'</b><small>'+fmt(team.games||0)+' partidas</small></span><strong>'+fmt(team.picks)+' picks</strong></div>';
-          }).join('')||'<small class="bsc-h2h-usage-empty">Sem times identificados nos confrontos.</small>';
-          var players=(matchup&&matchup.topPlayers||[]).slice(0,3).map(function(player,index){
+          }).join('')||'<small class="bsc-h2h-usage-empty">Sem times identificados no histórico geral.</small>';
+          var players=(brawlerStats&&brawlerStats.topPlayers||[]).slice(0,3).map(function(player,index){
             return '<div class="bsc-h2h-usage-row"><span class="bsc-h2h-usage-rank">'+(index+1)+'</span>'+playerAvatar(player.tag,player.name,false)+'<span class="bsc-h2h-usage-name"><b>'+esc(player.name||player.tag)+'</b><small>'+esc(player.tag||'')+'</small></span><strong>'+fmt(player.picks)+' picks</strong></div>';
-          }).join('')||'<small class="bsc-h2h-usage-empty">Sem jogadores identificados nos confrontos.</small>';
-          return '<section class="bsc-h2h-usage"><header><strong>USO NOS CONFRONTOS DIRETOS</strong></header>'+regionMarkup+
+          }).join('')||'<small class="bsc-h2h-usage-empty">Sem jogadores identificados no histórico geral.</small>';
+          return '<section class="bsc-h2h-usage"><header><strong>USO GERAL DO BRAWLER</strong></header>'+regionMarkup+
             '<div class="bsc-h2h-usage-columns"><div><h5>TOP 3 TIMES</h5>'+teams+'</div><div><h5>TOP 3 PLAYERS</h5>'+players+'</div></div></section>';
         };
         var entityCard=function(item,visual,matchup,externalBuilds){
           var owner=item.brawler||item.name;
-          var values=metrics(matchup,externalBuilds&&externalBuilds.performance).map(function(metric){
+          var values=metrics(matchup,item).map(function(metric){
             return '<div><small>'+metric.label+'</small><b>'+metric.value+'</b>'+
               (metric.samples?'<em>'+fmt(metric.samples)+' relatórios</em>':'')+'</div>';
           }).join('');
           return '<article class="bsc-h2h-brawler-card"><header>'+visual+'<span><strong>'+esc(owner)+'</strong><small>'+fmt(matchup&&matchup.matches||0)+' partidas contra o rival</small></span></header>'+
             '<div class="bsc-h2h-brawler-metrics">'+values+'</div>'+
-            buildSection(matchup,owner,externalBuilds)+usageSection(matchup)+'</article>';
+            buildSection(matchup,owner,externalBuilds)+usageSection(item)+'</article>';
         };
         var gamesA=Number(matchA&&matchA.matches)||0,gamesB=Number(matchB&&matchB.matches)||0;
         var gamesBetween=Math.max(gamesA,gamesB);
