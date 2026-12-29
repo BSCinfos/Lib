@@ -1897,3 +1897,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bsc-player-recent-match-pick{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#dce9f8;font-size:10px;font-weight:850}
 .bsc-player-recent-match-pick img{width:42px;height:42px;object-fit:contain}
 @media(max-width:650px){.bsc-player-profile-head .bsc-player-avatar-large{width:88px!important;height:88px!important;flex-basis:88px!important}.bsc-player-profile-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bsc-player-recent-match-teams{gap:6px}.bsc-player-recent-match-team .bsc-player-team-logo{width:38px;height:38px;flex-basis:38px}.bsc-player-recent-match-roster .bsc-player-avatar{width:28px!important;height:28px!important;flex-basis:28px!important}}
+
+/* Fundo preto nas molduras dos jogadores quando a foto real está carregada. */
+.bsc-player-photo-wrap.photo-loaded,
+.bsc-player-photo-wrap.photo-loaded > img{
+  background:#000!important;
+}
+.bsc-player-profile-head .bsc-player-avatar-large.bsc-player-photo-wrap.photo-loaded{
+  background:#000!important;
+}
+#tela-scrims .scrim-player-photo-wrap{
+  background:#000!important;
+}
+#tela-scrims .scrim-player-photo-wrap > .scrim-player-avatar{
+  background:#000!important;
+}
