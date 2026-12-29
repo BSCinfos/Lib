@@ -321,15 +321,15 @@
   }
 
   function obterLinhasAtivasMapas() {
-    // Prioriza o conjunto já recortado pelos filtros globais; evita misturar jogos fora do filtro.
+    // Um filtro sem resultados é válido: nunca substituir [] pelo histórico completo.
     try {
-      if (typeof dadosRawFiltradosAvancados !== "undefined" && Array.isArray(dadosRawFiltradosAvancados) && dadosRawFiltradosAvancados.length)
+      if (typeof dadosRawFiltradosAvancados !== "undefined" && Array.isArray(dadosRawFiltradosAvancados))
         return dadosRawFiltradosAvancados;
     } catch (_) {}
-    if (Array.isArray(window.dadosRawFiltradosAvancados) && window.dadosRawFiltradosAvancados.length)
+    if (Array.isArray(window.dadosRawFiltradosAvancados))
       return window.dadosRawFiltradosAvancados;
     try {
-      if (typeof dadosFiltrados !== "undefined" && Array.isArray(dadosFiltrados) && dadosFiltrados.length)
+      if (typeof dadosFiltrados !== "undefined" && Array.isArray(dadosFiltrados))
         return dadosFiltrados;
     } catch (_) {}
     try {
