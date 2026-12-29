@@ -2878,6 +2878,77 @@ function renderizarDetalhesTime(time) {
     `;
 
 
+    // Mantém o roster como fonte interna para bans e composições, sem cartões individuais.
+    const rosterBase = Array.isArray(time.jogadores) ? time.jogadores : [];
+    const principalBase = rosterBase[0] || null;
+    const principalTagAtual = normalizarTagRoster(principalBase && (principalBase.tag || principalBase.player_tag || principalBase.id));
+    const principaisGlobais = new Set();
+    [window.ROSTERS_AUTOMATICOS, window.CONFIGURACAO_MANUAL_TIMES].forEach(root => {
+        if (!root || typeof root !== 'object') return;
+        Object.keys(root).forEach(reg => {
+            const tiers = root[reg] || {};
+            Object.keys(tiers).forEach(tier => {
+                (Array.isArray(tiers[tier]) ? tiers[tier] : []).forEach(teamEntry => {
+                    const first = Array.isArray(teamEntry && teamEntry.jogadores) ? teamEntry.jogadores[0] : null;
+                    const mainTag = normalizarTagRoster(first && (first.tag || first.player_tag || first.id));
+                    if (mainTag) principaisGlobais.add(mainTag);
+                });
+            });
+        });
+    });
+    const parceirosNoRecorte = new Map();
+    if (principalTagAtual) {
+        const jogosComPrincipal = new Map();
+        partidasDoTime.forEach(row => {
+            const gameId = String(row.id_partida || '').trim();
+            if (!gameId) return;
+            if (!jogosComPrincipal.has(gameId)) jogosComPrincipal.set(gameId, []);
+            jogosComPrincipal.get(gameId).push(row);
+        });
+        jogosComPrincipal.forEach(rowsDoJogo => {
+            if (!rowsDoJogo.some(row => normalizarTagRoster(row.player_tag || row.tag) === principalTagAtual)) return;
+            const vistosNoJogo = new Set();
+            rowsDoJogo.forEach(row => {
+                const tag = normalizarTagRoster(row.player_tag || row.tag);
+                if (!tag || tag === principalTagAtual || vistosNoJogo.has(tag) || principaisGlobais.has(tag)) return;
+                vistosNoJogo.add(tag);
+                const current = parceirosNoRecorte.get(tag) || {
+                    tag,
+                    nick: String(row.player_name || row.nome_jogador || tag).trim(),
+                    games: 0,
+                    firstSeen: parseDateBR(row.data_adicao) || 0
+                };
+                current.games++;
+                current.firstSeen = current.firstSeen ? Math.min(current.firstSeen, parseDateBR(row.data_adicao) || current.firstSeen) : (parseDateBR(row.data_adicao) || 0);
+                if (row.player_name) current.nick = String(row.player_name).trim();
+                parceirosNoRecorte.set(tag, current);
+            });
+        });
+    }
+    const principalDoTime = principalTagAtual ? {
+        tag: principalTagAtual,
+        nick: String(principalBase.nick || principalBase.nome || principalBase.name || principalBase.player_name || principalTagAtual).trim(),
+        stats_since: String(principalBase.stats_since || principalBase.statsSince || '').trim().slice(0, 10),
+        games: 0
+    } : null;
+    const melhoresParceiros = Array.from(parceirosNoRecorte.values())
+        .sort((a,b) => b.games - a.games || a.nick.localeCompare(b.nick))
+        .slice(0, 2);
+    const rosterPublicadoNaRostermania = window.BSC_ROSTER && typeof window.BSC_ROSTER.obterRoster === 'function'
+        ? window.BSC_ROSTER.obterRoster(time.id_time, time._regiao || time.regiao || _REGIAO)
+        : null;
+    const jogadoresRosterFiltrado = rosterPublicadoNaRostermania && Array.isArray(rosterPublicadoNaRostermania.jog)
+        ? rosterPublicadoNaRostermania.jog.slice(0, 3).map(player => ({
+            tag: normalizarTagRoster(player.tag),
+            nick: String(player.nome || player.nick || player.tag || '').trim(),
+            stats_since: ''
+        })).filter(player => player.tag)
+        : [principalDoTime].concat(melhoresParceiros).filter(Boolean);
+    const tagsRosterDoTime = new Set(jogadoresRosterFiltrado.map(player => player.tag));
+    const partidasDosJogadores = teamRowsSource.filter(row =>
+        tagsRosterDoTime.has(normalizarTagRoster(row.player_tag || row.tag))
+    );
+
     // Os gráficos de classes ficam abaixo do roster oficial.
     html += radarMarkup;
 
