@@ -1380,6 +1380,42 @@ function atualizarVisualTimer() {
     }
 }
 
+function marcarMiniTimerSlotAtivo() {
+    document.querySelectorAll('.slot-mini-timer').forEach(el => el.remove());
+    const fase = fases[faseAtualIdx];
+    const stepAtual = currentStep < draftOrder.length ? draftOrder[currentStep] : null;
+    const teamProgress = fase && fase.team ? fase.team : (stepAtual ? stepAtual.team : firstPick);
+    const progress = document.getElementById('seg-active');
+    if (progress) {
+        progress.classList.toggle('team-red', teamProgress === 'red');
+        progress.classList.toggle('team-blue', teamProgress !== 'red');
+    }
+    if (currentStep >= draftOrder.length) return;
+    const step = draftOrder[currentStep];
+    const slotEl = document.getElementById(step.slot);
+    if (!slotEl || slotEl.querySelector('.slot-assets')) return;
+    const mini = document.createElement('div');
+    mini.className = 'slot-mini-timer' + (tempoRestante <= 10 ? ' urgente' : '');
+    mini.innerText = Math.max(0, tempoRestante);
+    slotEl.appendChild(mini);
+}
+
+function avancarFaseAposPreenchimento() {
+    const proximoStepEhPick = currentStep < draftOrder.length && draftOrder[currentStep].type === 'pick';
+    const faseAtualEhBan = fases[faseAtualIdx] && fases[faseAtualIdx].team === null;
+    if (faseAtualEhBan && proximoStepEhPick) { iniciarFase(faseAtualIdx + 1); return; }
+    if (!faseAtualEhBan) {
+        if (faseAtualIdx + 1 < fases.length) iniciarFase(faseAtualIdx + 1);
+        else {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+            const timerNode = document.getElementById('tc-timer');
+            if (timerNode) timerNode.style.display = 'none';
+        }
+    }
+    marcarMiniTimerSlotAtivo();
+}
+
 function escolherAleatorioPorTempo(step) {
     if (!step) return null;
     if (step.team === 'blue' && preSelected && isBrawlerDisponivel(preSelected.id, step)) {
