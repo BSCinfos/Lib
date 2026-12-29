@@ -44,7 +44,7 @@
     }
 
     function setupDraftMobileWarning() {
-        if (currentPage() !== "draft.html") return;
+        if (currentPage() !== "draft.html" && currentPage() !== "duels.html") return;
         if (document.querySelector(".draft-mobile-warning")) return;
 
         const overlay = document.createElement("div");
@@ -182,7 +182,7 @@
 
         document.querySelectorAll("body > nav, body > .navbar").forEach(nav => nav.classList.add("legacy-top-navbar"));
         document.body.classList.add("has-side-navigation");
-        if (currentPage() === "draft.html") document.body.classList.add("draft-page");
+        if (currentPage() === "draft.html" || currentPage() === "duels.html") document.body.classList.add("draft-page");
 
         const backdrop = document.createElement("div");
         backdrop.className = "side-nav-backdrop";
@@ -224,7 +224,7 @@
         mainSection.className = "side-nav-section";
         mainSection.appendChild(createSectionTitle("MENU"));
         [
-            ["index.html", "MENU"], ["my-analysis.html", "MY ANALISYS"], ["draft.html", "DRAFT"],
+            ["index.html", "MENU"], ["my-analysis.html", "MY ANALISYS"], ["draft.html", "DRAFT"], ["duels.html", "DUELS"],
             ["vivo.html", "AO VIVO"], ["found.html", "FOUND"]
         ].concat((window.BSC_USER && window.BSC_USER() === "admin" && !(window.BSC_IS_TRIAL && window.BSC_IS_TRIAL())) ? [["admin.html", "ADMIN"]] : []).forEach(([href, text]) => mainSection.appendChild(createLink(href, text)));
         nav.appendChild(mainSection);
@@ -1116,7 +1116,7 @@
 
 
     function setupDraftResponsiveBoard() {
-        if (currentPage() !== "draft.html") return;
+        if (currentPage() !== "draft.html" && currentPage() !== "duels.html") return;
 
         const fit = function () {
             const board = document.getElementById("draft-board-capture");
