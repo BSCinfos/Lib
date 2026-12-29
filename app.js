@@ -378,7 +378,7 @@ const normalizarChave = n => { if(!n) return ''; return n.toLowerCase().replace(
 // ========================================================
 // HELPERS DE LOGO DE TIME
 // ========================================================
-const teamLogoUrl = (id) => /^(?:UNK|OPONENTE_|MIX_)/i.test(String(id || '').trim()) ? 'element/teams/unknow.png' : `element/teams/${String(id || '').toLowerCase()}.png`;
+const teamLogoUrl = (id) => /^(?:UNK|OPONENTE_|MIX_|PLAYER_)/i.test(String(id || '').trim()) ? 'element/teams/unknow.png' : `element/teams/${String(id || '').toLowerCase()}.png`;
 // ==========================================
 // LIMITE DE FALLBACK DE IMAGENS
 // Evita que brawlers/default.png (ou outros fallbacks)
@@ -417,12 +417,26 @@ function fallbackImagem(img, fallback) {
 }
 
 // "Desconhecido" / "Unknown" -> "Unknow" (ex.: "DESCONHECIDO T1" -> "Unknow T1")
-function normalizarNomeTime(nome) {
+function normalizarNomeTime(nome, linha) {
     const s = String(nome == null ? '' : nome).trim();
-    if (!s) return 'Unknow';
     const m = s.match(/^(?:time\s+)?(desconhecid[oa]|unknown|unknow)\s*(?:t?(\d+))?\s*$/i);
-    if (!m) return s;
-    return m[2] ? 'Unknow T' + m[2] : 'Unknow';
+    if (!m) return s || 'Player +2';
+
+    // Se o nome original é desconhecido, usa o nick de um dos três integrantes.
+    const row = linha && typeof linha === 'object' ? linha : {};
+    const tags = String(row.id_players || '').split(';').map(value => String(value || '').trim().toUpperCase());
+    const names = String(row.name_players || '').split(';').map(value => String(value || '').trim());
+    const ownTag = String(row.player_tag || '').trim().toUpperCase();
+    const ownIndex = tags.findIndex(tag => tag === ownTag);
+    const sideStart = ownIndex >= 0 ? Math.floor(ownIndex / 3) * 3 : 0;
+    const sideNames = names.slice(sideStart, sideStart + 3);
+    const generic = /^(?:unknow|unknown|desconhecid[oa]|player|bot|none|null)(?:\b|\s|$)/i;
+    const nick = sideNames.find(value => value && !generic.test(value))
+        || [row.player_name, row.nick, row.name].map(value => String(value || '').trim()).find(value => value && !generic.test(value))
+        || tags[sideStart]
+        || ownTag
+        || 'Player';
+    return String(nick).replace(/\s*\+\s*2$/i, '').trim() + ' +2';
 }
 const _idEhDesconhecido = (id) => { const u = String(id || '').toUpperCase(); return !u || u.startsWith('UNK') || u.startsWith('OPONENTE_'); };
 const teamLogoFallback = (id) => 'element/teams/unknow.png';
@@ -963,7 +977,7 @@ function carregarCSV() {
             _historicoPartidasFonte = null;
             _historicoPartidasIndex = null;
             _timesDesconhecidosProcessados = false;
-            dadosBrutos.forEach(r => { if (r.nome_time) r.nome_time = normalizarNomeTime(r.nome_time); });
+            dadosBrutos.forEach(r => { if (r.nome_time) r.nome_time = normalizarNomeTime(r.nome_time, r); });
         } else {
             dadosBrutos = [];
             _historicoPartidasFonte = null;
