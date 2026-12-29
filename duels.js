@@ -523,69 +523,56 @@
 
     state.botBusy = true;
     state.botSelecting = true;
+    var choiceMade = false;
     try {
       var name = pickCandidates(step);
       var available = api() && api().getBrawlers ? api().getBrawlers() : [];
       if (!name || !available.some(function (item) { return norm(item) === norm(name); })) {
         name = available.find(function (item) {
-          return !state.picks.blue.concat(state.picks.red).some(function (v) { return norm(v) === norm(item); }) &&
-            (step.type === 'ban' || !state.bans.blue.concat(state.bans.red).some(function (v) { return norm(v) === norm(item); }));
+          var key = norm(item);
+          if (state.picks.blue.concat(state.picks.red).some(function (v) { return norm(v) === key; })) return false;
+          if (step.type === 'pick' && state.bans.blue.concat(state.bans.red).some(function (v) { return norm(v) === key; })) return false;
+          return true;
         });
       }
       if (!name) throw new Error('Não há Brawlers disponíveis para esta escolha.');
 
-      var beforeSlot = step.slot;
-      var beforeTeam = step.team;
-      var id = norm(name);
-      originalClick(name, id);
-
-      // If a BLUE confirmation is ever required by the draft engine, confirm
-      // immediately rather than leaving a pre-selection on the board.
-      var stillOnSameSlot = activeStep();
-      if (stillOnSameSlot && stillOnSameSlot.slot === beforeSlot && beforeTeam === 'blue' &&
-          typeof w.confirmarBlueSelection === 'function') {
-        w.confirmarBlueSelection();
+      if (typeof w.BSC_DRAFT_SELECT === 'function') {
+        choiceMade = w.BSC_DRAFT_SELECT(name) === true;
+      } else if (typeof originalClick === 'function') {
+        originalClick(name, norm(name));
+        var afterClick = activeStep();
+        if (afterClick && afterClick.slot === step.slot && step.team === 'blue' &&
+            typeof w.confirmarBlueSelection === 'function') {
+          w.confirmarBlueSelection();
+        }
+        var afterFallback = activeStep();
+        choiceMade = !afterFallback || afterFallback.slot !== step.slot;
       }
-
-      var after = activeStep();
-      if (after && after.slot === beforeSlot) {
-        throw new Error('A seleção não avançou para o próximo turno.');
-      }
+      if (!choiceMade) throw new Error('O motor não confirmou a escolha do bot.');
       recordChoice(step, name, step.team);
       setTurnMessage();
-      if (allSlotsFilled()) {
-        window.setTimeout(finishGame, 100);
-      } else {
-        window.setTimeout(botTurn, 160);
-      }
+      if (allSlotsFilled()) window.setTimeout(finishGame, 100);
+      else window.setTimeout(botTurn, 160);
     } catch (error) {
       console.error('[DUELS] Falha na escolha do bot:', error);
       setTurnMessage();
-      // Recover with a valid random pick; this avoids leaving the draft blocked.
-      var retryStep = activeStep();
-      if (retryStep && retryStep.team === state.botSide) {
+      // Retry once with a random legal Brawler using the direct engine action.
+      if (typeof w.BSC_DRAFT_SELECT === 'function') {
         var list = api() && api().getBrawlers ? api().getBrawlers() : [];
+        var used = state.picks.blue.concat(state.picks.red).map(norm);
+        var banned = state.bans.blue.concat(state.bans.red).map(norm);
         var fallback = list.filter(function (item) {
           var key = norm(item);
-          if (state.picks.blue.concat(state.picks.red).some(function (v) { return norm(v) === key; })) return false;
-          if (retryStep.type === 'pick' && state.bans.blue.concat(state.bans.red).some(function (v) { return norm(v) === key; })) return false;
-          return true;
+          return used.indexOf(key) < 0 && (step.type === 'ban' || banned.indexOf(key) < 0);
         });
         if (fallback.length) {
-          var chosen = fallback[Math.floor(Math.random() * fallback.length)];
-          try {
-            originalClick(chosen, norm(chosen));
-            var afterFallback = activeStep();
-            if (afterFallback && afterFallback.slot === retryStep.slot && retryStep.team === 'blue' &&
-                typeof w.confirmarBlueSelection === 'function') w.confirmarBlueSelection();
-            var next = activeStep();
-            if (!next || next.slot !== retryStep.slot) {
-              recordChoice(retryStep, chosen, retryStep.team);
-              if (allSlotsFilled()) window.setTimeout(finishGame, 100);
-              else window.setTimeout(botTurn, 160);
-            }
-          } catch (fallbackError) {
-            console.error('[DUELS] Falha na recuperação do bot:', fallbackError);
+          var safeChoice = fallback[Math.floor(Math.random() * fallback.length)];
+          if (w.BSC_DRAFT_SELECT(safeChoice)) {
+            recordChoice(step, safeChoice, step.team);
+            setTurnMessage();
+            if (allSlotsFilled()) window.setTimeout(finishGame, 100);
+            else window.setTimeout(botTurn, 160);
           }
         }
       }
@@ -703,12 +690,11 @@
   }
   function metricFor(name) {
     var meta = (state.mapMeta || []).find(function (item) { return norm(item.nome) === norm(name); });
-    var stats = api() && api().getBrawlerStats ? api().getBrawlerStats(name) : null;
     return {
       name: name,
       picks: meta ? Number(meta.picks || 0) : 0,
-      wr: meta ? Number(meta.wr || 0) : (stats ? Number(stats.wrGeral || 0) : 0),
-      sample: meta ? Number(meta.picks || 0) : (stats ? Number(stats.totalPicks || 0) : 0)
+      wr: meta ? Number(meta.wr || 0) : 50,
+      sample: meta ? Number(meta.picks || 0) : 0
     };
   }
   function teamRating(side) {
@@ -800,7 +786,7 @@
     var botRating = teamRating('red');
     var label = Math.abs(humanRating.score - botRating.score) < 4
       ? 'Draft equilibrado'
-      : (humanRating.score > botRating.score ? 'Leve vantagem do seu time' : 'Leve vantagem do O L.I.B');
+      : (humanRating.score > botRating.score ? 'Leve vantagem do seu time' : 'Leve vantagem do L.I.B');
 
     resultNode = el('section', 'duels-result');
     resultNode.id = 'duels-result';
