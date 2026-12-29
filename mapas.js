@@ -780,7 +780,7 @@
   function carregarMatcherinoBrawlerStats() {
     if (Array.isArray(matcherinoBrawlerStats)) return Promise.resolve(matcherinoBrawlerStats);
     if (!matcherinoBrawlerStatsPromise) {
-      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261219-2", { cache: "no-cache" })
+      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261229-objective-v1", { cache: "no-cache" })
         .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
         .then((payload) => {
           matcherinoBrawlerStats = Array.isArray(payload && payload.records) ? payload.records : [];
@@ -814,6 +814,96 @@
         });
     }
     return matcherinoMapStatsPromise;
+  }
+
+  function criarDestaqueObjetivoMapa(modo, mapa) {
+    const modoAtual = modoCanonico(modo);
+    const gemGrab = modoAtual === "Gem Grab";
+    const heist = modoAtual === "Heist";
+    if (!gemGrab && !heist) return "";
+
+    const titulo = gemGrab ? "GEM CARRIER" : "SAFE BREAKER";
+    const metrica = gemGrab ? "GEMAS MÉDIAS POR PARTIDA" : "DANO MÉDIO NO COFRE POR PARTIDA";
+    const totalField = gemGrab ? "gems_collected_total" : "safe_damage_total";
+    const samplesField = gemGrab ? "gems_collected_samples" : "safe_damage_samples";
+    const regiao = obterRegiaoAtualMapas();
+    const brawlers = new Map();
+
+    (Array.isArray(matcherinoBrawlerStats) ? matcherinoBrawlerStats : [])
+      .filter((record) =>
+        String(record.regiao || "ALL").toUpperCase() === regiao &&
+        chaveNormalizada(record.mapa) === chaveNormalizada(mapa) &&
+        modoCanonico(record.modo) === modoAtual
+      )
+      .forEach((record) => {
+        const nome = String(record.brawler || "").trim();
+        const key = chaveNormalizada(nome);
+        if (!key) return;
+        const item = brawlers.get(key) || {
+          brawler: nome, total: 0, samples: 0, builds: new Map(),
+        };
+        item.total += numero(record[totalField]);
+        item.samples += numero(record[samplesField]);
+
+        (record.builds || []).forEach((build) => {
+          const gadget = String(build && build.gadget || "").trim();
+          const starPower = String(build && build.star_power || "").trim();
+          if (!gadget && !starPower) return;
+          const buildKey = chaveNormalizada(gadget) + "||" + chaveNormalizada(starPower);
+          const choice = item.builds.get(buildKey) || {
+            gadget, starPower, uses: 0,
+          };
+          choice.uses += numero(build.uses);
+          item.builds.set(buildKey, choice);
+        });
+        brawlers.set(key, item);
+      });
+
+    const ranking = Array.from(brawlers.values())
+      .filter((item) => item.samples > 0)
+      .map((item) => ({ ...item, average: item.total / item.samples }))
+      .sort((a, b) => b.average - a.average || b.samples - a.samples || a.brawler.localeCompare(b.brawler));
+
+    const empty = (message) =>
+      '<section class="mapas-section mapas-objective-highlight">' +
+        '<div class="mapas-section-title"><span>' + titulo + '</span><small>' + escapeHtml(mapa) + '</small></div>' +
+        '<div class="mapas-empty">' + message + '</div></section>';
+    if (!ranking.length) {
+      return empty("Ainda não há estatísticas de objetivo publicadas para este mapa.");
+    }
+
+    const winner = ranking[0];
+    const build = Array.from(winner.builds.values())
+      .sort((a, b) => b.uses - a.uses || a.gadget.localeCompare(b.gadget) || a.starPower.localeCompare(b.starPower))[0] || null;
+    const formatNumber = (value) => Number(value || 0).toLocaleString("pt-BR", {
+      maximumFractionDigits: 1,
+    });
+    let buildIcons = "";
+    if (build) {
+      try {
+        const api = window.BSC_BRAWLER_CLASS;
+        if (api && typeof api.abilityIconMarkup === "function") {
+          if (build.gadget) buildIcons += api.abilityIconMarkup(winner.brawler, build.gadget, "gadget", "mapas-objective-build-icon");
+          if (build.starPower) buildIcons += api.abilityIconMarkup(winner.brawler, build.starPower, "starPower", "mapas-objective-build-icon");
+        }
+      } catch (_) {}
+    }
+    const buildName = build
+      ? [build.gadget, build.starPower].filter(Boolean).map(escapeHtml).join(" + ")
+      : "Sem build registrada neste mapa";
+
+    return '<section class="mapas-section mapas-objective-highlight">' +
+      '<div class="mapas-section-title"><span>DESTAQUE DO OBJETIVO</span><small>' + titulo + '</small></div>' +
+      '<div class="mapas-objective-card">' +
+        '<div class="mapas-objective-brawler">' +
+          '<img src="' + escapeHtml(brawlerPinUrlSafe(winner.brawler)) + '" alt="' + escapeHtml(winner.brawler) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">' +
+          '<div><strong>' + escapeHtml(winner.brawler) + '</strong><small>' + titulo + '</small></div>' +
+        '</div>' +
+        '<div class="mapas-objective-stat"><small>' + metrica + '</small><strong>' + formatNumber(winner.average) + '</strong><span>' + formatNumber(winner.samples) + ' registros com estatística</span></div>' +
+        '<div class="mapas-objective-build"><small>BUILD MAIS UTILIZADA NO MAPA</small><div>' + buildIcons + '<strong>' + buildName + '</strong></div>' +
+          (build ? '<span>' + formatNumber(build.uses) + ' usos registrados</span>' : '') +
+        '</div>' +
+      '</div></section>';
   }
 
   function criarTabelaPicksBansUnificada(dados, modo, mapa) {
@@ -972,12 +1062,18 @@
     const melhoresSinergias = agregarEntreTimes(dados.sinergias,'brawlers');
     const melhoresComps = agregarEntreTimes(dados.comps,'comp');
 
-    painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> ${criarRadarClassesMapas(dados)} <section class="mapas-section mapas-pick-order-grid">${criarTabelaPickOrder(dados.firstPicks,dados.totalFirstPicks,"MELHORES FIRST PICKS")}${criarTabelaPickOrder(dados.lastPicks,dados.totalLastPicks,"MELHORES LAST PICKS")}</section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
+    painel.innerHTML = ` <div class="mapas-header"> <div> <div class="mapas-mode-label">${escapeHtml(modo)}</div> <h2>${escapeHtml(mapa)}</h2> <div class="mapas-subtitle"> ${dados.sets.reduce( (total, set) => total + (Array.isArray(set.games) ? set.games.length : 0), 0 )} GAMES analisados </div> </div> <img class="mapas-main-image" src="element/maps/${escapeHtml(formatImgSafe(mapa))}.png" onerror="this.style.display='none'" > </div> <div data-map-objective-highlight></div> ${criarRadarClassesMapas(dados)} <section class="mapas-section mapas-pick-order-grid">${criarTabelaPickOrder(dados.firstPicks,dados.totalFirstPicks,"MELHORES FIRST PICKS")}${criarTabelaPickOrder(dados.lastPicks,dados.totalLastPicks,"MELHORES LAST PICKS")}</section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES TIMES</span> <small>Contado por GAME</small> </div> ${criarTabelaTimes(melhoresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>PIORES TIMES</span> <small>Top 5 com menor WinRate</small> </div> ${criarTabelaTimes(pioresTimes)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES SINERGIAS</span> <small>Par de brawlers do mesmo time, contado por GAME</small> </div> ${criarTabelaSinergias(melhoresSinergias)} </section> <section class="mapas-section"> <div class="mapas-section-title"> <span>MELHORES COMPS</span> <small>Trio do mesmo time, contado por GAME</small> </div> ${criarTabelaComps(melhoresComps)} </section> `;
     const tableHost = document.createElement("div");
     tableHost.setAttribute("data-map-pick-ban-table", selectedTableKey);
     tableHost.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
     const mapHeader = painel.querySelector(".mapas-header");
-    if (mapHeader) mapHeader.insertAdjacentElement("afterend", tableHost);
+    const objectiveHost = painel.querySelector("[data-map-objective-highlight]");
+    if (objectiveHost) {
+      objectiveHost.setAttribute("data-map-objective-key", selectedTableKey);
+      objectiveHost.insertAdjacentElement("afterend", tableHost);
+    } else if (mapHeader) {
+      mapHeader.insertAdjacentElement("afterend", tableHost);
+    }
     const classCatalogReady = window.BSC_BRAWLER_CLASS && typeof window.BSC_BRAWLER_CLASS.load === "function"
       ? window.BSC_BRAWLER_CLASS.load().catch((error) => { console.warn("[MAPAS] Catálogo de ícones de builds indisponível:", error); return false; })
       : Promise.resolve(false);
@@ -985,6 +1081,10 @@
       const host = painel.querySelector("[data-map-pick-ban-table]");
       if (!host || chaveNormalizada(host.getAttribute("data-map-pick-ban-table")) !== selectedTableKey) return;
       host.innerHTML = criarTabelaPicksBansUnificada(dados, modo, mapa);
+      const objective = painel.querySelector("[data-map-objective-highlight]");
+      if (objective && chaveNormalizada(objective.getAttribute("data-map-objective-key")) === selectedTableKey) {
+        objective.innerHTML = criarDestaqueObjetivoMapa(modo, mapa);
+      }
     });
 
   }
