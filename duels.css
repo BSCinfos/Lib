@@ -103,3 +103,17 @@
 .duels-timer-option .duels-option-image{width:48px;height:48px}
 .duels-timer-option .duels-option-badge{border-color:#347c4f;background:#12351f;color:#a9efbf}
 @media(max-width:560px){.duels-timer-grid{grid-template-columns:1fr}.duels-timer-option{min-height:108px;flex-direction:row}.duels-timer-option .duels-option-image{width:38px;height:38px}}
+
+
+/* DUELS finished layout: one board left, one analysis card right. */
+.main-container.duels-finished{display:grid!important;grid-template-columns:minmax(320px,42%) minmax(0,1fr)!important;align-items:start!important;gap:14px!important;overflow:visible!important;padding-bottom:30px!important}
+.main-container.duels-finished .draft-area{display:flex!important;flex-direction:column!important;flex:none!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:12px!important;overflow:visible!important}
+.main-container.duels-finished #vertical-layout{display:flex!important;width:100%!important;min-height:0!important;justify-content:center!important;overflow:visible!important}
+.main-container.duels-finished #draft-board-capture{transform:none!important;transform-origin:top center!important;max-width:100%!important}
+.main-container.duels-finished #analise-final{display:none!important}
+.main-container.duels-finished #info-panels,.main-container.duels-finished #roster-area{display:none!important}
+.main-container.duels-finished .duels-result{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+.duels-board-download{display:block;width:min(100%,340px);margin:12px auto 4px;padding:11px 15px;border:1px solid #c84a56;border-radius:8px;background:#b72f41;color:#fff;font-size:10px;font-weight:950;letter-spacing:.5px;cursor:pointer}
+.duels-board-download:hover{background:#cb4052;border-color:#ef7d88}
+.duels-board-download[hidden]{display:none!important}
+@media(max-width:900px){.main-container.duels-finished{display:flex!important;flex-direction:column!important}.main-container.duels-finished .draft-area,.main-container.duels-finished .duels-result{width:100%!important;max-width:none!important}}
