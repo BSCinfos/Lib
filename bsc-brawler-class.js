@@ -345,19 +345,16 @@
     return Array.isArray(rows)?rows:[];
   }
   function currentRows() {
-    var rows=Array.isArray(w.dadosRawFiltradosAvancados)?w.dadosRawFiltradosAvancados:[];
-    if(!rows.length&&Array.isArray(w.dadosFiltrados))rows=w.dadosFiltrados;
-    if(!rows.length&&Array.isArray(w.BSC_ALL_RAW_ROWS))rows=w.BSC_ALL_RAW_ROWS;
-    if(!rows.length&&Array.isArray(w.dadosBrutos))rows=w.dadosBrutos;
-    // dadosBrutos/dadosFiltrados podem ser bindings globais let/const e não
-    // propriedades de window. O acesso léxico recupera esses casos sem erro.
-    if(!rows.length){
-      try{if(typeof dadosBrutos!=='undefined'&&Array.isArray(dadosBrutos))rows=dadosBrutos;}catch(_){}
-    }
-    if(!rows.length){
-      try{if(typeof dadosFiltrados!=='undefined'&&Array.isArray(dadosFiltrados))rows=dadosFiltrados;}catch(_){}
-    }
-    return rowsForPageRegion(rows);
+    // Mantém o conjunto filtrado inclusive quando ele está vazio.
+    var rows;
+    try{if(typeof dadosRawFiltradosAvancados!=='undefined'&&Array.isArray(dadosRawFiltradosAvancados))rows=dadosRawFiltradosAvancados;}catch(_){}
+    if(!Array.isArray(rows)&&Array.isArray(w.dadosRawFiltradosAvancados))rows=w.dadosRawFiltradosAvancados;
+    if(!Array.isArray(rows)&&Array.isArray(w.dadosFiltrados))rows=w.dadosFiltrados;
+    if(!Array.isArray(rows)&&Array.isArray(w.BSC_ALL_RAW_ROWS))rows=w.BSC_ALL_RAW_ROWS;
+    if(!Array.isArray(rows)&&Array.isArray(w.dadosBrutos))rows=w.dadosBrutos;
+    if(!Array.isArray(rows)){try{if(typeof dadosBrutos!=='undefined'&&Array.isArray(dadosBrutos))rows=dadosBrutos;}catch(_){}}
+    if(!Array.isArray(rows)){try{if(typeof dadosFiltrados!=='undefined'&&Array.isArray(dadosFiltrados))rows=dadosFiltrados;}catch(_){}}
+    return rowsForPageRegion(Array.isArray(rows)?rows:[]);
   }
   function aggregate(rows) {
     rows = Array.isArray(rows) ? rows : [];
