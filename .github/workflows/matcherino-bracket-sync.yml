@@ -389,7 +389,9 @@ jobs:
                           "healing_total": 0.0, "healing_samples": 0,
                           "damage_received_total": 0.0, "damage_received_samples": 0,
                           "dps_total": 0.0, "dps_samples": 0,
-                          "_gadgets": {}, "_star_powers": {},
+                          "gems_collected_total": 0.0, "gems_collected_samples": 0,
+                          "safe_damage_total": 0.0, "safe_damage_samples": 0,
+                          "_gadgets": {}, "_star_powers": {}, "_builds": {},
                       }
                       summary_groups[key] = group
 
@@ -439,6 +441,15 @@ jobs:
                       group["dps_total"] += dps
                       group["dps_samples"] += 1
 
+                  gems_collected = number_value(item.get("gems_collected"))
+                  if gems_collected is not None:
+                      group["gems_collected_total"] += gems_collected
+                      group["gems_collected_samples"] += 1
+                  safe_damage = number_value(item.get("safe_damage"))
+                  if safe_damage is not None:
+                      group["safe_damage_total"] += safe_damage
+                      group["safe_damage_samples"] += 1
+
                   for field, target_key in (("gadget", "_gadgets"), ("star_power", "_star_powers")):
                       choice = str(item.get(field) or "").strip()
                       if not choice or choice == "0":
@@ -451,6 +462,22 @@ jobs:
                           bucket["result_samples"] += 1
                           if won:
                               bucket["wins"] += 1
+
+                  # Conta o par real Gadget + Star Power da partida, sem cruzar
+                  # escolhas independentes e gerar combinações que ninguém usou.
+                  gadget = str(item.get("gadget") or "").strip()
+                  star_power = str(item.get("star_power") or "").strip()
+                  if gadget not in ("", "0") and star_power not in ("", "0"):
+                      build_key = (gadget.lower(), star_power.lower())
+                      build = group["_builds"].setdefault(build_key, {
+                          "gadget": gadget, "star_power": star_power,
+                          "uses": 0, "wins": 0, "result_samples": 0,
+                      })
+                      build["uses"] += 1
+                      if has_result:
+                          build["result_samples"] += 1
+                          if won:
+                              build["wins"] += 1
 
           summary_records = []
           for group in summary_groups.values():
@@ -468,6 +495,17 @@ jobs:
                       ],
                       key=lambda choice: (-choice["uses"], choice["name"])
                   )[:8]
+              record["builds"] = sorted(
+                  [
+                      {
+                          **build,
+                          "win_rate": round(build["wins"] / build["result_samples"] * 100, 2)
+                              if build["result_samples"] else None,
+                      }
+                      for build in group["_builds"].values()
+                  ],
+                  key=lambda build: (-build["uses"], build["gadget"], build["star_power"]),
+              )[:8]
               summary_records.append(record)
 
           summary_records.sort(key=lambda item: (
