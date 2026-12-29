@@ -519,7 +519,11 @@ def game_has_player_stats(game):
             ))
             if (isinstance(stats, dict) and any(
                 stats.get(key) is not None
-                for key in ("kills", "deaths", "dps", "damagePerSecond", "damageDealt", "damageReceived", "healingDone")
+                for key in (
+                    "kills", "deaths", "dps", "damagePerSecond", "damageDealt",
+                    "damageReceived", "healingDone", "gemGrabGemsCollected",
+                    "gemsCollected", "totalDamageToSafe", "damageToSafe",
+                )
             )) or has_loadout:
                 return True
     return False
@@ -1042,11 +1046,18 @@ def main():
                             healing = numeric_stat("healingDone", "healing", "heals", "healingDoneToTeamMates")
                             damage_received = numeric_stat("damageReceived", "damageTaken", "totalDamageReceived", "totalDamageTaken")
                             direct_dps = numeric_stat("dps", "damagePerSecond")
+                            # Objetivos específicos dos modos; não confundir dano geral
+                            # com dano no cofre nem inferir gemas a partir do resultado.
+                            gems_collected = numeric_stat("gemGrabGemsCollected", "gemsCollected")
+                            safe_damage = numeric_stat("totalDamageToSafe", "damageToSafe")
                             dps_value = direct_dps
                             if dps_value is None and damage is not None and game_duration and game_duration > 0:
                                 dps_value = damage / game_duration
 
-                            if all(value is None for value in (kills, deaths, damage, healing, damage_received, dps_value)) and not any((gadget_name, star_power_name, hypercharge_name)):
+                            if all(value is None for value in (
+                                kills, deaths, damage, healing, damage_received, dps_value,
+                                gems_collected, safe_damage
+                            )) and not any((gadget_name, star_power_name, hypercharge_name)):
                                 continue
                             record_key = (match_key, str(game_number), str(set_number), tag, brawler_name.upper())
                             if record_key in seen_stats:
@@ -1074,6 +1085,8 @@ def main():
                                 "healing": healing,
                                 "damage_received": damage_received,
                                 "dps": dps_value,
+                                "gems_collected": gems_collected,
+                                "safe_damage": safe_damage,
                                 "duration": game_duration,
                                 "win": bool(game_team.get("isWinner")),
                                 "gadget": gadget_name,
