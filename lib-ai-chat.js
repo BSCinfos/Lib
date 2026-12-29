@@ -127,8 +127,8 @@
       const list=ready&&typeof w.BSC_GET_ALL_PRIVATE_TEAMS==='function'?w.BSC_GET_ALL_PRIVATE_TEAMS():[];
       (Array.isArray(list)?list:[]).forEach(function(team){
         if(!team)return;
-        [team.privateId,team.id,team.id_time].forEach(function(v){const k=norm(v);if(k)ids.add(k);});
-        [team.name,team.nome,team.nome_time,team.abbreviation].forEach(function(v){const k=norm(v);if(k)names.add(k);});
+        [team.privateId,team.id,team.id_time,team.gameId,team.teamCode,team.abbreviation,team.sigla].forEach(function(v){const k=norm(v);if(k)ids.add(k);});
+        [team.name,team.nome,team.nome_time,team.abbreviation,team.sigla].forEach(function(v){const k=norm(v);if(k)names.add(k);});
       });
       return {ready:ready,ids:ids,names:names,count:list.length||0};
     })();
@@ -136,8 +136,8 @@
   }
   function isPrivateTeam(team,index){
     if(!team)return false;
-    const id=norm(team.id||team.teamId||team.id_time||'');
-    const name=norm(team.name||team.nome_time||team.nome||'');
+    const id=norm(team.id||team.teamId||team.id_time||team.privateId||team.gameId||team.teamCode||team.abbreviation||team.sigla||'');
+    const name=norm(team.name||team.nome_time||team.nome||team.teamName||team.abbreviation||team.sigla||'');
     return !!((id&&index.ids.has(id))||(name&&index.names.has(name)));
   }
   function publicTeams(list,index){
@@ -276,7 +276,7 @@
           bestPlayers:(raw.bestPlayers||[]).slice(0,8),mostUsedPlayers:(raw.mostUsedPlayers||[]).slice(0,8),
           topTeams:publicTeams(raw.topTeams,index).slice(0,8),primaryRegion:raw.primaryRegion,
           maps:(raw.maps||[]).slice(0,10),modeStats:(raw.modeStats||[]).slice(0,8),
-          topCompositions:(raw.topCompositions||[]).slice(0,8),synergiesTop:(raw.synergiesTop||[]).slice(0,8),
+          topCompositions:publicTeams(raw.topCompositions||[],index).slice(0,8),synergiesTop:(raw.synergiesTop||[]).slice(0,8),
           loadouts:raw.loadouts||{},countersTop:(raw.countersTop||[]).slice(0,8)
         };
       }
@@ -295,7 +295,7 @@
     return context;
   }
 
-  function showTyping(){  function showTyping(){const item=el('article','lib-ai-message assistant'),dots=el('div','lib-ai-typing');dots.appendChild(el('i'));dots.appendChild(el('i'));dots.appendChild(el('i'));item.appendChild(el('div','lib-ai-meta','L.I.B'));item.appendChild(dots);messages.appendChild(item);scroll();return item;}
+  function showTyping(){const item=el('article','lib-ai-message assistant'),dots=el('div','lib-ai-typing');dots.appendChild(el('i'));dots.appendChild(el('i'));dots.appendChild(el('i'));item.appendChild(el('div','lib-ai-meta','L.I.B'));item.appendChild(dots);messages.appendChild(item);scroll();return item;}
   function setBusy(value){busy=value;send.disabled=value;input.disabled=value;send.textContent=value?'…':'➤';if(value)setFace('fala');}
   const prompts=[['Resumo da META','Mostre o resumo da META atual, com picks, WR e ban rate.'],['Top times','Quais são os 5 principais times desta região? Mostre partidas e win rate.'],['Comparar regiões','Compare SA, NA, EMEA, EA e CN com números de partidas e top Brawlers.'],['Top Brawlers','Quais são os 10 Brawlers mais relevantes? Mostre picks, WR e bans.']];
   prompts.forEach(p=>{const b=el('button','lib-ai-shortcut',p[0]);b.type='button';b.addEventListener('click',()=>sendMessage(p[1]));shortcuts.appendChild(b);});
@@ -339,7 +339,7 @@
     }
   }
 
-  form.addEventListener('submit'  form.addEventListener('submit',e=>{e.preventDefault();sendMessage(input.value);});
+  form.addEventListener('submit',e=>{e.preventDefault();sendMessage(input.value);});
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage(input.value);}});
   append('assistant','Oi! Sou a L.I.B. Posso combinar os dados de META, times públicos, regiões, jogadores, classes e Brawlers.');
 })(window,document);
