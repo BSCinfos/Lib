@@ -780,7 +780,7 @@
   function carregarMatcherinoBrawlerStats() {
     if (Array.isArray(matcherinoBrawlerStats)) return Promise.resolve(matcherinoBrawlerStats);
     if (!matcherinoBrawlerStatsPromise) {
-      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261229-objective-v1", { cache: "no-cache" })
+      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261230-gem-carrier-match-count-v1", { cache: "no-cache" })
         .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
         .then((payload) => {
           matcherinoBrawlerStats = Array.isArray(payload && payload.records) ? payload.records : [];
@@ -823,7 +823,7 @@
     if (!gemGrab && !heist) return "";
 
     const titulo = gemGrab ? "GEM CARRIER" : "SAFE BREAKER";
-    const metrica = gemGrab ? "GEMAS MÉDIAS POR PARTIDA" : "DANO MÉDIO NO COFRE POR PARTIDA";
+    const metrica = gemGrab ? "PARTIDAS COMO PRINCIPAL GEM CARRIER" : "DANO MÉDIO NO COFRE POR PARTIDA";
     const totalField = gemGrab ? "gems_collected_total" : "safe_damage_total";
     const samplesField = gemGrab ? "gems_collected_samples" : "safe_damage_samples";
     const regiao = obterRegiaoAtualMapas();
@@ -840,10 +840,11 @@
         const key = chaveNormalizada(nome);
         if (!key) return;
         const item = brawlers.get(key) || {
-          brawler: nome, total: 0, samples: 0, builds: new Map(),
+          brawler: nome, total: 0, samples: 0, carrierMatches: 0, builds: new Map(),
         };
         item.total += numero(record[totalField]);
         item.samples += numero(record[samplesField]);
+        if (gemGrab) item.carrierMatches += numero(record.gem_carrier_matches);
 
         (record.builds || []).forEach((build) => {
           const gadget = String(build && build.gadget || "").trim();
@@ -860,9 +861,11 @@
       });
 
     const ranking = Array.from(brawlers.values())
-      .filter((item) => item.samples > 0)
+      .filter((item) => item.samples > 0 && (!gemGrab || item.carrierMatches > 0))
       .map((item) => ({ ...item, average: item.total / item.samples }))
-      .sort((a, b) => b.average - a.average || b.samples - a.samples || a.brawler.localeCompare(b.brawler));
+      .sort((a, b) => gemGrab
+        ? b.carrierMatches - a.carrierMatches || b.average - a.average || b.samples - a.samples || a.brawler.localeCompare(b.brawler)
+        : b.average - a.average || b.samples - a.samples || a.brawler.localeCompare(b.brawler));
 
     const empty = (message) =>
       '<section class="mapas-section mapas-objective-highlight">' +
@@ -891,6 +894,10 @@
     const buildName = build
       ? [build.gadget, build.starPower].filter(Boolean).map(escapeHtml).join(" + ")
       : "Sem build registrada neste mapa";
+    const objectiveValue = gemGrab ? winner.carrierMatches : winner.average;
+    const objectiveDetail = gemGrab
+      ? formatNumber(winner.average) + " gemas médias por partida · " + formatNumber(winner.samples) + " games com estatística"
+      : formatNumber(winner.samples) + " games com estatística";
 
     return '<section class="mapas-section mapas-objective-highlight">' +
       '<div class="mapas-section-title"><span>DESTAQUE DO OBJETIVO</span><small>' + titulo + '</small></div>' +
@@ -899,7 +906,7 @@
           '<img src="' + escapeHtml(brawlerPinUrlSafe(winner.brawler)) + '" alt="' + escapeHtml(winner.brawler) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">' +
           '<div><strong>' + escapeHtml(winner.brawler) + '</strong><small>' + titulo + '</small></div>' +
         '</div>' +
-        '<div class="mapas-objective-stat"><small>' + metrica + '</small><strong>' + formatNumber(winner.average) + '</strong><span>' + formatNumber(winner.samples) + ' registros com estatística</span></div>' +
+        '<div class="mapas-objective-stat"><small>' + metrica + '</small><strong>' + formatNumber(objectiveValue) + '</strong><span>' + objectiveDetail + '</span></div>' +
         '<div class="mapas-objective-build"><small>BUILD MAIS UTILIZADA NO MAPA</small><div>' + buildIcons + '<strong>' + buildName + '</strong></div>' +
           (build ? '<span>' + formatNumber(build.uses) + ' usos registrados</span>' : '') +
         '</div>' +
