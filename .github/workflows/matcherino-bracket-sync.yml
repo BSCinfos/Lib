@@ -440,6 +440,7 @@ jobs:
                           "dps_total": 0.0, "dps_samples": 0,
                           "gems_collected_total": 0.0, "gems_collected_samples": 0,
                           "safe_damage_total": 0.0, "safe_damage_samples": 0,
+                          "zone_time_seconds_total": 0.0, "zone_time_samples": 0,
                           "_gadgets": {}, "_star_powers": {}, "_builds": {},
                       }
                       summary_groups[key] = group
@@ -498,6 +499,12 @@ jobs:
                   if safe_damage is not None:
                       group["safe_damage_total"] += safe_damage
                       group["safe_damage_samples"] += 1
+
+                  zone_percentage = number_value(item.get("zone_percentage"))
+                  if zone_percentage is not None and duration is not None and duration > 0:
+                      zone_percentage = max(0.0, min(100.0, zone_percentage))
+                      group["zone_time_seconds_total"] += duration * zone_percentage / 100.0
+                      group["zone_time_samples"] += 1
 
                   for field, target_key in (("gadget", "_gadgets"), ("star_power", "_star_powers")):
                       choice = str(item.get(field) or "").strip()
