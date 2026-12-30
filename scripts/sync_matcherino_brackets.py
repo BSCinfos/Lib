@@ -523,6 +523,8 @@ def game_has_player_stats(game):
                     "kills", "deaths", "dps", "damagePerSecond", "damageDealt",
                     "damageReceived", "healingDone", "gemGrabGemsCollected",
                     "gemsCollected", "totalDamageToSafe", "damageToSafe",
+                    "hotZoneInsideZonePercentage", "zoneControlPercentage",
+                    "hot_zone_inside_zone_percentage",
                 )
             )) or has_loadout:
                 return True
@@ -1056,13 +1058,17 @@ def main():
                             safe_damage = numeric_stat(
                                 "totalDamageToSafe", "damageToSafe", "total_damage_to_safe", "damage_to_safe"
                             )
+                            zone_percentage = numeric_stat(
+                                "hotZoneInsideZonePercentage", "zoneControlPercentage",
+                                "hot_zone_inside_zone_percentage"
+                            )
                             dps_value = direct_dps
                             if dps_value is None and damage is not None and game_duration and game_duration > 0:
                                 dps_value = damage / game_duration
 
                             if all(value is None for value in (
                                 kills, deaths, damage, healing, damage_received, dps_value,
-                                gems_collected, safe_damage
+                                gems_collected, safe_damage, zone_percentage
                             )) and not any((gadget_name, star_power_name, hypercharge_name)):
                                 continue
                             record_key = (match_key, str(game_number), str(set_number), tag, brawler_name.upper())
@@ -1093,6 +1099,7 @@ def main():
                                 "dps": dps_value,
                                 "gems_collected": gems_collected,
                                 "safe_damage": safe_damage,
+                                "zone_percentage": zone_percentage,
                                 "duration": game_duration,
                                 "win": bool(game_team.get("isWinner")),
                                 "gadget": gadget_name,
