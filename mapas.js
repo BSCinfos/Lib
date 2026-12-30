@@ -780,7 +780,7 @@
   function carregarMatcherinoBrawlerStats() {
     if (Array.isArray(matcherinoBrawlerStats)) return Promise.resolve(matcherinoBrawlerStats);
     if (!matcherinoBrawlerStatsPromise) {
-      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261230-objective-top3-zone-timer-v1", { cache: "no-cache" })
+      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261230-objective-top3-zone-timer-v2", { cache: "no-cache" })
         .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
         .then((payload) => {
           matcherinoBrawlerStats = Array.isArray(payload && payload.records) ? payload.records : [];
@@ -826,6 +826,7 @@
     const titulo = gemGrab ? "GEM CARRIER" : heist ? "SAFE BREAKER" : "ZONE TIMER";
     const regiao = obterRegiaoAtualMapas();
     const brawlers = new Map();
+    let hasGem10PlusData = false;
 
     (Array.isArray(matcherinoBrawlerStats) ? matcherinoBrawlerStats : [])
       .filter((record) =>
@@ -839,14 +840,17 @@
         if (!key) return;
         const item = brawlers.get(key) || {
           brawler: nome,
-          gemTotal: 0, gemSamples: 0, carrierMatches: 0,
+          gemTotal: 0, gemSamples: 0, gem10plusGames: 0,
           safeTotal: 0, safeSamples: 0,
           zoneSecondsTotal: 0, zoneSamples: 0,
           builds: new Map(),
         };
         item.gemTotal += numero(record.gems_collected_total);
         item.gemSamples += numero(record.gems_collected_samples);
-        item.carrierMatches += numero(record.gem_carrier_matches);
+        if (Object.prototype.hasOwnProperty.call(record, "gem_10plus_games")) {
+          hasGem10PlusData = true;
+          item.gem10plusGames += numero(record.gem_10plus_games);
+        }
         item.safeTotal += numero(record.safe_damage_total);
         item.safeSamples += numero(record.safe_damage_samples);
         item.zoneSecondsTotal += numero(record.zone_time_seconds_total);
@@ -870,13 +874,16 @@
       safeAverage: item.safeSamples ? item.safeTotal / item.safeSamples : 0,
       zoneAverageSeconds: item.zoneSamples ? item.zoneSecondsTotal / item.zoneSamples : 0,
     })).filter((item) => gemGrab
-      ? item.carrierMatches > 0
+      ? (hasGem10PlusData ? item.gem10plusGames > 0 : item.gemSamples > 0)
       : heist ? item.safeSamples > 0 && item.safeTotal > 0
         : item.zoneSamples > 0 && item.zoneSecondsTotal > 0
     ).sort((a, b) => {
-      if (gemGrab) return b.carrierMatches - a.carrierMatches ||
-        b.gemAverage - a.gemAverage || b.gemSamples - a.gemSamples ||
-        a.brawler.localeCompare(b.brawler);
+      if (gemGrab) return hasGem10PlusData
+        ? b.gem10plusGames - a.gem10plusGames ||
+          b.gemAverage - a.gemAverage || b.gemSamples - a.gemSamples ||
+          a.brawler.localeCompare(b.brawler)
+        : b.gemAverage - a.gemAverage || b.gemSamples - a.gemSamples ||
+          a.brawler.localeCompare(b.brawler);
       if (heist) return b.safeAverage - a.safeAverage ||
         b.safeTotal - a.safeTotal || b.safeSamples - a.safeSamples ||
         a.brawler.localeCompare(b.brawler);
@@ -928,8 +935,12 @@
       let metricValue = "";
       let metricDetail = "";
       if (gemGrab) {
-        metricLabel = "PARTIDAS COMO GEM CARRIER";
-        metricValue = formatInteger(item.carrierMatches);
+        metricLabel = hasGem10PlusData
+          ? "PARTIDAS COM 10+ GEMAS"
+          : "GEMAS MÉDIAS POR GAME · ATUALIZANDO CONTAGEM 10+";
+        metricValue = hasGem10PlusData
+          ? formatInteger(item.gem10plusGames)
+          : formatOneDecimal(item.gemAverage);
         metricDetail = formatOneDecimal(item.gemAverage) + " gemas médias por game · " +
           formatInteger(item.gemSamples) + " games com estatística";
       } else if (heist) {
@@ -956,7 +967,7 @@
     }).join("");
 
     return '<section class="mapas-section mapas-objective-highlight">' +
-      '<div class="mapas-section-title"><span>TOP 3 · DESTAQUE DO OBJETIVO</span><small>' + titulo + '</small></div>' +
+      '<div class="mapas-section-title"><span>' + titulo + '</span><small>' + escapeHtml(mapa) + '</small></div>' +
       '<div class="mapas-objective-list">' + rows + '</div>' +
     '</section>';
   }
