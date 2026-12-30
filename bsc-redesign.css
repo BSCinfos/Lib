@@ -2036,3 +2036,59 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .mapas-objective-card{grid-template-columns:minmax(0,1fr)}
   .mapas-objective-stat strong{font-size:23px}
 }
+
+
+/* MAPS — lista TOP 3 para GEM CARRIER, SAFE BREAKER e ZONE TIMER. */
+.mapas-objective-list{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+.mapas-objective-row{
+  display:grid;
+  grid-template-columns:28px minmax(150px,1fr) minmax(190px,.9fr) minmax(230px,1.1fr);
+  align-items:center;
+  gap:12px;
+  min-width:0;
+  padding:9px 11px;
+  border:1px solid rgba(80,170,110,.2);
+  border-radius:9px;
+  background:var(--bg-cards,#102b1c);
+}
+.mapas-objective-rank{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:26px;
+  height:26px;
+  border-radius:7px;
+  background:rgba(65,180,113,.13);
+  color:var(--win-color,#5fdda2);
+  font-size:12px;
+  font-weight:950;
+  font-variant-numeric:tabular-nums;
+}
+.mapas-objective-row .mapas-objective-brawler>img{
+  width:54px;
+  height:54px;
+  flex-basis:54px;
+}
+.mapas-objective-row .mapas-objective-stat strong{
+  font-size:22px;
+}
+.mapas-objective-row .mapas-objective-build>div{
+  margin-top:4px;
+}
+@media(max-width:760px){
+  .mapas-objective-row{
+    grid-template-columns:26px minmax(0,1fr);
+    gap:8px;
+  }
+  .mapas-objective-row .mapas-objective-stat,
+  .mapas-objective-row .mapas-objective-build{
+    grid-column:2;
+  }
+  .mapas-objective-row .mapas-objective-stat strong{
+    font-size:21px;
+  }
+}
