@@ -364,6 +364,52 @@ jobs:
               "records": profile_records,
           })
 
+          # GEM CARRIER: conta partidas MD3 em que o Brawler foi o maior
+          # coletor de gemas do próprio time. Soma as gemas de todos os games
+          # daquele match/mapa antes de decidir o carregador; cada match conta uma vez.
+          gem_team_match_groups = {}
+          for item in merged_stats:
+              brawler = str(item.get("brawler") or "").strip()
+              mode = str(item.get("modo") or "").strip()
+              map_name = str(item.get("mapa") or "").strip()
+              match_id = str(item.get("id_partida") or "").strip()
+              team_id = str(item.get("id_time") or "").strip()
+              gems = number_value(item.get("gems_collected"))
+              if (not brawler or "GEM" not in mode.upper() or not map_name
+                      or not match_id or not team_id or gems is None):
+                  continue
+              region = str(item.get("regiao") or "ALL").upper()
+              regions_to_write = [region] if region == "ALL" else [region, "ALL"]
+              day = day_value(item.get("data_adicao"))
+              for region_key in regions_to_write:
+                  team_key = (
+                      region_key, mode.lower(), map_name.lower(), day, match_id, team_id
+                  )
+                  team_group = gem_team_match_groups.setdefault(team_key, {
+                      "brawlers": {},
+                  })
+                  brawler_key = brawler.lower()
+                  bucket = team_group["brawlers"].setdefault(brawler_key, {
+                      "name": brawler, "gems": 0.0,
+                  })
+                  bucket["gems"] += gems
+
+          gem_carrier_match_sets = {}
+          for team_key, team_group in gem_team_match_groups.items():
+              brawlers_in_team = team_group["brawlers"]
+              team_gems = sum(value["gems"] for value in brawlers_in_team.values())
+              if team_gems <= 0 or not brawlers_in_team:
+                  continue
+              highest_gems = max(value["gems"] for value in brawlers_in_team.values())
+              if highest_gems <= 0:
+                  continue
+              region_key, mode_key, map_key, day_key, match_id, _team_id = team_key
+              for brawler_key, value in brawlers_in_team.items():
+                  if value["gems"] != highest_gems:
+                      continue
+                  carrier_key = (region_key, mode_key, map_key, day_key, brawler_key)
+                  gem_carrier_match_sets.setdefault(carrier_key, set()).add(match_id)
+
           summary_groups = {}
           for item in merged_stats:
               brawler = str(item.get("brawler") or "").strip()
@@ -483,6 +529,11 @@ jobs:
           for group in summary_groups.values():
               record = {key: value for key, value in group.items() if not key.startswith("_")}
               record["games"] = len(group["_games"])
+              carrier_key = (
+                  group["regiao"], group["modo"].lower(), group["mapa"].lower(),
+                  group["data_adicao"], group["brawler"].lower(),
+              )
+              record["gem_carrier_matches"] = len(gem_carrier_match_sets.get(carrier_key, set()))
               for field, internal in (("gadgets", "_gadgets"), ("star_powers", "_star_powers")):
                   record[field] = sorted(
                       [
