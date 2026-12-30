@@ -893,7 +893,7 @@
       return empty("Ainda não há estatísticas de objetivo publicadas para este mapa.");
     }
 
-    const formatInteger = (value) => Math.round(Number(value) || 0).toLocaleString("pt-BR", {
+    const formatInteger = (value) => Math.trunc(Number(value) || 0).toLocaleString("pt-BR", {
       maximumFractionDigits: 0,
     });
     const formatOneDecimal = (value) => Number(value || 0).toLocaleString("pt-BR", {
