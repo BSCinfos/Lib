@@ -780,7 +780,7 @@
   function carregarMatcherinoBrawlerStats() {
     if (Array.isArray(matcherinoBrawlerStats)) return Promise.resolve(matcherinoBrawlerStats);
     if (!matcherinoBrawlerStatsPromise) {
-      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261230-gem-carrier-match-count-v1", { cache: "no-cache" })
+      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261230-objective-top3-zone-timer-v1", { cache: "no-cache" })
         .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
         .then((payload) => {
           matcherinoBrawlerStats = Array.isArray(payload && payload.records) ? payload.records : [];
@@ -820,12 +820,10 @@
     const modoAtual = modoCanonico(modo);
     const gemGrab = modoAtual === "Gem Grab";
     const heist = modoAtual === "Heist";
-    if (!gemGrab && !heist) return "";
+    const hotZone = modoAtual === "Hot Zone";
+    if (!gemGrab && !heist && !hotZone) return "";
 
-    const titulo = gemGrab ? "GEM CARRIER" : "SAFE BREAKER";
-    const metrica = gemGrab ? "PARTIDAS COMO PRINCIPAL GEM CARRIER" : "DANO MÉDIO NO COFRE POR PARTIDA";
-    const totalField = gemGrab ? "gems_collected_total" : "safe_damage_total";
-    const samplesField = gemGrab ? "gems_collected_samples" : "safe_damage_samples";
+    const titulo = gemGrab ? "GEM CARRIER" : heist ? "SAFE BREAKER" : "ZONE TIMER";
     const regiao = obterRegiaoAtualMapas();
     const brawlers = new Map();
 
@@ -840,32 +838,52 @@
         const key = chaveNormalizada(nome);
         if (!key) return;
         const item = brawlers.get(key) || {
-          brawler: nome, total: 0, samples: 0, carrierMatches: 0, builds: new Map(),
+          brawler: nome,
+          gemTotal: 0, gemSamples: 0, carrierMatches: 0,
+          safeTotal: 0, safeSamples: 0,
+          zoneSecondsTotal: 0, zoneSamples: 0,
+          builds: new Map(),
         };
-        item.total += numero(record[totalField]);
-        item.samples += numero(record[samplesField]);
-        if (gemGrab) item.carrierMatches += numero(record.gem_carrier_matches);
+        item.gemTotal += numero(record.gems_collected_total);
+        item.gemSamples += numero(record.gems_collected_samples);
+        item.carrierMatches += numero(record.gem_carrier_matches);
+        item.safeTotal += numero(record.safe_damage_total);
+        item.safeSamples += numero(record.safe_damage_samples);
+        item.zoneSecondsTotal += numero(record.zone_time_seconds_total);
+        item.zoneSamples += numero(record.zone_time_samples);
 
         (record.builds || []).forEach((build) => {
           const gadget = String(build && build.gadget || "").trim();
           const starPower = String(build && build.star_power || "").trim();
           if (!gadget && !starPower) return;
           const buildKey = chaveNormalizada(gadget) + "||" + chaveNormalizada(starPower);
-          const choice = item.builds.get(buildKey) || {
-            gadget, starPower, uses: 0,
-          };
+          const choice = item.builds.get(buildKey) || { gadget, starPower, uses: 0 };
           choice.uses += numero(build.uses);
           item.builds.set(buildKey, choice);
         });
         brawlers.set(key, item);
       });
 
-    const ranking = Array.from(brawlers.values())
-      .filter((item) => item.samples > 0 && (!gemGrab || item.carrierMatches > 0))
-      .map((item) => ({ ...item, average: item.total / item.samples }))
-      .sort((a, b) => gemGrab
-        ? b.carrierMatches - a.carrierMatches || b.average - a.average || b.samples - a.samples || a.brawler.localeCompare(b.brawler)
-        : b.average - a.average || b.samples - a.samples || a.brawler.localeCompare(b.brawler));
+    const ranking = Array.from(brawlers.values()).map((item) => ({
+      ...item,
+      gemAverage: item.gemSamples ? item.gemTotal / item.gemSamples : 0,
+      safeAverage: item.safeSamples ? item.safeTotal / item.safeSamples : 0,
+      zoneAverageSeconds: item.zoneSamples ? item.zoneSecondsTotal / item.zoneSamples : 0,
+    })).filter((item) => gemGrab
+      ? item.carrierMatches > 0
+      : heist ? item.safeSamples > 0 && item.safeTotal > 0
+        : item.zoneSamples > 0 && item.zoneSecondsTotal > 0
+    ).sort((a, b) => {
+      if (gemGrab) return b.carrierMatches - a.carrierMatches ||
+        b.gemAverage - a.gemAverage || b.gemSamples - a.gemSamples ||
+        a.brawler.localeCompare(b.brawler);
+      if (heist) return b.safeAverage - a.safeAverage ||
+        b.safeTotal - a.safeTotal || b.safeSamples - a.safeSamples ||
+        a.brawler.localeCompare(b.brawler);
+      return b.zoneAverageSeconds - a.zoneAverageSeconds ||
+        b.zoneSecondsTotal - a.zoneSecondsTotal || b.zoneSamples - a.zoneSamples ||
+        a.brawler.localeCompare(b.brawler);
+    }).slice(0, 3);
 
     const empty = (message) =>
       '<section class="mapas-section mapas-objective-highlight">' +
@@ -875,42 +893,72 @@
       return empty("Ainda não há estatísticas de objetivo publicadas para este mapa.");
     }
 
-    const winner = ranking[0];
-    const build = Array.from(winner.builds.values())
-      .sort((a, b) => b.uses - a.uses || a.gadget.localeCompare(b.gadget) || a.starPower.localeCompare(b.starPower))[0] || null;
-    const formatNumber = (value) => Number(value || 0).toLocaleString("pt-BR", {
+    const formatInteger = (value) => Math.round(Number(value) || 0).toLocaleString("pt-BR", {
+      maximumFractionDigits: 0,
+    });
+    const formatOneDecimal = (value) => Number(value || 0).toLocaleString("pt-BR", {
       maximumFractionDigits: 1,
     });
-    let buildIcons = "";
-    if (build) {
-      try {
-        const api = window.BSC_BRAWLER_CLASS;
-        if (api && typeof api.abilityIconMarkup === "function") {
-          if (build.gadget) buildIcons += api.abilityIconMarkup(winner.brawler, build.gadget, "gadget", "mapas-objective-build-icon");
-          if (build.starPower) buildIcons += api.abilityIconMarkup(winner.brawler, build.starPower, "starPower", "mapas-objective-build-icon");
-        }
-      } catch (_) {}
-    }
-    const buildName = build
-      ? [build.gadget, build.starPower].filter(Boolean).map(escapeHtml).join(" + ")
-      : "Sem build registrada neste mapa";
-    const objectiveValue = gemGrab ? winner.carrierMatches : winner.average;
-    const objectiveDetail = gemGrab
-      ? formatNumber(winner.average) + " gemas médias por partida · " + formatNumber(winner.samples) + " games com estatística"
-      : formatNumber(winner.samples) + " games com estatística";
+    const formatTimer = (value) => {
+      let seconds = Math.max(0, Math.round(Number(value) || 0));
+      const minutes = Math.floor(seconds / 60);
+      seconds %= 60;
+      return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+    };
+
+    const rows = ranking.map((item, index) => {
+      const build = Array.from(item.builds.values())
+        .sort((a, b) => b.uses - a.uses ||
+          a.gadget.localeCompare(b.gadget) || a.starPower.localeCompare(b.starPower))[0] || null;
+      let buildIcons = "";
+      if (build) {
+        try {
+          const api = window.BSC_BRAWLER_CLASS;
+          if (api && typeof api.abilityIconMarkup === "function") {
+            if (build.gadget) buildIcons += api.abilityIconMarkup(item.brawler, build.gadget, "gadget", "mapas-objective-build-icon");
+            if (build.starPower) buildIcons += api.abilityIconMarkup(item.brawler, build.starPower, "starPower", "mapas-objective-build-icon");
+          }
+        } catch (_) {}
+      }
+      const buildName = build
+        ? [build.gadget, build.starPower].filter(Boolean).map(escapeHtml).join(" + ")
+        : "Sem build registrada neste mapa";
+
+      let metricLabel = "";
+      let metricValue = "";
+      let metricDetail = "";
+      if (gemGrab) {
+        metricLabel = "PARTIDAS COMO GEM CARRIER";
+        metricValue = formatInteger(item.carrierMatches);
+        metricDetail = formatOneDecimal(item.gemAverage) + " gemas médias por game · " +
+          formatInteger(item.gemSamples) + " games com estatística";
+      } else if (heist) {
+        metricLabel = "DANO MÉDIO NO COFRE POR GAME";
+        metricValue = formatInteger(item.safeAverage);
+        metricDetail = formatInteger(item.safeSamples) + " games com estatística";
+      } else {
+        metricLabel = "ZONE TIMER MÉDIO POR GAME";
+        metricValue = formatTimer(item.zoneAverageSeconds);
+        metricDetail = formatInteger(item.zoneSamples) + " games com estatística";
+      }
+
+      return '<div class="mapas-objective-row">' +
+        '<span class="mapas-objective-rank">' + (index + 1) + '</span>' +
+        '<div class="mapas-objective-brawler">' +
+          '<img src="' + escapeHtml(brawlerPinUrlSafe(item.brawler)) + '" alt="' + escapeHtml(item.brawler) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">' +
+          '<div><strong>' + escapeHtml(item.brawler) + '</strong><small>' + titulo + '</small></div>' +
+        '</div>' +
+        '<div class="mapas-objective-stat"><small>' + metricLabel + '</small><strong>' + metricValue + '</strong><span>' + metricDetail + '</span></div>' +
+        '<div class="mapas-objective-build"><small>BUILD MAIS UTILIZADA NO MAPA</small><div>' + buildIcons + '<strong>' + buildName + '</strong></div>' +
+          (build ? '<span>' + formatInteger(build.uses) + ' usos registrados</span>' : '') +
+        '</div>' +
+      '</div>';
+    }).join("");
 
     return '<section class="mapas-section mapas-objective-highlight">' +
-      '<div class="mapas-section-title"><span>DESTAQUE DO OBJETIVO</span><small>' + titulo + '</small></div>' +
-      '<div class="mapas-objective-card">' +
-        '<div class="mapas-objective-brawler">' +
-          '<img src="' + escapeHtml(brawlerPinUrlSafe(winner.brawler)) + '" alt="' + escapeHtml(winner.brawler) + '" loading="lazy" onerror="this.onerror=null;this.src=\'brawlers/default.png\'">' +
-          '<div><strong>' + escapeHtml(winner.brawler) + '</strong><small>' + titulo + '</small></div>' +
-        '</div>' +
-        '<div class="mapas-objective-stat"><small>' + metrica + '</small><strong>' + formatNumber(objectiveValue) + '</strong><span>' + objectiveDetail + '</span></div>' +
-        '<div class="mapas-objective-build"><small>BUILD MAIS UTILIZADA NO MAPA</small><div>' + buildIcons + '<strong>' + buildName + '</strong></div>' +
-          (build ? '<span>' + formatNumber(build.uses) + ' usos registrados</span>' : '') +
-        '</div>' +
-      '</div></section>';
+      '<div class="mapas-section-title"><span>TOP 3 · DESTAQUE DO OBJETIVO</span><small>' + titulo + '</small></div>' +
+      '<div class="mapas-objective-list">' + rows + '</div>' +
+    '</section>';
   }
 
   function criarTabelaPicksBansUnificada(dados, modo, mapa) {
