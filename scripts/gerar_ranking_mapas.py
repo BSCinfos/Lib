@@ -60,7 +60,7 @@ def main() -> None:
         modes.append({
             "name": mode_name,
             "total": int(entry["total"]),
-            "topMaps": maps[:3],
+            "topMaps": maps[:5],
         })
 
     modes.sort(key=lambda item: (-item["total"], item["name"].casefold()))
