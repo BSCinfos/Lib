@@ -614,7 +614,7 @@
     return MAIN_MODE_ORDER.map(function(key){
       var item=grouped[key];if(!item)return null;
       item.topMaps=Object.keys(item.maps).map(function(mapKey){return item.maps[mapKey];})
-        .sort(function(a,b){return b.games-a.games||a.name.localeCompare(b.name);}).slice(0,3);
+        .sort(function(a,b){return b.games-a.games||a.name.localeCompare(b.name);}).slice(0,5);
       delete item.maps;
       return item;
     }).filter(function(item){return !!item&&item.topMaps.length>0;});
