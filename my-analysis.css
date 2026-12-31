@@ -406,3 +406,67 @@
 .my-analysis-add-preset:hover{background:#103b5e;border-color:#55adf4;color:#fff}
 .my-analysis-add-preset span{font-size:19px;line-height:12px}
 @media(max-width:720px){.my-analysis-main-pick .my-analysis-slot{min-height:108px}.my-analysis-main-pick .my-analysis-slot img{width:72px;height:72px}}
+
+
+/* MY ANALYSIS — estratégia de bans aparece após a escolha do First Pick. */
+.my-analysis-ban-strategy{
+  margin:12px 0 10px;
+  padding:11px;
+  border:1px solid #315b46;
+  border-radius:9px;
+  background:linear-gradient(135deg,#102c1d,#0b2116);
+}
+.my-analysis-ban-strategy>header{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  margin-bottom:9px;
+}
+.my-analysis-ban-strategy>header strong{
+  color:#dcefe3;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.5px;
+}
+.my-analysis-ban-strategy>header small{
+  color:#93b5a0;
+  font-size:9px;
+  line-height:1.4;
+}
+.my-analysis-ban-strategy-options{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.my-analysis-ban-strategy-btn{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+  padding:10px;
+  border:1px solid #345c45;
+  border-radius:8px;
+  background:#102619;
+  color:#e5f2e9;
+  text-align:left;
+  cursor:pointer;
+  transition:border-color .15s,background .15s;
+}
+.my-analysis-ban-strategy-btn:hover,
+.my-analysis-ban-strategy-btn.is-active{
+  border-color:#63c88c;
+  background:#173d28;
+}
+.my-analysis-ban-strategy-btn strong{
+  color:#b9edca;
+  font-size:9px;
+  font-weight:950;
+}
+.my-analysis-ban-strategy-btn small{
+  color:#91b59e;
+  font-size:8px;
+  line-height:1.4;
+}
+@media(max-width:720px){
+  .my-analysis-ban-strategy-options{grid-template-columns:1fr}
+}
