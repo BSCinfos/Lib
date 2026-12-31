@@ -38,7 +38,7 @@
     var node = $('myAnalysisSaveStatus');
     if (node) node.lastElementChild.textContent = message;
   }
-  function emptyComposition() { return { bans: [null, null, null], pick: null }; }
+  function emptyComposition() { return { bans: [null, null, null], pick: null, banStrategy: null }; }
   function emptyAnalysis() {
     return {
       schemaVersion: 2,
@@ -72,6 +72,7 @@
           if(!Array.isArray(comp.bans))comp.bans=[null,null,null];
           comp.bans=[comp.bans[0]||null,comp.bans[1]||null,comp.bans[2]||null];
           if(!Object.prototype.hasOwnProperty.call(comp,'pick'))comp.pick=null;
+          if(!Object.prototype.hasOwnProperty.call(comp,'banStrategy'))comp.banStrategy=null;
         }
       });
       analysis[phase].comps=comps;
@@ -186,7 +187,7 @@
     return MAIN_MODE_ORDER.map(function(modeKey){
       var group=grouped[modeKey];if(!group)return null;
       group.topMaps=Object.keys(group.maps).map(function(key){return group.maps[key];})
-        .sort(function(a,b){return b.games-a.games||a.name.localeCompare(b.name);}).slice(0,3);
+        .sort(function(a,b){return b.games-a.games||a.name.localeCompare(b.name);}).slice(0,5);
       return group;
     }).filter(function(group){return !!group&&group.topMaps.length>0;});
   }
@@ -255,17 +256,129 @@
     return '<div role="button" tabindex="0" class="my-analysis-slot ' + variant + ' ' + (name ? 'has-brawler' : '') +
       '" data-action="pick" data-slot="' + esc(slot) + '" title="' + esc(title || 'Selecionar Brawler') + '">' + content + '</div>';
   }
-  function renderComposition(phase, comp, index) {
-    var label = phase === 'first' ? 'FIRST PICK' : 'LAST PICK';
-    var pickLabel = phase === 'first' ? 'FIRST PICK' : 'LAST PICK';
-    var slotPrefix = phase + ':' + index + ':';
-    var sideImage=phase==='first'?'element/blueside.png':'element/redside.png';
-    return '<article class="my-analysis-composition"><header class="my-analysis-composition-head"><strong>PRESET 0' + (index + 1) + '</strong><span><img class="my-analysis-composition-side" src="' + sideImage + '" alt=""> ' + label + '</span></header>' +
-      '<span class="my-analysis-slot-label">3 BANS</span><div class="my-analysis-ban-grid">' +
-      comp.bans.map(function (ban, banIndex) { return renderSlot(slotPrefix + 'ban:' + banIndex, ban, 'Ban ' + (banIndex + 1)); }).join('') +
-      '</div><span class="my-analysis-slot-label">' + pickLabel + '</span><div class="my-analysis-main-pick">' +
-      renderSlot(slotPrefix + 'pick', comp.pick, pickLabel) + '</div></article>';
+  function renderBanStrategy(comp,index) {
+    if(!comp.pick)return '';
+    var activeCounter=comp.banStrategy==='2c1m'?' is-active':'';
+    var activeMeta=comp.banStrategy==='2m1c'?' is-active':'';
+    return '<section class="my-analysis-ban-strategy">' +
+      '<header><strong>COMO DESEJA BANIR?</strong><small>As sugestões consideram o First Pick e o meta deste mapa.</small></header>' +
+      '<div class="my-analysis-ban-strategy-options">' +
+        '<button type="button" data-action="ban-strategy" data-phase="first" data-comp="' + index + '" data-strategy="2c1m" class="my-analysis-ban-strategy-btn' + activeCounter + '">' +
+          '<strong>2 COUNTERS + 1 META</strong><small>Dois counters do First Pick e um Brawler forte no meta.</small></button>' +
+        '<button type="button" data-action="ban-strategy" data-phase="first" data-comp="' + index + '" data-strategy="2m1c" class="my-analysis-ban-strategy-btn' + activeMeta + '">' +
+          '<strong>2 META + 1 COUNTER</strong><small>Dois Brawlers fortes no meta e um counter do First Pick.</small></button>' +
+      '</div></section>';
   }
+
+  function mapScopeRows() {
+    var modeKey=mainModeKey(state.selectedMode),mapKeyValue=norm(state.selectedMap);
+    var wantedRegion=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
+    return (state.rows||[]).filter(function(row) {
+      if(mainModeKey(row&&row.modo)!==modeKey||norm(row&&row.mapa)!==mapKeyValue)return false;
+      if(wantedRegion!=='ALL'){
+        var regions=String(row&&row.regiao||'').toUpperCase().split(/[\\/|,;\\s]+/);
+        if(regions.indexOf(wantedRegion)<0)return false;
+      }
+      return !!String(row&&row.id_partida||'').trim();
+    });
+  }
+
+  function buildMapMetaAndCounters(firstPick) {
+    var rows=mapScopeRows(),games=Object.create(null),meta=Object.create(null),totalPicks=0;
+    rows.forEach(function(row){
+      var gameId=String(row.id_partida||'').trim();
+      if(!games[gameId])games[gameId]=[];
+      games[gameId].push(row);
+      var name=String(row.pick||'').trim(),key=norm(name);
+      if(!key||key==='buzzlightyear')return;
+      var item=meta[key]||(meta[key]={name:name,picks:0,wins:0});
+      item.picks++;
+      if(Number(row.win)===1)item.wins++;
+      totalPicks++;
+    });
+    var metaList=Object.keys(meta).map(function(key){
+      var item=meta[key],pickRate=totalPicks?item.picks/totalPicks*100:0;
+      var winRate=item.picks?item.wins/item.picks*100:0;
+      return {name:item.name,picks:item.picks,wins:item.wins,pickRate:pickRate,winRate:winRate,score:pickRate*winRate/24};
+    }).sort(function(a,b){
+      return b.score-a.score||b.picks-a.picks||a.name.localeCompare(b.name);
+    });
+
+    var counters=Object.create(null),targetKey=norm(firstPick);
+    Object.keys(games).forEach(function(gameId){
+      var gameRows=games[gameId],targetRows=gameRows.filter(function(row){return norm(row.pick)===targetKey;});
+      var seenTargetTeams=Object.create(null);
+      targetRows.forEach(function(targetRow){
+        var teamId=String(targetRow.id_time||targetRow.nome_time||targetRow.player_tag||'').trim();
+        var teamKey=norm(teamId);
+        if(seenTargetTeams[teamKey])return;
+        seenTargetTeams[teamKey]=true;
+        var targetWon=Number(targetRow.win)===1,seenOpponents=Object.create(null);
+        gameRows.forEach(function(opponentRow){
+          var opponentTeam=String(opponentRow.id_time||opponentRow.nome_time||opponentRow.player_tag||'').trim();
+          if(norm(opponentTeam)===teamKey)return;
+          var enemyName=String(opponentRow.pick||'').trim(),enemyKey=norm(enemyName);
+          if(!enemyKey||enemyKey===targetKey||enemyKey==='buzzlightyear'||seenOpponents[enemyKey])return;
+          seenOpponents[enemyKey]=true;
+          var stat=counters[enemyKey]||(counters[enemyKey]={name:enemyName,matches:0,targetWins:0});
+          stat.matches++;
+          if(targetWon)stat.targetWins++;
+        });
+      });
+    });
+    var counterList=Object.keys(counters).map(function(key){
+      var item=counters[key];
+      return {name:item.name,matches:item.matches,targetWinRate:item.matches?item.targetWins/item.matches*100:50};
+    }).sort(function(a,b){
+      return a.targetWinRate-b.targetWinRate||b.matches-a.matches||a.name.localeCompare(b.name);
+    });
+    return {meta:metaList,counters:counterList};
+  }
+
+  function suggestBans(firstPick,strategy) {
+    var data=buildMapMetaAndCounters(firstPick),chosen=[],used=Object.create(null);
+    function add(item){
+      if(!item||!item.name)return;
+      var key=norm(item.name);
+      if(!key||key===norm(firstPick)||used[key])return;
+      used[key]=true;chosen.push(item.name);
+    }
+    var counters=data.counters.slice(),meta=data.meta.slice();
+    if(strategy==='2c1m'){
+      counters.slice(0,2).forEach(add);
+      add(meta.find(function(item){return !used[norm(item.name)]&&norm(item.name)!==norm(firstPick);}));
+    }else if(strategy==='2m1c'){
+      meta.filter(function(item){return norm(item.name)!==norm(firstPick);}).slice(0,2).forEach(add);
+      add(counters.find(function(item){return !used[norm(item.name)];}));
+    }
+    // Se houver pouca amostra para counters, completa com o melhor meta restante.
+    meta.forEach(add);
+    counters.forEach(add);
+    return chosen.slice(0,3);
+  }
+
+  function renderComposition(phase, comp, index) {
+    var label=phase==='first'?'FIRST PICK':'LAST PICK';
+    var pickLabel=phase==='first'?'FIRST PICK':'LAST PICK';
+    var slotPrefix=phase+':'+index+':';
+    var sideImage=phase==='first'?'element/blueside.png':'element/redside.png';
+    var head='<article class="my-analysis-composition"><header class="my-analysis-composition-head"><strong>PRESET 0'+(index+1)+'</strong><span><img class="my-analysis-composition-side" src="'+sideImage+'" alt=""> '+label+'</span></header>';
+    if(phase==='first'){
+      return head+
+        '<span class="my-analysis-slot-label">FIRST PICK · ESCOLHA PRIMEIRO</span><div class="my-analysis-main-pick">'+
+          renderSlot(slotPrefix+'pick',comp.pick,pickLabel)+'</div>'+
+        renderBanStrategy(comp,index)+
+        '<span class="my-analysis-slot-label">3 BANS SUGERIDOS · VOCÊ PODE ALTERAR</span><div class="my-analysis-ban-grid">'+
+          comp.bans.map(function(ban,banIndex){return renderSlot(slotPrefix+'ban:'+banIndex,ban,'Ban '+(banIndex+1));}).join('')+
+        '</div></article>';
+    }
+    return head+
+      '<span class="my-analysis-slot-label">3 BANS</span><div class="my-analysis-ban-grid">'+
+        comp.bans.map(function(ban,banIndex){return renderSlot(slotPrefix+'ban:'+banIndex,ban,'Ban '+(banIndex+1));}).join('')+
+      '</div><span class="my-analysis-slot-label">'+pickLabel+'</span><div class="my-analysis-main-pick">'+
+        renderSlot(slotPrefix+'pick',comp.pick,pickLabel)+'</div></article>';
+  }
+
   function renderPriorities(priorities, compCount) {
     return '<section class="my-analysis-priorities"><header class="my-analysis-priorities-header"><div><h3>DUAS PRIORIDADES DE FIRST PICK</h3><p>Defina opções que deseja priorizar ao abrir o draft.</p></div></header>' +
       '<div class="my-analysis-priority-grid">' + priorities.map(function (priority, index) {
@@ -337,7 +450,18 @@
     else {
       var comp = analysis[phase].comps[index];
       if (kind === 'ban') comp.bans[sub] = value;
-      else comp.pick = value;
+      else {
+        comp.pick = value;
+        if (phase === 'first') {
+          if (!value) {
+            comp.banStrategy = null;
+            comp.bans = [null,null,null];
+          } else if (comp.banStrategy) {
+            var updated = suggestBans(value,comp.banStrategy);
+            comp.bans = [updated[0]||null,updated[1]||null,updated[2]||null];
+          }
+        }
+      }
     }
     persist(true);
     renderEditor();
@@ -690,6 +814,17 @@
     if (action === 'mode') changeMode(button.dataset.mode);
     else if (action === 'map') changeMap(button.dataset.map);
     else if (action === 'add-composition') addComposition(button.dataset.phase);
+    else if (action === 'ban-strategy') {
+      var compIndex=Number(button.dataset.comp),comp=currentAnalysis().first.comps[compIndex];
+      var strategy=button.dataset.strategy;
+      if(!comp||!comp.pick||(strategy!=='2c1m'&&strategy!=='2m1c'))return;
+      comp.banStrategy=strategy;
+      var suggestions=suggestBans(comp.pick,strategy);
+      comp.bans=[suggestions[0]||null,suggestions[1]||null,suggestions[2]||null];
+      persist(true);
+      renderEditor();
+      status(suggestions.length?'Sugestões de bans aplicadas · você pode alterar qualquer slot.':'Sem amostra suficiente neste mapa; selecione os bans manualmente.');
+    }
     else if (action === 'pick') openPicker(button.dataset.slot);
     else if (action === 'clear') {
       event.stopPropagation();
