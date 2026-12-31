@@ -1437,20 +1437,25 @@ function concluirFasePorTempo() {
     const phaseIndex = faseAtualIdx;
     const fase = fases[phaseIndex];
     if (!fase || draftFinalizado) return;
+
+    // No DRAFT comum, timeout nunca escolhe Brawler: nem ban nem pick.
+    // O relógio reinicia na mesma fase e aguarda uma ação manual.
+    if (window.BSC_DRAFT_DISABLE_AUTO_CHOICES_ON_TIMEOUT === true ||
+        window.BSC_DRAFT_DISABLE_AUTO_PICKS_ON_TIMEOUT === true) {
+        iniciarFase(phaseIndex);
+        return;
+    }
+
     const automaticChoices = [];
     if (fase.team === null) {
-        while (currentStep < draftOrder.length && draftOrder[currentStep].type === 'ban' && faseAtualIdx === phaseIndex) {
+        while (currentStep < draftOrder.length &&
+               draftOrder[currentStep].type === 'ban' &&
+               faseAtualIdx === phaseIndex) {
             const choice = escolherAleatorioPorTempo(draftOrder[currentStep]);
             if (!choice) break;
             automaticChoices.push(choice);
         }
     } else {
-        // Em draft.html, o tempo não pode escolher/confirmar um Brawler sozinho.
-        // Mantém o mesmo pick ativo e reinicia o timer para aguardar a escolha manual.
-        if (window.BSC_DRAFT_DISABLE_AUTO_PICKS_ON_TIMEOUT === true) {
-            iniciarFase(phaseIndex);
-            return;
-        }
         const step = draftOrder[currentStep];
         if (step && step.type === 'pick' && step.team === fase.team) {
             const choice = escolherAleatorioPorTempo(step);
@@ -1458,7 +1463,9 @@ function concluirFasePorTempo() {
         }
     }
     if (automaticChoices.length) {
-        window.dispatchEvent(new CustomEvent('bscDraftAutoChoice', { detail: { choices: automaticChoices, phase: fase.label } }));
+        window.dispatchEvent(new CustomEvent('bscDraftAutoChoice', {
+            detail: { choices: automaticChoices, phase: fase.label }
+        }));
     }
 }
 // =====================================================================================
