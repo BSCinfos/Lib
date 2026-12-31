@@ -276,7 +276,7 @@
     return (state.rows||[]).filter(function(row) {
       if(mainModeKey(row&&row.modo)!==modeKey||norm(row&&row.mapa)!==mapKeyValue)return false;
       if(wantedRegion!=='ALL'){
-        var regions=String(row&&row.regiao||'').toUpperCase().split(/[\\/|,;\\s]+/);
+        var regions=String(row&&row.regiao||'').toUpperCase().split(/[\/|,;\s]+/);
         if(regions.indexOf(wantedRegion)<0)return false;
       }
       return !!String(row&&row.id_partida||'').trim();
