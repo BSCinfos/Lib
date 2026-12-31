@@ -136,7 +136,8 @@
  function open(){
   var s=ensureScreen();d.querySelectorAll('.tela-secao').forEach(function(x){x.classList.remove('tela-ativa');x.classList.add('tela-oculta');});
   s.classList.remove('tela-oculta');s.classList.add('tela-ativa');
-  ensureApi(function(){installClassFilter();}); // Tier List renderiza somente ao ser aberta.
+  // A navegação abre uma tela criada sob demanda; sempre renderizar após a API/classe ficar pronta.
+  ensureApi(function(){installClassFilter();render();});
  }
  function installNav(){
   d.querySelectorAll('.side-current-region').forEach(function(section){
@@ -157,6 +158,7 @@
   var n=0,t=setInterval(function(){installNav();if(++n>40)clearInterval(t);},500);
   d.addEventListener('bscinfos:nav-ready',installNav);
   w.addEventListener('bscinfos:data-ready',function(){var screen=d.getElementById('tela-tierlist');if(screen&&screen.classList.contains('tela-ativa'))render();});
+  w.addEventListener('bscinfos:analytics-api-ready',function(){var screen=d.getElementById('tela-tierlist');if(screen&&screen.classList.contains('tela-ativa'))render();});
  }
  w.BSC_TIER_LIST={open:open,render:render};
  w.addEventListener('bscinfos:filters-applied',function(){var screen=d.getElementById('tela-tierlist');if(screen&&screen.classList.contains('tela-ativa'))render();});
