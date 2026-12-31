@@ -257,17 +257,21 @@ function brawlerCharts(force){
   {key:'knockout',label:'Knockout'}
  ].map(function(item){item.name=(rows.find(function(row){return canonicalModeKey(row.modo)===item.key;})||{}).modo||item.label;return item});
  var games={};
+ // O seletor de mapas deve refletir o volume total do modo, não apenas
+ // os mapas em que o Brawler atualmente selecionado apareceu.
  rows.forEach(function(row){
-  if(keyNorm(row.pick)!==keyNorm(name))return;
-  var mode=primary.find(function(item){return canonicalModeKey(row.modo)===item.key;}),map=String(row.mapa||'').trim(),idGame=String(row.id_partida||'');
+  var mode=primary.find(function(item){return canonicalModeKey(row.modo)===item.key;});
+  var map=String(row.mapa||'').trim(),idGame=String(row.id_partida||'');
   if(!mode||!map||!idGame)return;
-  var key=mode.key+'|'+keyNorm(map),item=games[key]||(games[key]={map:map,mode:mode.name,modeKey:mode.key,picks:0,games:0,seenGames:{},seenPicks:{}});
-  var teamKey=String(row.id_time||row.nome_time||row.player_tag||'');
-  var pickKey=idGame+'|'+teamKey;
-  if(!item.seenPicks[pickKey]){item.seenPicks[pickKey]=1;item.picks++;}
-  if(!item.seenGames[idGame]){item.seenGames[idGame]=1;item.games++;}
+  var key=mode.key+'|'+keyNorm(map),item=games[key]||(games[key]={
+   map:map,mode:mode.name,modeKey:mode.key,picks:0,games:0,seenGames:Object.create(null)
+  });
+  item.picks++;
+  item.seenGames[idGame]=1;
  });
- var mapData=Object.keys(games).map(function(key){return games[key]});
+ var mapData=Object.keys(games).map(function(key){
+  var item=games[key];item.games=Object.keys(item.seenGames).length;delete item.seenGames;return item;
+ });
  var selectedMode='all',selectedMap=null,request=0;
  var requestedModeKey=canonicalModeKey(requestedMode);
  if(requestedModeKey&&primary.some(function(item){return item.key===requestedModeKey;}))selectedMode=requestedModeKey;
@@ -376,8 +380,15 @@ function brawlerCharts(force){
   a.getBrawlerAnalysis(name,opts).then(function(data){
    if(current!==request||!host.isConnected)return;
    if(!data){result.innerHTML='<p class="bsc-page-empty">Não há dados para este Brawler.</p>';return;}
-   function topThreeForMode(mode){return (data.maps||[]).filter(function(x){return canonicalModeKey(x.mode)===mode.key;})
-    .sort(function(a,b){return Number(b.picks||0)-Number(a.picks||0)||Number(b.winRate||0)-Number(a.winRate||0)||String(a.map||'').localeCompare(String(b.map||''));}).slice(0,3);}
+   function topThreeForMode(mode){return mapData.filter(function(x){return x.modeKey===mode.key;})
+    .sort(function(a,b){return Number(b.games||0)-Number(a.games||0)||Number(b.picks||0)-Number(a.picks||0)||String(a.map||'').localeCompare(String(b.map||''));})
+    .slice(0,3).map(function(globalMap){
+     var own=(data.maps||[]).find(function(item){return canonicalModeKey(item.mode)===mode.key&&keyNorm(item.map)===keyNorm(globalMap.map);})||{};
+     return Object.assign({},globalMap,{
+      picks:Number(own.picks)||0,wins:Number(own.wins)||0,
+      winRate:Number(own.winRate)||0,pickRate:Number(own.pickRate)||0
+     });
+    });}
    var maps=selectedMode==='all'?primary.reduce(function(out,mode){return out.concat(topThreeForMode(mode));},[]):topThreeForMode(primary.find(function(mode){return mode.key===selectedMode;})||{key:''});
    var renderMapCard=function(x){return '<article class="bsc-counter-map-card">'+
      '<div class="bsc-counter-map-card-art">'+mapIcon(x.map)+
@@ -439,13 +450,11 @@ function brawlerCharts(force){
    (records||[]).forEach(function(record){
     var mode=primary.find(function(item){return canonicalModeKey(record.modo)===item.key;});
     if(!mode)return;
-    (record.brawlers||[]).forEach(function(item){
-     if(keyNorm(item.brawler)!==keyNorm(name))return;
-     var key=mode.key+'|'+keyNorm(record.mapa);
-     var row=merged[key]||(merged[key]={map:record.mapa,mode:mode.name,modeKey:mode.key,picks:0,games:0});
-     row.picks+=Number(item.picks)||0;
-     row.games+=Number(item.pick_games)||0;
-    });
+    var key=mode.key+'|'+keyNorm(record.mapa);
+    var row=merged[key]||(merged[key]={map:record.mapa,mode:mode.name,modeKey:mode.key,picks:0,games:0});
+    // O índice Matcherino traz o volume de todas as escolhas do mapa.
+    row.picks+=Number(record.total_picks)||0;
+    row.games+=Number(record.games)||0;
    });
    mapData=Object.keys(merged).map(function(key){return merged[key];});
    primary.forEach(function(mode){
