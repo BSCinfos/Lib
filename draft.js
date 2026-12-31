@@ -1445,6 +1445,12 @@ function concluirFasePorTempo() {
             automaticChoices.push(choice);
         }
     } else {
+        // Em draft.html, o tempo não pode escolher/confirmar um Brawler sozinho.
+        // Mantém o mesmo pick ativo e reinicia o timer para aguardar a escolha manual.
+        if (window.BSC_DRAFT_DISABLE_AUTO_PICKS_ON_TIMEOUT === true) {
+            iniciarFase(phaseIndex);
+            return;
+        }
         const step = draftOrder[currentStep];
         if (step && step.type === 'pick' && step.team === fase.team) {
             const choice = escolherAleatorioPorTempo(step);
