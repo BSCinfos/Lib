@@ -28,6 +28,7 @@ on:
       - 'scripts/sync_matcherino_brackets.py'
       - 'scripts/matcherino_stats_storage.py'
       - 'scripts/resumo_matcherino.py'
+      - 'scripts/gerar_ranking_mapas.py'
 
 # Evita duas execuções simultâneas tentando alterar os mesmos arquivos.
 concurrency:
