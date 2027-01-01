@@ -280,17 +280,29 @@ jobs:
               region = str(item.get("regiao") or "ALL").upper()
               regions_to_write = [region] if region == "ALL" else [region, "ALL"]
               match_id = str(item.get("id_partida") or "")
-              team_id = str(item.get("id_time") or "")
+              team_id = str(item.get("id_time") or item.get("nome_time") or "").strip()
+              team_name = str(item.get("nome_time") or team_id).strip()
               game_key = "|".join((match_id, str(item.get("game_number") or ""),
                                    str(item.get("set_number") or "")))
+              day = day_value(item.get("data_adicao"))
+              set_number = str(item.get("set_number") or "").strip()
+              set_suffix = "SET|" + set_number if set_number else "GAME|" + str(item.get("game_number") or "")
+              set_key = match_id + "|" + set_suffix if match_id else ""
+              brawler_name = str(item.get("brawler") or "").strip()
+              set_winner_id = str(item.get("set_winner_id") or "").strip()
+              win_value = item.get("win")
+              game_won = win_value is True or str(win_value).strip().lower() in ("1", "true", "yes")
+              won = (set_winner_id == team_id) if set_winner_id else game_won
               for region_key in regions_to_write:
-                  key = (region_key, tag)
+                  key = (region_key, tag, day)
                   profile = profile_groups.get(key)
                   if profile is None:
                       profile = {
-                          "regiao": region_key, "tag": tag,
+                          "regiao": region_key, "tag": tag, "data_adicao": day,
                           "name": str(item.get("name") or tag),
-                          "_games": set(), "_matches": set(), "_team_matches": set(),
+                          "_games": set(), "_matches": set(), "_sets": set(),
+                          "_team_matches": set(), "_pick_keys": set(), "_picks": {},
+                          "_teams": {},
                           "kills_total": 0.0, "deaths_total": 0.0, "kd_samples": 0,
                           "dps_total": 0.0, "dps_samples": 0, "_ban_counts": {},
                       }
@@ -303,6 +315,23 @@ jobs:
                       profile["_matches"].add(match_id)
                       if team_id:
                           profile["_team_matches"].add((match_id, team_id))
+                  if set_key:
+                      profile["_sets"].add(set_key)
+                  if set_key and team_id and brawler_name:
+                      pick_key = set_key + "|" + team_id.upper() + "|" + brawler_name.lower()
+                      if pick_key not in profile["_pick_keys"]:
+                          profile["_pick_keys"].add(pick_key)
+                          profile["_picks"].setdefault(brawler_name.lower(), {
+                              "brawler": brawler_name, "picks": 0, "wins": 0
+                          })["picks"] += 1
+                          if won:
+                              profile["_picks"][brawler_name.lower()]["wins"] += 1
+                          team = profile["_teams"].setdefault(team_id.upper(), {
+                              "id": team_id, "name": team_name, "sets": 0, "wins": 0
+                          })
+                          team["sets"] += 1
+                          if won:
+                              team["wins"] += 1
                   kills = number_value(item.get("kills"))
                   deaths = number_value(item.get("deaths"))
                   if kills is not None and deaths is not None:
@@ -347,7 +376,15 @@ jobs:
                   "tag": profile["tag"],
                   "name": profile["name"],
                   "games": len(profile["_games"]),
+                  "sets": len(profile["_sets"]),
                   "matches": len(profile["_matches"]),
+                  "picks": len(profile["_pick_keys"]),
+                  "wins": sum(item["wins"] for item in profile["_picks"].values()),
+                  "win_rate": round(sum(item["wins"] for item in profile["_picks"].values()) / len(profile["_pick_keys"]) * 100, 2) if profile["_pick_keys"] else 0,
+                  "top_picks": sorted(profile["_picks"].values(), key=lambda item: (-item["picks"], item["brawler"].lower()))[:8],
+                  "teams": sorted(profile["_teams"].values(), key=lambda item: (-item["sets"], item["name"].lower()))[:5],
+                  "team_id": (sorted(profile["_teams"].values(), key=lambda item: (-item["sets"], item["name"].lower()))[0]["id"] if profile["_teams"] else ""),
+                  "team": (sorted(profile["_teams"].values(), key=lambda item: (-item["sets"], item["name"].lower()))[0]["name"] if profile["_teams"] else ""),
                   "kills_total": round(profile["kills_total"], 2),
                   "deaths_total": round(profile["deaths_total"], 2),
                   "kd_samples": profile["kd_samples"],
@@ -359,7 +396,7 @@ jobs:
           write(root / "matcherino_player_profile_stats.json", {
               "version": 1,
               "updated_at": datetime.now(timezone.utc).isoformat(),
-              "source": "Matcherino public game reports · compact player profile metrics and team bans",
+              "source": "Matcherino reports · daily player, Set-level picks, teams, performance and bans",
               "total_records": len(profile_records),
               "records": profile_records,
           })
