@@ -155,19 +155,7 @@ jobs:
           def matcherino_event_eligible(event):
               event = event or {}
               tier = str(event.get("tier") or event.get("supercellTier") or "").strip().lower()
-              if tier in ("silver", "gold", "prata", "ouro"):
-                  return True
-              if event.get("has_reward") is True:
-                  return True
-              for field in ("prize_pool", "prize_pool_balance", "balance"):
-                  try:
-                      if float(event.get(field) or 0) > 0:
-                          return True
-                  except (TypeError, ValueError):
-                      pass
-              reward_label = str(event.get("prize_pool_label") or "").strip()
-              rewards = event.get("rewards") or event.get("reward")
-              return bool(reward_label or rewards)
+              return tier in ("silver", "gold", "prata", "ouro")
 
           eligible_event_ids = {
               str(event_id) for event_id, event in tournaments.items()
@@ -261,7 +249,7 @@ jobs:
               "records": merged_stats,
           })
           print(
-              f"[MATCHERINO][ELIGIBILIDADE] {len(eligible_event_ids)} eventos Silver/Gold ou com recompensa."
+              f"[MATCHERINO][ELIGIBILIDADE] {len(eligible_event_ids)} eventos Silver/Gold."
           )
           print(
               f"[MATCHERINO][STATS] {len(merged_stats)} registros em "
