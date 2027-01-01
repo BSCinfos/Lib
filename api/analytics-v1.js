@@ -1108,7 +1108,7 @@
     var target=text(name).toUpperCase(),source=rows(options);
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(games){
-      var matches=buildMatches(games),totalPicks=0,wins=0,pickedMatches=new Set(),pickedGames=pickedMatches;
+      var matches=buildMatches(games),totalPicks=0,wins=0,matcherinoSetCount=0,pickedMatches=new Set(),pickedGames=pickedMatches;
       var mapStats=Object.create(null),modeStats=Object.create(null),modePerformanceStats=Object.create(null),typeStats=Object.create(null);
       var compositionStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null);
       var regionUsageStats=Object.create(null),teamUsageStats=Object.create(null),seriesBySetId=new Map();
@@ -1312,7 +1312,7 @@
         console.warn('[BRAWLERS] Índice compacto Matcherino indisponível; tentando o histórico individual:',summaryError);
       }
       var useCompactSummary=Array.isArray(summaryRecords)&&summaryRecords.length>0&&
-        matcherinoTypeAllowed(options)&&!(options&&(options.team||options.player||options.game));
+        matcherinoTypeAllowed(options)&&!(options&&options.game);
       function addSummaryLoadout(store,choice,record){
         var value=text(choice&&choice.name);if(!value)return;
         var key=norm(value),item=store[key]||(store[key]={name:value,uses:0,wins:0,resultSamples:0,maps:Object.create(null),modes:Object.create(null)});
@@ -1330,6 +1330,8 @@
           if(options&&options.to&&dateValue(record.data_adicao)>dateValue(options.to))return;
           if(options&&options.map&&norm(record.mapa)!==norm(options.map))return;
           if(options&&options.mode&&modeKey(record.modo)!==modeKey(options.mode))return;
+          if(options&&options.team&&norm(record.id_time)!==norm(options.team)&&norm(record.nome_time)!==norm(options.team))return;
+          if(options&&options.player&&norm(record.tag)!==norm(options.player)&&norm(record.name)!==norm(options.player))return;
           var mKey=norm(record.modo),modeItem=modePerformanceStats[mKey]||(modePerformanceStats[mKey]={
             mode:text(record.modo)||'Unknown',games:0,picks:0,wins:0,resultSamples:0,
             killsTotal:0,killsSamples:0,deathsTotal:0,deathsSamples:0,
