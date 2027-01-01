@@ -886,18 +886,20 @@
       });
     });
     var defs=Array.from(teamDefs.values());
-    buildSets(Array.isArray(source)?source:[]).forEach(function(set){
-      defs.forEach(function(def){
-        var own=set.teamA.id===def.id?set.teamA:(set.teamB.id===def.id?set.teamB:null);
-        if(!own||own.players.indexOf(def.mainTag)<0)return;
-        var seen=new Set();
-        own.rows.forEach(function(row){
-          var tag=text(row.player_tag||row.tag).toUpperCase();
-          if(!tag||tag===def.mainTag||seen.has(tag)||mainTags.has(tag))return;
-          seen.add(tag);
-          var item=def.partners[tag]||(def.partners[tag]={tag:tag,name:text(row.player_name)||tag,games:0});
-          item.games++;
-          if(text(row.player_name))item.name=text(row.player_name);
+    buildMatches(buildSets(Array.isArray(source)?source:[])).forEach(function(match){
+      match.teams.forEach(function(team){
+        defs.forEach(function(def){
+          var own=team.id===def.id?team:null;
+          if(!own||own.players.indexOf(def.mainTag)<0)return;
+          var seen=new Set();
+          own.rows.forEach(function(row){
+            var tag=text(row.player_tag||row.tag).toUpperCase();
+            if(!tag||tag===def.mainTag||seen.has(tag)||mainTags.has(tag))return;
+            seen.add(tag);
+            var item=def.partners[tag]||(def.partners[tag]={tag:tag,name:text(row.player_name)||tag,games:0});
+            item.games++;
+            if(text(row.player_name))item.name=text(row.player_name);
+          });
         });
       });
     });
