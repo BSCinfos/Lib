@@ -91,7 +91,53 @@
     return loadMatcherinoRecords('playerProfiles','data/api/matcherino_player_profile_stats.json','BSC_MATCHERINO_PLAYER_PROFILE_STATS');
   }
   function loadMatcherinoBrawlerSummary(){
-    return loadMatcherinoRecords('brawlerSummary','data/api/matcherino_player_brawler_stats.json','BSC_MATCHERINO_BRAWLER_STATS');
+    var key='brawlerSummary';
+    if(Array.isArray(w.BSC_MATCHERINO_BRAWLER_STATS)&&w.BSC_MATCHERINO_BRAWLER_STATS.length){
+      return Promise.resolve(w.BSC_MATCHERINO_BRAWLER_STATS);
+    }
+    if(!matcherinoPromises[key]){
+      function fetchJson(path){
+        return w.fetch(path,{cache:'no-cache'}).then(function(response){
+          if(!response.ok)throw new Error('HTTP '+response.status+' em '+path);
+          return response.json();
+        });
+      }
+      function loadLegacy(){
+        return fetchJson('data/api/matcherino_player_brawler_stats.json?v=legacy-fallback')
+          .then(function(payload){return payload&&Array.isArray(payload.records)?payload.records:[];});
+      }
+      matcherinoPromises[key]=fetchJson('data/api/matcherino_player_brawler_stats_index.json?v=20270101-set-filtered-objectives2')
+        .then(function(index){
+          if(!index||!Array.isArray(index.files)||!index.files.length){
+            if(index&&Array.isArray(index.records))return index.records;
+            return loadLegacy();
+          }
+          var files=index.files.map(function(file){return String(file||'');});
+          if(files.some(function(file){return !/^matcherino_player_brawler_stats\\d+\\.json$/.test(file);})){
+            throw new Error('Índice Matcherino contém um nome de parte inválido.');
+          }
+          return Promise.all(files.map(function(file){return fetchJson('data/api/'+file);}))
+            .then(function(parts){
+              var records=[];
+              parts.forEach(function(part){
+                if(!part||!Array.isArray(part.records))throw new Error('Parte Matcherino inválida.');
+                Array.prototype.push.apply(records,part.records);
+              });
+              return records;
+            });
+        }).catch(function(indexError){
+          if(w.console&&console.warn)console.warn('[BSC MATCHERINO] Índice segmentado indisponível; tentando legado:',indexError);
+          return loadLegacy();
+        }).then(function(records){
+          w.BSC_MATCHERINO_BRAWLER_STATS=Array.isArray(records)?records:[];
+          return w.BSC_MATCHERINO_BRAWLER_STATS;
+        }).catch(function(error){
+          matcherinoPromises[key]=null;
+          if(w.console&&console.warn)console.warn('[BSC MATCHERINO] Falha ao carregar resumo por Brawler:',error);
+          throw error;
+        });
+    }
+    return matcherinoPromises[key];
   }
   function loadMatcherinoBrawlerContext(){
     return loadMatcherinoRecords('brawlerContext','data/api/matcherino_brawler_context_stats.json','BSC_MATCHERINO_BRAWLER_CONTEXT_STATS');
