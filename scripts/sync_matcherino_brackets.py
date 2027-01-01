@@ -307,6 +307,14 @@ def event_has_reward(event):
     )
 
 
+def event_is_stats_eligible(event):
+    event = dict(event or {})
+    tier = str(event.get("tier") or event.get("supercellTier") or "").strip().lower()
+    if tier in ("silver", "gold", "prata", "ouro"):
+        return True
+    return bool(event.get("has_reward")) or event_has_reward(event)
+
+
 def normalize_event(raw, catalog):
     event = dict(raw or {})
     region_id = event.get("gameRegionId")
@@ -1388,6 +1396,21 @@ def main():
         "total_records": len(player_stats),
         "records": player_stats,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+    # Os índices analíticos usam apenas eventos Silver/Gold ou com recompensa explícita.
+    eligible_event_ids = {
+        str(event_id) for event_id, tournament in result.items()
+        if event_is_stats_eligible(tournament)
+    }
+    eligible_match_ids = {
+        str(item.get("id_partida") or "") for item in match_index
+        if str(item.get("event_id") or "") in eligible_event_ids
+    }
+    match_index = [item for item in match_index if str(item.get("event_id") or "") in eligible_event_ids]
+    bans = [item for item in bans if str(item.get("event_id") or "") in eligible_event_ids]
+    player_stats = [item for item in player_stats if str(item.get("event_id") or "") in eligible_event_ids]
+    map_picks = [item for item in map_picks if str(item.get("id_partida") or "") in eligible_match_ids]
+    map_bans = [item for item in map_bans if str(item.get("id_partida") or "") in eligible_match_ids]
 
     # Resumo compacto de picks/bans por mapa, sem exigir que o navegador
     # carregue os relatórios individuais de dezenas de milhares de jogadores.
