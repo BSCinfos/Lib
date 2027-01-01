@@ -360,6 +360,7 @@
     rows=Array.isArray(rows)?rows:[];
     var regionIndex=teamRegionsIndex(),bStats={},brawlerUsageStats={},teamStats={},teamTotals={};
     var mapStats={},modeStats={},byMatch={},classPlayerStats={},classMatchups={};
+    var seenMap={},seenMode={},seenTeam={},seenTeamTotal={};
     var allMatches=new Set(),scopedMatches=new Set();
     var classDateValue=function(value){
       var text=String(value||''),match=text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
@@ -524,9 +525,13 @@
           });
           if(!isUnknownTeam(side.id,side.teamName)){
             var total=teamTotals[side.id]||(teamTotals[side.id]={id:side.id,name:side.teamName,n:0});
-            total.name=side.teamName||total.name;total.n++;
-            var teamKey=item.cls+'|'+side.id,ts=teamStats[teamKey]||(teamStats[teamKey]={id:side.id,name:side.teamName,cls:item.cls,n:0});
-            ts.name=side.teamName||ts.name;ts.n++;
+            total.name=side.teamName||total.name;
+            var totalKey=matchId+'|'+side.id;
+            if(!seenTeamTotal[totalKey]){seenTeamTotal[totalKey]=1;total.n++;}
+            var teamKey=item.cls+'|'+side.id,teamSeenKey=matchId+'|'+teamKey;
+            var ts=teamStats[teamKey]||(teamStats[teamKey]={id:side.id,name:side.teamName,cls:item.cls,n:0});
+            ts.name=side.teamName||ts.name;
+            if(!seenTeam[teamSeenKey]){seenTeam[teamSeenKey]=1;ts.n++;}
           }
         });
       });
