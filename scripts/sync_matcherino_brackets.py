@@ -1126,6 +1126,8 @@ def main():
                                 "match_id": str(match.get("id")),
                                 "match_winner_id": match_winner_id,
                                 "match_winner_name": match_winner_name,
+                                "set_winner_id": set_winner_by_number.get(str(set_number).strip(), ""),
+                                "pick_order": player.get("pickOrder") or player.get("pick_order") or player.get("draftOrder") or player.get("draft_order"),
                                 "team_a_entrant_id": match_team_a_entrant,
                                 "team_b_entrant_id": match_team_b_entrant,
                                 "game_number": game_number,
