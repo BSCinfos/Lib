@@ -1740,6 +1740,8 @@ def main():
     tournament_tag_entries = {}
 
     def register_tournament_tag(tournament_id, tournament, tag_value, side=None):
+        if not event_is_stats_eligible(tournament):
+            return
         tag = str(tag_value or "").strip().upper()
         if not tag:
             return
