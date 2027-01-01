@@ -152,6 +152,28 @@ jobs:
                       merged[field] = value
               tournaments[key] = merged
 
+          def matcherino_event_eligible(event):
+              event = event or {}
+              tier = str(event.get("tier") or event.get("supercellTier") or "").strip().lower()
+              if tier in ("silver", "gold", "prata", "ouro"):
+                  return True
+              if event.get("has_reward") is True:
+                  return True
+              for field in ("prize_pool", "prize_pool_balance", "balance"):
+                  try:
+                      if float(event.get(field) or 0) > 0:
+                          return True
+                  except (TypeError, ValueError):
+                      pass
+              reward_label = str(event.get("prize_pool_label") or "").strip()
+              rewards = event.get("rewards") or event.get("reward")
+              return bool(reward_label or rewards)
+
+          eligible_event_ids = {
+              str(event_id) for event_id, event in tournaments.items()
+              if matcherino_event_eligible(event)
+          }
+
           def unique_rows(*groups, key_fields):
               result = {}
               for group in groups:
@@ -162,8 +184,10 @@ jobs:
 
           match_index = unique_rows(current.get("match_index"), fresh.get("match_index"),
                                     key_fields=("id_partida",))
+          match_index = [row for row in match_index if str(row.get("event_id") or "") in eligible_event_ids]
           bans = unique_rows(current.get("bans"), fresh.get("bans"),
                              key_fields=("id_partida", "brawler_banido", "id_time"))
+          bans = [row for row in bans if str(row.get("event_id") or "") in eligible_event_ids]
           region_codes = ("SA", "EMEA", "NA", "EA", "CN")
           region_counts = {
               region: sum(1 for item in tournaments.values() if str(item.get("region_code") or "ALL").upper() == region)
@@ -189,10 +213,12 @@ jobs:
           new_tags = read(generated / "matcherino_tournament_tags.json", {"tags": [], "entries": []})
           entries_by_key = {}
           for entry in old_tags.get("entries", []) + new_tags.get("entries", []):
+              if str(entry.get("event_id") or "") not in eligible_event_ids:
+                  continue
               key = str(entry.get("tag") or "") + "|" + str(entry.get("event_id") or "")
               if key.strip("|"):
                   entries_by_key[key] = entry
-          tag_values = sorted(set(old_tags.get("tags", [])) | set(new_tags.get("tags", [])))
+          tag_values = sorted(set(entry.get("tag") for entry in entries_by_key.values() if entry.get("tag")))
           write(root / "matcherino_tournament_tags.json", {
               **old_tags, **new_tags,
               "total_tags": len(tag_values),
@@ -205,10 +231,12 @@ jobs:
           new_bans = read(generated / "matcherino_bracket_bans.json", {"bans": []})
           merged_bans = unique_rows(old_bans.get("bans"), new_bans.get("bans"),
                                      key_fields=("id_partida", "brawler_banido", "id_time"))
+          merged_bans = [row for row in merged_bans if str(row.get("event_id") or "") in eligible_event_ids]
           old_ban_matches = old_bans.get("match_index") or []
           new_ban_matches = new_bans.get("match_index") or match_index
           merged_ban_matches = unique_rows(old_ban_matches, new_ban_matches,
                                            key_fields=("id_partida",))
+          merged_ban_matches = [row for row in merged_ban_matches if str(row.get("event_id") or "") in eligible_event_ids]
           write(root / "matcherino_bracket_bans.json", {
               **old_bans, **new_bans,
               "total_bans": len(merged_bans),
@@ -226,11 +254,15 @@ jobs:
           merged_stats = merge_matcherino_stats(
               old_stats.get("records"), new_stats.get("records")
           )
+          merged_stats = [row for row in merged_stats if str(row.get("event_id") or "") in eligible_event_ids]
           stats_index = write_matcherino_stats(root, {
               **old_stats, **new_stats,
               "total_records": len(merged_stats),
               "records": merged_stats,
           })
+          print(
+              f"[MATCHERINO][ELIGIBILIDADE] {len(eligible_event_ids)} eventos Silver/Gold ou com recompensa."
+          )
           print(
               f"[MATCHERINO][STATS] {len(merged_stats)} registros em "
               f"{stats_index['total_files']} arquivo(s), maior parte: "
