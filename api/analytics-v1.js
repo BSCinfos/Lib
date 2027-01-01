@@ -1601,6 +1601,7 @@
     return ids.size;
   }
   function playerProfile(tag,options){
+    options=options||{};
     var target=text(tag).toUpperCase(),source=playerRows(options);
     if(!target)return Promise.resolve(null);
     var classReady=w.BSC_BRAWLER_CLASS&&typeof w.BSC_BRAWLER_CLASS.load==='function'?w.BSC_BRAWLER_CLASS.load():Promise.resolve(true);
@@ -1612,8 +1613,52 @@
     }).then(async function(inputs){
       var sets=inputs[0],matcherinoRecords=inputs[1]||[];
       var selectedRegion=String(options&&options.region||region()).toUpperCase();
-      var matcherinoProfile=matcherinoRecords.find(function(item){return text(item.tag).toUpperCase()===target&&String(item.regiao||'ALL').toUpperCase()===selectedRegion;})||
-        (selectedRegion==='ALL'?matcherinoRecords.find(function(item){return text(item.tag).toUpperCase()===target&&String(item.regiao||'').toUpperCase()==='ALL';}):null);
+      var matcherinoMatches=matcherinoRecords.filter(function(item){
+        if(text(item.tag).toUpperCase()!==target||String(item.regiao||'ALL').toUpperCase()!==selectedRegion)return false;
+        var day=String(item.data_adicao||'').slice(0,10);
+        if(options.from&&(!day||day<dateValue(options.from)))return false;
+        if(options.to&&(!day||day>dateValue(options.to)))return false;
+        if(options.team){
+          var wanted=text(options.team),teams=Array.isArray(item.teams)?item.teams:[];
+          if(text(item.team_id)!==wanted&&norm(item.team)!==norm(wanted)&&
+             !teams.some(function(team){return text(team.id)===wanted||norm(team.id)===norm(wanted)||norm(team.name)===norm(wanted);}))return false;
+        }
+        return true;
+      });
+      var matcherinoProfile=null;
+      if(matcherinoMatches.length){
+        matcherinoProfile={matches:0,sets:0,games:0,picks:0,wins:0,kills_total:0,deaths_total:0,
+          kd_samples:0,dps_total:0,dps_samples:0,top_ban:null,top_picks:[],teams:[]};
+        var pickBuckets=Object.create(null),teamBuckets=Object.create(null),banBuckets=Object.create(null);
+        matcherinoMatches.forEach(function(item){
+          matcherinoProfile.matches+=n(item.matches);matcherinoProfile.sets+=n(item.sets||item.games);
+          matcherinoProfile.games+=n(item.games);matcherinoProfile.picks+=n(item.picks);matcherinoProfile.wins+=n(item.wins);
+          matcherinoProfile.kills_total+=n(item.kills_total);matcherinoProfile.deaths_total+=n(item.deaths_total);
+          matcherinoProfile.kd_samples+=n(item.kd_samples);matcherinoProfile.dps_total+=n(item.dps_total);
+          matcherinoProfile.dps_samples+=n(item.dps_samples);
+          (item.top_picks||[]).forEach(function(pick){
+            var key=norm(pick.brawler);if(!key)return;
+            var bucket=pickBuckets[key]||(pickBuckets[key]={brawler:pick.brawler,picks:0,wins:0});
+            bucket.picks+=n(pick.picks);bucket.wins+=n(pick.wins);
+          });
+          (item.teams||[]).forEach(function(team){
+            var key=text(team.id).toUpperCase()||norm(team.name);if(!key)return;
+            var bucket=teamBuckets[key]||(teamBuckets[key]={id:team.id,name:team.name,sets:0,wins:0});
+            bucket.sets+=n(team.sets);bucket.wins+=n(team.wins);
+          });
+          if(item.top_ban&&item.top_ban.brawler){
+            var banKey=norm(item.top_ban.brawler);
+            var ban=banBuckets[banKey]||(banBuckets[banKey]={brawler:item.top_ban.brawler,bans:0,matches:0});
+            ban.bans+=n(item.top_ban.bans);ban.matches+=n(item.top_ban.matches);
+          }
+        });
+        matcherinoProfile.top_picks=Object.keys(pickBuckets).map(function(key){return pickBuckets[key];})
+          .sort(function(a,b){return b.picks-a.picks;}).slice(0,8);
+        matcherinoProfile.teams=Object.keys(teamBuckets).map(function(key){return teamBuckets[key];})
+          .sort(function(a,b){return b.sets-a.sets;}).slice(0,5);
+        matcherinoProfile.top_ban=Object.keys(banBuckets).map(function(key){return banBuckets[key];})
+          .sort(function(a,b){return b.bans-a.bans;})[0]||null;
+      }
       var totalMatches=0,wins=0,totalPicks=0,starrGames=0,pickStats={},classStats={},teamStats={},duos={},mapStats={},last=null,recent=[];
       var memberName={},playerMatchIds=new Set(),banStats=Object.create(null);
       var performance={kills:0,deaths:0,kdSamples:0,dps:0,dpsSamples:0};
@@ -1722,6 +1767,27 @@
         performance.kdSamples+=n(matcherinoProfile.kd_samples);
         performance.dps+=n(matcherinoProfile.dps_total);
         performance.dpsSamples+=n(matcherinoProfile.dps_samples);
+        totalMatches+=n(matcherinoProfile.sets);
+        wins+=n(matcherinoProfile.wins);
+        totalPicks+=n(matcherinoProfile.picks);
+        (matcherinoProfile.top_picks||[]).forEach(function(pick){
+          var key=text(pick.brawler).toUpperCase();if(!key)return;
+          var entry=pickStats[key]||(pickStats[key]={name:pick.brawler,picks:0,wins:0});
+          entry.picks+=n(pick.picks);entry.wins+=n(pick.wins);
+          var classApi=w.BSC_BRAWLER_CLASS,className='';
+          try{className=classApi&&typeof classApi.classOf==='function'?text(classApi.classOf(pick.brawler)):'';}catch(_){}
+          if(className){
+            var classItem=classStats[className]||(classStats[className]={name:className,picks:0,wins:0,brawlers:{}});
+            classItem.picks+=n(pick.picks);classItem.wins+=n(pick.wins);
+            var classBrawler=classItem.brawlers[key]||(classItem.brawlers[key]={brawler:pick.brawler,picks:0,wins:0});
+            classBrawler.picks+=n(pick.picks);classBrawler.wins+=n(pick.wins);
+          }
+        });
+        (matcherinoProfile.teams||[]).forEach(function(team){
+          var key=text(team.id).toUpperCase()||norm(team.name);if(!key)return;
+          var entry=teamStats[key]||(teamStats[key]={id:team.id,name:team.name,games:new Set(),first:0,last:0});
+          for(var index=0;index<n(team.sets);index++)entry.games.add('MATCHERINO_SET::'+target+'::'+key+'::'+index);
+        });
       }
       var classUsage=Object.keys(classStats).map(function(key){var item=classStats[key],brawlers=Object.keys(item.brawlers).map(function(b){return item.brawlers[b];}).sort(function(a,b){return b.picks-a.picks||a.brawler.localeCompare(b.brawler);});return {name:item.name,picks:item.picks,wins:item.wins,pickRate:pct(item.picks,totalPicks),winRate:pct(item.wins,item.picks),brawlers:brawlers};}).sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);});
       var kd=performance.kdSamples?(performance.deaths>0?performance.kills/performance.deaths:null):null;
@@ -1730,7 +1796,7 @@
         performance:{kd:kd,dps:dps,kdSamples:performance.kdSamples,dpsSamples:performance.dpsSamples},
         starrGames:starrGames,starrRate:pct(starrGames,totalMatches),totalPicks:totalPicks,classStats:classUsage,topPicks:topPicks,bestMap:bestMap,mapHistory:mapHistory,previousTeams:previousTeams,
         recentPartners:lastPartners,bestDuo:bestDuo,lastMatch:lastMatch,recentMatches:recent.slice(0,8),
-        matcherinoMatches:matcherinoProfile?n(matcherinoProfile.matches):0,
+        matcherinoMatches:matcherinoProfile?n(matcherinoProfile.matches):0,matcherinoSets:matcherinoProfile?n(matcherinoProfile.sets):0,
         topBan:matcherinoProfile&&matcherinoProfile.top_ban?matcherinoProfile.top_ban:null};
     });
   }
