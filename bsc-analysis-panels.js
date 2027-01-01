@@ -15,6 +15,22 @@
   var blockedPhotoTags={'88PL8L2JC':true};
   function photoBlocked(tag){return !!blockedPhotoTags[photoTag(tag)];}
   function main(){return d.querySelector('.main-container');}
+  var playersListCache=null,playersListCacheKey='',playersListLoadRequest=0;
+  function analysisFilterOptions(){
+    var state=w.BSC_FILTROS&&typeof w.BSC_FILTROS.estado==='function'?w.BSC_FILTROS.estado():{};
+    var legacy=w.FILTROS_AVANCADOS||{};
+    var exact=String(state.data||legacy.data||'').slice(0,10);
+    return {
+      region:analysisRegion(),
+      from:exact||String(state.de||state.inicio||legacy.inicio||legacy.de||'').slice(0,10),
+      to:exact||String(state.ate||state.fim||legacy.fim||legacy.ate||'').slice(0,10),
+      type:state.tipo||legacy.tipo||'todos',
+      team:state.time||legacy.time||'',
+      player:state.player||legacy.player||'',
+      mode:state.modo||legacy.modo||'',
+      map:state.mapa||legacy.mapa||''
+    };
+  }
   function analysisRegion(){
     var page=String(w.REGIAO_ATUAL||'ALL').toUpperCase();
     var selected=String((w.FILTROS_AVANCADOS||{}).regiao||'').toUpperCase();
@@ -407,7 +423,7 @@
     var api=API(),request=++playerRequest,box=node.querySelector('#bsc-player-profile');
     if(!box||!api||typeof api.getPlayerProfile!=='function')return;
     box.innerHTML='<div class="bsc-analysis-empty">Carregando histórico do jogador sem bloquear a navegação…</div>';
-    api.getPlayerProfile(target,{region:analysisRegion()}).then(function(profile){
+    api.getPlayerProfile(target,analysisFilterOptions()).then(function(profile){
       if(request!==playerRequest||selectedPlayerTag!==target||!box.isConnected)return;
       if(!profile||!profile.matches){box.innerHTML='<div class="bsc-analysis-empty">Não encontrei partidas deste jogador na região selecionada.</div>';return;}
       box.innerHTML=playerProfileMarkup(profile);
@@ -428,21 +444,45 @@
     return '<div class="bsc-player-chart-grid">'+bars('Mais games · Top 8',ranked,'games',function(v){return fmt(v)+' games';})+
       bars('Maior Win Rate · Top 8',qualified,'winRate',function(v,x){return pct(v)+' · '+fmt(x.games)+' games';})+'</div>';
   }
-  function renderPlayers(node){
-    var api=API(),data=api?api.getPlayers({region:analysisRegion()}):[];
-    if(!Array.isArray(data))data=[];
+  function renderPlayers(node,dataOverride){
+    var api=API(),options=analysisFilterOptions();
+    var cacheKey=[options.region,options.from,options.to,options.type,options.team,options.player,options.mode,options.map].join('|');
+    var data=Array.isArray(dataOverride)?dataOverride:null;
+    if(!data&&playersListCacheKey===cacheKey&&Array.isArray(playersListCache)){
+      data=playersListCache;
+    }
+    if(!data&&api&&typeof api.getPlayersAsync==='function'){
+      var request=++playersListLoadRequest;
+      node.innerHTML=wrap('players',heading('Players','Pesquise por nickname ou pela tag do jogador e abra o cartão para ver o histórico individual.')+
+        '<div class="bsc-analysis-empty">Carregando jogadores do histórico BSCinfos e Matcherino…</div>');
+      api.getPlayersAsync(options).then(function(result){
+        if(request!==playersListLoadRequest||!node.isConnected)return;
+        playersListCache=Array.isArray(result)?result:[];
+        playersListCacheKey=cacheKey;
+        renderPlayers(node,playersListCache);
+      }).catch(function(error){
+        console.error('[BSC PLAYERS] Falha ao carregar jogadores:',error);
+        if(request===playersListLoadRequest&&node.isConnected){
+          node.innerHTML=wrap('players',heading('Players','Pesquise por nickname ou pela tag do jogador e abra o cartão para ver o histórico individual.')+
+            '<div class="bsc-analysis-empty">Não foi possível carregar os jogadores. Tente novamente.</div>');
+        }
+      });
+      return;
+    }
+    if(!data){
+      data=api&&typeof api.getPlayers==='function'?api.getPlayers(options):[];
+      if(!Array.isArray(data))data=[];
+      playersListCache=data;playersListCacheKey=cacheKey;
+    }
     var query=norm(playerQuery),filtered=data.filter(function(x){return !query||norm(x.name).indexOf(query)>=0||norm(x.tag).indexOf(query)>=0;});
-    var totalPicks=filtered.reduce(function(a,x){return a+x.picks;},0);
-    // As tabelas resumidas de bans e mapas foram removidas daqui; o histórico
-    // de mapas permanece dentro do perfil individual, com o ícone do modo.
+    var totalPicks=filtered.reduce(function(a,x){return a+(Number(x.picks)||0);},0);
     var input='<div class="bsc-player-search"><span>#</span><input id="bsc-player-search" type="search" autocomplete="off" placeholder="Pesquisar por nickname ou #tag" value="'+esc(playerQuery)+'"><small>'+fmt(filtered.length)+' jogadores</small></div>';
     var cards=filtered.slice(0,120).map(function(x){
-      return '<button type="button" class="bsc-player-card '+(selectedPlayerTag===x.tag?'is-selected':'')+'" data-player-tag="'+esc(x.tag)+'">'+playerAvatar(x.tag,x.name,false)+'<span class="bsc-player-card-main"><strong>'+esc(x.name)+'</strong><small>'+esc(x.tag)+'</small><span class="bsc-player-card-team">'+teamLogo(x.teamId,x.team)+'<em>'+esc(x.team||'Equipe não identificada')+'</em></span></span><span class="bsc-player-card-stats"><b>'+fmt(x.picks)+'</b><small>picks</small><strong>'+pct(x.winRate)+'</strong><small>WR</small></span></button>';
+      return '<button type="button" class="bsc-player-card '+(selectedPlayerTag===x.tag?'is-selected':'')+'" data-player-tag="'+esc(x.tag)+'">'+playerAvatar(x.tag,x.name,false)+'<span class="bsc-player-card-main"><strong>'+esc(x.name)+'</strong><small>'+esc(x.tag)+'</small><span class="bsc-player-card-team">'+teamLogo(x.teamId,x.team)+'<em>'+esc(x.team||'Equipe não identificada')+'</em></span></span><span class="bsc-player-card-stats"><b>'+fmt(x.picks)+'</b><small>picks · sets</small><strong>'+pct(x.winRate)+'</strong><small>WR</small></span></button>';
     }).join('')||'<div class="bsc-analysis-empty">Nenhum jogador encontrado para essa pesquisa.</div>';
     var body=heading('Players','Pesquise por nickname ou pela tag do jogador e abra o cartão para ver o histórico individual.')+
       '<div class="bsc-analysis-kpis"><div class="bsc-analysis-kpi"><span>Jogadores no filtro</span><strong>'+fmt(data.length)+'</strong></div><div class="bsc-analysis-kpi"><span>Picks no resultado</span><strong>'+fmt(totalPicks)+'</strong></div></div>'+
-      playerOverviewCharts(filtered)+
-      input+
+      playerOverviewCharts(filtered)+input+
       '<div class="bsc-player-layout"><section class="bsc-player-results"><div class="bsc-player-card-list">'+cards+'</div></section><section id="bsc-player-profile">'+(selectedPlayerTag?'<div class="bsc-analysis-empty">Carregando perfil…</div>':'<div class="bsc-analysis-empty">Selecione um jogador para abrir suas estatísticas completas.</div>')+'</section></div>';
     node.innerHTML=wrap('players',body);
     var search=node.querySelector('#bsc-player-search');
@@ -450,15 +490,16 @@
       playerQuery=this.value;
       if(selectedPlayerTag&&!data.some(function(x){return x.tag===selectedPlayerTag&&(!norm(playerQuery)||norm(x.name).indexOf(norm(playerQuery))>=0||norm(x.tag).indexOf(norm(playerQuery))>=0);}))selectedPlayerTag='';
       var value=this.value,pos=this.selectionStart;
-      renderPlayers(node);
+      renderPlayers(node,data);
       var next=node.querySelector('#bsc-player-search');if(next){next.focus();try{next.setSelectionRange(pos,pos);}catch(e){}}
     });
     node.querySelectorAll('.bsc-player-card').forEach(function(card){card.addEventListener('click',function(){
-      selectedPlayerTag=card.getAttribute('data-player-tag')||'';renderPlayers(node);
+      selectedPlayerTag=card.getAttribute('data-player-tag')||'';renderPlayers(node,data);
     });});
     if(selectedPlayerTag)renderPlayerProfile(node,selectedPlayerTag);
     if(w.BSC_ASSETS)w.BSC_ASSETS.decorar(node);
   }
+
   function teamPrimaryColor(teamId,teamName,fallback){
     var value=norm(String(teamId||'')+' '+String(teamName||''));
     var palette=[
