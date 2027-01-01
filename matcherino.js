@@ -260,18 +260,32 @@
   }
 
 function hasPrizeOrPin(event) {
-    const prize = Number(event && event.prize_pool);
-    const hasPrize = Number.isFinite(prize) && prize > 0;
-    const text = [
-      event && event.prize_pool_label,
-      event && event.description,
-      event && event.description_html,
-      event && event.rules,
-      event && event.title
-    ].filter(Boolean).join(' ').replace(/<[^>]*>/g, ' ');
-    const hasPin = /\\b(?:pin|pins)\\b/i.test(text) ||
-      /winner.{0,80}(?:pin|pins)|(?:pin|pins).{0,80}winner/i.test(text);
-    return hasPrize || hasPin;
+    if (!event) return false;
+    if (event.has_reward === true) return true;
+    const amount = [
+      event.prize_pool, event.prize_pool_balance, event.balance,
+      event.totalGoldRewardPayout, event.totalCashRewardPayout
+    ].some(function (value) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed > 0;
+    });
+    if (amount) return true;
+    const rewardText = [
+      event.prize_pool_label, event.reward_label, event.rewardLabel,
+      event.reward, event.rewards, event.reward_description,
+      event.rewardDescription, event.pin_reward, event.pinReward
+    ].map(function (value) {
+      if (Array.isArray(value)) return value.join(" ");
+      if (value && typeof value === "object") return JSON.stringify(value);
+      return String(value || "");
+    }).join(" ").replace(/<[^>]*>/g, " ");
+    return /\b(?:prize|reward|pin|pins|premiação|premio|recompensa)\b/i.test(rewardText);
+  }
+
+  function isSilverGoldTournament(event) {
+    const tier = String(event && (event.tier || event.supercellTier) || "")
+      .trim().toLowerCase();
+    return ["silver", "gold", "prata", "ouro"].includes(tier);
   }
 
   function hasPublishedBracket(event) {
@@ -287,8 +301,9 @@ function hasPrizeOrPin(event) {
   }
 
   function isEligibleTournament(event) {
-    // Prize pool e PIN são opcionais: basta possuir uma bracket publicada.
-    return hasPublishedBracket(event);
+    // Inclui todos os eventos Silver/Gold e qualquer evento com recompensa explícita.
+    // Eventos sem tier e sem prêmio/recompensa não entram nos dados competitivos.
+    return isSilverGoldTournament(event) || hasPrizeOrPin(event);
   }
 
   function hasIndividualPlayerStats(event) {
