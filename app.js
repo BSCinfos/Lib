@@ -3666,105 +3666,170 @@ var BSC_SCRIM_SUMMARY_CACHE = new WeakMap();
 function resumoVisualScrim(scrim) {
     if (scrim && typeof scrim === 'object' && BSC_SCRIM_SUMMARY_CACHE.has(scrim))
         return BSC_SCRIM_SUMMARY_CACHE.get(scrim);
-    var partidas=(scrim.roundsMD3||[]).length, sets=0, modos={}, brawlers={},vistosBrawlerPorGame=new Set();
-    (scrim.sets||[]).forEach(function(set){
-        var linhas=[].concat(set.t0Full||[],set.t1Full||[]);
-        var regionApi=window.BSC_REGION;
-        var linhasEscopo=regionApi&&typeof regionApi.includesRow==='function'
-            ? linhas.filter(function(row){return regionApi.includesRow(row);})
-            : linhas;
-        if(!linhasEscopo.length)return;
-        sets++;
-        var modo=set.modo||'Unknown';
-        modos[modo]=(modos[modo]||0)+1;
-        // O set já foi descartado caso tenha Brawler repetido na mesma equipe.
-        linhasEscopo.forEach(function(row){
-            var nome=String(row.pick||'').trim();
-            if(!nome)return;
-            var gameId=String(row.id_partida||set.id_partida||set.id||set.timestamp||'');
-            var teamId=String(row.id_time||row.nome_time||'');
-            var pickKey=gameId+'|'+teamId+'|'+nome.toUpperCase();
-            if(vistosBrawlerPorGame.has(pickKey))return;
-            vistosBrawlerPorGame.add(pickKey);
-            var item=brawlers[nome]||(brawlers[nome]={name:nome,picks:0,wins:0});
-            item.picks++;
-            if(parseInt(row.win,10)===1)item.wins++;
+
+    var gamesList = Array.isArray(scrim && scrim.sets) ? scrim.sets : [];
+    var rounds = Array.isArray(scrim && scrim.roundsMD3) ? scrim.roundsMD3 : [];
+    // roundsMD3 representa os Sets MD3; scrim.sets contém os Games individuais.
+    // Em objetos antigos, reconstruímos os Sets pelo setId gravado em cada Game.
+    if (!rounds.length && gamesList.length) {
+        var grouped = new Map();
+        gamesList.forEach(function(game, index) {
+            var key = String(game && game.setId || 'LEGACY_GAME::' + (game && game.id || index));
+            if (!grouped.has(key)) grouped.set(key, []);
+            grouped.get(key).push(game);
+        });
+        rounds = Array.from(grouped.values()).map(function(setGames) {
+            var first = setGames[0] || {}, winsA = 0, winsB = 0;
+            setGames.forEach(function(game) {
+                if (String(game.vencedor) === String(scrim.tAId)) winsA++;
+                else if (String(game.vencedor) === String(scrim.tBId)) winsB++;
+            });
+            return {
+                sets: setGames,
+                modo: first.modo || 'Unknown',
+                mapa: first.mapa || 'Unknown',
+                vencedor: winsA === winsB ? null : (winsA > winsB ? scrim.tAId : scrim.tBId),
+                tAId: scrim.tAId,
+                tBId: scrim.tBId
+            };
+        });
+    }
+
+    var setsCount = 0, gamesCount = 0, modos = {}, brawlers = {};
+    rounds.forEach(function(round) {
+        var roundGames = Array.isArray(round && round.sets) ? round.sets : [];
+        if (!roundGames.length) return;
+
+        var picksByTeam = new Map();
+        var regionApi = window.BSC_REGION;
+        var hasScopedRows = false;
+
+        roundGames.forEach(function(game) {
+            [['t0Full', game && game.tAId || round.tAId],
+             ['t1Full', game && game.tBId || round.tBId]].forEach(function(side) {
+                var sideKey = side[0], fallbackTeamId = String(side[1] || sideKey).trim();
+                var rows = Array.isArray(game && game[sideKey]) ? game[sideKey] : [];
+                rows.forEach(function(row) {
+                    row = row || {};
+                    if (regionApi && typeof regionApi.includesRow === 'function' &&
+                        !regionApi.includesRow(row)) return;
+                    var name = String(row.pick || '').trim();
+                    if (!name) return;
+                    hasScopedRows = true;
+                    var teamId = String(row.id_time || row.nome_time || fallbackTeamId).trim();
+                    if (!picksByTeam.has(teamId)) picksByTeam.set(teamId, new Set());
+                    picksByTeam.get(teamId).add(name.toUpperCase());
+                });
+            });
+        });
+
+        if (!hasScopedRows) return;
+        setsCount++;
+        gamesCount += roundGames.length;
+        var mode = String(round.modo || (roundGames[0] && roundGames[0].modo) || 'Unknown');
+        modos[mode] = (modos[mode] || 0) + 1;
+
+        // Um Brawler conta uma vez por equipe em cada Set, mesmo que apareça
+        // em vários Games daquele MD3. O WR usa o vencedor do Set, não do Game.
+        picksByTeam.forEach(function(teamPicks, teamId) {
+            var wonSet = !!round.vencedor && String(round.vencedor) === String(teamId);
+            teamPicks.forEach(function(name) {
+                var item = brawlers[name] || (brawlers[name] = { name: name, picks: 0, wins: 0 });
+                item.picks++;
+                if (wonSet) item.wins++;
+            });
         });
     });
-    var listaBrawlers=Object.keys(brawlers).map(function(k){return brawlers[k];});
-    var starPlayers={};
-    var vistosStar=new Set();
-    (scrim.sets||[]).forEach(function(set){
-        var rows=[].concat(set.t0Full||[],set.t1Full||[]);
-        var first=rows.find(function(row){return row.star_player_tag||row.starPlayerTag||row.star_player_name;});
-        if(!first)return;
-        var tag=String(first.star_player_tag||first.starPlayerTag||'').trim().toUpperCase();
-        var name=String(first.star_player_name||first.starPlayerName||'').trim();
-        if(!tag&&!name)return;
-        var key=tag||name.toLowerCase();
-        var gameId=String(set.id_partida||set.id||set.timestamp||'');
-        if(gameId&&vistosStar.has(gameId))return;
-        if(gameId)vistosStar.add(gameId);
-        var item=starPlayers[key]||(starPlayers[key]={tag:tag,name:name,count:0});
+
+    var listaBrawlers = Object.keys(brawlers).map(function(key) { return brawlers[key]; });
+    var starPlayers = {};
+    var vistosStar = new Set();
+    // Star Player continua sendo uma estatística de Game, pois é entregue por Game.
+    gamesList.forEach(function(game) {
+        var rows = [].concat(game.t0Full || [], game.t1Full || []);
+        var first = rows.find(function(row) {
+            return row.star_player_tag || row.starPlayerTag || row.star_player_name;
+        });
+        if (!first) return;
+        var tag = String(first.star_player_tag || first.starPlayerTag || '').trim().toUpperCase();
+        var name = String(first.star_player_name || first.starPlayerName || '').trim();
+        if (!tag && !name) return;
+        var key = tag || name.toLowerCase();
+        var gameId = String(game.id_partida || game.id || game.timestamp || '');
+        if (gameId && vistosStar.has(gameId)) return;
+        if (gameId) vistosStar.add(gameId);
+        var item = starPlayers[key] || (starPlayers[key] = { tag: tag, name: name, count: 0 });
         item.count++;
-        if(!item.name&&name)item.name=name;
+        if (!item.name && name) item.name = name;
     });
-    var starPlayer=Object.keys(starPlayers).map(function(k){return starPlayers[k];}).sort(function(a,b){return b.count-a.count||a.name.localeCompare(b.name);})[0]||null;
-    var starPlayerHtml='<span class="scrim-stat-empty">—</span>';
-    if(starPlayer){
-        var playerPhoto=null;
-        try{playerPhoto=window.BSC_PLAYER_PHOTO_FOR&&window.BSC_PLAYER_PHOTO_FOR(starPlayer.tag,starPlayer.name);}catch(e){}
-        var playerName=String(starPlayer.name||starPlayer.tag||'Player').replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});
-        var safeStarTag=String(starPlayer.tag||'').replace(/["<>]/g,'');
-        var playerImage=playerPhoto&&playerPhoto.image
-            ?'<img class="scrim-star-player-avatar" src="'+String(playerPhoto.image).replace(/["<>]/g,'')+'" alt="'+playerName+'" loading="lazy" onerror="this.style.display=\'none\'">'
-            :'<span class="scrim-star-player-avatar scrim-star-player-initial" data-bsc-remote-photo-tag="'+safeStarTag+'" data-bsc-remote-photo-name="'+playerName+'">'+playerName.charAt(0).toUpperCase()+'</span>';
-        starPlayerHtml='<span class="scrim-star-player">'+playerImage+'<span class="scrim-star-player-info"><b>'+playerName+'</b><small>'+starPlayer.count+'× STAR PLAYER</small></span></span>';
+
+    var starPlayer = Object.keys(starPlayers).map(function(key) { return starPlayers[key]; })
+        .sort(function(a, b) { return b.count - a.count || a.name.localeCompare(b.name); })[0] || null;
+    var starPlayerHtml = '<span class="scrim-stat-empty">—</span>';
+    if (starPlayer) {
+        var playerPhoto = null;
+        try { playerPhoto = window.BSC_PLAYER_PHOTO_FOR && window.BSC_PLAYER_PHOTO_FOR(starPlayer.tag, starPlayer.name); } catch (e) {}
+        var playerName = String(starPlayer.name || starPlayer.tag || 'Player').replace(/[&<>"']/g, function(ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+        var safeStarTag = String(starPlayer.tag || '').replace(/["<>]/g, '');
+        var playerImage = playerPhoto && playerPhoto.image
+            ? '<img class="scrim-star-player-avatar" src="' + String(playerPhoto.image).replace(/["<>]/g, '') + '" alt="' + playerName + '" loading="lazy" onerror="this.style.display=\\'none\\'">'
+            : '<span class="scrim-star-player-avatar scrim-star-player-initial" data-bsc-remote-photo-tag="' + safeStarTag + '" data-bsc-remote-photo-name="' + playerName + '">' + playerName.charAt(0).toUpperCase() + '</span>';
+        starPlayerHtml = '<span class="scrim-star-player">' + playerImage +
+            '<span class="scrim-star-player-info"><b>' + playerName + '</b><small>' + starPlayer.count + '× STAR PLAYER</small></span></span>';
     }
-    var maisPickado=listaBrawlers.slice().sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);})[0]||null;
-    var candidatosWR=listaBrawlers.filter(function(x){return x.picks>=2;});
-    if(!candidatosWR.length)candidatosWR=listaBrawlers;
-    var maiorWR=candidatosWR.slice().sort(function(a,b){
-        var wrA=a.picks?a.wins/a.picks:0,wrB=b.picks?b.wins/b.picks:0;
-        return wrB-wrA||b.picks-a.picks||a.name.localeCompare(b.name);
-    })[0]||null;
-    var asset=window.BSC_ASSETS;
-    var pin=function(name){
-        try{
-            if(asset&&typeof asset.pin==='function'){
-                var assetPin=asset.pin(name);if(assetPin)return assetPin;
+
+    var maisPickado = listaBrawlers.slice().sort(function(a, b) {
+        return b.picks - a.picks || a.name.localeCompare(b.name);
+    })[0] || null;
+    var candidatosWR = listaBrawlers.filter(function(item) { return item.picks >= 2; });
+    if (!candidatosWR.length) candidatosWR = listaBrawlers;
+    var maiorWR = candidatosWR.slice().sort(function(a, b) {
+        var wrA = a.picks ? a.wins / a.picks : 0, wrB = b.picks ? b.wins / b.picks : 0;
+        return wrB - wrA || b.picks - a.picks || a.name.localeCompare(b.name);
+    })[0] || null;
+    var asset = window.BSC_ASSETS;
+    var pin = function(name) {
+        try {
+            if (asset && typeof asset.pin === 'function') {
+                var assetPin = asset.pin(name); if (assetPin) return assetPin;
             }
-            if(window.BSC_BRAWLER_CLASS&&typeof window.BSC_BRAWLER_CLASS.pin==='function'){
-                var classPin=window.BSC_BRAWLER_CLASS.pin(name);if(classPin)return classPin;
+            if (window.BSC_BRAWLER_CLASS && typeof window.BSC_BRAWLER_CLASS.pin === 'function') {
+                var classPin = window.BSC_BRAWLER_CLASS.pin(name); if (classPin) return classPin;
             }
-        }catch(e){}
+        } catch (e) {}
         return '';
     };
-    var modeIcon=function(name){
-        try{
-            if(asset&&typeof asset.modoUrl==='function')return asset.modoUrl(name);
-        }catch(e){}
-        return 'element/modes/'+formatImg(name)+'.png';
+    var modeIcon = function(name) {
+        try { if (asset && typeof asset.modoUrl === 'function') return asset.modoUrl(name); } catch (e) {}
+        return 'element/modes/' + formatImg(name) + '.png';
     };
-    var modosHtml=Object.keys(modos).sort(function(a,b){return modos[b]-modos[a];}).map(function(m){
-        return '<span class="scrim-stat-mode" title="'+m+'"><img src="'+modeIcon(m)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'"><b>'+modos[m]+'</b><small>'+m+'</small></span>';
+    var modosHtml = Object.keys(modos).sort(function(a, b) { return modos[b] - modos[a]; }).map(function(mode) {
+        return '<span class="scrim-stat-mode" title="' + mode + '"><img src="' + modeIcon(mode) +
+            '" alt="" loading="lazy" onerror="this.style.display=\\'none\\'"><b>' + modos[mode] +
+            '</b><small>' + mode + '</small></span>';
     }).join('');
-    var metric=function(item,kind){
-        if(!item)return '<span class="scrim-stat-empty">—</span>';
-        var wr=item.picks?item.wins/item.picks*100:0;
-        var icon=pin(item.name);
-        var detalhe=kind==='wr'
-            ? '<small class="scrim-stat-brawler-wr">'+wr.toFixed(1)+'% WR</small><small class="scrim-stat-brawler-games">'+item.wins+' GAMES</small>'
-            : '<small class="scrim-stat-brawler-picks">'+item.picks+' picks</small>';
-        return '<span class="scrim-stat-brawler">'+(icon?'<img class="bsc-pin-image" data-brawler="'+item.name+'" src="'+icon+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+'<span class="scrim-stat-brawler-info"><b>'+item.name+'</b>'+detalhe+'</span></span>';
+    var metric = function(item, kind) {
+        if (!item) return '<span class="scrim-stat-empty">—</span>';
+        var wr = item.picks ? item.wins / item.picks * 100 : 0;
+        var icon = pin(item.name);
+        var detail = kind === 'wr'
+            ? '<small class="scrim-stat-brawler-wr">' + wr.toFixed(1) + '% WR</small><small class="scrim-stat-brawler-games">' + item.wins + ' SETS</small>'
+            : '<small class="scrim-stat-brawler-picks">' + item.picks + ' PICKS · SETS</small>';
+        return '<span class="scrim-stat-brawler">' +
+            (icon ? '<img class="bsc-pin-image" data-brawler="' + item.name + '" src="' + icon +
+                '" alt="" loading="lazy" onerror="this.style.display=\\'none\\'">' : '') +
+            '<span class="scrim-stat-brawler-info"><b>' + item.name + '</b>' + detail + '</span></span>';
     };
+
     var resumo = {
-        partidas:partidas,
-        sets:sets,
-        modesHtml:modosHtml||'<small class="scrim-stat-empty">Sem modos</small>',
-        bestWR:metric(maiorWR,'wr'),
-        starPlayer:starPlayerHtml,
-        mostPicked:metric(maisPickado,'pick')
+        sets: setsCount,
+        games: gamesCount,
+        modesHtml: modosHtml || '<small class="scrim-stat-empty">Sem modos</small>',
+        bestWR: metric(maiorWR, 'wr'),
+        starPlayer: starPlayerHtml,
+        mostPicked: metric(maisPickado, 'pick')
     };
     if (scrim && typeof scrim === 'object') BSC_SCRIM_SUMMARY_CACHE.set(scrim, resumo);
     return resumo;
@@ -3896,7 +3961,7 @@ function renderizarListaScrims(scrimsOriginais) {
             '</div>'+
           '</div>'+
           '<div class="scrim-stats-strip">'+
-            '<div class="scrim-stat-games"><div class="scrim-stat-count"><strong>'+resumo.partidas+'</strong><small>PARTIDAS</small></div><div class="scrim-stat-count scrim-stat-count-sets"><strong>'+resumo.sets+'</strong><small>SETS</small></div></div>'+
+            '<div class="scrim-stat-games"><div class="scrim-stat-count"><strong>'+resumo.sets+'</strong><small>SETS</small></div><div class="scrim-stat-count scrim-stat-count-sets"><strong>'+resumo.games+'</strong><small>GAMES</small></div></div>'+
             '<div class="scrim-stat-modes"><small>MODOS</small><div class="scrim-stat-mode-list">'+resumo.modesHtml+'</div></div>'+
             '<div class="scrim-stat-featured">'+
               '<div class="scrim-stat-highlight"><small>MAIOR WR</small>'+resumo.bestWR+'</div>'+
@@ -3904,7 +3969,7 @@ function renderizarListaScrims(scrimsOriginais) {
               '<div class="scrim-stat-highlight"><small>STARR PLAYER</small>'+resumo.starPlayer+'</div>'+
             '</div>'+
           '</div>'+
-          '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Sets: '+resumo.sets+'</b></div>';
+          '<div class="scrim-card-foot"><span title="'+periodoScrim+'">'+periodoScrim+'</span><b>Games: '+resumo.games+'</b></div>';
         div.onclick=function(){renderizarDetalheScrim(scrim);};
         fragment.appendChild(div);
         batchCards.push(div);
