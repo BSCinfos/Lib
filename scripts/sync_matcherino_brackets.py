@@ -1292,7 +1292,11 @@ def main():
             return None
         group = map_groups.get(key)
         if group is None:
-            group = {"regiao": key[0], "modo": str(mode_value), "mapa": str(map_value), "games_seen": set(), "matches_seen": set(), "total_picks": 0, "total_bans": 0, "brawlers": {}}
+            group = {
+                "regiao": key[0], "modo": str(mode_value), "mapa": str(map_value),
+                "games_seen": set(), "matches_seen": set(), "seen_match_picks": set(),
+                "total_bans": 0, "brawlers": {},
+            }
             map_groups[key] = group
         return group
     def ensure_map_brawler(group, name):
@@ -1300,32 +1304,52 @@ def main():
         if not key:
             return None
         if key not in group["brawlers"]:
-            group["brawlers"][key] = {"brawler": str(name), "picks": 0, "pick_games": set(), "bans": 0, "ban_games": set(), "ban_matches": set()}
+            group["brawlers"][key] = {
+                "brawler": str(name), "picks": 0, "pick_games": set(),
+                "pick_matches": set(), "pick_match_keys": set(),
+                "bans": 0, "ban_games": set(), "ban_matches": set(),
+            }
         return group["brawlers"][key]
+
+    # Picks contam como um uso por Match + equipe + Brawler.
+    # A mesma escolha repetida em vários Games/Sets do Match não aumenta PR.
     for item in map_picks:
         group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"))
         if not group:
             continue
-        game_id = "|".join((str(item.get("id_partida") or ""), str(item.get("game_number") or ""), str(item.get("set_number") or "")))
+        match_id = str(item.get("id_partida") or "")
+        game_id = "|".join((
+            match_id, str(item.get("game_number") or ""), str(item.get("set_number") or "")
+        ))
         if game_id:
             group["games_seen"].add(game_id)
-        match_id = str(item.get("id_partida") or "")
         if match_id:
             group["matches_seen"].add(match_id)
         brawler_row = ensure_map_brawler(group, item.get("brawler"))
-        if brawler_row:
+        if not brawler_row:
+            continue
+        if game_id:
+            brawler_row["pick_games"].add(game_id)
+        team_id = str(item.get("id_time") or item.get("nome_time") or "").strip()
+        match_pick_key = "|".join((
+            match_id, team_id.upper(),
+            re.sub(r"[^a-z0-9]+", "", str(item.get("brawler") or "").lower())
+        ))
+        if match_id and team_id and match_pick_key not in brawler_row["pick_match_keys"]:
+            brawler_row["pick_match_keys"].add(match_pick_key)
+            brawler_row["pick_matches"].add(match_id)
+            group["seen_match_picks"].add(match_pick_key)
             brawler_row["picks"] += 1
-            if game_id:
-                brawler_row["pick_games"].add(game_id)
-        group["total_picks"] += 1
     for item in map_bans:
         group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"))
         if not group:
             continue
-        game_id = "|".join((str(item.get("id_partida") or ""), str(item.get("game_number") or ""), str(item.get("set_number") or "")))
+        match_id = str(item.get("id_partida") or "")
+        game_id = "|".join((
+            match_id, str(item.get("game_number") or ""), str(item.get("set_number") or "")
+        ))
         if game_id:
             group["games_seen"].add(game_id)
-        match_id = str(item.get("id_partida") or "")
         if match_id:
             group["matches_seen"].add(match_id)
         brawler_row = ensure_map_brawler(group, item.get("brawler"))
@@ -1336,49 +1360,56 @@ def main():
             if match_id:
                 brawler_row["ban_matches"].add(match_id)
         group["total_bans"] += 1
-    all_groups = {}
+
+    # O agregado ALL usa sets para não somar duas vezes o mesmo Match vindo
+    # de linhas regionais distintas.
     for group in list(map_groups.values()):
         aggregate = ensure_map_group("ALL", group["modo"], group["mapa"])
         if aggregate is group:
             continue
         aggregate["games_seen"].update(group["games_seen"])
         aggregate["matches_seen"].update(group["matches_seen"])
-        aggregate["total_picks"] += group["total_picks"]
+        aggregate["seen_match_picks"].update(group["seen_match_picks"])
         aggregate["total_bans"] += group["total_bans"]
         for brawler_key, item in group["brawlers"].items():
             target = ensure_map_brawler(aggregate, item["brawler"])
-            target["picks"] += item["picks"]
             target["pick_games"].update(item["pick_games"])
+            target["pick_matches"].update(item["pick_matches"])
+            target["pick_match_keys"].update(item["pick_match_keys"])
             target["bans"] += item["bans"]
             target["ban_games"].update(item["ban_games"])
             target["ban_matches"].update(item["ban_matches"])
+
     map_records = []
     for group in map_groups.values():
         games_count = len(group["games_seen"])
+        matches_count = len(group["matches_seen"])
         brawlers = []
         for item in group["brawlers"].values():
             pick_games = len(item["pick_games"])
+            pick_matches = len(item["pick_matches"])
+            picks = len(item["pick_match_keys"])
             ban_games = len(item["ban_games"])
             brawlers.append({
-                "brawler": item["brawler"], "picks": item["picks"], "pick_games": pick_games,
-                "pick_rate": round(item["picks"] / group["total_picks"] * 100, 2) if group["total_picks"] else 0,
+                "brawler": item["brawler"], "picks": picks,
+                "pick_games": pick_games, "pick_matches": pick_matches,
+                "pick_rate": round(picks / len(group["seen_match_picks"]) * 100, 2) if group["seen_match_picks"] else 0,
                 "bans": item["bans"], "ban_games": ban_games,
                 "ban_matches": len(item["ban_matches"]),
-                "ban_rate": round(len(item["ban_matches"]) / len(group["matches_seen"]) * 100, 2) if group["matches_seen"] else 0,
+                "ban_rate": round(len(item["ban_matches"]) / matches_count * 100, 2) if matches_count else 0,
             })
         map_records.append({
             "regiao": group["regiao"], "modo": group["modo"], "mapa": group["mapa"],
-            "games": games_count, "matches": len(group["matches_seen"]),
-            "total_picks": group["total_picks"], "total_bans": group["total_bans"],
+            "games": games_count, "matches": matches_count,
+            "total_picks": len(group["seen_match_picks"]), "total_bans": group["total_bans"],
             "brawlers": sorted(brawlers, key=lambda item: (-(item["picks"] + item["bans"]), item["brawler"])),
         })
     MAP_BRAWLER_STATS_OUT.parent.mkdir(parents=True, exist_ok=True)
     MAP_BRAWLER_STATS_OUT.write_text(json.dumps({
-        "version": 1, "updated_at": now_iso(),
-        "source": "Matcherino public game reports · map picks and bans",
+        "version": 2, "updated_at": now_iso(),
+        "source": "Matcherino bracket matches · Match-level picks with Game-level details",
         "total_maps": len(map_records), "records": map_records,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-
     # Índices compactos e separados por dia: o navegador não precisa baixar o
     # feed completo de bans (mais de 10 MB) para montar META e a lista de bans
     # de um time. Cada registro contém apenas contagens por mapa ou equipe.
