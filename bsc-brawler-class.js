@@ -357,144 +357,217 @@
     return rowsForPageRegion(Array.isArray(rows)?rows:[]);
   }
   function aggregate(rows) {
-    rows = Array.isArray(rows) ? rows : [];
-    var regionIndex=teamRegionsIndex(), bStats = {}, brawlerUsageStats = {}, teamStats = {}, teamTotals = {}, mapStats = {}, modeStats = {}, byMatch = {}, classPlayerStats = {};
+    rows=Array.isArray(rows)?rows:[];
+    var regionIndex=teamRegionsIndex(),bStats={},brawlerUsageStats={},teamStats={},teamTotals={};
+    var mapStats={},modeStats={},byMatch={},classPlayerStats={},classMatchups={};
+    var allMatches=new Set(),scopedMatches=new Set();
     var classDateValue=function(value){
       var text=String(value||''),match=text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
       if(match)return new Date(+match[3],+match[2]-1,+match[1],+(match[4]||0),+(match[5]||0),+(match[6]||0)).getTime()||0;
       var parsed=Date.parse(text);return Number.isFinite(parsed)?parsed:0;
     };
-    var seenTeam = {}, seenTeamTotal = {}, seenMap = {}, seenMode = {}, allMatches = new Set(), scopedMatches = new Set();
-    rows.forEach(function (r) {
-      var name = String(r.pick || '').trim();
-      if (!name || norm(name) === 'buzzlightyear') return;
-      var b = catalog[norm(name)];
-      if (!b) return;
-      var cls = className(b), win = parseInt(r.win, 10) === 1;
-      var matchId = String(r.id_partida || ''), teamId = String(r.id_time || '');
-      var inScope=isRowInScope(r,regionIndex);
-      if(matchId)allMatches.add(matchId);
-      if(matchId && inScope)scopedMatches.add(matchId);
-
-      // Preserva os dois lados para calcular counters e recuperar partidas reais de exemplo.
-      if (matchId && teamId) {
-        if (!byMatch[matchId]) byMatch[matchId] = {teams:{},map:String(r.mapa||''),mode:String(r.modo||''),date:String(r.data_adicao||''),timestamp:classDateValue(r.data_adicao)};
-        var match=byMatch[matchId];
-        var side = match.teams[teamId] || (match.teams[teamId] = {id:teamId,classes:{},picks:[],win:win,inScope:false,teamName:String(r.nome_time||teamId)});
-        side.classes[cls] = 1;
-        side.picks.push(name);
-        side.win = win;
-        if(inScope)side.inScope=true;
+    function matchIdentity(row){
+      var explicit=String(row.bsc_match_id||row.match_id||'').trim();
+      if(explicit)return explicit;
+      var roster=String(row.id_players||'').trim().split(/[;,|]/).map(function(value){return value.trim().toUpperCase();}).filter(Boolean).sort().join('|');
+      if(roster&&roster.split('|').length>=6){
+        var raw=String(row.data_adicao||''),br=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/),iso=raw.match(/^(\d{4})-(\d{1,2})-(\d{2})/);
+        var day=br?br[3]+'-'+String(br[2]).padStart(2,'0')+'-'+String(br[1]).padStart(2,'0'):(iso?iso[1]+'-'+String(iso[2]).padStart(2,'0')+'-'+iso[3]:'');
+        return 'BSC_MATCH::'+roster+'::'+day+'::'+String(row.regiao||'').toUpperCase()+'::'+String(row.tipo||'scrim').toLowerCase();
       }
-      if(!inScope)return;
-
-      var bs = bStats[name] || (bStats[name] = {p:0,w:0,cls:cls});
-      bs.p++; if (win) bs.w++;
-      var usageKey=norm(name),usage=brawlerUsageStats[usageKey]||(brawlerUsageStats[usageKey]={name:name,picks:0,wins:0,modes:{},maps:{},players:{}});
-      usage.picks++;if(win)usage.wins++;
-      var usageMode=String(r.modo||'Unknown'),usageMap=String(r.mapa||'Unknown');
-      var usageModeKey=matchId+'|'+usageMode,usageMapKey=matchId+'|'+usageMap;
-      if(!usage._modes)usage._modes={};if(!usage._maps)usage._maps={};
-      if(!usage._modes[usageModeKey]){usage._modes[usageModeKey]=1;usage.modes[usageMode]=(usage.modes[usageMode]||0)+1;}
-      if(!usage._maps[usageMapKey]){usage._maps[usageMapKey]=1;usage.maps[usageMap]=(usage.maps[usageMap]||0)+1;}
-      var playerTag=String(r.player_tag||'').trim().toUpperCase(),playerName=String(r.player_name||playerTag||'Player').trim();
-      if(playerTag){var player=usage.players[playerTag]||(usage.players[playerTag]={tag:playerTag,name:playerName,picks:0,wins:0});player.picks++;if(win)player.wins++;if(playerName)player.name=playerName;var classPlayerKey=cls+'|'+playerTag,classPlayer=classPlayerStats[classPlayerKey]||(classPlayerStats[classPlayerKey]={tag:playerTag,name:playerName,teamId:teamId,teamName:String(r.nome_time||teamId),picks:0,wins:0,brawlers:{}});classPlayer.picks++;if(win)classPlayer.wins++;if(playerName)classPlayer.name=playerName;if(teamId)classPlayer.teamId=teamId;if(r.nome_time)classPlayer.teamName=String(r.nome_time);var classBrawler=classPlayer.brawlers[name]||(classPlayer.brawlers[name]={name:name,picks:0,wins:0});classBrawler.picks++;if(win)classBrawler.wins++;}
-      if (teamId && !isUnknownTeam(teamId, r.nome_time)) {
-        var totalKey=matchId+'|'+teamId;
-        var total=teamTotals[teamId] || (teamTotals[teamId]={id:teamId,name:r.nome_time||teamId,n:0});
-        total.name=r.nome_time||total.name;
-        if(!seenTeamTotal[totalKey]){seenTeamTotal[totalKey]=1;total.n++;}
-        var teamKey = cls + '|' + teamId, teamSeenKey = matchId + '|' + teamKey;
-        var ts = teamStats[teamKey] || (teamStats[teamKey] = {id:teamId,name:r.nome_time || teamId,cls:cls,n:0});
-        ts.name = r.nome_time || ts.name;
-        if (!seenTeam[teamSeenKey]) { seenTeam[teamSeenKey] = 1; ts.n++; }
+      return 'GAME::'+String(row.id_partida||'');
+    }
+    var matches=new Map();
+    rows.forEach(function(row){
+      if(!row)return;
+      var name=String(row.pick||'').trim(),b=catalog[norm(name)];
+      if(!name||norm(name)==='buzzlightyear'||!b)return;
+      var cls=className(b),teamId=String(row.id_time||row.nome_time||'').trim();
+      var matchId=matchIdentity(row);
+      if(!matchId||!teamId)return;
+      var inScope=isRowInScope(row,regionIndex);
+      allMatches.add(matchId);if(inScope)scopedMatches.add(matchId);
+      var match=matches.get(matchId);
+      if(!match){
+        match={
+          id:matchId,teams:new Map(),maps:new Map(),modes:new Map(),
+          timestamp:classDateValue(row.data_adicao),date:String(row.data_adicao||''),
+          winner:String(row.bsc_match_winner||''),scoreA:Number(row.bsc_match_score_a)||0,
+          scoreB:Number(row.bsc_match_score_b)||0,type:String(row.tipo||''),
+          sets:new Map(),games:new Map()
+        };
+        matches.set(matchId,match);
       }
-      var map = String(r.mapa || ''), mode = String(r.modo || '');
-      var mapSeenKey = matchId + '|' + cls + '|' + map;
-      if (map && !seenMap[mapSeenKey]) { seenMap[mapSeenKey] = 1; mapStats[cls + '|' + map] = (mapStats[cls + '|' + map] || 0) + 1; }
-      var modeSeenKey = matchId + '|' + cls + '|' + mode;
-      if (mode && !seenMode[modeSeenKey]) { seenMode[modeSeenKey] = 1; modeStats[cls + '|' + mode] = (modeStats[cls + '|' + mode] || 0) + 1; }
+      if(!match.winner&&row.bsc_match_winner)match.winner=String(row.bsc_match_winner);
+      if(!match.scoreA&&row.bsc_match_score_a!=null)match.scoreA=Number(row.bsc_match_score_a)||0;
+      if(!match.scoreB&&row.bsc_match_score_b!=null)match.scoreB=Number(row.bsc_match_score_b)||0;
+      var side=match.teams.get(teamId);
+      if(!side){
+        side={id:teamId,teamName:String(row.nome_time||teamId),classes:{},picks:new Map(),players:new Map(),inScope:false};
+        match.teams.set(teamId,side);
+      }
+      side.teamName=String(row.nome_time||side.teamName);
+      if(inScope)side.inScope=true;
+      var bKey=norm(name),pick=side.picks.get(bKey);
+      if(!pick){
+        pick={name:name,cls:cls,rows:[],mapModes:new Map()};
+        side.picks.set(bKey,pick);side.classes[cls]=1;
+      }
+      pick.rows.push(row);
+      var map=String(row.mapa||'').trim(),mode=String(row.modo||'').trim();
+      if(map&&mode){
+        var mapKey=norm(mode)+'||'+norm(map);
+        if(!pick.mapModes.has(mapKey))pick.mapModes.set(mapKey,{map:map,mode:mode});
+        var mapBucket=match.maps.get(mapKey)||(match.maps.set(mapKey,{map:map,mode:mode,classes:{}}),match.maps.get(mapKey));
+        mapBucket.classes[cls]=1;
+        match.modes.set(norm(mode),mode);
+      }
+      var tag=String(row.player_tag||row.tag||'').trim().toUpperCase();
+      if(tag){
+        var player=side.players.get(tag)||{tag:tag,name:String(row.player_name||tag),picks:new Set(),classes:{}};
+        player.picks.add(bKey);player.classes[cls]=1;
+        if(row.player_name)player.name=String(row.player_name);
+        side.players.set(tag,player);
+      }
+      var gameId=String(row.id_partida||'');
+      if(gameId&&!match.games.has(gameId)){
+        match.games.set(gameId,{id:gameId,setId:String(row.bsc_set_id||gameId),wins:{}});
+      }
+      if(gameId&&parseInt(row.win,10)===1){
+        var game=match.games.get(gameId);
+        game.wins[teamId]=true;
+      }
+      var setId=String(row.bsc_set_id||gameId||'');
+      if(setId&&!match.sets.has(setId))match.sets.set(setId,{wins:{}});
+      if(setId&&parseInt(row.win,10)===1)match.sets.get(setId).wins[teamId]=(match.sets.get(setId).wins[teamId]||0)+1;
     });
-    // Agrupa mapas consecutivos entre as mesmas equipes em uma série MD3.
-    // Cada exemplo mantém o ID do jogo individual; a série só complementa o placar.
+
     var classSeriesByMatch={};
-    var classSeriesPairs={};
-    Object.keys(byMatch).forEach(function(id){
-      var match=byMatch[id],ids=Object.keys(match.teams).sort();
-      if(ids.length!==2)return;
-      var pairKey=ids.join('||');
-      if(!classSeriesPairs[pairKey])classSeriesPairs[pairKey]=[];
-      classSeriesPairs[pairKey].push({id:id,match:match});
-    });
-    Object.keys(classSeriesPairs).forEach(function(pairKey){
-      var games=classSeriesPairs[pairKey].slice().sort(function(a,b){
-        return (a.match.timestamp||0)-(b.match.timestamp||0)||String(a.id).localeCompare(String(b.id));
-      }),cluster=[];
-      var saveCluster=function(){
-        if(!cluster.length)return;
-        var winsByTeam={};
-        cluster.forEach(function(entry){
-          Object.keys(entry.match.teams).forEach(function(teamId){
-            if(entry.match.teams[teamId].win)winsByTeam[teamId]=(winsByTeam[teamId]||0)+1;
-          });
-        });
-        var maxWins=Math.max.apply(null,Object.keys(winsByTeam).map(function(teamId){return winsByTeam[teamId];}).concat([0]));
-        var completed=maxWins>=2,played=completed?cluster.length:1;
-        cluster.forEach(function(entry){
-          classSeriesByMatch[entry.id]={played:played,completed:completed,winsByTeam:winsByTeam};
-        });
-        cluster=[];
-      };
-      games.forEach(function(entry){
-        var previous=cluster.length?cluster[cluster.length-1]:null;
-        if(previous&&previous.match.timestamp&&entry.match.timestamp&&entry.match.timestamp-previous.match.timestamp>2*60*60*1000)saveCluster();
-        cluster.push(entry);
-        var currentWins={};
-        cluster.forEach(function(game){
-          Object.keys(game.match.teams).forEach(function(teamId){
-            if(game.match.teams[teamId].win)currentWins[teamId]=(currentWins[teamId]||0)+1;
-          });
-        });
-        if(Object.keys(currentWins).some(function(teamId){return currentWins[teamId]>=2;}))saveCluster();
+    matches.forEach(function(match,matchId){
+      var teamIds=Array.from(match.teams.keys());
+      var setWins=Object.create(null);
+      match.sets.forEach(function(set){
+        var ids=Object.keys(set.wins).sort(function(a,b){return set.wins[b]-set.wins[a];});
+        if(ids.length&&(!set.wins[ids[1]]||set.wins[ids[0]]>set.wins[ids[1]])){
+          setWins[ids[0]]=(setWins[ids[0]]||0)+1;
+        }
       });
-      saveCluster();
-    });
-
-    var classMatchups = {};
-    Object.keys(byMatch).forEach(function (id) {
-      var match=byMatch[id];
-      var sides = Object.keys(match.teams).map(function (k) { return match.teams[k]; });
-      if (sides.length !== 2) return;
-      sides.forEach(function (side, index) {
+      if(!match.winner){
+        var winners=Object.keys(setWins).sort(function(a,b){return setWins[b]-setWins[a];});
+        if(winners.length&&(!setWins[winners[1]]||setWins[winners[0]]>setWins[winners[1]]))match.winner=winners[0];
+        else if(teamIds.length===2){
+          var votes={};match.games.forEach(function(game){Object.keys(game.wins).forEach(function(id){votes[id]=(votes[id]||0)+1;});});
+          var gameWinners=Object.keys(votes).sort(function(a,b){return votes[b]-votes[a];});
+          if(gameWinners.length&&(!votes[gameWinners[1]]||votes[gameWinners[0]]>votes[gameWinners[1]]))match.winner=gameWinners[0];
+        }
+      }
+      match.setCount=match.sets.size;match.gameCount=match.games.size;
+      classSeriesByMatch[matchId]={
+        played:match.setCount||1,completed:!!match.winner,winsByTeam:setWins,
+        scoreA:match.scoreA,scoreB:match.scoreB,winner:match.winner
+      };
+      var sides=Array.from(match.teams.values());
+      byMatch[matchId]={teams:{},map:Array.from(match.maps.values())[0]?.map||'',mode:Array.from(match.modes.values())[0]||'',
+        date:match.date,timestamp:match.timestamp,winner:match.winner};
+      sides.forEach(function(side){
+        var won=!!match.winner&&match.winner===side.id;
+        var sidePicks=Array.from(side.picks.values());
+        byMatch[matchId].teams[side.id]={
+          id:side.id,classes:side.classes,picks:sidePicks.map(function(item){return item.name;}),
+          win:won,inScope:side.inScope,teamName:side.teamName
+        };
         if(!side.inScope)return;
-        var enemy = sides[1 - index];
-        Object.keys(side.classes).forEach(function (ownClass) {
-          Object.keys(enemy.classes).forEach(function (enemyClass) {
-            if (ownClass === enemyClass) return;
-            var key = ownClass + '|' + enemyClass;
-            var value = classMatchups[key] || (classMatchups[key] = {wins:0,total:0,picks:0,examples:[],winExamples:[],lossExamples:[],seenExampleIds:{}});
-            value.total++;
-            value.picks++;
-            if (side.win) value.wins++;
-            var series=classSeriesByMatch[id]||{played:1,completed:false,winsByTeam:{}};
-            var ownSeriesWins=Number(series.winsByTeam[side.id])|| (series.completed?0:(side.win?1:0));
-            var enemySeriesWins=Number(series.winsByTeam[enemy.id])|| (series.completed?0:(side.win?0:1));
-            var example={id:id,won:side.win,map:match.map,mode:match.mode,date:match.date,
-              ownTeam:side.teamName,enemyTeam:enemy.teamName,ownTeamId:side.id,enemyTeamId:enemy.id,
-              ownPicks:side.picks.slice(0,3),enemyPicks:enemy.picks.slice(0,3),
-              seriesGames:series.played,seriesCompleted:series.completed,
-              seriesScore:ownSeriesWins+'–'+enemySeriesWins};
-            if(!value.seenExampleIds[id]){
-              value.seenExampleIds[id]=1;
-              if(value.examples.length<12)value.examples.push(example);
-              var outcomeList=side.win?value.winExamples:value.lossExamples;
-              if(outcomeList.length<6)outcomeList.push(example);
+        sidePicks.forEach(function(item){
+          var bStatsEntry=bStats[item.name]||(bStats[item.name]={p:0,w:0,cls:item.cls});
+          bStatsEntry.p++;if(won)bStatsEntry.w++;
+          var usageKey=norm(item.name),usage=brawlerUsageStats[usageKey]||(brawlerUsageStats[usageKey]={
+            name:item.name,picks:0,wins:0,modes:{},maps:{},players:{},_modes:{},_maps:{},_players:{}
+          });
+          usage.picks++;if(won)usage.wins++;
+          item.mapModes.forEach(function(mapInfo,mapKey){
+            var modeSeen=matchId+'|'+side.id+'|'+norm(mapInfo.mode);
+            if(!usage._modes[modeSeen]){usage._modes[modeSeen]=1;usage.modes[mapInfo.mode]=(usage.modes[mapInfo.mode]||0)+1;}
+            var mapSeen=matchId+'|'+side.id+'|'+mapKey;
+            if(!usage._maps[mapSeen]){usage._maps[mapSeen]=1;usage.maps[mapInfo.map]=(usage.maps[mapInfo.map]||0)+1;}
+          });
+          side.players.forEach(function(player){
+            if(!player.picks.has(usageKey))return;
+            var playerSeen=matchId+'|'+player.tag;
+            if(!usage._players[playerSeen]){
+              usage._players[playerSeen]=1;
+              var playerStat=usage.players[player.tag]||(usage.players[player.tag]={tag:player.tag,name:player.name,picks:0,wins:0});
+              playerStat.picks++;if(won)playerStat.wins++;if(player.name)playerStat.name=player.name;
+            }
+            var classPlayerKey=item.cls+'|'+player.tag;
+            var classPlayer=classPlayerStats[classPlayerKey]||(classPlayerStats[classPlayerKey]={
+              tag:player.tag,name:player.name,teamId:side.id,teamName:side.teamName,picks:0,wins:0,brawlers:{},_matches:{}
+            });
+            var classMatchPlayerKey=matchId+'|'+player.tag;
+            if(!classPlayer._matches[classMatchPlayerKey]){
+              classPlayer._matches[classMatchPlayerKey]=1;classPlayer.picks++;if(won)classPlayer.wins++;
+            }
+            var classBrawler=classPlayer.brawlers[item.name]||(classPlayer.brawlers[item.name]={name:item.name,picks:0,wins:0,_matches:{}});
+            if(!classBrawler._matches[matchId]){classBrawler._matches[matchId]=1;classBrawler.picks++;if(won)classBrawler.wins++;}
+            if(!classPlayer.name&&player.name)classPlayer.name=player.name;
+          });
+          item.mapModes.forEach(function(mapInfo,mapKey){
+            var seenMapKey=matchId+'|'+item.cls+'|'+mapKey;
+            if(!seenMap[seenMapKey]){
+              seenMap[seenMapKey]=1;
+              var key=item.cls+'|'+mapInfo.map;mapStats[key]=(mapStats[key]||0)+1;
+            }
+            var seenModeKey=matchId+'|'+item.cls+'|'+norm(mapInfo.mode);
+            if(!seenMode[seenModeKey]){
+              seenMode[seenModeKey]=1;
+              var modeStatKey=item.cls+'|'+mapInfo.mode;modeStats[modeStatKey]=(modeStats[modeStatKey]||0)+1;
             }
           });
+          if(!isUnknownTeam(side.id,side.teamName)){
+            var total=teamTotals[side.id]||(teamTotals[side.id]={id:side.id,name:side.teamName,n:0});
+            total.name=side.teamName||total.name;total.n++;
+            var teamKey=item.cls+'|'+side.id,ts=teamStats[teamKey]||(teamStats[teamKey]={id:side.id,name:side.teamName,cls:item.cls,n:0});
+            ts.name=side.teamName||ts.name;ts.n++;
+          }
         });
       });
+      // Um matchup de classe conta apenas uma vez por Match completo.
+      if(sides.length===2){
+        sides.forEach(function(side,index){
+          if(!side.inScope)return;
+          var enemy=sides[1-index],won=!!match.winner&&match.winner===side.id;
+          Object.keys(side.classes).forEach(function(ownClass){
+            Object.keys(enemy.classes).forEach(function(enemyClass){
+              if(ownClass===enemyClass)return;
+              var key=ownClass+'|'+enemyClass;
+              var value=classMatchups[key]||(classMatchups[key]={
+                wins:0,total:0,picks:0,examples:[],winExamples:[],lossExamples:[],seenExampleIds:{}
+              });
+              value.total++;value.picks++;if(won)value.wins++;
+              var series=classSeriesByMatch[matchId];
+              var ownScore=series.scoreA,enemyScore=series.scoreB;
+              if(side.id!==Array.from(match.teams.keys())[0]){ownScore=series.scoreB;enemyScore=series.scoreA;}
+              var example={
+                id:matchId,won:won,map:byMatch[matchId].map,mode:byMatch[matchId].mode,date:match.date,
+                ownTeam:side.teamName,enemyTeam:enemy.teamName,ownTeamId:side.id,enemyTeamId:enemy.id,
+                ownPicks:Array.from(side.picks.values()).map(function(item){return item.name;}).slice(0,3),
+                enemyPicks:Array.from(enemy.picks.values()).map(function(item){return item.name;}).slice(0,3),
+                seriesGames:series.played,seriesCompleted:series.completed,
+                seriesScore:String(ownScore||0)+'–'+String(enemyScore||0)
+              };
+              if(!value.seenExampleIds[matchId]){
+                value.seenExampleIds[matchId]=1;
+                if(value.examples.length<12)value.examples.push(example);
+                var outcomeList=won?value.winExamples:value.lossExamples;
+                if(outcomeList.length<6)outcomeList.push(example);
+              }
+            });
+          });
+        });
+      }
     });
-    return {bStats:bStats,brawlerUsageStats:brawlerUsageStats,teamStats:teamStats,teamTotals:teamTotals,mapStats:mapStats,modeStats:modeStats,classPlayerStats:classPlayerStats,classMatchups:classMatchups,totalMatches:scopedMatches.size || allMatches.size};
+    return {bStats:bStats,brawlerUsageStats:brawlerUsageStats,teamStats:teamStats,teamTotals:teamTotals,
+      mapStats:mapStats,modeStats:modeStats,classPlayerStats:classPlayerStats,classMatchups:classMatchups,
+      totalMatches:scopedMatches.size||allMatches.size};
   }
 
   function brawlerUsage(stats, name) {
