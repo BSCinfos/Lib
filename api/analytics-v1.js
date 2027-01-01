@@ -93,6 +93,9 @@
   function loadMatcherinoBrawlerSummary(){
     return loadMatcherinoRecords('brawlerSummary','data/api/matcherino_player_brawler_stats.json','BSC_MATCHERINO_BRAWLER_STATS');
   }
+  function loadMatcherinoBrawlerContext(){
+    return loadMatcherinoRecords('brawlerContext','data/api/matcherino_brawler_context_stats.json','BSC_MATCHERINO_BRAWLER_CONTEXT_STATS');
+  }
   function loadMatcherinoBrawlerMatchups(nameA,nameB){
     var keys=unique([norm(nameA),norm(nameB)].filter(Boolean)).sort();
     var cacheKey='brawlerMatchups:'+keys.join('|');
