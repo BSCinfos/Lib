@@ -264,6 +264,49 @@ def html_to_text(value, limit=5000):
     return re.sub(r"\\s+", " ", html.unescape(raw)).strip()[:limit]
 
 
+def _positive_reward_amount(*values):
+    for value in values:
+        try:
+            amount = float(value)
+            if amount > 0:
+                return amount
+        except (TypeError, ValueError):
+            continue
+    return 0
+
+
+def event_has_reward(event):
+    event = dict(event or {})
+    meta = event.get("meta") if isinstance(event.get("meta"), dict) else {}
+    amount = _positive_reward_amount(
+        event.get("totalGoldRewardPayout"), event.get("totalCashRewardPayout"),
+        event.get("prizePool"), event.get("prize_pool"),
+        meta.get("totalGoldRewardPayout"), meta.get("totalCashRewardPayout"),
+        meta.get("prizePool"), meta.get("prize_pool"),
+        event.get("prize_pool_balance"), event.get("balance"),
+    )
+    if amount > 0:
+        return True
+    label = str(
+        meta.get("prizePoolLabel") or event.get("prizePoolLabel") or
+        event.get("prize_pool_label") or meta.get("rewardLabel") or
+        event.get("rewardLabel") or ""
+    ).strip()
+    if label:
+        return True
+    reward_fields = (
+        event.get("rewards"), event.get("reward"), event.get("rewardDescription"),
+        event.get("reward_description"), event.get("pinReward"), event.get("pin_reward"),
+        meta.get("rewards"), meta.get("reward"), meta.get("rewardDescription"),
+        meta.get("reward_description"), meta.get("pinReward"), meta.get("pin_reward"),
+    )
+    return any(
+        (isinstance(value, (list, dict)) and bool(value)) or
+        (isinstance(value, str) and bool(value.strip()))
+        for value in reward_fields
+    )
+
+
 def normalize_event(raw, catalog):
     event = dict(raw or {})
     region_id = event.get("gameRegionId")
@@ -280,10 +323,23 @@ def normalize_event(raw, catalog):
     }, catalog)
     rules_html = str(event.get("rules") or "")
     description_html = str(event.get("description") or "")
-    prize_label = str(meta.get("prizePoolLabel") or "").strip()
-    gold_reward = event.get("totalGoldRewardPayout")
+    prize_label = str(
+        meta.get("prizePoolLabel") or event.get("prizePoolLabel") or
+        event.get("prize_pool_label") or meta.get("rewardLabel") or ""
+    ).strip()
+    gold_reward = (
+        event.get("totalGoldRewardPayout") or event.get("totalCashRewardPayout") or
+        event.get("prizePool") or event.get("prize_pool") or
+        meta.get("totalGoldRewardPayout") or meta.get("totalCashRewardPayout") or
+        meta.get("prizePool") or meta.get("prize_pool")
+    )
     total_balance = event.get("totalBalance")
     balance = event.get("balance")
+    tier_value = str(
+        event.get("supercellTier") or event.get("tier") or
+        meta.get("supercellTier") or meta.get("tier") or ""
+    ).strip()
+    has_reward = event_has_reward(event)
     logo = event.get("heroImg") or event.get("thumbnailImg") or meta.get("backgroundImg") or ""
     region_name = region_entry.get("name") or ("China (CN)" if code == "CN" else "Região não identificada")
     bracket_ids = event.get("bracketIds") or []
@@ -294,7 +350,9 @@ def normalize_event(raw, catalog):
     result = {
         "id": str(event.get("id") or ""),
         "title": str(event.get("title") or "Torneio Matcherino"),
-        "tier": str(event.get("supercellTier") or event.get("tier") or ""),
+        "tier": tier_value,
+        "has_reward": has_reward,
+        "rewards": safe_value(event.get("rewards") or event.get("reward") or meta.get("rewards") or meta.get("reward") or []),
         "status": str(event.get("status") or ""),
         "game_id": event.get("gameId"),
         "region_id": region_id,
@@ -312,6 +370,7 @@ def normalize_event(raw, catalog):
         "description_html": description_html[:30000],
         "prize_pool": gold_reward,
         "prize_pool_label": prize_label,
+        "has_reward": has_reward,
         "prize_pool_balance": total_balance,
         "balance": balance,
         "currency": "Gold / Matcherino" if gold_reward not in (None, "", 0, "0") else "",
