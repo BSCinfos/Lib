@@ -1463,8 +1463,9 @@ function estruturarMD3(dadosPeriodo) {
         const rosterKey = rosterTags.join('|') || [scrim.tAId, scrim.tBId].sort().join('|');
         const regionKey = String(firstRow.regiao || '').toUpperCase();
         const typeKey = String(firstGame.tipo || scrim.tipo || 'scrim').toLowerCase();
+        const firstGameId = String(firstGame.id || firstRow.id_partida || '');
         scrim.matchId = [
-            'BSC_MATCH', rosterKey, dayKey, regionKey, typeKey
+            'BSC_MATCH', firstGameId, rosterKey, dayKey, regionKey, typeKey
         ].join('::');
         scrim.matchWinner = scoreScrimA === scoreScrimB
             ? null
