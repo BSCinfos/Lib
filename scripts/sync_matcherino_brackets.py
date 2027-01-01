@@ -310,9 +310,7 @@ def event_has_reward(event):
 def event_is_stats_eligible(event):
     event = dict(event or {})
     tier = str(event.get("tier") or event.get("supercellTier") or "").strip().lower()
-    if tier in ("silver", "gold", "prata", "ouro"):
-        return True
-    return bool(event.get("has_reward")) or event_has_reward(event)
+    return tier in ("silver", "gold", "prata", "ouro")
 
 
 def normalize_event(raw, catalog):
