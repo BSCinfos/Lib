@@ -984,6 +984,33 @@ def main():
                         if tag:
                             player_names[tag] = str(roster_player.get("name") or roster_player.get("player_name") or player_names.get(tag) or "")
 
+                # Consolida o vencedor por Set (MD3/MD5), somando os games do mesmo set.
+                set_wins_by_number = {}
+                for report in dict_records(match.get("games")):
+                    report_set = str(report.get("set_number") or report.get("setNumber") or "").strip()
+                    report_props = as_dict(report.get("properties"))
+                    report_teams = dict_records(report_props.get("teams"))
+                    for report_team_index, report_team in enumerate(report_teams):
+                        if not report_team.get("isWinner"):
+                            continue
+                        report_side_key = "team_a" if report_team_index == 0 else "team_b"
+                        report_side = as_dict(match.get(report_side_key))
+                        report_team_info = as_dict(report_side.get("team"))
+                        report_side_id = str(
+                            report_team.get("team_id") or report_side.get("team_id") or
+                            report_side.get("entrant_id") or report_team_info.get("id") or ""
+                        )
+                        if report_side_id:
+                            set_wins_by_number.setdefault(report_set, {})
+                            set_wins_by_number[report_set][report_side_id] = (
+                                set_wins_by_number[report_set].get(report_side_id, 0) + 1
+                            )
+                set_winner_by_number = {}
+                for report_set, team_scores in set_wins_by_number.items():
+                    ordered_scores = sorted(team_scores.items(), key=lambda entry: entry[1], reverse=True)
+                    if ordered_scores and (len(ordered_scores) == 1 or ordered_scores[0][1] > ordered_scores[1][1]):
+                        set_winner_by_number[report_set] = ordered_scores[0][0]
+
                 seen_stats = set()
                 for game in dict_records(match.get("games")):
                     properties = as_dict(game.get("properties"))
@@ -1020,6 +1047,7 @@ def main():
                                     "id_time": side_id, "nome_time": side_name, "brawler": brawler_name,
                                     "match_winner_id": match_winner_id,
                                     "match_winner_name": match_winner_name,
+                                    "set_winner_id": set_winner_by_number.get(str(set_number).strip(), ""),
                                     "team_a_entrant_id": match_team_a_entrant,
                                     "team_b_entrant_id": match_team_b_entrant,
                                 })
@@ -1303,127 +1331,157 @@ def main():
     # Resumo compacto de picks/bans por mapa, sem exigir que o navegador
     # carregue os relatórios individuais de dezenas de milhares de jogadores.
     map_groups = {}
-    def map_key(region_value, mode_value, map_value):
+
+    def map_key(region_value, mode_value, map_value, date_value=None):
         clean = lambda value: re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
-        return (str(region_value or "ALL").upper(), clean(mode_value), clean(map_value))
-    def ensure_map_group(region_value, mode_value, map_value):
-        key = map_key(region_value, mode_value, map_value)
+        day = day_key(date_value)
+        return (str(region_value or "ALL").upper(), clean(mode_value), clean(map_value), day)
+
+    def ensure_map_group(region_value, mode_value, map_value, date_value=None):
+        key = map_key(region_value, mode_value, map_value, date_value)
         if not key[1] or not key[2]:
             return None
         group = map_groups.get(key)
         if group is None:
             group = {
                 "regiao": key[0], "modo": str(mode_value), "mapa": str(map_value),
-                "games_seen": set(), "matches_seen": set(), "seen_match_picks": set(),
-                "total_bans": 0, "brawlers": {},
+                "data_adicao": key[3],
+                "games_seen": set(), "sets_seen": set(), "matches_seen": set(),
+                "seen_set_picks": set(), "total_bans": 0, "brawlers": {},
             }
             map_groups[key] = group
         return group
+
     def ensure_map_brawler(group, name):
         key = re.sub(r"[^a-z0-9]+", "", str(name or "").lower())
         if not key:
             return None
         if key not in group["brawlers"]:
             group["brawlers"][key] = {
-                "brawler": str(name), "picks": 0, "pick_games": set(),
-                "pick_matches": set(), "pick_match_keys": set(),
-                "bans": 0, "ban_games": set(), "ban_matches": set(),
+                "brawler": str(name), "pick_games": set(), "pick_sets": set(),
+                "pick_matches": set(), "pick_set_keys": set(), "pick_set_wins": set(),
+                "ban_games": set(), "ban_sets": set(), "ban_matches": set(), "ban_set_keys": set(),
             }
         return group["brawlers"][key]
 
-    # Picks contam como um uso por Match + equipe + Brawler.
-    # A mesma escolha repetida em vários Games/Sets do Match não aumenta PR.
+    def matcherino_set_key(item):
+        match_id = str(item.get("id_partida") or "").strip()
+        set_number = str(item.get("set_number") or "").strip()
+        game_number = str(item.get("game_number") or "").strip()
+        if not match_id:
+            return ""
+        # setNumber agrupa os games do mesmo Set; gameNumber é fallback legado.
+        suffix = "SET|" + set_number if set_number else "GAME|" + game_number
+        return match_id + "|" + suffix
+
+    # Picks: uma ocorrência por Brawler + equipe + Set, nunca por Game ou Match inteiro.
     for item in map_picks:
-        group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"))
+        date_value = item.get("data_adicao")
+        group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"), date_value)
         if not group:
             continue
-        match_id = str(item.get("id_partida") or "")
-        game_id = "|".join((
-            match_id, str(item.get("game_number") or ""), str(item.get("set_number") or "")
-        ))
+        match_id = str(item.get("id_partida") or "").strip()
+        game_id = "|".join((match_id, str(item.get("game_number") or ""), str(item.get("set_number") or "")))
+        set_id = matcherino_set_key(item)
         if game_id:
             group["games_seen"].add(game_id)
+        if set_id:
+            group["sets_seen"].add(set_id)
         if match_id:
             group["matches_seen"].add(match_id)
+
         brawler_row = ensure_map_brawler(group, item.get("brawler"))
         if not brawler_row:
             continue
         if game_id:
             brawler_row["pick_games"].add(game_id)
         team_id = str(item.get("id_time") or item.get("nome_time") or "").strip()
-        match_pick_key = "|".join((
-            match_id, team_id.upper(),
-            re.sub(r"[^a-z0-9]+", "", str(item.get("brawler") or "").lower())
-        ))
-        if match_id and team_id and match_pick_key not in brawler_row["pick_match_keys"]:
-            brawler_row["pick_match_keys"].add(match_pick_key)
+        brawler_key = re.sub(r"[^a-z0-9]+", "", str(item.get("brawler") or "").lower())
+        set_pick_key = "|".join((set_id, team_id.upper(), brawler_key))
+        if set_id and team_id and set_pick_key not in brawler_row["pick_set_keys"]:
+            brawler_row["pick_set_keys"].add(set_pick_key)
+            brawler_row["pick_sets"].add(set_id)
+            group["seen_set_picks"].add(set_pick_key)
+            if str(item.get("set_winner_id") or "").strip() == team_id:
+                brawler_row["pick_set_wins"].add(set_pick_key)
+        if match_id:
             brawler_row["pick_matches"].add(match_id)
-            group["seen_match_picks"].add(match_pick_key)
-            brawler_row["picks"] += 1
+
+    # Bans: também uma ocorrência por Brawler + equipe + Set.
     for item in map_bans:
-        group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"))
+        date_value = item.get("data_adicao")
+        group = ensure_map_group(item.get("regiao"), item.get("modo"), item.get("mapa"), date_value)
         if not group:
             continue
-        match_id = str(item.get("id_partida") or "")
-        game_id = "|".join((
-            match_id, str(item.get("game_number") or ""), str(item.get("set_number") or "")
-        ))
+        match_id = str(item.get("id_partida") or "").strip()
+        game_id = "|".join((match_id, str(item.get("game_number") or ""), str(item.get("set_number") or "")))
+        set_id = matcherino_set_key(item)
         if game_id:
             group["games_seen"].add(game_id)
+        if set_id:
+            group["sets_seen"].add(set_id)
         if match_id:
             group["matches_seen"].add(match_id)
         brawler_row = ensure_map_brawler(group, item.get("brawler"))
-        if brawler_row:
-            brawler_row["bans"] += 1
-            if game_id:
-                brawler_row["ban_games"].add(game_id)
-            if match_id:
-                brawler_row["ban_matches"].add(match_id)
-        group["total_bans"] += 1
+        if not brawler_row:
+            continue
+        if game_id:
+            brawler_row["ban_games"].add(game_id)
+        team_id = str(item.get("id_time") or item.get("nome_time") or "").strip()
+        brawler_key = re.sub(r"[^a-z0-9]+", "", str(item.get("brawler") or "").lower())
+        set_ban_key = "|".join((set_id, team_id.upper(), brawler_key))
+        if set_id and set_ban_key not in brawler_row["ban_set_keys"]:
+            brawler_row["ban_set_keys"].add(set_ban_key)
+            brawler_row["ban_sets"].add(set_id)
+            group["total_bans"] += 1
+        if match_id:
+            brawler_row["ban_matches"].add(match_id)
 
-    # O agregado ALL usa sets para não somar duas vezes o mesmo Match vindo
-    # de linhas regionais distintas.
+    # O agregado ALL une regiões, mantendo cada Match/Set apenas uma vez.
     for group in list(map_groups.values()):
-        aggregate = ensure_map_group("ALL", group["modo"], group["mapa"])
+        aggregate = ensure_map_group("ALL", group["modo"], group["mapa"], group["data_adicao"])
         if aggregate is group:
             continue
         aggregate["games_seen"].update(group["games_seen"])
+        aggregate["sets_seen"].update(group["sets_seen"])
         aggregate["matches_seen"].update(group["matches_seen"])
-        aggregate["seen_match_picks"].update(group["seen_match_picks"])
+        aggregate["seen_set_picks"].update(group["seen_set_picks"])
         aggregate["total_bans"] += group["total_bans"]
         for brawler_key, item in group["brawlers"].items():
             target = ensure_map_brawler(aggregate, item["brawler"])
-            target["pick_games"].update(item["pick_games"])
-            target["pick_matches"].update(item["pick_matches"])
-            target["pick_match_keys"].update(item["pick_match_keys"])
-            target["bans"] += item["bans"]
-            target["ban_games"].update(item["ban_games"])
-            target["ban_matches"].update(item["ban_matches"])
+            for field in ("pick_games", "pick_sets", "pick_matches", "pick_set_keys", "pick_set_wins",
+                          "ban_games", "ban_sets", "ban_matches", "ban_set_keys"):
+                target[field].update(item[field])
 
     map_records = []
     for group in map_groups.values():
         games_count = len(group["games_seen"])
+        sets_count = len(group["sets_seen"])
         matches_count = len(group["matches_seen"])
         brawlers = []
         for item in group["brawlers"].values():
-            pick_games = len(item["pick_games"])
-            pick_matches = len(item["pick_matches"])
-            picks = len(item["pick_match_keys"])
-            ban_games = len(item["ban_games"])
+            picks = len(item["pick_set_keys"])
+            bans = len(item["ban_set_keys"])
             brawlers.append({
-                "brawler": item["brawler"], "picks": picks,
-                "pick_games": pick_games, "pick_matches": pick_matches,
-                "pick_rate": round(picks / len(group["seen_match_picks"]) * 100, 2) if group["seen_match_picks"] else 0,
-                "bans": item["bans"], "ban_games": ban_games,
-                "ban_matches": len(item["ban_matches"]),
-                "ban_rate": round(len(item["ban_matches"]) / matches_count * 100, 2) if matches_count else 0,
+                "brawler": item["brawler"],
+                "picks": picks, "wins": len(item["pick_set_wins"]),
+                "pick_games": len(item["pick_games"]), "pick_sets": len(item["pick_sets"]),
+                "pick_matches": len(item["pick_matches"]),
+                "pick_rate": round(picks / len(group["seen_set_picks"]) * 100, 2) if group["seen_set_picks"] else 0,
+                "bans": bans, "ban_games": len(item["ban_games"]),
+                "ban_sets": len(item["ban_sets"]), "ban_matches": len(item["ban_matches"]),
+                "ban_rate": round(len(item["ban_sets"]) / sets_count * 100, 2) if sets_count else 0,
             })
         map_records.append({
             "regiao": group["regiao"], "modo": group["modo"], "mapa": group["mapa"],
-            "games": games_count, "matches": matches_count,
-            "total_picks": len(group["seen_match_picks"]), "total_bans": group["total_bans"],
+            "data_adicao": group["data_adicao"],
+            "games": games_count, "sets": sets_count, "matches": matches_count,
+            "total_picks": len(group["seen_set_picks"]), "total_bans": group["total_bans"],
             "brawlers": sorted(brawlers, key=lambda item: (-(item["picks"] + item["bans"]), item["brawler"])),
         })
+    map_records.sort(key=lambda item: (
+        item["regiao"], item["modo"].lower(), item["mapa"].lower(), item["data_adicao"]
+    ))
     MAP_BRAWLER_STATS_OUT.parent.mkdir(parents=True, exist_ok=True)
     MAP_BRAWLER_STATS_OUT.write_text(json.dumps({
         "version": 2, "updated_at": now_iso(),
