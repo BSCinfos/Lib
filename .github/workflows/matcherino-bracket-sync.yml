@@ -374,14 +374,24 @@ jobs:
               region = str(item.get("regiao") or "ALL").upper()
               regions_to_write = [region] if region == "ALL" else [region, "ALL"]
               day = day_value(item.get("data_adicao"))
+              team_id = str(item.get("id_time") or item.get("nome_time") or "").strip()
+              team_name = str(item.get("nome_time") or team_id).strip()
+              player_tag = str(item.get("tag") or "").strip().upper()
+              player_name = str(item.get("name") or player_tag).strip()
+              if not team_id or not player_tag:
+                  continue
               for region_key in regions_to_write:
-                  key = (region_key, mode.lower(), map_name.lower(), day, brawler.lower())
+                  key = (region_key, mode.lower(), map_name.lower(), day,
+                         brawler.lower(), team_id.upper(), player_tag)
                   group = summary_groups.get(key)
                   if group is None:
                       group = {
                           "regiao": region_key, "modo": mode, "mapa": map_name,
                           "data_adicao": day, "brawler": brawler,
-                          "_games": set(), "_matches": set(), "_match_pick_keys": set(),
+                          "id_time": team_id, "nome_time": team_name,
+                          "tag": player_tag, "name": player_name,
+                          "_games": set(), "_sets": set(), "_matches": set(), "_set_pick_keys": set(),
+                          "_first_pick_sets": set(), "_last_pick_sets": set(),
                           "_gadget_seen": set(), "_star_power_seen": set(), "_build_seen": set(),
                           "picks": 0, "wins": 0, "result_samples": 0,
                           "kills_total": 0.0, "kills_samples": 0,
@@ -405,26 +415,37 @@ jobs:
                   if game_key.strip("|"):
                       group["_games"].add(game_key)
                   match_id = str(item.get("id_partida") or "")
-                  team_id = str(item.get("id_time") or item.get("nome_time") or "").strip()
-                  player_tag = str(item.get("tag") or "").strip().upper()
                   if match_id:
                       group["_matches"].add(match_id)
-                  match_pick_key = "|".join((match_id, team_id.upper(), brawler.lower()))
-                  match_pick_is_new = bool(match_id and team_id and match_pick_key not in group["_match_pick_keys"])
+                  set_number = str(item.get("set_number") or "").strip()
+                  set_suffix = "SET|" + set_number if set_number else "GAME|" + str(item.get("game_number") or "")
+                  set_key = match_id + "|" + set_suffix if match_id else ""
+                  if set_key:
+                      group["_sets"].add(set_key)
+                  set_pick_key = "|".join((set_key, team_id.upper(), brawler.lower()))
+                  set_pick_is_new = bool(set_key and team_id and set_pick_key not in group["_set_pick_keys"])
                   win_value = item.get("win")
                   game_won = win_value is True or str(win_value).strip().lower() in ("1", "true", "yes")
-                  winner_id = str(item.get("match_winner_id") or "")
-                  winner_name = str(item.get("match_winner_name") or "").strip()
-                  team_name = str(item.get("nome_time") or "").strip()
-                  has_match_result = bool(winner_id or winner_name) or win_value is not None
-                  won = (winner_id == team_id or (winner_name and winner_name.casefold() == team_name.casefold())) if (winner_id or winner_name) else game_won
-                  if match_pick_is_new:
-                      group["_match_pick_keys"].add(match_pick_key)
+                  set_winner_id = str(item.get("set_winner_id") or "").strip()
+                  match_winner_id = str(item.get("match_winner_id") or "")
+                  match_winner_name = str(item.get("match_winner_name") or "").strip()
+                  has_set_result = bool(set_winner_id or win_value is not None or match_winner_id or match_winner_name)
+                  won = (set_winner_id == team_id) if set_winner_id else (
+                      (match_winner_id == team_id or (match_winner_name and match_winner_name.casefold() == team_name.casefold()))
+                      if (match_winner_id or match_winner_name) else game_won
+                  )
+                  if set_pick_is_new:
+                      group["_set_pick_keys"].add(set_pick_key)
                       group["picks"] += 1
-                      if has_match_result:
+                      if has_set_result:
                           group["result_samples"] += 1
                           if won:
                               group["wins"] += 1
+                  pick_order = number_value(item.get("pick_order"))
+                  if set_key and pick_order == 1:
+                      group["_first_pick_sets"].add(set_key)
+                  elif set_key and pick_order == 3:
+                      group["_last_pick_sets"].add(set_key)
 
                   kills = number_value(item.get("kills"))
                   deaths = number_value(item.get("deaths"))
@@ -484,7 +505,7 @@ jobs:
                       choice = str(item.get(field) or "").strip()
                       if not choice or choice == "0":
                           continue
-                      usage_key = "|".join((match_id, team_id.upper(), player_tag, brawler.lower(), choice.lower()))
+                      usage_key = "|".join((set_key, team_id.upper(), player_tag, brawler.lower(), choice.lower()))
                       bucket = group[target_key].setdefault(choice, {
                           "name": choice, "uses": 0, "wins": 0, "result_samples": 0
                       })
@@ -502,7 +523,7 @@ jobs:
                   star_power = str(item.get("star_power") or "").strip()
                   if gadget not in ("", "0") and star_power not in ("", "0"):
                       build_key = (gadget.lower(), star_power.lower())
-                      usage_key = "|".join((match_id, team_id.upper(), player_tag, brawler.lower(), gadget.lower(), star_power.lower()))
+                      usage_key = "|".join((set_key, team_id.upper(), player_tag, brawler.lower(), gadget.lower(), star_power.lower()))
                       build = group["_builds"].setdefault(build_key, {
                           "gadget": gadget, "star_power": star_power,
                           "uses": 0, "wins": 0, "result_samples": 0,
@@ -519,7 +540,11 @@ jobs:
           for group in summary_groups.values():
               record = {key: value for key, value in group.items() if not key.startswith("_")}
               record["games"] = len(group["_games"])
+              record["sets"] = len(group["_sets"])
               record["matches"] = len(group["_matches"])
+              record["wins"] = int(group["wins"])
+              record["first_pick_sets"] = len(group["_first_pick_sets"])
+              record["last_pick_sets"] = len(group["_last_pick_sets"])
               record["gem_10plus_games"] = len(group["_gem_10plus_games"])
               for field, internal in (("gadgets", "_gadgets"), ("star_powers", "_star_powers")):
                   record[field] = sorted(
@@ -553,7 +578,7 @@ jobs:
           write(root / "matcherino_player_brawler_stats.json", {
               "version": 2,
               "updated_at": datetime.now(timezone.utc).isoformat(),
-              "source": "Matcherino Matchs · pick counts deduplicated by Match and team; Game-level performance samples",
+              "source": "Matcherino Sets · player/team-level picks deduplicated per Set; Game-level performance samples",
               "total_records": len(summary_records),
               "records": summary_records,
           })
