@@ -1863,9 +1863,13 @@ function renderizarMeta() {
     const selectedMetaRows = new Set(metaRows.map(row =>
         String(row.id_partida || '') + '|' + String(row.player_tag || row.tag || '').trim().toUpperCase() + '|' + normalizarChave(row.pick)
     ));
+    const seenMatchAllPicks = new Set();
+    const seenMatchMapPicks = new Set();
     const addMetaDenominator = (matchKey, mode, map, type) => {
-        if (!matchKey || !mode || !map || mSet.has(matchKey)) return;
-        mSet.add(matchKey);
+        if (!matchKey || !mode || !map) return;
+        const key = matchKey + '|' + normalizarChave(mode) + '|' + normalizarChave(map);
+        if (mSet.has(key)) return;
+        mSet.add(key);
         tPU++;
         if (!pMap[mode]) pMap[mode] = {};
         pMap[mode][map] = (pMap[mode][map] || 0) + 1;
@@ -1876,13 +1880,20 @@ function renderizarMeta() {
         else if (label === 'tournament' || label === 'torneio') tiposMapa[mode][map].torneio++;
         else tiposMapa[mode][map].amistoso++;
     };
-    const addMetaPick = (brawler, mode, map, won) => {
-        if (!brawler || !mode || !map) return;
+    const addMetaPick = (brawler, mode, map, won, matchId, teamId) => {
+        if (!brawler || !mode || !map || !matchId || !teamId) return;
         const name = String(brawler).trim().toUpperCase();
         if (!name || name === 'BUZZ LIGHTYEAR' || name === 'BUZZLIGHTYEAR') return;
-        if (!sAll[name]) sAll[name] = { picks: 0, wins: 0 };
-        sAll[name].picks++;
-        if (won) sAll[name].wins++;
+        const allKey = matchId + '|' + teamId + '|' + name;
+        if (!seenMatchAllPicks.has(allKey)) {
+            seenMatchAllPicks.add(allKey);
+            if (!sAll[name]) sAll[name] = { picks: 0, wins: 0 };
+            sAll[name].picks++;
+            if (won) sAll[name].wins++;
+        }
+        const mapPickKey = matchId + '|' + normalizarChave(mode) + '|' + normalizarChave(map) + '|' + teamId + '|' + name;
+        if (seenMatchMapPicks.has(mapPickKey)) return;
+        seenMatchMapPicks.add(mapPickKey);
         if (!sMap[mode]) sMap[mode] = {};
         if (!sMap[mode][map]) sMap[mode][map] = {};
         if (!sMap[mode][map][name]) sMap[mode][map][name] = { picks: 0, wins: 0 };
@@ -1898,74 +1909,77 @@ function renderizarMeta() {
         const mode = modoPrincipalMeta(round.modo || (round.firstSet && round.firstSet.modo));
         const map = String(round.mapa || (round.firstSet && round.firstSet.mapa) || '').trim();
         if (!mode || !map) return;
-        const roundKey = 'battlelog-md3|' + sets.map(set => String(set.id || '')).join('|') +
-            '|' + String(round.tAId || '') + '|' + String(round.tBId || '') + '|' + roundIndex;
-        const roundPicks = new Map();
+        const matchId = String(round.matchId || (round.firstSet && round.firstSet.matchId) ||
+            ('BSC_MATCH_LEGACY|' + sets.map(set => String(set.id || '')).join('|') +
+            '|' + String(round.tAId || '') + '|' + String(round.tBId || '') + '|' + roundIndex));
+        const matchWinner = String(round.matchWinner || (round.firstSet && round.firstSet.matchWinner) || '');
+        const matchPicks = new Map();
         sets.forEach(set => {
             const gameId = String(set.id || '');
-            if (gameId) gameToRoundId.set(gameId, roundKey);
+            if (gameId) gameToRoundId.set(gameId, matchId);
             const sides = [
                 { rows: Array.isArray(set.t0Full) ? set.t0Full : [], id: String(set.tAId || (set.t0Full && set.t0Full[0] && set.t0Full[0].id_time) || '') },
                 { rows: Array.isArray(set.t1Full) ? set.t1Full : [], id: String(set.tBId || (set.t1Full && set.t1Full[0] && set.t1Full[0].id_time) || '') }
             ];
             sides.forEach(side => side.rows.forEach(row => {
                 const rowGameId = String(row.id_partida || gameId);
-                if (rowGameId) gameToRoundId.set(rowGameId, roundKey);
-                const rowKey = rowGameId + '|' + String(row.player_tag || row.tag || '').trim().toUpperCase() + '|' + normalizarChave(row.pick);
-                if (!selectedMetaRows.has(rowKey)) return;
+                if (rowGameId) gameToRoundId.set(rowGameId, matchId);
+                const sourceRowKey = rowGameId + '|' + String(row.player_tag || row.tag || '').trim().toUpperCase() + '|' + normalizarChave(row.pick);
+                if (!selectedMetaRows.has(sourceRowKey)) return;
                 const brawler = String(row.pick || '').trim().toUpperCase();
                 const teamId = String(row.id_time || side.id || '');
                 if (!brawler || !teamId) return;
-                const key = gameId + '|' + teamId + '|' + brawler;
-                if (!roundPicks.has(key)) roundPicks.set(key, {
-                    brawler: brawler,
-                    teamId: teamId,
-                    won: parseInt(row.win, 10) === 1
+                const key = teamId + '|' + brawler;
+                if (!matchPicks.has(key)) matchPicks.set(key, {
+                    brawler: brawler, teamId: teamId,
+                    won: matchWinner ? matchWinner === teamId : parseInt(row.win, 10) === 1
                 });
             }));
         });
-        if (!roundPicks.size) return;
-        addMetaDenominator(roundKey, mode, map, (round.firstSet && round.firstSet.tipo) || sets[0].tipo || (sets[0].isMatcherino ? 'matcherino' : 'scrim'));
-        roundPicks.forEach(item => addMetaPick(item.brawler, mode, map, item.won));
+        if (!matchPicks.size) return;
+        addMetaDenominator(matchId, mode, map, (round.firstSet && round.firstSet.tipo) || sets[0].tipo || (sets[0].isMatcherino ? 'matcherino' : 'scrim'));
+        matchPicks.forEach(item => addMetaPick(item.brawler, mode, map, item.won, matchId, item.teamId));
     });
 
-    // Linhas sem round MD3 (histórico parcial/legado) mantêm fallback por id de partida.
-    if (!md3Rounds.length) {
-        const fallbackMatches = new Map();
-        metaRows.forEach(row => {
-            const mode = modoPrincipalMeta(row.modo), map = String(row.mapa || 'Desconhecido');
-            const gameId = String(row.id_partida || '');
-            const teamId = String(row.id_time || row.nome_time || '');
-            const brawler = String(row.pick || '').trim().toUpperCase();
-            if (!gameId || !mode || !brawler || !teamId) return;
-            const key = gameId + '|' + teamId + '|' + brawler;
-            if (!fallbackMatches.has(key)) fallbackMatches.set(key, {gameId:gameId,mode:mode,map:map,brawler:brawler,teamId:teamId,won:parseInt(row.win,10)===1,type:row.tipo});
+    // Compatibilidade com registros antigos sem o resumo MD3/Match já calculado.
+    const inferredMatchId = row => {
+        const explicit = String(row.bsc_match_id || row.match_id || '').trim();
+        if (explicit) return explicit;
+        const roster = String(row.id_players || '').trim().split(/[;,|]/).map(x => x.trim().toUpperCase()).filter(Boolean).sort().join('|');
+        const rawDate = String(row.data_adicao || '').trim();
+        const br = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        const iso = rawDate.match(/^(\d{4})-(\d{1,2})-(\d{2})/);
+        const day = br ? br[3] + '-' + String(br[2]).padStart(2,'0') + '-' + String(br[1]).padStart(2,'0')
+            : (iso ? iso[1] + '-' + String(iso[2]).padStart(2,'0') + '-' + iso[3] : '');
+        if (roster && roster.split('|').length >= 6) {
+            return 'BSC_MATCH::' + roster + '::' + day + '::' + String(row.regiao || '').toUpperCase() + '::' + String(row.tipo || 'scrim').toLowerCase();
+        }
+        return 'GAME::' + String(row.id_partida || '');
+    };
+    const fallbackPicks = new Map();
+    metaRows.forEach(row => {
+        const gameId = String(row.id_partida || '');
+        if (!gameId) return;
+        const matchId = inferredMatchId(row);
+        const mode = modoPrincipalMeta(row.modo), map = String(row.mapa || 'Desconhecido').trim();
+        const teamId = String(row.id_time || row.nome_time || ''), brawler = String(row.pick || '').trim().toUpperCase();
+        if (!matchId || !mode || !map || !teamId || !brawler) return;
+        if (!gameToRoundId.has(gameId)) gameToRoundId.set(gameId, matchId);
+        const key = matchId + '|' + mode + '|' + map + '|' + teamId + '|' + brawler;
+        if (!fallbackPicks.has(key)) fallbackPicks.set(key, {
+            matchId: matchId, mode: mode, map: map, teamId: teamId, brawler: brawler,
+            won: String(row.bsc_match_winner || '') ? String(row.bsc_match_winner) === teamId : parseInt(row.win, 10) === 1,
+            type: row.tipo
         });
-        fallbackMatches.forEach(item => {
-            addMetaDenominator(item.gameId,item.mode,item.map,item.type);
-            addMetaPick(item.brawler,item.mode,item.map,item.won);
-        });
-    } else {
-        const mappedGameIds = new Set(gameToRoundId.keys());
-        const fallbackMatches = new Map();
-        metaRows.forEach(row => {
-            const gameId = String(row.id_partida || '');
-            if (!gameId || mappedGameIds.has(gameId)) return;
-            const mode = modoPrincipalMeta(row.modo),map = String(row.mapa || 'Desconhecido');
-            const teamId = String(row.id_time || row.nome_time || ''),brawler=String(row.pick||'').trim().toUpperCase();
-            if (!mode || !brawler || !teamId) return;
-            const key = gameId+'|'+teamId+'|'+brawler;
-            if (!fallbackMatches.has(key)) fallbackMatches.set(key,{gameId:gameId,mode:mode,map:map,brawler:brawler,teamId:teamId,won:parseInt(row.win,10)===1,type:row.tipo});
-        });
-        fallbackMatches.forEach(item => {
-            addMetaDenominator(item.gameId,item.mode,item.map,item.type);
-            addMetaPick(item.brawler,item.mode,item.map,item.won);
-        });
-    }
+    });
+    fallbackPicks.forEach(item => {
+        addMetaDenominator(item.matchId, item.mode, item.map, item.type);
+        addMetaPick(item.brawler, item.mode, item.map, item.won, item.matchId, item.teamId);
+    });
 
-    // Bans Battlelog: associa cada ban ao round MD3 inteiro e conta cada Brawler
-    // no máximo uma vez por partida, mesmo se houver ban repetido em games da série.
+    // Bans Battlelog: um ban por Match + mapa + equipe + Brawler.
     const seenBattlelogBan = new Set();
+    const seenBattlelogBanAll = new Set();
     (selectedClass === 'all' || !classApi || typeof classApi.classOf !== 'function'
         ? dadosBansFiltrados
         : dadosBansFiltrados.filter(row => classApi.classOf(row.brawler_banido) === selectedClass)
@@ -1975,9 +1989,9 @@ function renderizarMeta() {
         const map = String(row.mapa || 'Unknown');
         const sourceId = String(row.id_partida || '');
         if (!b || !mode || !sourceId) return;
-        const matchId = gameToRoundId.get(sourceId) || sourceId;
+        const matchId = gameToRoundId.get(sourceId) || inferredMatchId(row);
         const banTeam = String(row.id_time || row.nome_time || '').trim().toUpperCase();
-        const banKey = sourceId + '|' + banTeam + '|' + b;
+        const banKey = matchId + '|' + normalizarChave(mode) + '|' + normalizarChave(map) + '|' + banTeam + '|' + b;
         if (seenBattlelogBan.has(banKey)) return;
         seenBattlelogBan.add(banKey);
         addMetaDenominator(matchId, mode, map, row.tipo || 'scrim');
@@ -1991,9 +2005,13 @@ function renderizarMeta() {
         if (!jBByBrawlerMap[mode][map]) jBByBrawlerMap[mode][map] = {};
         if (!jBByBrawlerMap[mode][map][b]) jBByBrawlerMap[mode][map][b] = new Set();
         jBByBrawlerMap[mode][map][b].add(matchId);
-        if (!jBByBrawlerAll[b]) jBByBrawlerAll[b] = new Set();
-        jBByBrawlerAll[b].add(matchId);
-        bAll[b] = (bAll[b] || 0) + 1;
+        const globalBanKey = matchId + '|' + banTeam + '|' + b;
+        if (!seenBattlelogBanAll.has(globalBanKey)) {
+            seenBattlelogBanAll.add(globalBanKey);
+            if (!jBByBrawlerAll[b]) jBByBrawlerAll[b] = new Set();
+            jBByBrawlerAll[b].add(matchId);
+            bAll[b] = (bAll[b] || 0) + 1;
+        }
         jBT.add(matchId);
     });
 
@@ -2124,9 +2142,9 @@ function renderizarMeta() {
             ? top3.map(mapa => {
                 const t = (tiposMapa[real] && tiposMapa[real][mapa]) || { amistoso: 0, torneio: 0, matcherino: 0 };
                 const total = pMap[real][mapa];
-                return montarCardMapa(real, mapa, `${total} partidas · ${t.amistoso} amistosas · ${t.torneio} torneio · ${t.matcherino} matcherino`);
+                return montarCardMapa(real, mapa, `${total} matchs · ${t.amistoso} amistosas · ${t.torneio} torneio · ${t.matcherino} matcherino`);
             }).join('')
-            : `<p style="grid-column:1/-1; text-align:center; color:var(--texto-secundario); font-size:12px; font-weight:bold; padding:25px 0;">Sem partidas neste modo no filtro atual.</p>`;
+            : `<p style="grid-column:1/-1; text-align:center; color:var(--texto-secundario); font-size:12px; font-weight:bold; padding:25px 0;">Sem matchs neste modo no filtro atual.</p>`;
 
         const somaModo = {};
         top3.forEach(mapa => {
