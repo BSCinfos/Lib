@@ -575,7 +575,9 @@
       mode:text(first.modo)||'Unknown',map:text(first.mapa)||'Unknown',
       type:text(first.tipo)||'Unknown',region:text(first.regiao)||region(),
       date:text(first.data_adicao),timestamp:dateValue(first.data_adicao),
-      rows:rows
+      rows:rows,
+      matchId:matchIdentityFromRows(rows,id),
+      matchWinner:text(first.bsc_match_winner)
     };
   }
   function buildSets(source){
@@ -631,6 +633,113 @@
     setsCache.set(source,promise);
     promise.then(function(value){setsCache.set(source,value);}).catch(function(){setsCache.delete(source);});
     return promise;
+  }
+  function matchIdentityFromRows(source,id){
+    source=Array.isArray(source)?source:[];
+    var first=source[0]||{};
+    var explicit=text(first.bsc_match_id||first.match_id);
+    if(explicit)return explicit;
+    // IDs do Matcherino são IDs reais de bracket Match, não IDs de Game.
+    if(/^mtcr_/i.test(String(id||'')))return String(id);
+    var roster=text(first.id_players);
+    var tags=roster?roster.split(/[;,|]/).map(function(value){return value.trim().toUpperCase();}).filter(Boolean):[];
+    if(!tags.length)tags=unique(source.map(function(row){return text(row.player_tag||row.tag).toUpperCase();}).filter(Boolean));
+    tags.sort();
+    if(tags.length<6)return 'GAME::'+String(id||'');
+    var rawDate=text(first.data_adicao),dateMatch=rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    var isoMatch=rawDate.match(/^(\d{4})-(\d{1,2})-(\d{2})/);
+    var day=dateMatch
+      ?dateMatch[3]+'-'+String(dateMatch[2]).padStart(2,'0')+'-'+String(dateMatch[1]).padStart(2,'0')
+      :(isoMatch?isoMatch[1]+'-'+isoMatch[2]+'-'+isoMatch[3]:'');
+    return 'BSC_MATCH::'+tags.join('|')+'::'+day+'::'+String(first.regiao||'').toUpperCase()+'::'+norm(first.tipo||'scrim');
+  }
+  function buildMatches(games){
+    var grouped=new Map();
+    (games||[]).forEach(function(game){
+      if(!game)return;
+      var id=text(game.matchId)||matchIdentityFromRows(game.rows,game.id);
+      game.matchId=id;
+      var match=grouped.get(id);
+      if(!match){
+        match={
+          id:id,matchId:id,games:[],sets:new Map(),teams:new Map(),maps:new Map(),
+          winner:'',scoreA:0,scoreB:0,timestamp:game.timestamp||0,date:game.date||'',
+          mode:game.mode||'Unknown',map:game.map||'Unknown',type:game.type||'Unknown',region:game.region||'ALL'
+        };
+        grouped.set(id,match);
+      }
+      match.games.push(game);
+      match.timestamp=Math.min(match.timestamp||game.timestamp||0,game.timestamp||0);
+      if(game.timestamp&&(!match.date||game.timestamp<=match.timestamp))match.date=game.date;
+      if(!match.winner){
+        var winnerFromRows=(game.rows||[]).map(function(row){return text(row.bsc_match_winner);}).find(Boolean);
+        if(winnerFromRows)match.winner=winnerFromRows;
+      }
+      [game.teamA,game.teamB].forEach(function(team){
+        if(!team)return;
+        var entry=match.teams.get(String(team.id))||{
+          id:String(team.id),name:team.name,rows:[],picks:[],pickRows:new Map(),players:new Set()
+        };
+        entry.name=team.name||entry.name;
+        (team.rows||[]).forEach(function(row){
+          entry.rows.push(row);
+          var tag=text(row.player_tag||row.tag).toUpperCase();
+          if(tag)entry.players.add(tag);
+          var brawler=text(row.pick),key=norm(brawler);
+          if(!key||key==='buzzlightyear')return;
+          if(!entry.pickRows.has(key))entry.pickRows.set(key,{name:brawler,row:row});
+        });
+        match.teams.set(String(team.id),entry);
+      });
+      var setId=text((game.rows||[]).map(function(row){return row.bsc_set_id;}).find(Boolean))||modeKey(game.mode)+'::'+norm(game.map);
+      var set=match.sets.get(setId)||{id:setId,games:[],wins:Object.create(null),teamIds:new Set(),mode:game.mode,map:game.map};
+      set.games.push(game);
+      [game.teamA,game.teamB].forEach(function(team){if(team)set.teamIds.add(String(team.id));});
+      if(game.winner)set.wins[game.winner]=(set.wins[game.winner]||0)+1;
+      match.sets.set(setId,set);
+      var mapKeyValue=modeKey(game.mode)+'||'+norm(game.map);
+      var map=match.maps.get(mapKeyValue)||{
+        mode:game.mode,map:game.map,games:new Set(),teams:new Map()
+      };
+      map.games.add(String(game.id));
+      [game.teamA,game.teamB].forEach(function(team){
+        if(!team)return;
+        var mapTeam=map.teams.get(String(team.id))||{
+          id:String(team.id),name:team.name,pickRows:new Map()
+        };
+        (team.rows||[]).forEach(function(row){
+          var brawler=text(row.pick),key=norm(brawler);
+          if(!key||key==='buzzlightyear'||mapTeam.pickRows.has(key))return;
+          mapTeam.pickRows.set(key,{name:brawler,row:row});
+        });
+        map.teams.set(String(team.id),mapTeam);
+      });
+      match.maps.set(mapKeyValue,map);
+    });
+    var result=Array.from(grouped.values());
+    result.forEach(function(match){
+      var teams=Array.from(match.teams.values());
+      if(!match.winner){
+        var setWins=Object.create(null);
+        match.sets.forEach(function(set){
+          var ids=Array.from(set.teamIds);
+          if(ids.length!==2)return;
+          var a=ids[0],b=ids[1],winsA=Number(set.wins[a])||0,winsB=Number(set.wins[b])||0;
+          var winner=winsA===winsB?'':(winsA>winsB?a:b);
+          if(winner)setWins[winner]=(setWins[winner]||0)+1;
+        });
+        var winners=Object.keys(setWins).sort(function(a,b){return setWins[b]-setWins[a];});
+        if(winners.length&&(!setWins[winners[1]]||setWins[winners[0]]>setWins[winners[1]]))match.winner=winners[0];
+      }
+      var first=match.games[0];
+      if(first&&first.teamA&&first.teamB){
+        match.teamA=match.teams.get(String(first.teamA.id));
+        match.teamB=match.teams.get(String(first.teamB.id));
+      }
+      match.setCount=match.sets.size;
+      match.gameCount=match.games.length;
+    });
+    return result.sort(function(a,b){return (a.timestamp||0)-(b.timestamp||0);});
   }
   function dateValue(value){
     var s=text(value),m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
