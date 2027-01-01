@@ -1109,6 +1109,7 @@
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(games){
       var matches=buildMatches(games),totalPicks=0,wins=0,matcherinoSetCount=0,pickedMatches=new Set(),pickedGames=pickedMatches;
+      var matcherinoFirstPicks=Object.create(null),matcherinoLastPicks=Object.create(null);
       var mapStats=Object.create(null),modeStats=Object.create(null),modePerformanceStats=Object.create(null),typeStats=Object.create(null);
       var compositionStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null);
       var regionUsageStats=Object.create(null),teamUsageStats=Object.create(null),seriesBySetId=new Map();
@@ -1423,6 +1424,110 @@
         });
       }
 
+      // Contexto compacto Matcherino por Set: equipes, jogadores, sinergias e comps.
+      var contextRecords=[];
+      if(matcherinoTypeAllowed(options)){
+        try{contextRecords=await loadMatcherinoBrawlerContext();}catch(contextError){
+          console.warn('[BRAWLERS] Contexto de Set Matcherino indisponível:',contextError);
+        }
+      }
+      (contextRecords||[]).forEach(function(record){
+        if(!record||norm(record.brawler)!==norm(name))return;
+        var actualRegion=String(record.regiao||'ALL').toUpperCase();
+        if(currentRegion==='ALL'?actualRegion!=='ALL':actualRegion!==currentRegion)return;
+        if(options&&options.from&&dateValue(record.data_adicao)<dateValue(options.from))return;
+        if(options&&options.to&&dateValue(record.data_adicao)>dateValue(options.to))return;
+        if(options&&options.map&&norm(record.mapa)!==norm(options.map))return;
+        if(options&&options.mode&&modeKey(record.modo)!==modeKey(options.mode))return;
+
+        var teams=Array.isArray(record.teams)?record.teams:[];
+        var players=Array.isArray(record.players)?record.players:[];
+        if(options&&options.team){
+          teams=teams.filter(function(item){return norm(item.id)===norm(options.team)||norm(item.name)===norm(options.team);});
+          if(!teams.length)return;
+        }
+        if(options&&options.player){
+          players=players.filter(function(item){return norm(item.tag)===norm(options.player)||norm(item.name)===norm(options.player);});
+          if(!players.length)return;
+        }
+
+        var setsCount=Math.max(0,Number(record.sets)||0);
+        var winsCount=Math.min(setsCount,Math.max(0,Number(record.wins)||0));
+        if(!setsCount)return;
+        matcherinoSetCount+=setsCount;
+        totalPicks+=setsCount;
+        wins+=winsCount;
+        var syntheticPrefix=[
+          'MATCHERINO_SET',actualRegion,modeKey(record.modo),norm(record.mapa),
+          String(record.data_adicao||''),norm(name)
+        ].join('|');
+        for(var setIndex=0;setIndex<setsCount;setIndex++)pickedMatches.add(syntheticPrefix+'|'+setIndex);
+
+        var modeName=text(record.modo)||'Unknown',modeId=modeKey(modeName);
+        var modeItem=modeStats[modeId]||(modeStats[modeId]={mode:modeName,picks:0,wins:0,games:new Set()});
+        modeItem.picks+=setsCount;modeItem.wins+=winsCount;
+        var mapName=text(record.mapa)||'Unknown',mapId=modeId+'||'+norm(mapName);
+        var mapItem=mapStats[mapId]||(mapStats[mapId]={map:mapName,mode:modeName,picks:0,wins:0,games:new Set()});
+        mapItem.picks+=setsCount;mapItem.wins+=winsCount;
+        for(var index=0;index<setsCount;index++){
+          var syntheticSet=syntheticPrefix+'|'+index;
+          modeItem.games.add(syntheticSet);mapItem.games.add(syntheticSet);
+          var regionItem=regionUsageStats[actualRegion]||(regionUsageStats[actualRegion]={region:actualRegion,picks:0,games:new Set()});
+          regionItem.picks++;regionItem.games.add(syntheticSet);
+        }
+
+        teams.forEach(function(team){
+          var id=text(team.id),key=id.toUpperCase()||norm(team.name);
+          if(!key)return;
+          var entry=teamUsageStats[key]||(teamUsageStats[key]={id:id,name:text(team.name)||id,picks:0,wins:0,games:new Set()});
+          var teamSets=Math.min(setsCount,Math.max(0,Number(team.sets)||0));
+          var teamWins=Math.min(teamSets,Math.max(0,Number(team.wins)||0));
+          entry.picks+=teamSets;entry.wins+=teamWins;
+          for(var i=0;i<teamSets;i++)entry.games.add(syntheticPrefix+'|TEAM|'+key+'|'+i);
+          if(text(team.name))entry.name=text(team.name);
+        });
+        players.forEach(function(player){
+          var tag=text(player.tag).toUpperCase();if(!tag)return;
+          var entry=playerStats[tag]||(playerStats[tag]={tag:tag,name:text(player.name)||tag,picks:0,wins:0});
+          var playerSets=Math.min(setsCount,Math.max(0,Number(player.sets)||0));
+          var playerWins=Math.min(playerSets,Math.max(0,Number(player.wins)||0));
+          entry.picks+=playerSets;entry.wins+=playerWins;
+          if(text(player.name))entry.name=text(player.name);
+        });
+
+        (record.synergies||[]).forEach(function(item){
+          var key=norm(item.brawler);if(!key)return;
+          var entry=synergies[key]||(synergies[key]={name:item.brawler,matches:0,wins:0});
+          entry.matches+=Math.min(setsCount,Number(item.sets)||0);
+          entry.wins+=Math.min(setsCount,Number(item.wins)||0);
+        });
+        (record.compositions||[]).forEach(function(item){
+          var trio=(item.brawlers||[]).slice(0,3);
+          if(trio.length!==3)return;
+          var compKey=trio.map(norm).sort().join('|');
+          var entry=compositionStats[compKey]||(compositionStats[compKey]={
+            brawlers:trio.slice(),games:0,wins:0,modes:Object.create(null),maps:Object.create(null)
+          });
+          var compSets=Math.min(setsCount,Number(item.sets)||0),compWins=Math.min(compSets,Number(item.wins)||0);
+          entry.games+=compSets;entry.wins+=compWins;
+          var modeItem=entry.modes[modeId]||(entry.modes[modeId]={mode:modeName,games:0,wins:0});
+          modeItem.games+=compSets;modeItem.wins+=compWins;
+          var compMapKey=modeId+'||'+norm(mapName);
+          var compMap=entry.maps[compMapKey]||(entry.maps[compMapKey]={map:mapName,mode:modeName,games:0,wins:0});
+          compMap.games+=compSets;compMap.wins+=compWins;
+        });
+        var firstCount=Math.max(0,Number(record.first_pick_sets)||0);
+        var lastCount=Math.max(0,Number(record.last_pick_sets)||0);
+        if(firstCount){
+          var first=matcherinoFirstPicks[norm(name)]||(matcherinoFirstPicks[norm(name)]={brawler:name,picks:0,wins:0});
+          first.picks+=firstCount;first.wins+=Math.min(firstCount,winsCount);
+        }
+        if(lastCount){
+          var last=matcherinoLastPicks[norm(name)]||(matcherinoLastPicks[norm(name)]={brawler:name,picks:0,wins:0});
+          last.picks+=lastCount;last.wins+=Math.min(lastCount,winsCount);
+        }
+      });
+
       // Garante que o índice compacto esteja disponível antes de consultar META.
       try{await loadMatcherinoMapBans();}catch(matcherinoBanError){
         console.warn('[BRAWLERS] Índice de bans Matcherino indisponível:',matcherinoBanError);
@@ -1562,7 +1667,7 @@
       var priorPicks=20,priorWins=priorPicks/2;
       var adjustedWinRate=totalPicks?+(((wins+priorWins)/(totalPicks+priorPicks))*100).toFixed(1):null;
       return {
-        brawler:name,totalPicks:totalPicks,totalMatches:pickedMatches.size,totalGames:pickedMatches.size,wins:wins,winRate:pct(wins,totalPicks),
+        brawler:name,totalPicks:totalPicks,totalMatches:pickedMatches.size,totalGames:pickedMatches.size,matcherinoSets:matcherinoSetCount,wins:wins,winRate:pct(wins,totalPicks),
         pickRate:metaRow?metaRow.pickRate:0,adjustedWinRate:adjustedWinRate,metaScore:metaRow?metaRow.metaScore:0,
         adjustment:{priorPicks:priorPicks,priorWinRate:50},
         performance:{
@@ -1596,7 +1701,9 @@
         },
         countersTop:matchups.filter(function(m){return m.winRate>55||(m.builds||[]).some(function(build){return Number(build.winRate)>55;});}).map(function(m){return Object.assign({},m,{examples:m.winExamples});}).sort(function(a,b){var best=function(x){return Math.max(Number(x.winRate)||0,...(x.builds||[]).map(function(build){return Number(build.winRate)||0;}));};return best(b)-best(a)||b.matches-a.matches;}).slice(0,8),
         counteradosTop:matchups.filter(function(m){return m.winRate<50;}).map(function(m){return Object.assign({},m,{examples:m.lossExamples});}).slice(0,5),
-        matchups:matchups,synergiesTop:synergiesTop
+        matchups:matchups,synergiesTop:synergiesTop,
+        firstPicks:Object.keys(matcherinoFirstPicks).map(function(key){var item=matcherinoFirstPicks[key];return {brawler:item.brawler,picks:item.picks,wins:item.wins,winRate:pct(item.wins,item.picks)};}).sort(function(a,b){return b.picks-a.picks;}),
+        lastPicks:Object.keys(matcherinoLastPicks).map(function(key){var item=matcherinoLastPicks[key];return {brawler:item.brawler,picks:item.picks,wins:item.wins,winRate:pct(item.wins,item.picks)};}).sort(function(a,b){return b.picks-a.picks;})
       };
     });
   }
