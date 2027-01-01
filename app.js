@@ -3774,7 +3774,7 @@ function resumoVisualScrim(scrim) {
         });
         var safeStarTag = String(starPlayer.tag || '').replace(/["<>]/g, '');
         var playerImage = playerPhoto && playerPhoto.image
-            ? '<img class="scrim-star-player-avatar" src="' + String(playerPhoto.image).replace(/["<>]/g, '') + '" alt="' + playerName + '" loading="lazy" onerror="this.style.display=\\'none\\'">'
+            ? '<img class="scrim-star-player-avatar" src="' + String(playerPhoto.image).replace(/["<>]/g, '') + '" alt="' + playerName + '" loading="lazy" onerror="this.style.display=\'none\'">'
             : '<span class="scrim-star-player-avatar scrim-star-player-initial" data-bsc-remote-photo-tag="' + safeStarTag + '" data-bsc-remote-photo-name="' + playerName + '">' + playerName.charAt(0).toUpperCase() + '</span>';
         starPlayerHtml = '<span class="scrim-star-player">' + playerImage +
             '<span class="scrim-star-player-info"><b>' + playerName + '</b><small>' + starPlayer.count + '× STAR PLAYER</small></span></span>';
@@ -3807,7 +3807,7 @@ function resumoVisualScrim(scrim) {
     };
     var modosHtml = Object.keys(modos).sort(function(a, b) { return modos[b] - modos[a]; }).map(function(mode) {
         return '<span class="scrim-stat-mode" title="' + mode + '"><img src="' + modeIcon(mode) +
-            '" alt="" loading="lazy" onerror="this.style.display=\\'none\\'"><b>' + modos[mode] +
+            '" alt="" loading="lazy" onerror="this.style.display=\'none\'"><b>' + modos[mode] +
             '</b><small>' + mode + '</small></span>';
     }).join('');
     var metric = function(item, kind) {
@@ -3819,7 +3819,7 @@ function resumoVisualScrim(scrim) {
             : '<small class="scrim-stat-brawler-picks">' + item.picks + ' PICKS · SETS</small>';
         return '<span class="scrim-stat-brawler">' +
             (icon ? '<img class="bsc-pin-image" data-brawler="' + item.name + '" src="' + icon +
-                '" alt="" loading="lazy" onerror="this.style.display=\\'none\\'">' : '') +
+                '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
             '<span class="scrim-stat-brawler-info"><b>' + item.name + '</b>' + detail + '</span></span>';
     };
 
