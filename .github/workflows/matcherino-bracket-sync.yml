@@ -652,6 +652,158 @@ jobs:
               "records": summary_records,
           })
 
+          # Contexto competitivo por Set: jogadores, equipes, sinergias e composições.
+          # Só usa dados de relatórios em que a ordem/picks foram publicados.
+          context_set_teams = {}
+          for item in merged_stats:
+              region = str(item.get("regiao") or "ALL").upper()
+              mode = str(item.get("modo") or "").strip()
+              map_name = str(item.get("mapa") or "").strip()
+              day = day_value(item.get("data_adicao"))
+              match_id = str(item.get("id_partida") or "").strip()
+              set_number = str(item.get("set_number") or "").strip()
+              game_number = str(item.get("game_number") or "").strip()
+              set_suffix = "SET|" + set_number if set_number else "GAME|" + game_number
+              set_id = match_id + "|" + set_suffix if match_id else ""
+              team_id = str(item.get("id_time") or item.get("nome_time") or "").strip()
+              brawler = str(item.get("brawler") or "").strip()
+              tag = str(item.get("tag") or "").strip().upper()
+              if not (mode and map_name and set_id and team_id and brawler):
+                  continue
+              regions_to_write = [region] if region == "ALL" else [region, "ALL"]
+              for region_key in regions_to_write:
+                  key = (region_key, mode.lower(), map_name.lower(), day, set_id, team_id.upper())
+                  group = context_set_teams.get(key)
+                  if group is None:
+                      group = {
+                          "regiao": region_key, "modo": mode, "mapa": map_name,
+                          "data_adicao": day, "set_id": set_id, "team_id": team_id,
+                          "team_name": str(item.get("nome_time") or team_id),
+                          "brawlers": {}, "set_winner_id": str(item.get("set_winner_id") or ""),
+                          "winner_scores": {},
+                      }
+                      context_set_teams[key] = group
+                  if item.get("set_winner_id"):
+                      group["set_winner_id"] = str(item.get("set_winner_id"))
+                  win_value = item.get("win")
+                  if win_value is True or str(win_value).strip().lower() in ("1", "true", "yes"):
+                      group["winner_scores"][team_id] = group["winner_scores"].get(team_id, 0) + 1
+                  brawler_key = brawler.lower()
+                  pick = group["brawlers"].setdefault(brawler_key, {
+                      "brawler": brawler, "players": {}, "pick_order": None
+                  })
+                  if tag:
+                      pick["players"][tag] = str(item.get("name") or tag)
+                  try:
+                      order = int(item.get("pick_order"))
+                      if order > 0:
+                          pick["pick_order"] = order
+                  except (TypeError, ValueError):
+                      pass
+
+          context_groups = {}
+          for set_team in context_set_teams.values():
+              brawler_entries = list(set_team["brawlers"].values())
+              brawler_names = sorted(set(item["brawler"] for item in brawler_entries), key=str.lower)
+              if not brawler_names:
+                  continue
+              winner_id = set_team["set_winner_id"]
+              if not winner_id and set_team["winner_scores"]:
+                  winner_id = max(set_team["winner_scores"], key=set_team["winner_scores"].get)
+              team_won = bool(winner_id and winner_id == set_team["team_id"])
+              for target in brawler_names:
+                  key = (
+                      set_team["regiao"], set_team["modo"].lower(), set_team["mapa"].lower(),
+                      set_team["data_adicao"], target.lower()
+                  )
+                  context = context_groups.get(key)
+                  if context is None:
+                      context = {
+                          "regiao": set_team["regiao"], "modo": set_team["modo"],
+                          "mapa": set_team["mapa"], "data_adicao": set_team["data_adicao"],
+                          "brawler": target, "_sets": set(), "_wins": set(),
+                          "_teams": {}, "_players": {}, "_synergies": {}, "_compositions": {},
+                          "_first_pick_sets": set(), "_last_pick_sets": set(),
+                      }
+                      context_groups[key] = context
+                  set_id = set_team["set_id"]
+                  context["_sets"].add(set_id)
+                  if team_won:
+                      context["_wins"].add(set_id)
+                  team_key = set_team["team_id"].upper()
+                  team = context["_teams"].setdefault(team_key, {
+                      "id": set_team["team_id"], "name": set_team["team_name"],
+                      "_sets": set(), "_wins": set()
+                  })
+                  team["_sets"].add(set_id)
+                  if team_won:
+                      team["_wins"].add(set_id)
+                  target_entry = next((item for item in brawler_entries if item["brawler"].lower() == target.lower()), None)
+                  if target_entry:
+                      for tag, player_name in target_entry["players"].items():
+                          player = context["_players"].setdefault(tag, {
+                              "tag": tag, "name": player_name, "_sets": set(), "_wins": set()
+                          })
+                          player["_sets"].add(set_id)
+                          if team_won:
+                              player["_wins"].add(set_id)
+                      if target_entry["pick_order"] == 1:
+                          context["_first_pick_sets"].add(set_id)
+                      elif target_entry["pick_order"] == 3:
+                          context["_last_pick_sets"].add(set_id)
+                  for other in brawler_names:
+                      if other.lower() == target.lower():
+                          continue
+                      synergy = context["_synergies"].setdefault(other.lower(), {
+                          "brawler": other, "_sets": set(), "_wins": set()
+                      })
+                      synergy["_sets"].add(set_id)
+                      if team_won:
+                          synergy["_wins"].add(set_id)
+                  if len(brawler_names) == 3:
+                      composition_key = "|".join(sorted(brawler_names, key=str.lower)).lower()
+                      composition = context["_compositions"].setdefault(composition_key, {
+                          "brawlers": brawler_names, "_sets": set(), "_wins": set()
+                      })
+                      composition["_sets"].add(set_id)
+                      if team_won:
+                          composition["_wins"].add(set_id)
+
+          context_records = []
+          for context in context_groups.values():
+              def pack_context_items(source, count_field):
+                  result = []
+                  for value in source.values():
+                      sets_count = len(value["_sets"])
+                      wins_count = len(value["_wins"])
+                      item = {key: val for key, val in value.items() if not key.startswith("_")}
+                      item["sets"] = sets_count
+                      item["wins"] = wins_count
+                      item["win_rate"] = round(wins_count / sets_count * 100, 2) if sets_count else 0
+                      result.append(item)
+                  return sorted(result, key=lambda item: (-item[count_field], str(item.get("name") or item.get("brawler") or "").lower()))
+
+              context_records.append({
+                  "regiao": context["regiao"], "modo": context["modo"], "mapa": context["mapa"],
+                  "data_adicao": context["data_adicao"], "brawler": context["brawler"],
+                  "sets": len(context["_sets"]), "wins": len(context["_wins"]),
+                  "first_pick_sets": len(context["_first_pick_sets"]),
+                  "last_pick_sets": len(context["_last_pick_sets"]),
+                  "teams": pack_context_items(context["_teams"], "sets")[:8],
+                  "players": pack_context_items(context["_players"], "sets")[:8],
+                  "synergies": pack_context_items(context["_synergies"], "sets")[:8],
+                  "compositions": pack_context_items(context["_compositions"], "sets")[:8],
+              })
+          context_records.sort(key=lambda item: (
+              item["regiao"], item["modo"].lower(), item["mapa"].lower(),
+              item["data_adicao"], item["brawler"].lower()
+          ))
+          write(root / "matcherino_brawler_context_stats.json", {
+              "version": 1, "updated_at": datetime.now(timezone.utc).isoformat(),
+              "source": "Matcherino reports · Set-level player, team, synergy and composition context",
+              "total_records": len(context_records), "records": context_records,
+          })
+
           # Índice de builds usado SOMENTE nos confrontos diretos entre dois Brawlers.
           # Junta os Brawlers de cada lado por game_number e calcula os usos por par.
           matchup_games = {}
@@ -824,7 +976,7 @@ jobs:
 
             git add -A -- 'data/api/matcherino_player_stats*.json' 'data/api/matcherino_brawler_matchups*.json'
             git add data/api/matcherino_player_profile_stats.json
-            git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_player_brawler_stats.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
+            git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_player_brawler_stats.json data/api/matcherino_brawler_context_stats.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
             git add -A -- api '*.json' '*.csv' '*.enc' '*.txt'
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
