@@ -213,7 +213,7 @@ def find_cards(soup):
         evidence = card_text(anchor)
         heading = anchor.find(["h1", "h2", "h3", "h4"])
         title = visible_text(heading) if heading else visible_text(anchor)
-        tier_match = re.search(r"\b(gold|silver)\b", evidence, re.I)
+        tier_match = re.search(r"\b(bronze|silver|gold)\b", evidence, re.I)
         found[tid] = {
             "id": tid, "title": title or evidence[:140],
             "card_text": evidence,
@@ -390,7 +390,7 @@ def main():
     # Eles não podem continuar aparecendo como "Matcherino não identificado".
     known = {
         str(x.get("id")): x for x in old.get("events", [])
-        if x.get("id") and str(x.get("tier", "")).strip().lower() in ("gold", "silver")
+        if x.get("id") and str(x.get("tier", "")).strip().lower() in ("bronze", "silver", "gold")
     }
     cards = collect_listing()
     if not cards:
@@ -424,9 +424,9 @@ def main():
         "version": 2,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source": LIST_URL,
-        "coverage_note": "Somente eventos com tier Gold ou Silver explícito no cartão público. Eventos sem classificação são descartados; campos ausentes não são inventados.",
+        "coverage_note": "Somente eventos com tier Bronze, Silver ou Gold explícito na fonte pública. Eventos sem classificação são descartados; campos ausentes não são inventados.",
         "events": sorted(
-            (x for x in known.values() if str(x.get("tier", "")).strip().lower() in ("gold", "silver")),
+            (x for x in known.values() if str(x.get("tier", "")).strip().lower() in ("bronze", "silver", "gold")),
             key=lambda x: (x.get("date", ""), x.get("title", "").lower()), reverse=True
         ),
     }
