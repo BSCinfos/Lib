@@ -1484,8 +1484,8 @@ def main():
     ))
     MAP_BRAWLER_STATS_OUT.parent.mkdir(parents=True, exist_ok=True)
     MAP_BRAWLER_STATS_OUT.write_text(json.dumps({
-        "version": 2, "updated_at": now_iso(),
-        "source": "Matcherino bracket matches · Match-level picks with Game-level details",
+        "version": 3, "updated_at": now_iso(),
+        "source": "Matcherino bracket matches · Set-level picks and bans, daily map records",
         "total_maps": len(map_records), "records": map_records,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     # Índices compactos e separados por dia: o navegador não precisa baixar o
