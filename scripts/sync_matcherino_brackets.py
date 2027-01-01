@@ -941,6 +941,12 @@ def main():
                     continue
                 match_key = "mtcr_" + str(event_id) + "_" + str(bracket.get("bracket_id")) + "_" + str(match.get("id"))
                 date_value = match.get("created_at") or tournament.get("start_at") or ""
+                match_team_a = as_dict(match.get("team_a"))
+                match_team_b = as_dict(match.get("team_b"))
+                match_winner_id = str(match.get("winner") or "")
+                match_winner_name = str(match.get("winner_name") or "")
+                match_team_a_entrant = str(match_team_a.get("entrant_id") or "")
+                match_team_b_entrant = str(match_team_b.get("entrant_id") or "")
                 if match.get("is_completed"):
                     match_index.append({
                         "id_partida": match_key,
@@ -954,6 +960,12 @@ def main():
                         "tipo": "matcherino",
                         "status": match.get("status") or "",
                         "is_completed": True,
+                        "winner": match_winner_id,
+                        "winner_name": match_winner_name,
+                        "team_a_id": match_team_a_entrant,
+                        "team_b_id": match_team_b_entrant,
+                        "match_winning_score": match.get("match_winning_score"),
+                        "match_set_winning_score": match.get("match_set_winning_score"),
                         "brawl_stars_match_id": match.get("brawl_stars_match_id") or "",
                     })
 
@@ -1006,6 +1018,10 @@ def main():
                                     "regiao": code, "mapa": game_map, "modo": game_mode,
                                     "data_adicao": game.get("created_at") or date_value,
                                     "id_time": side_id, "nome_time": side_name, "brawler": brawler_name,
+                                    "match_winner_id": match_winner_id,
+                                    "match_winner_name": match_winner_name,
+                                    "team_a_entrant_id": match_team_a_entrant,
+                                    "team_b_entrant_id": match_team_b_entrant,
                                 })
                             if not tag or not brawler_name:
                                 continue
@@ -1080,6 +1096,10 @@ def main():
                                 "event_id": str(event_id),
                                 "bracket_id": str(bracket.get("bracket_id")),
                                 "match_id": str(match.get("id")),
+                                "match_winner_id": match_winner_id,
+                                "match_winner_name": match_winner_name,
+                                "team_a_entrant_id": match_team_a_entrant,
+                                "team_b_entrant_id": match_team_b_entrant,
                                 "game_number": game_number,
                                 "set_number": set_number,
                                 "regiao": code,
