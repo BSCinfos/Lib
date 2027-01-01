@@ -970,6 +970,59 @@
     var cacheByRegion=playersCache.get(source)||Object.create(null);cacheByRegion[selected]=result;playersCache.set(source,cacheByRegion);
     return result;
   }
+  function getPlayersAsync(options){
+    options=options||{};
+    var selected=String(options.region||region()).toUpperCase();
+    var local=players(options).slice();
+    if(!matcherinoTypeAllowed(options))return Promise.resolve(local);
+    return loadMatcherinoPlayerProfiles().catch(function(){return [];}).then(function(records){
+      var byTag=Object.create(null);
+      local.forEach(function(item){
+        var tag=text(item.tag).toUpperCase();
+        if(!tag)return;
+        byTag[tag]=Object.assign({},item);
+      });
+      (records||[]).forEach(function(record){
+        var actual=String(record.regiao||'ALL').toUpperCase();
+        if(selected==='ALL'?actual!=='ALL':actual!==selected)return;
+        var day=String(record.data_adicao||'').slice(0,10);
+        if(options.from&&(!day||day<dateValue(options.from)))return;
+        if(options.to&&(!day||day>dateValue(options.to)))return;
+        var tag=text(record.tag).toUpperCase();
+        if(!tag)return;
+        var teams=Array.isArray(record.teams)?record.teams:[];
+        if(options.team){
+          var wanted=text(options.team);
+          if(!teams.some(function(team){
+            return text(team.id)===wanted||norm(team.id)===norm(wanted)||
+              norm(team.name)===norm(wanted);
+          })&&text(record.team_id)!==wanted&&norm(record.team)!==norm(wanted))return;
+        }
+        if(options.player&&norm(tag)!==norm(options.player)&&norm(record.name)!==norm(options.player))return;
+        var item=byTag[tag]||(byTag[tag]={
+          tag:tag,name:text(record.name)||tag,team:text(record.team)||'',
+          teamId:text(record.team_id)||'',picks:0,matches:0,games:0,sets:0,wins:0,
+          losses:0,winRate:0,matcherino:true
+        });
+        item.picks+=n(record.picks);
+        item.wins+=n(record.wins);
+        item.games+=n(record.games);
+        item.sets+=n(record.sets);
+        item.matches+=n(record.matches);
+        item.losses=Math.max(0,item.sets-item.wins);
+        if(text(record.name))item.name=text(record.name);
+        if(!item.team&&text(record.team))item.team=text(record.team);
+        if(!item.teamId&&text(record.team_id))item.teamId=text(record.team_id);
+        item.matcherino=true;
+      });
+      return Object.keys(byTag).map(function(key){
+        var item=byTag[key];
+        var denominator=Number(item.sets)||Number(item.matches)||0;
+        item.winRate=pct(item.wins,denominator);
+        return item;
+      }).sort(function(a,b){return b.picks-a.picks||b.sets-a.sets||a.name.localeCompare(b.name);});
+    });
+  }
   function counters(brawler,options){
     var target=text(brawler).toUpperCase(),matches=buildMatches(buildSets(rows(options))),stats={};
     if(!target)return [];
@@ -1838,7 +1891,7 @@
   var api={
     version:VERSION,region:region,rows:rows,sets:function(options){return buildSets(rows(options));},
     getSetsAsync:function(options,onProgress){return buildSetsAsync(rows(options),onProgress);},
-    getOverview:overview,getMeta:meta,getMaps:maps,getTeams:teams,getPlayers:players,getDataQuality:dataQuality,
+    getOverview:overview,getMeta:meta,getMaps:maps,getTeams:teams,getPlayers:players,getPlayersAsync:getPlayersAsync,getDataQuality:dataQuality,
     getCounters:counters,getClassCounters:classCounters,getBans:bans,getHeadToHead:headToHead,getBattlelog:battlelog,getPickOrderAnalysis:pickOrderAnalysis,
     getBrawlerAnalysis:brawlerAnalysis,getMatcherinoBans:matcherinoBans,getMatcherinoBrawlerLoadouts:matcherinoLoadouts,getMatcherinoBrawlerMatchupBuilds:matcherinoBrawlerMatchupBuilds,
     getMatcherinoTeamBans:matcherinoTeamBans,getMatcherinoMapBrawlerStats:matcherinoMapBrawlerStats,getPlayerProfile:playerProfile,getHeadToHeadAnalysis:headToHeadAnalysis,getPlayerHeadToHeadAnalysis:playerHeadToHeadAnalysis,getEntityOverview:entityOverview,
