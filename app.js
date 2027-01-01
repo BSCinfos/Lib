@@ -1443,6 +1443,70 @@ function estruturarMD3(dadosPeriodo) {
         scrim.roundsMD3 = roundsMD3;
         scrim.scoreA = scoreScrimA;
         scrim.scoreB = scoreScrimB;
+
+        // ID de Match compartilhado entre os Games/Sets do mesmo confronto.
+        // O roster completo + data + região + tipo permite reconstruir a série
+        // mesmo quando o CSV não traz um identificador oficial de Match.
+        const firstGame = scrim.sets[0] || {};
+        const firstRows = Array.isArray(firstGame.linhasOriginais) ? firstGame.linhasOriginais : [];
+        const firstRow = firstRows[0] || {};
+        const rosterSource = String(firstRow.id_players || '').trim();
+        const rosterTags = rosterSource
+            ? rosterSource.split(/[;,|]/).map(value => value.trim().toUpperCase()).filter(Boolean).sort()
+            : [...(firstGame.tagsA || []), ...(firstGame.tagsB || [])].map(value => String(value || '').trim().toUpperCase()).filter(Boolean).sort();
+        const rawDate = String(firstRow.data_adicao || firstGame.dataFormatada || '').trim();
+        const brDate = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        const isoDate = rawDate.match(/^(\d{4})-(\d{1,2})-(\d{2})/);
+        const dayKey = brDate
+            ? brDate[3] + '-' + String(brDate[2]).padStart(2, '0') + '-' + String(brDate[1]).padStart(2, '0')
+            : (isoDate ? isoDate[1] + '-' + isoDate[2] + '-' + isoDate[3] : '');
+        const rosterKey = rosterTags.join('|') || [scrim.tAId, scrim.tBId].sort().join('|');
+        const regionKey = String(firstRow.regiao || '').toUpperCase();
+        const typeKey = String(firstGame.tipo || scrim.tipo || 'scrim').toLowerCase();
+        scrim.matchId = [
+            'BSC_MATCH', rosterKey, dayKey, regionKey, typeKey
+        ].join('::');
+        scrim.matchWinner = scoreScrimA === scoreScrimB
+            ? null
+            : (scoreScrimA > scoreScrimB ? scrim.tAId : scrim.tBId);
+        scrim.matchScoreA = scoreScrimA;
+        scrim.matchScoreB = scoreScrimB;
+
+        const gameToSet = new Map();
+        roundsMD3.forEach((round, roundIndex) => {
+            const setId = scrim.matchId + '::SET::' + String(roundIndex + 1);
+            round.matchId = scrim.matchId;
+            round.setId = setId;
+            round.matchWinner = scrim.matchWinner;
+            round.matchScoreA = scoreScrimA;
+            round.matchScoreB = scoreScrimB;
+            round.sets.forEach(game => {
+                game.matchId = scrim.matchId;
+                game.setId = setId;
+                game.matchWinner = scrim.matchWinner;
+                game.matchScoreA = scoreScrimA;
+                game.matchScoreB = scoreScrimB;
+                gameToSet.set(String(game.id), setId);
+                (game.linhasOriginais || []).forEach(row => {
+                    row.bsc_match_id = scrim.matchId;
+                    row.bsc_set_id = setId;
+                    row.bsc_match_winner = scrim.matchWinner || '';
+                    row.bsc_match_score_a = scoreScrimA;
+                    row.bsc_match_score_b = scoreScrimB;
+                });
+            });
+        });
+        // Os registros condensados são cópias das linhas originais; carregam
+        // os mesmos IDs de Match/Set para todas as telas que consomem o CSV.
+        dadosMD3Condensados.forEach(row => {
+            const setId = gameToSet.get(String(row.id_partida || ''));
+            if (!setId) return;
+            row.bsc_match_id = scrim.matchId;
+            row.bsc_set_id = setId;
+            row.bsc_match_winner = scrim.matchWinner || '';
+            row.bsc_match_score_a = scoreScrimA;
+            row.bsc_match_score_b = scoreScrimB;
+        });
     });
 
     return {
@@ -1549,6 +1613,23 @@ function processarDadosGlobaisAgora() {
     window.BSC_META_MD3_ROUNDS = (estruturado.scrimsMD3 || []).reduce(function(all, scrim) {
         return all.concat(Array.isArray(scrim.roundsMD3) ? scrim.roundsMD3 : []);
     }, []);
+    window.BSC_MATCH_INFO_BY_ID = new Map();
+    window.BSC_GAME_TO_MATCH_ID = new Map();
+    (estruturado.scrimsMD3 || []).forEach(function(scrim) {
+        if (!scrim || !scrim.matchId) return;
+        window.BSC_MATCH_INFO_BY_ID.set(String(scrim.matchId), {
+            id: String(scrim.matchId),
+            teamA: String(scrim.tAId || ''),
+            teamB: String(scrim.tBId || ''),
+            winner: String(scrim.matchWinner || ''),
+            scoreA: Number(scrim.matchScoreA) || 0,
+            scoreB: Number(scrim.matchScoreB) || 0,
+            sets: Array.isArray(scrim.roundsMD3) ? scrim.roundsMD3.length : 0
+        });
+        (scrim.sets || []).forEach(function(game) {
+            if (game && game.id != null) window.BSC_GAME_TO_MATCH_ID.set(String(game.id), String(scrim.matchId));
+        });
+    });
     const idsBattlelogValidos = estruturado.idsPartidasValidas || new Set();
     const dadosRawBattlelog = dadosRaw.filter(row => idsBattlelogValidos.has(String(row.id_partida || '')));
     window.__BSC_BATTLELOG_INVALID_DUPLICATE_PICKS = Array.from(estruturado.idsPartidasComPickDuplicado || []);
