@@ -780,15 +780,43 @@
   function carregarMatcherinoBrawlerStats() {
     if (Array.isArray(matcherinoBrawlerStats)) return Promise.resolve(matcherinoBrawlerStats);
     if (!matcherinoBrawlerStatsPromise) {
-      matcherinoBrawlerStatsPromise = fetch("data/api/matcherino_player_brawler_stats.json?v=20261230-objective-top3-zone-timer-v2", { cache: "no-cache" })
-        .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
-        .then((payload) => {
-          matcherinoBrawlerStats = Array.isArray(payload && payload.records) ? payload.records : [];
+      const fetchJson = (url) => fetch(url, { cache: "no-cache" }).then((response) => {
+        if (!response.ok) throw new Error("HTTP " + response.status + " em " + url);
+        return response.json();
+      });
+      const loadLegacy = () => fetchJson("data/api/matcherino_player_brawler_stats.json?v=20270101-objectives-legacy-fallback")
+        .then((payload) => Array.isArray(payload && payload.records) ? payload.records : []);
+      matcherinoBrawlerStatsPromise = fetchJson("data/api/matcherino_player_brawler_stats_index.json?v=20270101-set-filtered-objectives2")
+        .then((index) => {
+          if (!index || !Array.isArray(index.files) || !index.files.length) {
+            if (Array.isArray(index && index.records)) return index.records;
+            return loadLegacy();
+          }
+          const files = index.files.map((file) => String(file || ""));
+          if (files.some((file) => !/^matcherino_player_brawler_stats\d+\.json$/.test(file))) {
+            throw new Error("Índice Matcherino contém uma parte inválida.");
+          }
+          return Promise.all(files.map((file) => fetchJson("data/api/" + file)))
+            .then((parts) => {
+              const records = [];
+              parts.forEach((part) => {
+                if (!part || !Array.isArray(part.records)) throw new Error("Parte Matcherino inválida.");
+                records.push.apply(records, part.records);
+              });
+              return records;
+            });
+        })
+        .catch((indexError) => {
+          console.warn("[MAPAS] Índice segmentado Matcherino indisponível; tentando arquivo legado:", indexError);
+          return loadLegacy();
+        })
+        .then((records) => {
+          matcherinoBrawlerStats = Array.isArray(records) ? records : [];
           return matcherinoBrawlerStats;
         })
         .catch((error) => {
           matcherinoBrawlerStatsPromise = null;
-          console.warn("[MAPAS] Builds e equipamentos Matcherino indisponíveis:", error);
+          console.warn("[MAPAS] Objetivos Matcherino indisponíveis:", error);
           return [];
         });
     }
