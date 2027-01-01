@@ -824,16 +824,42 @@
     if (!gemGrab && !heist && !hotZone) return "";
 
     const titulo = gemGrab ? "GEM CARRIER" : heist ? "SAFE BREAKER" : "ZONE TIMER";
-    const regiao = obterRegiaoAtualMapas();
+    const state = (window.BSC_FILTROS && typeof window.BSC_FILTROS.estado === "function")
+      ? window.BSC_FILTROS.estado() : (window.FILTROS_AVANCADOS || {});
+    const pageRegion = obterRegiaoAtualMapas();
+    const regiao = String(state.regiao || pageRegion || "ALL").toUpperCase();
+    const tipo = chaveNormalizada(state.tipo || "todos");
+    const matcherinoAllowed = !tipo || ["todos", "all", "matcherino"].includes(tipo);
     const brawlers = new Map();
     let hasGem10PlusData = false;
+    const exactDay = String(state.data || "").slice(0, 10);
+    const fromDay = String(state.de || state.inicio || "").slice(0, 10);
+    const toDay = String(state.ate || state.fim || "").slice(0, 10);
+    const wantedTeam = String(state.time || "").trim();
+    const wantedPlayer = String(state.player || "").trim();
+    const wantedMode = String(state.modo || "").trim();
+    const wantedMap = String(state.mapa || "").trim();
+    const unsupportedGranularFilter = !!(state.game || state.set);
 
-    (Array.isArray(matcherinoBrawlerStats) ? matcherinoBrawlerStats : [])
-      .filter((record) =>
-        String(record.regiao || "ALL").toUpperCase() === regiao &&
-        chaveNormalizada(record.mapa) === chaveNormalizada(mapa) &&
-        modoCanonico(record.modo) === modoAtual
-      )
+    (matcherinoAllowed && !unsupportedGranularFilter && Array.isArray(matcherinoBrawlerStats)
+      ? matcherinoBrawlerStats : [])
+      .filter((record) => {
+        const actualRegion = String(record.regiao || "ALL").toUpperCase();
+        if (regiao === "ALL" ? actualRegion !== "ALL" : actualRegion !== regiao) return false;
+        if (chaveNormalizada(record.mapa) !== chaveNormalizada(mapa)) return false;
+        if (modoCanonico(record.modo) !== modoAtual) return false;
+        const day = String(record.data_adicao || "").slice(0, 10);
+        if (exactDay && day !== exactDay) return false;
+        if (fromDay && (!day || day < fromDay)) return false;
+        if (toDay && (!day || day > toDay)) return false;
+        if (wantedMode && chaveNormalizada(record.modo) !== chaveNormalizada(wantedMode)) return false;
+        if (wantedMap && chaveNormalizada(record.mapa) !== chaveNormalizada(wantedMap)) return false;
+        if (wantedTeam && chaveNormalizada(record.id_time) !== chaveNormalizada(wantedTeam) &&
+            chaveNormalizada(record.nome_time) !== chaveNormalizada(wantedTeam)) return false;
+        if (wantedPlayer && chaveNormalizada(record.tag) !== chaveNormalizada(wantedPlayer) &&
+            chaveNormalizada(record.name) !== chaveNormalizada(wantedPlayer)) return false;
+        return true;
+      })
       .forEach((record) => {
         const nome = String(record.brawler || "").trim();
         const key = chaveNormalizada(nome);
@@ -874,9 +900,9 @@
       safeAverage: item.safeSamples ? item.safeTotal / item.safeSamples : 0,
       zoneAverageSeconds: item.zoneSamples ? item.zoneSecondsTotal / item.zoneSamples : 0,
     })).filter((item) => gemGrab
-      ? (hasGem10PlusData ? item.gem10plusGames > 0 : item.gemSamples > 0)
-      : heist ? item.safeSamples > 0 && item.safeTotal > 0
-        : item.zoneSamples > 0 && item.zoneSecondsTotal > 0
+      ? item.gemSamples > 0
+      : heist ? item.safeSamples > 0
+        : item.zoneSamples > 0
     ).sort((a, b) => {
       if (gemGrab) return hasGem10PlusData
         ? b.gem10plusGames - a.gem10plusGames ||
@@ -897,7 +923,12 @@
         '<div class="mapas-section-title"><span>' + titulo + '</span><small>' + escapeHtml(mapa) + '</small></div>' +
         '<div class="mapas-empty">' + message + '</div></section>';
     if (!ranking.length) {
-      return empty("Ainda não há estatísticas de objetivo publicadas para este mapa.");
+      const reason = !matcherinoAllowed
+        ? "O filtro atual não inclui Matcherino."
+        : unsupportedGranularFilter
+          ? "Não há dados de objetivo disponíveis para esse filtro de Game/Set."
+          : "Ainda não há amostras de objetivo para este mapa com os filtros atuais.";
+      return empty(reason);
     }
 
     const formatInteger = (value) => Math.trunc(Number(value) || 0).toLocaleString("pt-BR", {
