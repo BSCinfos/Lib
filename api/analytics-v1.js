@@ -113,7 +113,7 @@
             return loadLegacy();
           }
           var files=index.files.map(function(file){return String(file||'');});
-          if(files.some(function(file){return !/^matcherino_player_brawler_stats\\d+\\.json$/.test(file);})){
+          if(files.some(function(file){return !/^matcherino_player_brawler_stats\d+\.json$/.test(file);})){
             throw new Error('Índice Matcherino contém um nome de parte inválido.');
           }
           return Promise.all(files.map(function(file){return fetchJson('data/api/'+file);}))
