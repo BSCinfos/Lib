@@ -1332,9 +1332,19 @@ def main():
     # carregue os relatórios individuais de dezenas de milhares de jogadores.
     map_groups = {}
 
+    def map_stats_day_key(value):
+        raw = str(value or "").strip()
+        if not raw:
+            return ""
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return parsed.date().isoformat()
+        except (TypeError, ValueError):
+            return raw[:10] if len(raw) >= 10 else ""
+
     def map_key(region_value, mode_value, map_value, date_value=None):
         clean = lambda value: re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
-        day = day_key(date_value)
+        day = map_stats_day_key(date_value)
         return (str(region_value or "ALL").upper(), clean(mode_value), clean(map_value), day)
 
     def ensure_map_group(region_value, mode_value, map_value, date_value=None):
