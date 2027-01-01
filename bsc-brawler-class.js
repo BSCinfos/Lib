@@ -605,7 +605,7 @@
   function mapMini(x) {
     var mapName=esc(x.name), mapFile=esc(norm(x.name));
     return "<div class=\"bscbc-map-mini\"><img data-map=\""+mapName+"\" src=\"element/maps/"+mapFile+".png\" alt=\"\" loading=\"lazy\" onerror=\"this.onerror=null;this.style.visibility='hidden'\"><span>"+
-      mapName+"</span><small>"+x.n+" partidas</small></div>";
+      mapName+"</span><small>"+x.n+" matchs</small></div>";
   }
   function modeMini(x) {
     var modeName=esc(x.name), modeFile=esc(norm(x.name));
@@ -662,13 +662,13 @@
         var setsText=match.seriesCompleted?('SÉRIE '+score+' · '+Number(match.seriesGames||1)+' SETS'):'1 SET';
         var ownFocus=focusPick(match.ownPicks,cls),enemyFocus=focusPick(match.enemyPicks,target.name);
         var preview='<summary class="bscbc-example-preview">'+
-          '<span class="bscbc-example-preview-game"><img src="'+safe(modeIcon(match.mode))+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>PARTIDA '+(i+1)+'</b></span>'+
+          '<span class="bscbc-example-preview-game"><img src="'+safe(modeIcon(match.mode))+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>MATCH +(i+1)+'</b></span>'+
           '<span class="bscbc-example-preview-side">'+teamLogo({id:match.ownTeamId,name:match.ownTeam})+pickIcon(ownFocus,'bscbc-example-preview-pick')+'</span>'+
           '<b class="bscbc-example-preview-vs">VS</b>'+
           '<span class="bscbc-example-preview-side">'+teamLogo({id:match.enemyTeamId,name:match.enemyTeam})+pickIcon(enemyFocus,'bscbc-example-preview-pick')+'</span>'+
           '<span class="bscbc-example-preview-result '+(match.won?'is-win':'is-loss')+'"><b>'+result+'</b><small>'+safe(setsText)+'</small></span></summary>';
         var expanded='<div class="bscbc-example-expanded">'+
-          '<div class="bscbc-example-top"><span class="bscbc-example-game-label"><b>PARTIDA '+(i+1)+'</b><img src="'+safe(modeIcon(match.mode))+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><strong>'+safe(match.mode)+'</strong></span><span class="'+(match.won?'is-win':'is-loss')+'">'+result+'</span></div>'+
+          '<div class="bscbc-example-top"><span class="bscbc-example-game-label"><b>MATCH +(i+1)+'</b><img src="'+safe(modeIcon(match.mode))+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><strong>'+safe(match.mode)+'</strong></span><span class="'+(match.won?'is-win':'is-loss')+'">'+result+'</span></div>'+
           '<div class="bscbc-example-meta">'+safe(match.map)+(match.date?' · '+safe(match.date):'')+' · '+safe(setsText)+'</div>'+
           '<div class="bscbc-example-sides">'+exampleSide(match.ownTeam,match.ownTeamId,match.ownPicks,cls)+
           exampleSide(match.enemyTeam,match.enemyTeamId,match.enemyPicks,target.name)+'</div></div>';
@@ -754,11 +754,11 @@
       var classBrawlers=Object.keys(catalog).map(function(key){return catalog[key];}).filter(function(b){return b&&norm(className(b))===norm(cls);}).sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});
       var teamsHtml = teams.length ? teams.slice(0,3).map(function(t){
         var total=(stats.teamTotals[t.id]&&stats.teamTotals[t.id].n)||0,share=total?t.n/total*100:0;
-        return '<div class="bscbc-team-row bscbc-team-row-detailed" title="'+esc(t.name)+'">'+teamLogo(t)+'<span><strong>'+esc(t.name)+'</strong><small>'+fmt(t.n)+' jogos com a classe · '+fmt(total)+' jogos no filtro</small></span><b>'+share.toFixed(1)+'%</b></div>';
+        return '<div class="bscbc-team-row bscbc-team-row-detailed" title="'+esc(t.name)+'">'+teamLogo(t)+'<span><strong>'+esc(t.name)+'</strong><small>'+fmt(t.n)+' matchs com a classe · '+fmt(total)+' matchs no filtro</small></span><b>'+share.toFixed(1)+'%</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       var leastHtml = teams.length ? teams.slice(-3).reverse().map(function(t){
         var total=(stats.teamTotals[t.id]&&stats.teamTotals[t.id].n)||0,share=total?t.n/total*100:0;
-        return '<div class="bscbc-team-row bscbc-team-row-detailed" title="'+esc(t.name)+'">'+teamLogo(t)+'<span><strong>'+esc(t.name)+'</strong><small>'+fmt(t.n)+' jogos com a classe · '+fmt(total)+' jogos no filtro</small></span><b>'+share.toFixed(1)+'%</b></div>';
+        return '<div class="bscbc-team-row bscbc-team-row-detailed" title="'+esc(t.name)+'">'+teamLogo(t)+'<span><strong>'+esc(t.name)+'</strong><small>'+fmt(t.n)+' matchs com a classe · '+fmt(total)+' matchs no filtro</small></span><b>'+share.toFixed(1)+'%</b></div>';
       }).join('') : '<p class="bscbc-muted">Sem times identificados.</p>';
       var classPlayers=Object.keys(stats.classPlayerStats||{}).filter(function(key){return key.indexOf(cls+'|')===0;}).map(function(key){return stats.classPlayerStats[key];}).sort(function(a,b){return b.picks-a.picks||a.name.localeCompare(b.name);}).slice(0,5);
       var classPlayersHtml=classPlayers.map(function(player,index){
