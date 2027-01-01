@@ -1050,7 +1050,7 @@
     var target=text(name).toUpperCase(),source=rows(options);
     if(!target)return Promise.resolve(null);
     return buildSetsAsync(source).then(async function(games){
-      var matches=buildMatches(games),totalPicks=0,wins=0,pickedMatches=new Set();
+      var matches=buildMatches(games),totalPicks=0,wins=0,pickedMatches=new Set(),pickedGames=pickedMatches;
       var mapStats=Object.create(null),modeStats=Object.create(null),modePerformanceStats=Object.create(null),typeStats=Object.create(null);
       var compositionStats=Object.create(null),against=Object.create(null),synergies=Object.create(null),playerStats=Object.create(null);
       var regionUsageStats=Object.create(null),teamUsageStats=Object.create(null),seriesBySetId=new Map();
@@ -1437,12 +1437,12 @@
       var mostUsedPlayers=playerList.slice().sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;}).slice(0,5);
       var mapResult=Object.keys(mapStats).map(function(k){
         var m=mapStats[k];
-        return {map:m.map,mode:m.mode,picks:m.picks,games:m.games.size,wins:m.wins,winRate:pct(m.wins,m.picks),pickRate:pct(m.picks,totalPicks)};
+        return {map:m.map,mode:m.mode,picks:m.picks,matches:m.games.size,games:m.games.size,wins:m.wins,winRate:pct(m.wins,m.picks),pickRate:pct(m.picks,totalPicks)};
       }).sort(function(a,b){return b.picks-a.picks||b.winRate-a.winRate;});
       var modeResult=Object.keys(modeStats).map(function(k){
         var m=modeStats[k],extra=modePerformanceStats[k]||{};
         var topMap=Object.keys(extra.maps||{}).sort(function(a,b){return extra.maps[b]-extra.maps[a]||a.localeCompare(b);})[0]||'';
-        return {mode:m.mode,picks:m.picks,games:m.games.size,wins:m.wins,winRate:pct(m.wins,m.picks),
+        return {mode:m.mode,picks:m.picks,matches:m.games.size,games:m.games.size,wins:m.wins,winRate:pct(m.wins,m.picks),
           matcherinoPicks:Number(extra.picks)||0,matcherinoGames:Number(extra.games)||0,
           matcherinoWinRate:Number(extra.resultSamples)?pct(extra.wins,extra.resultSamples):null,
           avgKills:extra.killsSamples?+(extra.killsTotal/extra.killsSamples).toFixed(2):null,
@@ -1474,7 +1474,7 @@
       modeResult.sort(function(a,b){return (b.games+b.matcherinoGames)-(a.games+a.matcherinoGames)||b.picks-b.picks;});
       var typeResult=Object.keys(typeStats).map(function(k){
         var item=typeStats[k];
-        return {type:item.type,picks:item.picks,games:item.games.size,wins:item.wins,winRate:pct(item.wins,item.picks)};
+        return {type:item.type,picks:item.picks,matches:item.games.size,games:item.games.size,wins:item.wins,winRate:pct(item.wins,item.picks)};
       }).sort(function(a,b){return b.games-a.games||b.picks-a.picks;});
       function rankedLoadouts(source){
         return Object.keys(source).map(function(k){
@@ -1496,13 +1496,13 @@
           return {map:mapItem.map,mode:mapItem.mode,games:mapItem.games,wins:mapItem.wins,winRate:pct(mapItem.wins,mapItem.games)};
         }).sort(function(a,b){return b.games-a.games;});
         var preferred=mapBreakdown[0]||{};
-        return {brawlers:item.brawlers,games:item.games,wins:item.wins,winRate:pct(item.wins,item.games),
+        return {brawlers:item.brawlers,matches:item.games,games:item.games,wins:item.wins,winRate:pct(item.wins,item.games),
           modes:modeBreakdown,maps:mapBreakdown,mainMap:preferred.map||'',mainMode:preferred.mode||'',mainMapGames:preferred.games||0};
       }).sort(function(a,b){return b.games-a.games||b.winRate-a.winRate;}).slice(0,8);
       var priorPicks=20,priorWins=priorPicks/2;
       var adjustedWinRate=totalPicks?+(((wins+priorWins)/(totalPicks+priorPicks))*100).toFixed(1):null;
       return {
-        brawler:name,totalPicks:totalPicks,totalGames:pickedGames.size,wins:wins,winRate:pct(wins,totalPicks),
+        brawler:name,totalPicks:totalPicks,totalMatches:pickedMatches.size,totalGames:pickedMatches.size,wins:wins,winRate:pct(wins,totalPicks),
         pickRate:metaRow?metaRow.pickRate:0,adjustedWinRate:adjustedWinRate,metaScore:metaRow?metaRow.metaScore:0,
         adjustment:{priorPicks:priorPicks,priorWinRate:50},
         performance:{
@@ -1525,7 +1525,7 @@
         },
         bestPlayers:bestPlayers,mostUsedPlayers:mostUsedPlayers,topPlayers:topPlayers,topTeams:topTeams,
         primaryRegion:primaryRegion,topRegions:topRegions,
-        bans:banCount,banSets:combinedBanGames,banRate:combinedBanRate,
+        bans:banCount,banMatches:combinedBanGames,banSets:combinedBanGames,banRate:combinedBanRate,
         banSources:{battlelog:metaRow?metaRow.battlelogBans:0,matcherino:metaRow?metaRow.matcherinoBans:0},
         maps:mapResult,modeStats:modeResult,typeStats:typeResult,topCompositions:topCompositions,
         loadouts:{gadgets:rankedLoadouts(gadgetStats),starPowers:rankedLoadouts(starPowerStats),
