@@ -644,12 +644,41 @@ jobs:
               item["regiao"], item["modo"], item["mapa"], item["data_adicao"],
               item["brawler"]
           ))
-          write(root / "matcherino_player_brawler_stats.json", {
-              "version": 2,
-              "updated_at": datetime.now(timezone.utc).isoformat(),
-              "source": "Matcherino Sets · player/team-level picks deduplicated per Set; Game-level performance samples",
-              "total_records": len(summary_records),
-              "records": summary_records,
+          summary_updated = datetime.now(timezone.utc).isoformat()
+          summary_source = "Matcherino Sets · player/team-level picks deduplicated per Set; Game-level objective samples"
+          summary_max_bytes = 90 * 1024 * 1024
+          summary_files = []
+          summary_chunk = []
+          summary_chunk_bytes = 0
+
+          def flush_summary_chunk():
+              if not summary_chunk:
+                  return
+              filename = f"matcherino_player_brawler_stats{len(summary_files) + 1}.json"
+              write(root / filename, {
+                  "version": 3, "updated_at": summary_updated, "source": summary_source,
+                  "total_records": len(summary_chunk), "records": summary_chunk,
+              })
+              summary_files.append(filename)
+
+          for summary_record in summary_records:
+              record_bytes = len(json.dumps(summary_record, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) + 1
+              if summary_chunk and summary_chunk_bytes + record_bytes > summary_max_bytes:
+                  flush_summary_chunk()
+                  summary_chunk = []
+                  summary_chunk_bytes = 0
+              summary_chunk.append(summary_record)
+              summary_chunk_bytes += record_bytes
+          flush_summary_chunk()
+
+          # Remove partes obsoletas e o arquivo único legado para nunca exceder 100 MB.
+          for old_file in root.glob("matcherino_player_brawler_stats*.json"):
+              if old_file.name not in summary_files and old_file.name != "matcherino_player_brawler_stats_index.json":
+                  old_file.unlink()
+          write(root / "matcherino_player_brawler_stats_index.json", {
+              "version": 1, "updated_at": summary_updated, "source": summary_source,
+              "total_records": len(summary_records), "max_part_bytes": summary_max_bytes,
+              "files": summary_files,
           })
 
           # Contexto competitivo por Set: jogadores, equipes, sinergias e composições.
@@ -976,7 +1005,7 @@ jobs:
 
             git add -A -- 'data/api/matcherino_player_stats*.json' 'data/api/matcherino_brawler_matchups*.json'
             git add data/api/matcherino_player_profile_stats.json
-            git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json data/api/matcherino_player_brawler_stats.json data/api/matcherino_brawler_context_stats.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
+            git add data/api/matcherino_catalogs.json data/api/matcherino_region_counts.json data/api/matcherino_public.json data/api/matcherino_brackets.json data/api/matcherino_bracket_bans.json 'data/api/matcherino_player_brawler_stats*.json' data/api/matcherino_brawler_context_stats.json data/api/matcherino_map_brawler_stats.json data/api/matcherino_map_bans.json data/api/matcherino_team_bans.json data/api/matcherino_tournament_tags.json data/api/matcherino_bracket_details
             git add -A -- api '*.json' '*.csv' '*.enc' '*.txt'
             if git diff --cached --quiet; then
               echo "As APIs Matcherino já estão atualizadas."
